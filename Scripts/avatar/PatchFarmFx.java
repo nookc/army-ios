@@ -213,7 +213,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("ds_cao", 0) == 1 && can.getOrDefault("ds_cat", 0) == 1
                 && can.getOrDefault("nut_shop", 0) == 1 && can.getOrDefault("hoi_shop", 0) == 2
                 && can.getOrDefault("tt_xem", 0) == 1 && can.getOrDefault("mo_truong", 0) == 6
-                && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1 && can.getOrDefault("chat_dong", 0) == 1 && can.getOrDefault("xep_phong", 0) == 1 && can.getOrDefault("kc_tu_u", 0) == 1 && can.getOrDefault("kc_tu_l", 0) == 1 && can.getOrDefault("kc_tu_e", 0) == 1
+                && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1 && can.getOrDefault("chat_dong", 0) == 1 && can.getOrDefault("xep_phong", 0) == 1 && can.getOrDefault("kc_tu_u", 0) == 1 && can.getOrDefault("kc_tu_l", 0) == 1 && can.getOrDefault("kc_tu_e", 0) == 1 && can.getOrDefault("gw_o_do", 0) == 1
                 && can.getOrDefault("tp_tin", 0) == 1 && can.getOrDefault("tp_nap", 0) == 2 && can.getOrDefault("tp_cap_nhat", 0) == 1
                 && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
                 && can.getOrDefault("hd_cam_truoc", 0) == 1 && can.getOrDefault("cham_dat", 0) >= 6
@@ -1445,6 +1445,20 @@ public class PatchFarmFx {
                 il.add(tiep);
                 mn.instructions.insert(il);
                 dem(can, "gw_khung");
+            }
+            // 1 o bieu tuong (kieu 4 = dang chon): ve xong thi them VIEN DO quanh long o dang chon (moi ban: JAR, doc, ngang)
+            if (mn.name.equals("a") && mn.desc.equals("(" + G + "IIIII)V")) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.RETURN) {
+                        InsnList il = new InsnList();
+                        for (int i = 1; i <= 6; i++) {
+                            il.add(new VarInsnNode(i == 1 ? Opcodes.ALOAD : Opcodes.ILOAD, i));
+                        }
+                        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "oDo", "(" + G + "IIIII)V", false));
+                        mn.instructions.insertBefore(n, il);
+                        dem(can, "gw_o_do");
+                    }
+                }
             }
             if (mn.name.equals("b") && mn.desc.equals("(" + G + "IIII)V")) {
                 for (AbstractInsnNode n : mn.instructions.toArray()) {

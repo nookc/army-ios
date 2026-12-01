@@ -317,7 +317,7 @@ public final class HdUi {
         if (hd() && img != null) {
             docLe();
             x = gocT - 6;
-            y = caoMan() - img.getHeight() - (traiDuoi ? CAO + 7 : 3) - nang();
+            y = caoMan() - img.getHeight() - (traiDuoi ? caoD() + 7 : 3) - nang();
         }
         g.drawImage(img, x, y, neo);
     }
@@ -593,12 +593,47 @@ public final class HdUi {
         }
     }
 
+    static final int MAU_DO = 0xE8262B, MAU_DO_TOI = 0x9E1216;
+
+    /**
+     * ew.a(Graphics, x, y, w, h, kieu) - 1 O BIEU TUONG cua bang hanh dong / cam xuc / bang chon nguoi (cd...), kieu 4 = o DANG CHON.
+     * Quan tri: "ban doc hay jar hay gi cung nen co cai vien do": ve them VIEN DO quanh long o dang chon, o MOI ban (ban net cao
+     * truoc day o dang chon giong het o thuong vi khung moi bo mau goc; JAR / ban thuong goc la khung vang, kho thay).
+     * Goi SAU khi ham goc ve xong o.
+     */
+    public static void oDo(Graphics g, int x, int y, int w, int h, int kieu) {
+        if (kieu != 4 || w < 14 || h < 14) {
+            return;
+        }
+        try {
+            if (hd()) {
+                int c0 = g.getColor();
+                g.setColor(MAU_DO_TOI);
+                g.fillRoundRect(x + 2, y + 2, w - 4, h - 4, 10, 10);
+                g.setColor(MAU_DO);
+                g.fillRoundRect(x + 2, y + 2, w - 4, h - 5, 10, 10);
+                g.setColor(0xFFFFFF);
+                g.fillRoundRect(x + 5, y + 5, w - 10, h - 10, 5, 5);
+                g.setColor(c0);
+                return;
+            }
+            int cu = g.getColor();
+            g.setColor(MAU_DO_TOI);
+            g.drawRect(x + 1, y + 1, w - 3, h - 3);
+            g.setColor(MAU_DO);
+            g.drawRect(x + 2, y + 2, w - 5, h - 5);
+            g.drawRect(x + 3, y + 3, w - 7, h - 7);
+            g.setColor(cu);
+        } catch (Throwable e) {
+        }
+    }
+
     public static void oChon(int x, int y, int w, int h, int mau, Graphics g) {
         if (!hd()) {
             je.a(x, y, w, h, mau, g);
             return;
         }
-        g.setColor(MAU_THE);
+        g.setColor(MAU_DO);
         g.fillRect(x - 2, y - 2, w + 4, h + 4);
         g.setColor(0xFFFFFF);
         g.fillRect(x, y, w, h);
@@ -1033,9 +1068,26 @@ public final class HdUi {
     }
 
     private static void veNutChu(Graphics g, int i, int x, int y, int w, String s) {
-        kieu(g, 4, x, y, w, CAO, 7, MAU_NUT);
-        main.a.L.a(g, s, x + w / 2, y + CAO / 2 - gy.ag / 2 - 1, 2);
-        dat(i, x, y, w, CAO);
+        veNutChu(g, i, x, y, w, CAO, s);
+    }
+
+    private static void veNutChu(Graphics g, int i, int x, int y, int w, int h, String s) {
+        kieu(g, 4, x, y, w, h, h < CAO ? 6 : 7, MAU_NUT);
+        main.a.L.a(g, s, x + w / 2, y + h / 2 - gy.ag / 2 - 1, 2);
+        dat(i, x, y, w, h);
+    }
+
+    /** nut chu o HANG DAY: ban doc (man hep, quan tri: "to hoi tho") thap va hep hon ban ngang */
+    static int caoD() {
+        return docPhim() ? 18 : CAO;
+    }
+
+    private static int rongNutD(String s) {
+        if (!docPhim()) {
+            return rongNutChu(s);
+        }
+        int w = main.a.L.a(s) + 12;
+        return w < 36 ? 36 : w;
     }
 
     /**
@@ -1267,22 +1319,23 @@ public final class HdUi {
             sc = null;
         }
         // ---- hang day: phim trai (khong phai Menu) o goc trai; phim giua + phai don ve goc phai
-        int yD = H - CAO - 3 - nang();
+        int hD = caoD();
+        int yD = H - hD - 3 - nang();
         if (!menu && sl != null) {
-            veNutChu(g, N_TRAI, gocT, yD, rongNutChu(sl), sl);
+            veNutChu(g, N_TRAI, gocT, yD, rongNutD(sl), hD, sl);
             traiDuoi = true;
         }
         int x1 = W - gocP;
         if (sr != null) {
-            int w = rongNutChu(sr);
+            int w = rongNutD(sr);
             x1 -= w;
-            veNutChu(g, N_PHAI, x1, yD, w, sr);
-            x1 -= 6;
+            veNutChu(g, N_PHAI, x1, yD, w, hD, sr);
+            x1 -= hD < CAO ? 5 : 6;
         }
         if (sc != null) {
-            int w = rongNutChu(sc);
+            int w = rongNutD(sc);
             x1 -= w;
-            veNutChu(g, N_GIUA, x1, yD, w, sc);
+            veNutChu(g, N_GIUA, x1, yD, w, hD, sc);
         }
     }
 
