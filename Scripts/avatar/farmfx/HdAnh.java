@@ -14,6 +14,9 @@ public final class HdAnh {
             if ("1".equals(System.getProperty("j2n.hd"))) {
                 return 1;
             }
+            if (H2.s() == 2) {
+                return 1;       // JAR net cao (man lon): xin bo anh HD x2 nhu app native
+            }
         } catch (Throwable e) {
         }
         return goc;
