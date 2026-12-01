@@ -34,6 +34,11 @@ public final class KbHook {
         return x >= p.b && y >= p.c && x < p.b + p.d && y < p.c + p.e;
     }
 
+    private static boolean dangBat;
+    /** ban doc: lan go chu nay co go vao 1 o chu cua form (khong phai o chat) + luc gan nhat con thay o do */
+    private static boolean coO;
+    private static long coOLuc;
+
     /** kieu ban phim dang xin: 1 chu thuong, 2 mat khau (o dx.H == 2) */
     static int kieu;
     /** o chu dang go luc xin ban phim (doi o -> bao lai de ban phim dien thoai xoa bo dem go: Telex khong ghep chu
@@ -46,6 +51,36 @@ public final class KbHook {
 
     /** dau b.a() moi khung khi co ban phim ao. true = bo qua xu ly goc (go chu: ban phim dien thoai lo) */
     public static boolean tick(b p) {
+        if (HdUi.dongChat) {
+            // cham ra ngoai o chat (HdUi.chamNgoaiChat): dong o chat nhu nut "Dong" -> im.a() tat che do go chu, sync() tra
+            // ban phim dien thoai. Lam o vong lap game (khong lam tren luong su kien cham).
+            HdUi.dongChat = false;
+            if (p.a) {
+                try {
+                    im.d().a();
+                    if (dm.d && main.a.z != null && main.a.z.a) {       // im.a() chi tat khi may cam ung (jy.b)
+                        dm.d = false;
+                        dm.b().b[4] = 0;
+                        main.a.a.b();
+                    }
+                } catch (Throwable e) {
+                }
+                return true;
+            }
+        }
+        if (p.a && HdUi.phimMuon == 1 && HdUi.docPhim()) {
+            // ban doc, ban phim ao dang bat: go xong 1 o chu cua form (cham ra ngoai o / form dong) ma game goc de nguyen che
+            // do go chu -> tra ban phim ao ve mui ten (khong bat nguoi choi tu bam "abc")
+            dx o1 = KeyTap.oDangGo();
+            long nay = System.currentTimeMillis();
+            if (o1 != null && (im.a == null || o1 != im.a.b)) {
+                coO = true;
+                coOLuc = nay;
+            } else if (coO && !im.c && nay - coOLuc > 800) {
+                coO = false;
+                p.a = false;
+            }
+        }
         if (p.a) {
             dx o = KeyTap.oDangGo();
             int k = kieuO(o);
@@ -77,6 +112,10 @@ public final class KbHook {
                 chat = true;
             }
             return true;
+        }
+        coO = false;
+        if (HdUi.phimMuon < 0 && HdUi.docPhim()) {
+            HdUi.phimMuon = 1;           // ban phim ao dang hien o mui ten (bat tu lan choi truoc / khu cau ca tu bat): giu bat
         }
         if (shown) {
             shown = false;
@@ -114,6 +153,18 @@ public final class KbHook {
             oCu = null;
             j2n.Disp.wantKeyboard(0, 0);
         }
+        if (HdUi.phimMuon == 1 && !dm.d && !DauTruong.anPhim && !dangBat && HdUi.docPhim()) {
+            // ban doc net cao: nguoi choi dang de ban phim ao BAT ma game vua tu tat no (gui / dong chat, bam bong chat...) ->
+            // bat lai ngay o che do mui ten. Ban phim ao chi tat han khi nguoi choi bam nut ban phim ao.
+            dangBat = true;
+            try {
+                dm.d = true;
+                dm.b().b[4] = 1;
+                main.a.a.b();
+            } catch (Throwable e) {
+            }
+            dangBat = false;
+        }
     }
 
     /** ba.b() (hieu ung thoi tiet / hat): xoa phan tu 0 cua danh sach da rong -> truoc day nem loi MOI KHUNG
@@ -148,6 +199,10 @@ public final class KbHook {
      *  Truoc day ban phim ao chi xu ly co nhan/tha (main.a.e / f) 1 lan moi khung o dau vong lap; cham toi giua khung thi
      *  man ban do xu ly truoc (coi la cham ban do de di toi) va xoa co -> phim khong duoc nhan/nha, nhan vat tu chay. */
     public static void press() {
+        if (HdUi.nuotCham) {
+            main.a.e = false;            // lan cham nay chi de dong o chat (HdUi.chamNgoaiChat)
+            return;
+        }
         b p = main.a.z;
         if (p == null || p.a || p.u == null || p.f <= 0 || p.g <= 0 || p.l <= 0) {
             return;
@@ -170,6 +225,11 @@ public final class KbHook {
 
     /** sau main.a.pointerReleased: nhan bat dau trong d-pad -> nha phim NGAY (tha o dau cung dung lai) */
     public static void release() {
+        if (HdUi.nuotCham) {
+            HdUi.nuotCham = false;
+            main.a.f = false;            // lan tha cua cu cham dong o chat: khong tinh la bam vao man choi
+            return;
+        }
         b p = main.a.z;
         if (held != 0) {
             // nha DUNG phim da nhan, ke ca khi ban phim ao da bi tao lai / an giua chung (doi khu vuc, mo hop thoai...)

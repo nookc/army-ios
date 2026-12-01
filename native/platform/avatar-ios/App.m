@@ -38,6 +38,9 @@ static NSString *gArgServer;
 /* Ban "Avatar 250 HD" (trong goi app co tep hd.cfg): man NGANG + may ve net cao (moi diem game = gHdK diem anh that, anh
    phong to thong minh, chu / khung net), dieu khien cham thang tren man hinh. Ban thuong (khong co tep) giu nguyen nhu cu. */
 static BOOL gBanHd;
+/* ban man NGANG ("Avatar 250 HD", goi co hd.cfg). Tu lan 42 ban thuong (man DOC) cung chay may ve net cao (gBanHd luon bat):
+   giu man doc, khung game nam trong vung an toan, giu ban phim ao cua game (client tu nhan ra theo hinh dang man). */
+static BOOL gBanNgang;
 static int gHdK;
 
 @class GameVC;
@@ -428,7 +431,7 @@ static void ios_kb_hook(int show, int area);
 - (BOOL)prefersStatusBarHidden { return YES; }
 - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
-    return gBanHd ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait;
+    return gBanNgang ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait;
 }
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeBottom; }
 
@@ -510,7 +513,8 @@ static void ios_kb_hook(int show, int area);
     CGSize s = self.view.bounds.size;
     CGFloat sw = MAX(1, s.width - in.left - in.right), sh = MAX(1, s.height - in.top - in.bottom);
     if (gBanHd) {
-        [self startGameHd:s.width cao:s.height];        /* ban HD: tran ca man hinh (ke ca vung tai tho / thanh Home) */
+        if (gBanNgang) [self startGameHd:s.width cao:s.height];     /* ban ngang: tran ca man hinh (ke ca vung tai tho / thanh Home) */
+        else [self startGameHd:sw cao:sh];                           /* ban doc net cao: trong vung an toan (duoi tai tho, tren thanh Home) */
         return;
     }
     int h;
@@ -549,7 +553,7 @@ static void ios_kb_hook(int show, int area);
    them toi da ~1,5 giay roi moi chay. */
 - (void)startGameHd:(CGFloat)sw cao:(CGFloat)sh {
     static int doi = 0;
-    if (sw < sh && doi < 5) {
+    if (gBanNgang && sw < sh && doi < 5) {
         doi++;
         __weak GameVC *ws = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -583,7 +587,9 @@ static void ios_kb_hook(int show, int area);
     gH = vh;
     _px = 0;
     gHdK = MAX(2, MIN(4, (int)ceil((double)MIN(pw, ph) / MIN(vw, vh) - 0.15)));
-    {
+    if (!gBanNgang) {
+        j2n_set_hd_inset(0, 0, 0, 0, 0);        /* ban doc: khung game da nam trong vung an toan */
+    } else {
         UIEdgeInsets in = self.view.safeAreaInsets;
         int l = (int)lround(in.left * vw / MAX(1, sw)), r = (int)lround(in.right * vw / MAX(1, sw));
         int b = (int)lround(in.bottom * vh / MAX(1, sh));
@@ -624,14 +630,22 @@ static void ios_kb_hook(int show, int area);
         /* Ban HD: khung game tran ca man hinh. Game xin ban phim (o chat): day ca khung len de day vung game nam ngay tren
            ban phim (o chat + phim mem van to ro); ban phim do hop nhap khac: thu khung vua phan con thay */
         CGRect f = CGRectMake(0, 0, s.width, s.height);
+        if (!gBanNgang) {
+            /* ban doc net cao: khung game trong vung an toan, giu dung ti le khung logic */
+            CGFloat aw0 = MAX(1, s.width - in.left - in.right), ah0 = MAX(1, s.height - in.top - in.bottom);
+            CGFloat k0 = MIN(aw0 / gW, ah0 / gH);
+            CGFloat dw0 = round(gW * k0), dh0 = round(gH * k0);
+            f = CGRectMake(in.left + round((aw0 - dw0) / 2), in.top + round((ah0 - dh0) / 2), dw0, dh0);
+        }
         if (_kbTop > 0 && _kbTop < s.height) {
             if (_gameKbArea > 0) {
-                CGFloat y = _kbTop - s.height * MIN(_gameKbArea, gH) / gH;
-                f.origin.y = MIN(0, floor(y));
+                CGFloat y = _kbTop - f.size.height * MIN(_gameKbArea, gH) / gH;
+                f.origin.y = MIN(f.origin.y, floor(y));
             } else {
-                CGFloat k = MIN(s.width / gW, _kbTop / gH);
+                CGFloat cao = MAX(1, _kbTop - f.origin.y);
+                CGFloat k = MIN(f.size.width / gW, cao / gH);
                 CGFloat dw = round(gW * k), dh = round(gH * k);
-                f = CGRectMake(round((s.width - dw) / 2), round((_kbTop - dh) / 2), dw, dh);
+                f = CGRectMake(round((s.width - dw) / 2), f.origin.y + round((cao - dh) / 2), dw, dh);
             }
         }
         _screen.frame = f;
@@ -1139,7 +1153,8 @@ static void autotest(void) {
 
     NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
     gAutotest = [args containsObject:@"-autotest"];
-    gBanHd = [NSBundle.mainBundle pathForResource:@"hd" ofType:@"cfg"] != nil;
+    gBanNgang = [NSBundle.mainBundle pathForResource:@"hd" ofType:@"cfg"] != nil;
+    gBanHd = YES;
     NSUInteger i = [args indexOfObject:@"-avatar.server"];
     if (i != NSNotFound && i + 1 < args.count) gArgServer = normalizeServer(args[i + 1]);
 

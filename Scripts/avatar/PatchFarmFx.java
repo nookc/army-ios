@@ -98,7 +98,7 @@ public class PatchFarmFx {
                 case "j.class":
                 case "ko.class": data = va(data, PatchFarmFx::oKho, can, name); break;
                 case "dh.class": data = va(data, PatchFarmFx::chuHoa, can, name); break;
-                case "ea.class": data = va(va(data, PatchFarmFx::nhanBanDo, can, name), PatchFarmFx::hdTp, can, name); break;
+                case "ea.class": data = va(va(va(data, PatchFarmFx::nhanBanDo, can, name), PatchFarmFx::hdTp, can, name), PatchFarmFx::moTruong, can, name); break;
                 case "dx.class": data = va(data, PatchFarmFx::oChu, can, name); break;
                 case "cy.class": data = va(data, PatchFarmFx::danhSach, can, name); break;
                 case "gt.class": data = va(va(data, PatchFarmFx::hoiShop, can, name), PatchFarmFx::moTruong, can, name); break;
@@ -211,8 +211,8 @@ public class PatchFarmFx {
                 && can.getOrDefault("o_chu", 0) == 1 && can.getOrDefault("o_chu_h", 0) == 1
                 && can.getOrDefault("ds_cao", 0) == 1 && can.getOrDefault("ds_cat", 0) == 1
                 && can.getOrDefault("nut_shop", 0) == 1 && can.getOrDefault("hoi_shop", 0) == 2
-                && can.getOrDefault("tt_xem", 0) == 1 && can.getOrDefault("mo_truong", 0) == 5
-                && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1
+                && can.getOrDefault("tt_xem", 0) == 1 && can.getOrDefault("mo_truong", 0) == 6
+                && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1
                 && can.getOrDefault("tp_tin", 0) == 1 && can.getOrDefault("tp_nap", 0) == 2 && can.getOrDefault("tp_cap_nhat", 0) == 1
                 && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
                 && can.getOrDefault("hd_cam_truoc", 0) == 1 && can.getOrDefault("cham_dat", 0) >= 6
@@ -1260,6 +1260,24 @@ public class PatchFarmFx {
                     mn.instructions.insertBefore(n, l);
                     dem(can, thu ? "thu_muot" : "thu_muot_fa");
                 }
+            }
+            // gr.a(Graphics) (ve thu di theo trong khu): hieu ung phia sau (dau ham) + phia truoc (truoc moi return)
+            if (thu && mn.name.equals("a") && mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V")) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.RETURN) {
+                        InsnList l = new InsnList();
+                        l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                        l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "sau", "(Lgr;Ljavax/microedition/lcdui/Graphics;)V", false));
+                        mn.instructions.insertBefore(n, l);
+                    }
+                }
+                InsnList l = new InsnList();
+                l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "truoc", "(Lgr;Ljavax/microedition/lcdui/Graphics;)V", false));
+                mn.instructions.insert(l);
+                dem(can, "thu_muot_hu");
             }
         }
     }

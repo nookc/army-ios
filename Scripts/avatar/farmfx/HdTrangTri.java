@@ -112,6 +112,30 @@ public final class HdTrangTri {
         dang.removeAllElements();
     }
 
+    static final boolean DUMP_O = false;        // khao sat: in luoi loai o + ma o cua ban do (dat vat trang tri khong vuong duong)
+
+    private static void dumpO() {
+        try {
+            short[] t = ir.g, d = ir.d;
+            int E = ir.e, F = ir.f;
+            System.out.println("[o] map " + ir.a + " E " + E + " F " + F + " i " + ir.i + " g " + (t == null ? -1 : t.length) + " d " + (d == null ? -1 : d.length));
+            for (int y = 0; y < F; y++) {
+                StringBuffer sb = new StringBuffer("[o] L ");
+                for (int x = 0; x < E; x++) {
+                    sb.append(t != null && y * E + x < t.length ? t[y * E + x] : -1).append(' ');
+                }
+                System.out.println(sb.toString());
+                sb = new StringBuffer("[o] M ");
+                for (int x = 0; x < E; x++) {
+                    sb.append(d != null && y * E + x < d.length ? d[y * E + x] : -1).append(' ');
+                }
+                System.out.println(sb.toString());
+            }
+        } catch (Throwable e) {
+            System.out.println("[o] loi " + e);
+        }
+    }
+
     public static void capNhat() {
         try {
             Vector l = ir.l;
@@ -126,6 +150,9 @@ public final class HdTrangTri {
                 return;
             }
             go();
+            if (DUMP_O) {
+                dumpO();
+            }
             mapDang = map;
             cdDang = cd;
             manDang = man;
@@ -143,9 +170,10 @@ public final class HdTrangTri {
                 if (im == null) {
                     continue;
                 }
-                HdVat o = new HdVat(v[i + 3], v[i + 4], im, lapLanh(TEN[v[i + 2]]));
                 String ten = TEN[v[i + 2]];
-                o.khongBong = ten.equals("la_thu") || ten.equals("mang_nhen") || ten.equals("den_long") || ten.equals("co_day");
+                boolean phang = ten.equals("la_thu") || ten.equals("mang_tuyet");
+                HdVat o = new HdVat(v[i + 3], v[i + 4], im, lapLanh(ten), phang);
+                o.khongBong = phang || ten.equals("mang_nhen") || ten.equals("den_long") || ten.equals("co_day");
                 o.den = denCua(ten);
                 if (ten.equals("nen")) {
                     try {

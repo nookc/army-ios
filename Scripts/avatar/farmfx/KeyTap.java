@@ -501,6 +501,9 @@ public final class KeyTap {
 
     public static void g(int x, int y) {
         keoNgang = false;                // lan cham moi: chua keo ngang
+        if (HdUi.chamNgoaiChat(x, y)) {
+            return;                      // dang go chat, cham ra ngoai: dong o chat + tat ban phim, khong tinh la cham man choi
+        }
         HdUi.cham(x, y);                 // ban HD: gon song tai cho cham
         if (DauTruong.cham(x, y)) {
             return;                      // cham vao bang sung / nut / boss o dau truong

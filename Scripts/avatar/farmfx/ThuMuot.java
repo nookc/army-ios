@@ -1,5 +1,8 @@
 import java.util.Hashtable;
 
+import javax.microedition.lcdui.Graphics;
+import javax.microedition.lcdui.Image;
+
 /**
  * Thu cung 3D co CHU KY MUOT (moi ban, ca ban doc): 3 con ngua canh (anh goc 30700..30759, 4 anh / cap, 15 cap).
  *
@@ -58,6 +61,88 @@ public final class ThuMuot {
             return moi;
         } catch (Throwable e) {
             return id;
+        }
+    }
+
+    // ---- HIEU UNG "SSS" (app may ve net cao, lan 42 - quan tri: "hieu ung sss vip hon"): quang sang tho theo nhip canh phia
+    // sau ngua + bui sao lap lanh roi quanh than; dang chay theo chu thi sao nhieu hon. Chi ve khi dang phat chu ky muot.
+    private static final int[] MAU = { 0x9FD8FF, 0xB48CFF, 0xFFA23A };      // ngua trang / den / lua
+
+    private static fa doCua(gr p) {
+        try {
+            Object o = fx.a(p.r.V);
+            if (o instanceof fa) {
+                fa f = (fa) o;
+                if (f.g >= 2000 && f.c != null && f.c.length > 0 && f.c[0] >= ANH0 && f.c[0] < ANH1 && du[(f.c[0] - ANH0) >> 2]) {
+                    return f;
+                }
+            }
+        } catch (Throwable e) {
+        }
+        return null;
+    }
+
+    /** dau gr.a(Graphics): quang sang phia sau */
+    public static void truoc(gr p, Graphics g) {
+        try {
+            if (!HdUi.hd() || p == null || p.r == null || p.r.L) {
+                return;
+            }
+            fa f = doCua(p);
+            if (f == null) {
+                return;
+            }
+            int s = js.ay <= 0 ? 1 : js.ay;
+            int cao = -f.e[0];
+            if (cao < 20) {
+                return;
+            }
+            int[] st = (int[]) pha.get(p);
+            int k = st == null ? 0 : st[0] / 1000;                    // 0..11: 0 canh gio cao, ~5 canh dap xuong
+            int nhip = k <= 5 ? k : N - k;                             // 0..6..0
+            int rw = (cao * 46 / 100 + nhip) * s, rh = (cao * 34 / 100 + nhip) * s;
+            int x = p.aw * s, y = (p.ax - cao * 52 / 100) * s;
+            HdUi.kieu(g, 5, x - rw, y - rh, 2 * rw, 2 * rh, rh, MAU[((f.c[0] - ANH0) >> 2) / 5 % 3]);
+        } catch (Throwable e) {
+        }
+    }
+
+    /** truoc moi return cua gr.a(Graphics): bui sao */
+    public static void sau(gr p, Graphics g) {
+        try {
+            if (!HdUi.hd() || p == null || p.r == null || p.r.L) {
+                return;
+            }
+            fa f = doCua(p);
+            if (f == null) {
+                return;
+            }
+            Image sao = HdTrangTri.sao();
+            if (sao == null) {
+                return;
+            }
+            int s = js.ay <= 0 ? 1 : js.ay;
+            int cao = -f.e[0];
+            if (cao < 20) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            int so = p.H == 1 ? 9 : 5;
+            int rong = cao * 60 / 100;
+            for (int i = 0; i < so; i++) {
+                int doi = 760 + i * 37;                                 // ms 1 doi sao
+                long t = now + i * 211L + (p.hashCode() & 0x3ff);
+                int tuoi = (int) (t % doi);
+                if (tuoi > doi * 62 / 100) {
+                    continue;                                           // nua sau doi: tat
+                }
+                int r = (int) ((t / doi) * 7919L + i * 104729L) & 0x7FFFFFFF;
+                int px = (r % (2 * rong + 1)) - rong;
+                int py = (r >> 9) % (cao * 85 / 100 + 1);
+                int roi = tuoi * 9 / doi;                               // roi xuong dan
+                g.drawImage(sao, (p.aw + px) * s, (p.ax - cao + py + roi) * s, Graphics.VCENTER | Graphics.HCENTER);
+            }
+        } catch (Throwable e) {
         }
     }
 

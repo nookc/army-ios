@@ -30,13 +30,76 @@ public final class HdUi {
     }
 
     /**
+     * Ban DOC cua may ve net cao (man cao hon rong): hinh net / giao dien nut nhu ban ngang nhung GIU BAN PHIM AO cua game nhu
+     * ban doc cu (nguoi dung: "ban doc thi co phim ao nhu cu"): nut bat / tat ban phim ao nam trong cum nut tren (N_PHIM),
+     * ban phim ao chiem 1/3 day man, khu cau ca tu bat ban phim ao, go chu = ban phim dien thoai de len cho ban phim ao.
+     */
+    public static boolean docPhim() {
+        if (!hd()) {
+            return false;
+        }
+        try {
+            return main.a.a.getWidth() < main.a.a.getHeight();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /**
+     * Ban doc: nguoi choi MUON ban phim ao bat (1) / tat (0) / chua biet (-1). Nguoi dung: "phim ao tren ban doc khong duoc tu
+     * tat di, chi tat khi duoc bam tat". Game goc tu tat ban phim ao sau khi gui / dong chat, khi bam bong chat luc ban phim
+     * dang bat...: KbHook.sync() (chay sau moi lan game tao lai / xoa ban phim ao) thay ban phim bi tat ma nguoi choi dang
+     * muon bat thi bat lai ngay (o mui ten). Chi nut ban phim ao (batTatPhimAo) moi dat ve 0.
+     */
+    public static int phimMuon = -1;
+    /** vua cham ra ngoai o chat luc dang go: dong o chat + ban phim o khung ke tiep (KbHook.tick), nuot lan cham nay */
+    public static boolean dongChat, nuotCham;
+
+    /**
+     * KeyTap.g (dau main.a.pointerPressed): dang go chat (ban phim dien thoai dang hien) ma cham ra NGOAI o chat / cac nut ->
+     * dong o chat va tat ban phim (ca ban ngang lan doc; truoc day chi tat duoc bang nut "Dong"). true = nuot lan cham nay.
+     */
+    public static boolean chamNgoaiChat(int x, int y) {
+        try {
+            if (!hd()) {
+                return false;
+            }
+            b p = main.a.z;
+            if (p == null || !p.a || main.a.A != null || main.a.t != null || main.a.v != null) {
+                return false;           // khong o che do go chu / dang co hop thoai, bang noi
+            }
+            dx o = KeyTap.oDangGo();
+            if (o != null && (im.a == null || o != im.a.b)) {
+                return false;           // dang go o chu cua form (dang nhap...): o do tu lo (cham ra ngoai la tra ban phim)
+            }
+            if (docPhim() && y >= main.a.n) {
+                return false;           // vung ban phim ao (ban phim dien thoai nam de len)
+            }
+            if (nutTai(x, y) >= 0) {
+                return false;           // nut Chat / Xoa / Dong, bong chat...
+            }
+            if (im.c && im.a != null && im.a.b != null) {
+                dx f = im.a.b;
+                if (x >= f.a - 6 && x < f.a + f.c + 6 && y >= f.b - 10 && y < f.b + f.d + 10) {
+                    return false;       // cham vao chinh o chat
+                }
+            }
+            dongChat = true;
+            nuotCham = true;
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /**
      * main.a.b() vua tao ban phim ao (main.a.z) - game vao che do go chu (bam bong chat). Ban HD go bang ban phim dien thoai:
      * tra lai kich thuoc man hinh day du (ban phim ao man ngang da lay 1/3 ben phai) va cho vung ban phim ao bang 0 de no
      * khong nuot cham vao phim mem / ban do.
      */
     public static void sauPhimAo() {
-        if (!hd()) {
-            return;
+        if (!hd() || docPhim()) {
+            return;                     // ban doc: ban phim ao cua game giu nguyen cho o day man hinh nhu ban cu
         }
         try {
             b p = main.a.z;
@@ -278,9 +341,33 @@ public final class HdUi {
         }
     }
 
+    /** ban doc: bat / tat ban phim ao cua game - y nhu game goc lam khi bam hinh tay cam o goc trai tren (gy.l()) */
+    static void batTatPhimAo() {
+        try {
+            if (!dm.d) {
+                if (dx.m) {
+                    gy.ak = true;
+                    dx.m = false;
+                }
+            } else if (gy.ak) {
+                dx.m = true;
+            }
+            dm.d = !dm.d;
+            phimMuon = dm.d ? 1 : 0;            // chi cho nay moi duoc phep tat han ban phim ao
+            try {
+                dm.b().b[4] = (byte) (dm.d ? 1 : 0);
+            } catch (Throwable e) {
+            }
+            main.a.a.sizeChanged(0, 0);
+        } catch (Throwable e) {
+        }
+    }
+
     /** gy.l(): vung cham bat / tat ban phim ao (0, 0, 50, 50) */
     public static boolean vungPhimAo(int x, int y, int w, int h) {
         if (hd()) {
+            // ban doc: nut ban phim ao nam trong cum nut tren, bam la vungPhimMem xu ly luon (man nao cung chay, ke ca phong
+            // choi - ban doc cu vao phong la khong bat duoc ban phim ao); ban ngang khong co ban phim ao
             return false;
         }
         return main.a.a(x, y, w, h);
@@ -289,7 +376,22 @@ public final class HdUi {
     /** gy.l(): vung cham bong chat (50, 0, 50, 50) */
     public static boolean vungChat(int x, int y, int w, int h) {
         if (hd()) {
-            return nutTai(main.a.h, main.a.i) == N_CHAT && trong(N_CHAT, main.a.j, main.a.k, 9);
+            boolean co = nutTai(main.a.h, main.a.i) == N_CHAT && trong(N_CHAT, main.a.j, main.a.k, 9);
+            try {
+                if (co && docPhim() && dm.d && main.a.z != null && !main.a.z.a && main.a.r == ae.b()) {
+                    // game goc: ban phim ao dang bat ma bam bong chat = TAT ban phim. Ban doc net cao: vao go chu luon,
+                    // dong o chat xong ban phim ao (mui ten) tro lai
+                    phimMuon = 1;
+                    main.a.z.a = true;
+                    im.d().d = ae.b();
+                    im.c = true;
+                    im.d().b();
+                    main.a.f = false;
+                    return false;
+                }
+            } catch (Throwable e) {
+            }
+            return co;
         }
         return main.a.a(x, y, w, h);
     }
@@ -299,7 +401,7 @@ public final class HdUi {
      * quanh khung truoc, goi ham goc, roi phu lop bong sang (kinh) len tren. May ve (Graphics cua app native) nhan kieu ve
      * qua setStrokeStyle(0x4861..0x4863) cho lan fillRoundRect ke tiep: 1 = bong do, 2 = lop bong sang, 3 = nut kinh toi.
      */
-    private static void kieu(Graphics g, int k, int x, int y, int w, int h, int r, int mau) {
+    static void kieu(Graphics g, int k, int x, int y, int w, int h, int r, int mau) {
         try {
             int cu = g.getColor();
             g.setStrokeStyle(0x4860 + k);
@@ -417,6 +519,9 @@ public final class HdUi {
                 dm.d = true;
                 dm.b().b[4] = 1;
                 main.a.a.b();
+                main.a.z.a = true;
+            } else if (docPhim() && main.a.z != null && !main.a.z.a) {
+                phimMuon = 1;           // ban doc: ban phim ao dang o mui ten -> go chu, dong chat xong tra lai
                 main.a.z.a = true;
             }
             im.d().d = (cq) main.a.r;
@@ -814,7 +919,7 @@ public final class HdUi {
     static final int CAO = 22;      // cao nut chu
     static final int NUT = 24;      // canh nut bieu tuong
     static final int MAU_NUT = 0x2C88E2;
-    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_SO = 7;
+    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_PHIM = 7, N_SO = 8;
     private static final int[][] vn = new int[N_SO][4];     // x, y, rong, cao (rong = 0: khong co nut)
     static long vnLuc;                                      // luc ve cac nut tren (ms)
     private static int chamPhim = -1;                       // phim mem vua cham (vungPhimMem -> phimNao)
@@ -1028,6 +1133,11 @@ public final class HdUi {
             veNutAnh(g, "nut_chat", N_CHAT, xt, yT);
             xt += NUT + 6;
         }
+        // ban doc: nut bat / tat ban phim ao cua game (ban cu: hinh tay cam o goc trai tren)
+        if (tran && (theGioi || phong) && !(man instanceof es) && main.a.m() && docPhim()) {
+            veNutAnh(g, main.a.z != null && !main.a.z.a ? "nut_phim_bat" : "nut_phim", N_PHIM, xt, yT);
+            xt += NUT + 6;
+        }
         // ---- cum tren phai: hanh dong, cam xuc, chuc nang (= phim mem giua "Chon")
         int xp = W - gocP;
         boolean chon = sc != null && sc.equals(kf.O);
@@ -1203,7 +1313,13 @@ public final class HdUi {
             main.a.f = false;
             return false;
         }
-        if (n < 0 || n == N_CHAT || !trong(n, main.a.j, main.a.k, 9)) {
+        if (n == N_PHIM && trong(n, main.a.j, main.a.k, 9)) {
+            batTatPhimAo();
+            main.a.g = false;
+            main.a.f = false;
+            return false;
+        }
+        if (n < 0 || n == N_CHAT || n == N_PHIM || !trong(n, main.a.j, main.a.k, 9)) {     // nut chat: gy.l() lo tiep (vungChat)
             return false;
         }
         if (n <= N_PHAI) {
@@ -1261,7 +1377,7 @@ public final class HdUi {
 
     /** gw.a(int map): ban goc tu bat ban phim ao o map 14 / 15 / 16 (khu cau ca). Ban HD: khong bao gio */
     public static int mapPhim(int map) {
-        return hd() ? -1 : map;
+        return hd() && !docPhim() ? -1 : map;
     }
 
     /*
@@ -1429,6 +1545,51 @@ public final class HdUi {
      * day la canh ngoai troi (o gach co van noi, nhuom theo chu de), ve xong thi hau ky canh: bong may troi, nuoc lap lanh,
      * nang / trang, toi goc. Do doi cua Graphics luc ve xong (vi tri cuon ban do) giu nguyen de hieu ung bam theo ban do.
      */
+    /**
+     * Ban do thanh pho thap hon man hinh (ban DOC: man 270 x 480..650, ban do cao ~430): game goc de dai den o duoi (va tren).
+     * Keo dai ban do bang cach lap lai hang o cuoi (xuong duoi) / hang o dau (len tren) cho kin man: duong doc, co, nuoc noi
+     * tiep tu nhien.
+     */
+    private static void tpKeoDoc(ea o, Graphics g) {
+        try {
+            int u = o.u, s = o.s, t = o.t;
+            if (u <= 0 || s <= 0 || t <= 0 || o.q == null || o.p == null || o.q.length < s * t) {
+                return;
+            }
+            int H = caoMan();
+            int tren = o.d - ea.g, duoi = tren + t * u;
+            if (duoi >= H && tren <= 0) {
+                return;
+            }
+            int tx = g.getTranslateX(), ty = g.getTranslateY();
+            g.translate(-tx, -ty);
+            int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
+            g.setClip(0, 0, main.a.m, H);
+            int x0 = o.c - ea.f;
+            for (int y = duoi; y < H; y += u) {
+                for (int c = 0; c < s; c++) {
+                    int x = x0 + c * u;
+                    if (x > -u && x < main.a.m) {
+                        byte b = o.q[(t - 1) * s + c];
+                        o.p.b(b / o.p.c, b % o.p.c, x, y, g);
+                    }
+                }
+            }
+            for (int y = tren - u; y > -u; y -= u) {
+                for (int c = 0; c < s; c++) {
+                    int x = x0 + c * u;
+                    if (x > -u && x < main.a.m) {
+                        byte b = o.q[c];
+                        o.p.b(b / o.p.c, b % o.p.c, x, y, g);
+                    }
+                }
+            }
+            g.setClip(cx, cy, cw, ch);
+            g.translate(tx, ty);
+        } catch (Throwable e) {
+        }
+    }
+
     public static void veTp(ea o, Graphics g) {
         if (!hd()) {
             o.b(g);
@@ -1441,6 +1602,7 @@ public final class HdUi {
         } catch (Throwable e) {
         }
         o.b(g);
+        tpKeoDoc(o, g);
         try {
             int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
             g.setClip(-g.getTranslateX(), -g.getTranslateY(), main.a.m, main.a.n);

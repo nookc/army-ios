@@ -65,6 +65,11 @@ public final class MainActivity extends Activity {
      * thong minh, chu / khung net), dieu khien cham thang tren man hinh. Ban thuong (khong co tep) giu nguyen nhu cu.
      */
     static boolean banHd;
+    /**
+     * Ban man NGANG ("Avatar 250 HD", goi co assets/hd.cfg). Tu lan 42 ban thuong (man DOC) cung chay may ve net cao (banHd luon
+     * bat) - chi khac la giu man doc va giu ban phim ao cua game (HdUi.docPhim() trong client tu nhan ra theo hinh dang man).
+     */
+    static boolean banNgang;
     /** ban HD: so diem anh that / diem game cua khung trinh bay (2..4) */
     static int hdK;
 
@@ -87,9 +92,10 @@ public final class MainActivity extends Activity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         prefs = getSharedPreferences("avatar", MODE_PRIVATE);
         if (!started) {
-            banHd = coTep("hd.cfg");
+            banNgang = coTep("hd.cfg");
+            banHd = true;
         }
-        if (banHd) {
+        if (banNgang) {
             // ban HD: luon ngang (xoay 2 chieu theo may). Manifest cua ban HD cung dat sensorLandscape nen mo len la ngang ngay
             try {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
@@ -380,7 +386,7 @@ public final class MainActivity extends Activity {
 
     /** Ban HD: Canvas ngang - cao ~220..300 diem game (hoac theo "Co giao dien"), rong theo ti le man; khung ve net K lan */
     void onViewSizedHd(final int w, final int h) {
-        if (w < h) {
+        if (banNgang && w < h) {
             // man chua xoay ngang xong: doi lan bo tri sau. May khong xoay duoc (cua so chia doi...) thi sau 1,5 giay chay luon
             if (hdChoTu == 0) {
                 hdChoTu = System.currentTimeMillis();

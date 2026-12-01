@@ -12,8 +12,22 @@ final class HdVat extends cc {
     boolean khongBong;
     int den;        // nguon sang ban dem: 0 khong, 1 cot den cao, 2 den nho / nen sat dat, 3 den treo cao vua
 
+    /** vat PHANG nam sat dat (mang tuyet, la rung): xep chieu sau theo MEP TREN cua anh -> ai dung tren no cung duoc ve de len */
+    boolean phang;
+    int veY;        // y ve (diem chan); vat phang: ax = veY - cao anh
+
+    HdVat(int x, int y, Image im, int lac, boolean phang) {
+        this(x, phang && im != null ? y - im.getHeight() / (js.ay <= 0 ? 1 : js.ay) : y, im, lac);
+        this.phang = phang;
+        this.veY = y;
+        if (phang) {
+            this.khongBong = true;
+        }
+    }
+
     HdVat(int x, int y, Image im, int lac) {
         super(30000, x, y, im == null ? 0 : im.getWidth());
+        this.veY = y;
         this.im = im;
         this.lac = lac;
         this.aA = (short) (im == null ? 0 : im.getHeight());
@@ -25,7 +39,7 @@ final class HdVat extends cc {
                 return;
             }
             int s = js.ay <= 0 ? 1 : js.ay;
-            int x = aw * s, y = ax * s, w = im.getWidth();
+            int x = aw * s, y = veY * s, w = im.getWidth();
             int cx = Cam.x();
             if (x + w / 2 < cx || x - w / 2 > cx + main.a.m) {
                 return;

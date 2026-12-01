@@ -663,6 +663,16 @@ def la_thu():
     return c.xong()
 
 
+def mang_tuyet():
+    """mang tuyet PHANG tren san (anh mau Giang sinh): vet tuyet det, mep xanh nhat - nam sat dat, nhan vat di de len"""
+    c = Cv(56, 16)
+    c.ell(28, 9.4, 26.5, 5.6, (214, 230, 248), None, vien=None)
+    c.ell(27, 8.2, 25.0, 4.9, (255, 255, 255), (236, 244, 255), vien=None)
+    c.ell(17, 6.8, 10.5, 2.6, (255, 255, 255), None, vien=None)
+    c.ell(39, 9.0, 9.0, 2.2, (246, 250, 255), None, vien=None)
+    return c.xong()
+
+
 def mang_nhen():
     c = Cv(34, 34)
     for i in range(6):
@@ -1007,6 +1017,33 @@ def nut_them():
     return c.xong()
 
 
+def _nut_phim(bat):
+    """nut bat / tat BAN PHIM AO (ban doc): chu thap 4 huong + 1 nut tron; dang bat thi chu thap mau xanh"""
+    c = _tam_nut()
+    if bat:
+        a, b2, v = (112, 196, 255), (34, 128, 228), (18, 84, 170)
+    else:
+        a, b2, v = (150, 164, 184), (98, 114, 140), (62, 76, 100)
+    c.rrect(9.9, 5.2, 16.1, 20.8, 1.7, a, b2, vien=v, dv=0.45)
+    c.rrect(5.2, 9.9, 20.8, 16.1, 1.7, a, b2, vien=v, dv=0.45)
+    c.rrect(10.35, 5.65, 15.65, 20.35, 1.3, a, b2, vien=None)          # xoa net vien o cho 2 thanh giao nhau
+    c.ell(13, 13, 1.9, 1.9, (255, 255, 255), (228, 238, 250), vien=v, dv=0.35)
+    t = (255, 255, 255)
+    c.poly([(13, 6.5), (14.6, 8.7), (11.4, 8.7)], t, None, vien=None)
+    c.poly([(13, 19.5), (14.6, 17.3), (11.4, 17.3)], t, None, vien=None)
+    c.poly([(6.5, 13), (8.7, 11.4), (8.7, 14.6)], t, None, vien=None)
+    c.poly([(19.5, 13), (17.3, 11.4), (17.3, 14.6)], t, None, vien=None)
+    return c.xong()
+
+
+def nut_phim():
+    return _nut_phim(False)
+
+
+def nut_phim_bat():
+    return _nut_phim(True)
+
+
 def nut_dong():
     """nut DONG tron: nen trang vien xam xanh, dau X do (goc tren phai cua bang shop / ruong - theo mau quan tri gui)"""
     c = Cv(26, 28)
@@ -1057,11 +1094,11 @@ def bao_n():
     return _bao('!')
 
 
-NUT = [nut_menu, nut_thu, nut_chat, nut_cam_xuc, nut_hanh_dong, nut_them, nut_dong, bao_n] + [_bao_n(i) for i in range(1, 10)]
+NUT = [nut_menu, nut_thu, nut_chat, nut_cam_xuc, nut_hanh_dong, nut_them, nut_dong, nut_phim, nut_phim_bat, bao_n] + [_bao_n(i) for i in range(1, 10)]
 
 VAT = NUT + [vong, bui_0, bui_1, bui_2, bui_3, cong_hoa, khung_anh, huong_duong, rom_bi, bu_nhin, co_day, cay_thong, nguoi_tuyet, ong_noel, hop_qua, cong_tim, chu_love, gau_tim,
        cong_bong, sao_vui, bi_ngo, cay_ma, bia_mo, canh_tt, dai_phun, khi_cau, xich_du, den_long, chau_hoa, cong_trai,
-       bi_chong, nen, nen_2, vac_thuoc, bi_to, la_thu, mang_nhen, bu_nhin_bi, cay_den, gau_trang, xe_tuyet, qua_cau, bo_hoa, bong_tim, banh_kem, lap_lanh, khe_0, khe_1, khe_2, khe_3, khe_4]
+       bi_chong, nen, nen_2, vac_thuoc, bi_to, la_thu, mang_nhen, bu_nhin_bi, cay_den, gau_trang, xe_tuyet, qua_cau, bo_hoa, bong_tim, banh_kem, mang_tuyet, lap_lanh, khe_0, khe_1, khe_2, khe_3, khe_4]
 
 
 def png_hd(im, he_so):
