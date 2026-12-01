@@ -100,6 +100,14 @@ public final class KbHook {
             } else if (chat && !im.c) {
                 // da gui / dong o chat: tat che do go chu nhu khi bam lai bong chat (ban phim ao + ban phim dien thoai)
                 chat = false;
+                if (HdUi.phimMuon == 1 && HdUi.docPhim()) {
+                    // ban doc, ban phim ao dang bat: chi tra ve mui ten (khong tat roi bat lai -> man choi khong bi xep lai)
+                    p.a = false;
+                    shown = false;
+                    oCu = null;
+                    j2n.Disp.wantKeyboard(0, 0);
+                    return false;
+                }
                 dm.d = false;
                 dm.b().b[4] = 0;
                 main.a.a.b(); // -> sync() tat ban phim dien thoai
@@ -153,6 +161,8 @@ public final class KbHook {
             oCu = null;
             j2n.Disp.wantKeyboard(0, 0);
         }
+        HdUi.xepM = main.a.m;
+        HdUi.xepN = main.a.n;
         if (HdUi.phimMuon == 1 && !dm.d && !DauTruong.anPhim && !dangBat && HdUi.docPhim()) {
             // ban doc net cao: nguoi choi dang de ban phim ao BAT ma game vua tu tat no (gui / dong chat, bam bong chat...) ->
             // bat lai ngay o che do mui ten. Ban phim ao chi tat han khi nguoi choi bam nut ban phim ao.

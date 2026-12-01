@@ -52,6 +52,38 @@ public final class HdUi {
      * muon bat thi bat lai ngay (o mui ten). Chi nut ban phim ao (batTatPhimAo) moi dat ve 0.
      */
     public static int phimMuon = -1;
+    /** kich thuoc vung choi sau lan main.a.b() gan nhat (KbHook.sync ghi) */
+    public static int xepM = -1, xepN = -1;
+
+    /**
+     * main.a.b(): xep lai phong choi (kx.e()) chi khi kich thuoc vung choi THAT SU doi. Mo / dong chat khong doi kich thuoc ->
+     * giu nguyen cho la bai, la dang chon (nguoi dung 01/12: "an chat la la bai bi sap xep lai").
+     */
+    public static void xepPhong(kx o) {
+        if (hd() && main.a.m == xepM && main.a.n == xepN) {
+            return;
+        }
+        o.e();
+    }
+
+    /** ban doc: lan tao ban phim ao ke tiep (main.a.b()) chi de go chat -> khong chiem cho (sauPhimAo) */
+    static boolean sapGo;
+
+    /**
+     * im.a() (dong o chat) cua game goc: "if (jy.b && dm.d) { dm.d = false; ...; main.a.a.b(); }" - thay "dm.d" bang ham nay.
+     * Ban doc, nguoi choi dang de ban phim ao BAT: chi tra ban phim ao ve mui ten, KHONG tat roi bat lai (moi lan tat / bat la
+     * game xep lai ca man choi, la bai dang chon bi tra ve cho cu).
+     */
+    public static boolean canTatPhim() {
+        try {
+            if (docPhim() && phimMuon == 1 && main.a.z != null && dm.d) {
+                main.a.z.a = false;
+                return false;
+            }
+        } catch (Throwable e) {
+        }
+        return dm.d;
+    }
     /** vua cham ra ngoai o chat luc dang go: dong o chat + ban phim o khung ke tiep (KbHook.tick), nuot lan cham nay */
     public static boolean dongChat, nuotCham;
 
@@ -98,8 +130,17 @@ public final class HdUi {
      * khong nuot cham vao phim mem / ban do.
      */
     public static void sauPhimAo() {
-        if (!hd() || docPhim()) {
-            return;                     // ban doc: ban phim ao cua game giu nguyen cho o day man hinh nhu ban cu
+        if (!hd()) {
+            return;
+        }
+        if (docPhim()) {
+            // ban doc: ban phim ao cua game giu nguyen cho o day man hinh nhu ban cu - TRU khi no chi duoc tao de go chat
+            // (bam bong chat luc ban phim ao dang tat): khi do lam nhu ban ngang, khong chiem cho -> man choi / la bai
+            // khong bi xep lai moi lan mo chat (nguoi dung 01/12: "ban doc khi an chat la la bai bi sap xep lai")
+            if (!sapGo) {
+                return;
+            }
+            sapGo = false;
         }
         try {
             b p = main.a.z;
@@ -391,6 +432,9 @@ public final class HdUi {
                 }
             } catch (Throwable e) {
             }
+            if (co && !dm.d && docPhim()) {
+                sapGo = true;           // game sap tao ban phim ao chi de go chat
+            }
             return co;
         }
         return main.a.a(x, y, w, h);
@@ -516,9 +560,11 @@ public final class HdUi {
                 return;
             }
             if (!dm.d) {
+                sapGo = docPhim();
                 dm.d = true;
                 dm.b().b[4] = 1;
                 main.a.a.b();
+                sapGo = false;
                 main.a.z.a = true;
             } else if (docPhim() && main.a.z != null && !main.a.z.a) {
                 phimMuon = 1;           // ban doc: ban phim ao dang o mui ten -> go chu, dong chat xong tra lai
@@ -919,7 +965,7 @@ public final class HdUi {
     static final int CAO = 22;      // cao nut chu
     static final int NUT = 24;      // canh nut bieu tuong
     static final int MAU_NUT = 0x2C88E2;
-    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_PHIM = 7, N_SO = 8;
+    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_PHIM = 7, N_TU = 8, N_SO = 9;
     private static final int[][] vn = new int[N_SO][4];     // x, y, rong, cao (rong = 0: khong co nut)
     static long vnLuc;                                      // luc ve cac nut tren (ms)
     private static int chamPhim = -1;                       // phim mem vua cham (vungPhimMem -> phimNao)
@@ -1134,9 +1180,20 @@ public final class HdUi {
             xt += NUT + 6;
         }
         // ban doc: nut bat / tat ban phim ao cua game (ban cu: hinh tay cam o goc trai tren)
-        if (tran && (theGioi || phong) && !(man instanceof es) && main.a.m() && docPhim()) {
+        if (tran && docPhim() && !(man instanceof es) && (phong || (theGioi && main.a.m()))) {
             veNutAnh(g, main.a.z != null && !main.a.z.a ? "nut_phim_bat" : "nut_phim", N_PHIM, xt, yT);
             xt += NUT + 6;
+        }
+        // Kim Cuong: nut bat / tat TU CHOI (KcTu)
+        if (tran && man instanceof ek) {
+            String tu = KcTu.bat ? "Tự chơi: BẬT" : "Tự chơi";
+            int wt = rongNutChu(tu);
+            int xtu = xt;
+            if (KcTu.bat) {
+                kieu(g, 5, xtu - 2, yT - 2, wt + 4, CAO + 4, 9, 0x7CFF6A);
+            }
+            veNutChu(g, N_TU, xtu, yT, wt, tu);
+            xt += wt + 6;
         }
         // ---- cum tren phai: hanh dong, cam xuc, chuc nang (= phim mem giua "Chon")
         int xp = W - gocP;
@@ -1313,13 +1370,19 @@ public final class HdUi {
             main.a.f = false;
             return false;
         }
+        if (n == N_TU && trong(n, main.a.j, main.a.k, 9)) {
+            KcTu.bat = !KcTu.bat;
+            main.a.g = false;
+            main.a.f = false;
+            return false;
+        }
         if (n == N_PHIM && trong(n, main.a.j, main.a.k, 9)) {
             batTatPhimAo();
             main.a.g = false;
             main.a.f = false;
             return false;
         }
-        if (n < 0 || n == N_CHAT || n == N_PHIM || !trong(n, main.a.j, main.a.k, 9)) {     // nut chat: gy.l() lo tiep (vungChat)
+        if (n < 0 || n == N_CHAT || n == N_PHIM || n == N_TU || !trong(n, main.a.j, main.a.k, 9)) {     // nut chat: gy.l() lo tiep (vungChat)
             return false;
         }
         if (n <= N_PHAI) {
@@ -1377,6 +1440,9 @@ public final class HdUi {
 
     /** gw.a(int map): ban goc tu bat ban phim ao o map 14 / 15 / 16 (khu cau ca). Ban HD: khong bao gio */
     public static int mapPhim(int map) {
+        if (hd() && docPhim() && (map == 14 || map == 15 || map == 16)) {
+            phimMuon = 1;               // khu cau ca tu bat ban phim ao (can phim de cau): coi nhu nguoi choi muon bat
+        }
         return hd() && !docPhim() ? -1 : map;
     }
 

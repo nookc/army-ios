@@ -66,10 +66,11 @@ public class PatchFarmFx {
                 continue;                      // ban cu cua lop moi (chay lai patcher tren jar da va)
             }
             switch (name) {
-                case "main/a.class": data = va(va(va(va(data, PatchFarmFx::keyTap, can, name), PatchFarmFx::tocDoVongLap, can, name), PatchFarmFx::veNoi, can, name), PatchFarmFx::hd12, can, name); data = va(data, PatchFarmFx::hdPhimAo, can, name); data = va(data, PatchFarmFx::hdDai, can, name); data = va(data, PatchFarmFx::hdHop, can, name); break;
+                case "main/a.class": data = va(data, PatchFarmFx::xepPhong, can, name); data = va(va(va(va(data, PatchFarmFx::keyTap, can, name), PatchFarmFx::tocDoVongLap, can, name), PatchFarmFx::veNoi, can, name), PatchFarmFx::hd12, can, name); data = va(data, PatchFarmFx::hdPhimAo, can, name); data = va(data, PatchFarmFx::hdDai, can, name); data = va(data, PatchFarmFx::hdHop, can, name); break;
                 case "jj.class": data = va(data, PatchFarmFx::moTruong, can, name); break;
                 case "le.class": data = va(data, PatchFarmFx::hdLe, can, name); break;
-                case "im.class": data = va(data, PatchFarmFx::hdOChat, can, name); break;
+                case "ek.class": data = va(data, PatchFarmFx::kcTu, can, name); break;
+                case "im.class": data = va(va(data, PatchFarmFx::hdOChat, can, name), PatchFarmFx::chatDong, can, name); break;
                 case "hj.class": data = va(data, PatchFarmFx::hdGoc, can, name); break;
                 case "dm.class": data = va(data, PatchFarmFx::tocDoCaiDat, can, name); break;
                 case "kc.class": data = va(data, PatchFarmFx::cayRong, can, name); break;
@@ -212,7 +213,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("ds_cao", 0) == 1 && can.getOrDefault("ds_cat", 0) == 1
                 && can.getOrDefault("nut_shop", 0) == 1 && can.getOrDefault("hoi_shop", 0) == 2
                 && can.getOrDefault("tt_xem", 0) == 1 && can.getOrDefault("mo_truong", 0) == 6
-                && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1
+                && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1 && can.getOrDefault("chat_dong", 0) == 1 && can.getOrDefault("xep_phong", 0) == 1 && can.getOrDefault("kc_tu_u", 0) == 1 && can.getOrDefault("kc_tu_l", 0) == 1 && can.getOrDefault("kc_tu_e", 0) == 1
                 && can.getOrDefault("tp_tin", 0) == 1 && can.getOrDefault("tp_nap", 0) == 2 && can.getOrDefault("tp_cap_nhat", 0) == 1
                 && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
                 && can.getOrDefault("hd_cam_truoc", 0) == 1 && can.getOrDefault("cham_dat", 0) >= 6
@@ -1278,6 +1279,81 @@ public class PatchFarmFx {
                 l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "truoc", "(Lgr;Ljavax/microedition/lcdui/Graphics;)V", false));
                 mn.instructions.insert(l);
                 dem(can, "thu_muot_hu");
+            }
+        }
+    }
+
+    /**
+     * main.a.b() (doi kich thuoc / tao - xoa ban phim ao): "kx.i.e()" (xep lai phong choi) -> HdUi.xepPhong(kx.i): bo qua khi
+     * kich thuoc vung choi KHONG doi (mo / dong chat) - truoc day moi lan mo chat la bai bi xep lai.
+     */
+    static void xepPhong(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("b") || !mn.desc.equals("()V") || mn.instructions == null) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) n).owner.equals("kx") && ((MethodInsnNode) n).name.equals("e")
+                        && ((MethodInsnNode) n).desc.equals("()V")) {
+                    mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "xepPhong", "(Lkx;)V", false));
+                    dem(can, "xep_phong");
+                }
+            }
+        }
+    }
+
+    /**
+     * Kim Cuong tu choi (KcTu): mo cac truong cua ek, cho goi ek.u() (doi 2 o ngoc), dau ek.l() goi KcTu.nhip(this).
+     */
+    static void kcTu(ClassNode cn, Map<String, Integer> can) {
+        for (FieldNode f : cn.fields) {
+            if ((f.access & Opcodes.ACC_STATIC) == 0) {
+                f.access = (f.access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC;
+            }
+        }
+        for (MethodNode mn : cn.methods) {
+            if (mn.name.equals("u") && mn.desc.equals("()V")) {
+                mn.access = (mn.access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC;
+                dem(can, "kc_tu_u");
+            }
+            if (mn.name.equals("l") && mn.desc.equals("()V") && mn.instructions != null) {
+                InsnList l = new InsnList();
+                l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "KcTu", "nhip", "(Lek;)V", false));
+                mn.instructions.insert(l);
+                dem(can, "kc_tu_l");
+            }
+            // cuoi ek.e() (xep ban ngoc): ban doc net cao day ban ngoc xuong duoi hang nut tren (KcTu.xep)
+            if (mn.name.equals("e") && mn.desc.equals("()V") && mn.instructions != null) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.RETURN) {
+                        InsnList l = new InsnList();
+                        l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "KcTu", "xep", "(Lek;)V", false));
+                        mn.instructions.insertBefore(n, l);
+                    }
+                }
+                dem(can, "kc_tu_e");
+            }
+        }
+    }
+
+    /**
+     * im.a() (dong o chat): "if (jy.b && dm.d)" -> "if (jy.b && HdUi.canTatPhim())": ban doc dang de ban phim ao bat thi chi tra ve
+     * mui ten, khong tat roi bat lai (man choi khong bi xep lai).
+     */
+    static void chatDong(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("()V") || mn.instructions == null) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) n).owner.equals("dm") && ((FieldInsnNode) n).name.equals("d")
+                        && ((FieldInsnNode) n).desc.equals("Z")) {
+                    mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "canTatPhim", "()Z", false));
+                    dem(can, "chat_dong");
+                    break;
+                }
             }
         }
     }
