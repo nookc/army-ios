@@ -45,6 +45,24 @@ public final class KbHook {
      *  cua o truoc vao o sau) */
     static Object oCu;
 
+    /**
+     * Lan 63 - app native chay do hoa "Thuong" (khong bat may ve net cao): go xong o chu (o nhap so luong, o chat...) ma game goc de nguyen
+     * che do go chu -> ban phim dien thoai dung mai, hoac dong roi thi vung ban phim ao bi to den. Nay xu ly nhu ban doc net cao: het o
+     * chu / gui chat xong thi tra ban phim ao ve mui ten va dong ban phim dien thoai.
+     */
+    private static int laThuong = -1;
+
+    static boolean thuong() {
+        if (laThuong < 0) {
+            try {
+                laThuong = System.getProperty("j2n.app") != null && System.getProperty("j2n.hdk") == null ? 1 : 0;
+            } catch (Throwable t) {
+                laThuong = 0;
+            }
+        }
+        return laThuong == 1;
+    }
+
     static int kieuO(dx o) {
         return o != null && o.H == 2 ? 2 : 1;
     }
@@ -68,7 +86,7 @@ public final class KbHook {
                 return true;
             }
         }
-        if (p.a && HdUi.phimMuon == 1 && HdUi.docPhim()) {
+        if (p.a && ((HdUi.phimMuon == 1 && HdUi.docPhim()) || thuong())) {
             // ban doc, ban phim ao dang bat: go xong 1 o chu cua form (cham ra ngoai o / form dong) ma game goc de nguyen che
             // do go chu -> tra ban phim ao ve mui ten (khong bat nguoi choi tu bam "abc")
             dx o1 = KeyTap.oDangGo();
@@ -100,7 +118,7 @@ public final class KbHook {
             } else if (chat && !im.c) {
                 // da gui / dong o chat: tat che do go chu nhu khi bam lai bong chat (ban phim ao + ban phim dien thoai)
                 chat = false;
-                if (HdUi.phimMuon == 1 && HdUi.docPhim()) {
+                if ((HdUi.phimMuon == 1 && HdUi.docPhim()) || thuong()) {
                     // ban doc, ban phim ao dang bat: chi tra ve mui ten (khong tat roi bat lai -> man choi khong bi xep lai)
                     p.a = false;
                     shown = false;

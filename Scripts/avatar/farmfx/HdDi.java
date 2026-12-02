@@ -324,13 +324,13 @@ public final class HdDi {
 
     /** vong quay so: toc do dau (ban goc 100 + luc, luc 0..180). Cao hon de vong quay nhanh ro, toi da 280 (14 do / nhip) */
     public static int quayDau(int j) {
-        int v = j + 110;
-        return v > 280 ? 280 : v < 120 ? 120 : v;
+        int v = j + 30;         // lan 63: "quay so tung vong cho nhanh hon nua" - toc do dau 100..180 (truoc 120..280)
+        return v > 180 ? 180 : v < 100 ? 100 : v;
     }
 
     /** vong quay so: moi nhip giam 5 (ban goc giam 1) - quay 2 giay roi cham dan thay vi 5-14 giay */
     public static int quayGiam(int j) {
-        return j - 10;      // lan 61: "toc do quay so rat cham" -> giam 10 moi nhip (truoc 5): 1 luot con ~2-3 giay
+        return j - 18;      // lan 63: giam 18 moi nhip (lan 61: 10; phai < 20 de khong nhay qua doan can vao o): 1 luot ~1-2 giay
     }
 
     // ---------------------------------------------------------------- vong quay so: quay tiep / tu quay ngay tren man vong quay
@@ -422,7 +422,7 @@ public final class HdDi {
             if (o.ad == v) {                    // da hien du 3 qua: nghi 1 giay cho nguoi choi nhin roi quay tiep
                 if (quayXong == 0) {
                     quayXong = now;
-                } else if (now - quayXong >= 1000) {
+                } else if (now - quayXong >= 300) {      // lan 63: tu quay cho 0,3 giay giua 2 luot (truoc 1 giay)
                     quayXong = 0;
                     quayNua(o, s, m, true);
                 }

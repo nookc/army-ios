@@ -52,7 +52,7 @@ static int gGameXinPhim = 0;
 /* lan 62 - ban doc do hoa "Thuong": chat xong ban phim iPhone khong tu dong, cham ra ngoai cung khong dong (tester).
    gXinPhimLuc = lan gan nhat game xin ban phim (KbHook); dong_phim_thuong() dong ban phim khi cham vao man choi. */
 static NSTimeInterval gXinPhimLuc = 0;
-static void dong_phim_thuong(void);
+static void dong_phim_thuong(void) __attribute__((unused));
 
 static const int SIZES[] = {240, 320, 360};
 static NSString *const SIZE_NAMES[] = {@"To (240)", @"Vừa (320)", @"Nhỏ (360)"};
@@ -127,7 +127,7 @@ static int savedWidth(void) {
     if (!gStarted) return;
     CGPoint p = [self gamePoint:touches.anyObject];
     _down = YES;
-    if (!gBanHd) dong_phim_thuong();        /* do hoa Thuong: cham vao man choi luc ban phim iPhone dang mo -> dong ban phim */
+    /* (lan 62 dong ban phim o day; lan 63 bo: game con o che do go chu thi vung ban phim ao bi den - de KbHook tu thoat che do go chu) */
     j2n_post(J2N_POINTER_PRESS, (int)p.x, (int)p.y);
 }
 
