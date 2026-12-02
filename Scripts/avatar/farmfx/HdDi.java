@@ -330,7 +330,7 @@ public final class HdDi {
 
     /** vong quay so: moi nhip giam 5 (ban goc giam 1) - quay 2 giay roi cham dan thay vi 5-14 giay */
     public static int quayGiam(int j) {
-        return j - 5;
+        return j - 10;      // lan 61: "toc do quay so rat cham" -> giam 10 moi nhip (truoc 5): 1 luot con ~2-3 giay
     }
 
     // ---------------------------------------------------------------- vong quay so: quay tiep / tu quay ngay tren man vong quay

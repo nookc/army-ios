@@ -118,10 +118,14 @@ public final class TocDo {
             d.b[4] = 0;
         }
         nhan();
+        DoHoa.caiDat(d);        // lan 61: ban doc - dong 3 thanh "Do hoa: HD / Thuong"
     }
 
     /** dau dm.e(int) (doi gia tri dong dang chon): dong "Toc do game" -> x1..x10 (vong) */
     public static boolean doi(dm d, int n) {
+        if (DoHoa.doi(d, n)) {
+            return true;
+        }
         if (d.g != 4) {
             return false;
         }

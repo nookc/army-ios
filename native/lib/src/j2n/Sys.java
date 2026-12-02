@@ -23,6 +23,9 @@ public final class Sys {
         if (key.equals("microedition.io.file.FileConnection.version")) {
             return null;
         }
+        if (key.equals("j2n.app")) {
+            return "1";                             // dang chay trong app native (client: DoHoa - chon do hoa HD / Thuong o ban doc)
+        }
         if (key.equals("j2n.hd")) {
             return Disp.hdAnh() ? "1" : null;       // Avatar HD: client (HdAnh) xin bo anh HD cua may chu
         }

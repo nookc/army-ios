@@ -43,7 +43,7 @@ public class PatchFarmFx {
                 moi.put(f.getName(), java.nio.file.Files.readAllBytes(f.toPath()));
             }
         }
-        for (String c : new String[]{"KeyTap.class", "LandFx.class", "CayRong.class", "TocDo.class", "DauTruong.class", "GiaLuong.class", "KhoO.class", "ChamVat.class", "CuoiAn.class"}) {
+        for (String c : new String[]{"KeyTap.class", "LandFx.class", "CayRong.class", "TocDo.class", "ChamSoc.class", "DoHoa.class", "DauTruong.class", "GiaLuong.class", "KhoO.class", "ChamVat.class", "CuoiAn.class"}) {
             if (!moi.containsKey(c)) {
                 throw new IllegalStateException("thieu " + c);
             }
@@ -79,7 +79,7 @@ public class PatchFarmFx {
                         data = va(data, PatchFarmFx::goLoiIr, can, name);       // CHI ban thu (-Dgoloi=1): chen diem theo doi
                     }
                     break;
-                case "go.class": data = va(va(va(va(data, PatchFarmFx::luatDat, can, name), PatchFarmFx::tromCay, can, name), PatchFarmFx::nhanChon, can, name), PatchFarmFx::chamDat, can, name); break;
+                case "go.class": data = va(va(va(va(data, PatchFarmFx::luatDat, can, name), PatchFarmFx::tromCay, can, name), PatchFarmFx::nhanChon, can, name), PatchFarmFx::chamDat, can, name); data = va(data, PatchFarmFx::chamSoc, can, name); break;
                 case "kz.class": data = va(data, PatchFarmFx::lenh118, can, name); break;
                 case "b.class": data = va(data, PatchFarmFx::banPhim, can, name); break;
                 case "ae.class": data = va(va(va(data, PatchFarmFx::dauTruongAe, can, name), PatchFarmFx::cuoiAn, can, name), PatchFarmFx::nutShop, can, name); break;
@@ -215,7 +215,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("tt_xem", 0) == 1 && can.getOrDefault("mo_truong", 0) == 6
                 && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1 && can.getOrDefault("chat_dong", 0) == 1 && can.getOrDefault("xep_phong", 0) == 1 && can.getOrDefault("kc_tu_u", 0) == 1 && can.getOrDefault("kc_tu_l", 0) == 1 && can.getOrDefault("kc_tu_e", 0) == 1 && can.getOrDefault("gw_o_do", 0) == 1
                 && can.getOrDefault("tp_tin", 0) == 1 && can.getOrDefault("tp_nap", 0) == 2 && can.getOrDefault("tp_cap_nhat", 0) == 1
-                && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
+                && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("cs_menu", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
                 && can.getOrDefault("hd_cam_truoc", 0) == 1 && can.getOrDefault("cham_dat", 0) >= 6
                 && can.getOrDefault("dau_shop", 0) == 1 && can.getOrDefault("ve_o", 0) == 2
                 && can.getOrDefault("ve_preview", 0) == 1 && can.getOrDefault("ve_noi", 0) == 1
@@ -1534,6 +1534,39 @@ public class PatchFarmFx {
      * Sua (moi ban): j dau = HdDi.quayDau (cao hon -> quay nhanh ro), moi nhip giam HdDi.quayGiam (5), bo cuoi tu j < 20
      * (~0,9 do / nhip, van di qua tung do nen chac chan can duoc vao o). 1 luot con ~4-5 giay. May chu khong doi.
      */
+    /**
+     * Lan 61 - MENU trong nong trai cua minh (go.a(int, int), case 7 dung Vector cac muc by(kf.dR, 10) / by(kf.dS, 8) / by(kf.dT, 9) / Thoat):
+     *  - ngay truoc luc mo menu (le.a().a(vector, 0) sau by(kf.dT, 9)): ChamSoc.them(vector) -> muc "Cham soc nhanh" dung dau.
+     */
+    static void chamSoc(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (mn.instructions == null || !mn.name.equals("a") || !mn.desc.equals("(II)V")) {
+                continue;
+            }
+            AbstractInsnNode dR = null;
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) n).owner.equals("kf") && ((FieldInsnNode) n).name.equals("dR")) {
+                    dR = n;
+                }
+            }
+            if (dR == null) {
+                continue;
+            }
+            // tu kf.dR di toi: tim invokestatic le.a()Lle; dau tien (mo menu) -> chen ChamSoc.them(vector o bien 1) truoc no
+            for (AbstractInsnNode n = dR; n != null; n = n.getNext()) {
+                if (n.getOpcode() == Opcodes.INVOKESTATIC && ((MethodInsnNode) n).owner.equals("le") && ((MethodInsnNode) n).name.equals("a")
+                        && ((MethodInsnNode) n).desc.equals("()Lle;")) {
+                    InsnList l = new InsnList();
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                    l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ChamSoc", "them", "(Ljava/util/Vector;)V", false));
+                    mn.instructions.insertBefore(n, l);
+                    dem(can, "cs_menu");
+                    break;
+                }
+            }
+        }
+    }
+
     static void quayNhanh(ClassNode cn, Map<String, Integer> can) {
         for (MethodNode mn : cn.methods) {
             if (mn.instructions == null) {

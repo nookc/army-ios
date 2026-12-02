@@ -93,7 +93,9 @@ public final class MainActivity extends Activity {
         prefs = getSharedPreferences("avatar", MODE_PRIVATE);
         if (!started) {
             banNgang = coTep("hd.cfg");
-            banHd = true;
+            // lan 61: ban doc chon duoc do hoa (man Cai dat cua game, client DoHoa): co kho RMS "avthuong" = "Thuong" (nhu cu,
+            // khong bat may ve net cao); khong co = HD. Ban ngang luon HD.
+            banHd = banNgang || !new File(new File(getFilesDir(), "rms"), "rms_61767468756f6e67.db").exists();
         }
         if (banNgang) {
             // ban HD: luon ngang (xoay 2 chieu theo may). Manifest cua ban HD cung dat sensorLandscape nen mo len la ngang ngay

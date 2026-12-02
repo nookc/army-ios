@@ -1154,7 +1154,9 @@ static void autotest(void) {
     NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
     gAutotest = [args containsObject:@"-autotest"];
     gBanNgang = [NSBundle.mainBundle pathForResource:@"hd" ofType:@"cfg"] != nil;
-    gBanHd = YES;
+    /* lan 61: ban doc chon duoc do hoa (man Cai dat cua game, client DoHoa): co kho RMS "avthuong" = "Thuong" (nhu cu, khong bat
+       may ve net cao); khong co = HD. Ban ngang luon HD. */
+    gBanHd = gBanNgang || ![NSFileManager.defaultManager fileExistsAtPath:[gDataDir stringByAppendingPathComponent:@"rms_61767468756f6e67.db"]];
     NSUInteger i = [args indexOfObject:@"-avatar.server"];
     if (i != NSNotFound && i + 1 < args.count) gArgServer = normalizeServer(args[i + 1]);
 
