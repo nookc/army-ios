@@ -49,6 +49,10 @@ static void autotest(void);
 static __weak GameVC *gVC;
 /* game dang xin ban phim (KbHook: o go chu cua game). 0 = ban phim do nguoi choi tu bat bang nut Aa */
 static int gGameXinPhim = 0;
+/* lan 62 - ban doc do hoa "Thuong": chat xong ban phim iPhone khong tu dong, cham ra ngoai cung khong dong (tester).
+   gXinPhimLuc = lan gan nhat game xin ban phim (KbHook); dong_phim_thuong() dong ban phim khi cham vao man choi. */
+static NSTimeInterval gXinPhimLuc = 0;
+static void dong_phim_thuong(void);
 
 static const int SIZES[] = {240, 320, 360};
 static NSString *const SIZE_NAMES[] = {@"To (240)", @"Vừa (320)", @"Nhỏ (360)"};
@@ -123,6 +127,7 @@ static int savedWidth(void) {
     if (!gStarted) return;
     CGPoint p = [self gamePoint:touches.anyObject];
     _down = YES;
+    if (!gBanHd) dong_phim_thuong();        /* do hoa Thuong: cham vao man choi luc ban phim iPhone dang mo -> dong ban phim */
     j2n_post(J2N_POINTER_PRESS, (int)p.x, (int)p.y);
 }
 
@@ -289,6 +294,16 @@ static NSUInteger so_ky_tu_game(NSString *s, NSUInteger tu) {
      * phim van mo che man hinh). Game dang xin ban phim (o go chu cua game) thi de game tu dong (KbHook) - vd dang nhap
      * xong o tai khoan con sang o mat khau. */
     if (!gGameXinPhim) [self resignFirstResponder];
+    else if (!gBanHd) {
+        /* do hoa Thuong: game xin ban phim (bam bong chat) ma gui xong khong bao dong. Cho 0,7 giay: game khong xin lai
+           (khong phai sang o chu khac nhu tai khoan -> mat khau) thi dong ban phim. */
+        NSTimeInterval luc = gXinPhimLuc;
+        __weak KeyView *toi = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.7 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            KeyView *k = toi;
+            if (k && gXinPhimLuc == luc && k.isFirstResponder) [k resignFirstResponder];
+        });
+    }
     return NO;
 }
 
@@ -703,6 +718,7 @@ static void ios_kb_hook(int show, int area);
     _gameKbArea = show ? MAX(1, area) : 0;
     gGameXinPhim = show ? 1 : 0;
     if (show) {
+        gXinPhimLuc = [NSDate timeIntervalSinceReferenceDate];
         /* KbHook: 1 o chu thuong, 2 o mat khau; goi lai khi doi o -> o an bat dau lai tu dau */
         [_keys kieuMatKhau:(show == 2)];
         [_keys datLai];
@@ -1078,6 +1094,11 @@ static void at_key(int k) {
     j2n_post(J2N_KEY_PRESS, k, 0);
     usleep(100000);
     j2n_post(J2N_KEY_RELEASE, k, 0);
+}
+
+static void dong_phim_thuong(void) {
+    GameVC *vc = gVC;
+    if (vc && vc.keyView.isFirstResponder) [vc.keyView resignFirstResponder];
 }
 
 /* go chu qua dung duong ban phim iPhone (KeyView.insertText) */
