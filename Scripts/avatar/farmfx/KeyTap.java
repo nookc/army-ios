@@ -311,6 +311,7 @@ public final class KeyTap {
      * khong de len o luoi va chu), mon thu cung thi ve hinh con thu (thu nho vua khung) thay cho nguoi.
      */
     public static void vePreview(hn c, javax.microedition.lcdui.Graphics g, int x, int y, boolean b) {
+        TuDong.veNang(g, x, y, gy.Y);   // lan 67: dong "Lần N: xịt..." + nut Hủy trong khung luc may chu dang tu nang
         if (!dangXem) {
             if (c != null) {
                 c.a(g, x, y, b);
@@ -507,6 +508,9 @@ public final class KeyTap {
         HdUi.cham(x, y);                 // ban HD: gon song tai cho cham
         if (DauTruong.cham(x, y)) {
             return;                      // cham vao bang sung / nut / boss o dau truong
+        }
+        if (TuDong.cham(x, y)) {
+            return;                      // lan 67: cham vao o "Hủy" (khung nang cap / vong quay)
         }
         if (main.a.z != null) {
             // man doc: ban phim nam duoi (y >= chieu cao man choi); man ngang: ban phim nam ben phai

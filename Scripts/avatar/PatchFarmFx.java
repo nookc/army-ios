@@ -135,6 +135,7 @@ public class PatchFarmFx {
             }
             if (name.equals("ae.class")) {
                 data = va(data, PatchFarmFx::menuLenh, can, name);
+                data = va(data, PatchFarmFx::menuGoc, can, name);       // lan 67: "Them NPC" o dau MENU khi dung gan NPC
             }
             if (name.equals("cz.class")) {
                 data = va(data, PatchFarmFx::duaChip, can, name);
@@ -155,6 +156,7 @@ public class PatchFarmFx {
                 data = va(data, PatchFarmFx::hdQuay, can, name);
                 data = va(data, PatchFarmFx::quayNhanh, can, name);
                 data = va(data, PatchFarmFx::quayLai, can, name);
+                data = va(data, PatchFarmFx::quayMoi, can, name);       // lan 67: o "Dang tu quay / Huy" + 3 mon hien nhanh hon
             }
             if (name.equals("main/a.class")) {
                 data = va(data, PatchFarmFx::tpNoi, can, name);
@@ -215,7 +217,8 @@ public class PatchFarmFx {
                 && can.getOrDefault("tt_xem", 0) == 1 && can.getOrDefault("mo_truong", 0) == 6
                 && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1 && can.getOrDefault("chat_dong", 0) == 1 && can.getOrDefault("xep_phong", 0) == 1 && can.getOrDefault("kc_tu_u", 0) == 1 && can.getOrDefault("kc_tu_l", 0) == 1 && can.getOrDefault("kc_tu_e", 0) == 1 && can.getOrDefault("gw_o_do", 0) == 1
                 && can.getOrDefault("tp_tin", 0) == 1 && can.getOrDefault("tp_nap", 0) == 2 && can.getOrDefault("tp_cap_nhat", 0) == 1
-                && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("cs_menu", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
+                && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("cs_menu", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1
+                && can.getOrDefault("quay_ve", 0) >= 1 && can.getOrDefault("quay_he", 0) == 1 && can.getOrDefault("quay_buoc", 0) == 1 && can.getOrDefault("menu_goc", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
                 && can.getOrDefault("hd_cam_truoc", 0) == 1 && can.getOrDefault("cham_dat", 0) >= 6
                 && can.getOrDefault("dau_shop", 0) == 1 && can.getOrDefault("ve_o", 0) == 2
                 && can.getOrDefault("ve_preview", 0) == 1 && can.getOrDefault("ve_noi", 0) == 1
@@ -1778,6 +1781,71 @@ public class PatchFarmFx {
     }
 
     /** ae.d(II)V (chon muc trong MENU do may chu dat): cx.h(vi tri) -> cx.h(TpMo.maLenh(vi tri)) */
+    /**
+     * lan 67 - hw (man vong quay):
+     *  - hw.a(Graphics): truoc moi RETURN -> aload_1; TuDong.veQuay(Graphics) (o "Dang tu quay: luot N" + nut Huy)
+     *  - hw.k(): doan "(now / 100 - x) > (i + 1) * 5" (3 mon hien cach nhau 0,5 giay) -> iconst_5 thanh HdDi.quayHe()
+     */
+    static void quayMoi(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (mn.instructions == null) {
+                continue;
+            }
+            if (mn.name.equals("a") && mn.desc.equals("(" + G + ")V")) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.RETURN) {
+                        InsnList l = new InsnList();
+                        l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "TuDong", "veQuay", "(" + G + ")V", false));
+                        mn.instructions.insertBefore(n, l);
+                        dem(can, "quay_ve");
+                    }
+                }
+            }
+            if (mn.name.equals("k") && mn.desc.equals("()V")) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    // h = h - j  ->  h = HdDi.quayBuoc(h, j)   (getfield h; aload_0; getfield j; ISUB; putfield h)
+                    if (n.getOpcode() == Opcodes.ISUB && n.getPrevious() instanceof FieldInsnNode && ((FieldInsnNode) n.getPrevious()).owner.equals("hw")
+                            && ((FieldInsnNode) n.getPrevious()).name.equals("j") && n.getNext() instanceof FieldInsnNode
+                            && n.getNext().getOpcode() == Opcodes.PUTFIELD && ((FieldInsnNode) n.getNext()).name.equals("h")) {
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdDi", "quayBuoc", "(II)I", false));
+                        dem(can, "quay_buoc");
+                        continue;
+                    }
+                    // iload; iconst_1; iadd; ICONST_5; imul; i2l; lcmp
+                    if (n.getOpcode() == Opcodes.ICONST_5 && n.getNext() != null && n.getNext().getOpcode() == Opcodes.IMUL
+                            && n.getPrevious() != null && n.getPrevious().getOpcode() == Opcodes.IADD
+                            && n.getNext().getNext() != null && n.getNext().getNext().getOpcode() == Opcodes.I2L) {
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdDi", "quayHe", "()I", false));
+                        dem(can, "quay_he");
+                    }
+                }
+            }
+        }
+    }
+
+    /** lan 67 - ae.A() (dung MENU goc): truoc "le.a()" dau tien -> aload_1; aload_2; TuDong.menuGoc(Vector, short[]); astore_2 */
+    static void menuGoc(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("A") || !mn.desc.equals("()V")) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.INVOKESTATIC && ((MethodInsnNode) n).owner.equals("le") && ((MethodInsnNode) n).name.equals("a")
+                        && ((MethodInsnNode) n).desc.equals("()Lle;")) {
+                    InsnList l = new InsnList();
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                    l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "TuDong", "menuGoc", "(Ljava/util/Vector;[S)[S", false));
+                    l.add(new VarInsnNode(Opcodes.ASTORE, 2));
+                    mn.instructions.insertBefore(n, l);
+                    dem(can, "menu_goc");
+                    break;
+                }
+            }
+        }
+    }
+
     static void menuLenh(ClassNode cn, Map<String, Integer> can) {
         for (MethodNode mn : cn.methods) {
             if (!mn.name.equals("d") || !mn.desc.equals("(II)V")) {

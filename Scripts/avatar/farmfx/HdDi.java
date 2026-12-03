@@ -324,13 +324,54 @@ public final class HdDi {
 
     /** vong quay so: toc do dau (ban goc 100 + luc, luc 0..180). Cao hon de vong quay nhanh ro, toi da 280 (14 do / nhip) */
     public static int quayDau(int j) {
+        // lan 67 ("tang toc do quay ra mon nhanh len, toc do chu khong phai ti le"): may chu dat muc toc do (TuDong.qsToc)
+        if (TuDong.qsToc >= 3) {
+            return 56;          // 56, 38, 20 roi can vao o: vong quay ~0,5 giay
+        }
+        if (TuDong.qsToc == 2) {
+            return 92;          // 92, 74, 56, 38, 20 roi can vao o: ~0,8 giay
+        }
         int v = j + 30;         // lan 63: "quay so tung vong cho nhanh hon nua" - toc do dau 100..180 (truoc 120..280)
         return v > 180 ? 180 : v < 100 ? 100 : v;
     }
 
+    /** vong quay so: 3 mon hien cach nhau bao nhieu phan muoi giay (ban goc 5 = 0,5 giay) */
+    public static int quayHe() {
+        return TuDong.qsToc >= 3 ? 1 : TuDong.qsToc == 2 ? 2 : 5;
+    }
+
+    public static boolean dangTuQuay() {
+        return tuQuay;
+    }
+
+    /** nguoi choi bam "Hủy" tren o dang quay, hoac may chu bao dung (ra mon vinh vien) */
+    public static void dungTuQuay() {
+        tuQuay = false;
+        quayXong = 0;
+        quayGui = 0;
+    }
+
     /** vong quay so: moi nhip giam 5 (ban goc giam 1) - quay 2 giay roi cham dan thay vi 5-14 giay */
     public static int quayGiam(int j) {
-        return j - 18;      // lan 63: giam 18 moi nhip (lan 61: 10; phai < 20 de khong nhay qua doan can vao o): 1 luot ~1-2 giay
+        int n = j - 18;     // lan 63: giam 18 moi nhip (lan 61: 10; phai < 20 de khong nhay qua doan can vao o): 1 luot ~1-2 giay
+        // lan 67: con duoi 40 thi chuyen sang "can vao o" (gia tri < 20; buoc di that do quayBuoc quyet dinh)
+        return TuDong.qsToc >= 2 && n < 40 ? 19 : n;
+    }
+
+    /**
+     * vong quay so, moi nhip: goc moi = goc - toc do (ban goc: h - j). Dang can vao o (j < 20): ban goc bo tung 2..19 don vi
+     * toi vach o gan nhat (600 don vi / o) - cham nhat mat toi 2 giay. Muc toc do 2 / 3: buoc 36 / 60 don vi va dung DUNG vach.
+     */
+    public static int quayBuoc(int h, int j) {
+        if (j >= 20 || j <= 0 || TuDong.qsToc < 2) {
+            return h - j;
+        }
+        int con = h % 600;                  // con bao nhieu don vi nua thi toi vach
+        if (con < 0) {
+            con += 600;
+        }
+        int buoc = TuDong.qsToc >= 3 ? 60 : 36;
+        return h - (con < buoc ? con : buoc);
     }
 
     // ---------------------------------------------------------------- vong quay so: quay tiep / tu quay ngay tren man vong quay
@@ -340,6 +381,7 @@ public final class HdDi {
 
     /** vao man vong quay */
     public static void quayMo() {
+        TuDong.qLuot = 0;
         tuQuay = false;
         quayXong = 0;
         quayGui = 0;
@@ -368,6 +410,9 @@ public final class HdDi {
         cx.a().a((short) s, luc - 90);
         main.a.i();
         quayGui = System.currentTimeMillis();
+        if (tuQuay) {
+            TuDong.qLuot++;
+        }
     }
 
     /** dau hw.a(lenh, _): true = da xu ly */
@@ -395,6 +440,9 @@ public final class HdDi {
             }
             if (lenh == 32) {                   // "Tu quay" / "Dung tu quay"
                 tuQuay = !tuQuay;
+                if (tuQuay) {
+                    TuDong.qLuot = 0;
+                }
                 quayXong = 0;
                 quayGui = 0;
                 return true;
@@ -422,7 +470,7 @@ public final class HdDi {
             if (o.ad == v) {                    // da hien du 3 qua: nghi 1 giay cho nguoi choi nhin roi quay tiep
                 if (quayXong == 0) {
                     quayXong = now;
-                } else if (now - quayXong >= 300) {      // lan 63: tu quay cho 0,3 giay giua 2 luot (truoc 1 giay)
+                } else if (now - quayXong >= (TuDong.qsToc >= 3 ? 100 : TuDong.qsToc == 2 ? 200 : 300)) {   // lan 63: 0,3 giay; lan 67 theo muc toc do
                     quayXong = 0;
                     quayNua(o, s, m, true);
                 }

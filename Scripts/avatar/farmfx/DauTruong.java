@@ -367,6 +367,10 @@ public final class DauTruong {
         try {
             DataInputStream d = m.b();
             int sub = d.readByte();
+            if (sub >= 40) {
+                TuDong.tin(sub, d);         // lan 67: tu dong nang cap / vong quay / gan NPC
+                return true;
+            }
             if (sub == 0) {
                 int n = d.readByte();
                 for (int i = 0; i < n && i < 4; i++) {
