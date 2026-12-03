@@ -5,8 +5,8 @@ import javax.microedition.lcdui.Image;
  * Lan 73 (app ban 23) - quan tri: "ban ca, tai xiu tich hop vo man chon game (sanh OnGame), se co o lua chon o day nua".
  * Man sanh OnGame (lop jy) ve kf.eA.length o: Tien Len, Phom, Kim Cuong, Bau Cua (+ "Chuyen tien" neu con xeng). Them 2 o
  * "Bắn Cá" va "Tài Xỉu" ngay sau cac o do (hang 2 cua luoi 4 cot). May chu bao o nao duoc hien qua lenh 119 / 49 (byte: bit 0 =
- * ban ca, bit 1 = tai xiu) truoc khi mo sanh; may chu cu khong gui -> khong them o nao. Bam o: gui 119 / 47 (ban ca) hoac
- * 119 / 48 (tai xiu), may chu mo bang ban / bang dat cuoc ngay tren man sanh.
+ * ban ca, bit 1 = tai xiu) truoc khi mo sanh; may chu cu khong gui -> khong them o nao. Bam o Ban Ca: gui 119 / 47, may chu
+ * mo bang chon ban ngay tren man sanh. Bam o Tai Xiu: mo BAN TAI XIU (TaiXiuGame - man choi rieng).
  * PatchFarmFx.sanhGame va lop jy: a() goi chuanBi(); a(int,int) hoi chon(); l() doi "so khung anh" thanh soO(); b(Graphics)
  * ve bieu tuong qua veO(). Bieu tuong 40 x 40 tu ve, nhung thang trong lop (PNG) de khong phai them tep vao jar.
  */
@@ -111,10 +111,15 @@ public final class SanhGame {
             }
             int k = o - soGoc;
             if (k < loai.length) {
-                TuDong.gui(loai[k] == 0 ? C_BAN_CA : C_TAI_XIU);
+                if (loai[k] == 0) {
+                    TuDong.gui(C_BAN_CA);           // may chu mo bang chon ban ngay tren man sanh
+                } else {
+                    TaiXiuGame.mo();                // ban Tai xiu: man choi rieng
+                }
             }
             return true;
         } catch (Throwable t) {
+            t.printStackTrace();
             return true;
         }
     }

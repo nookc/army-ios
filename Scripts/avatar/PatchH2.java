@@ -27,7 +27,8 @@ import java.util.zip.ZipOutputStream;
 /**
  * JAR NET CAO cho ban J2ME (chay SAU buildjar NONATIVE=1, TRUOC PatchSv / DoiMayChu):
  *   java PatchH2 vao.jar ra.jar
- * Doi moi loi goi ve / anh / kich thuoc man hinh cua javax.microedition.lcdui trong moi lop (tru H2, H2C va FishGame*)
+ * Doi moi loi goi ve / anh / kich thuoc man hinh cua javax.microedition.lcdui trong moi lop (tru H2, H2C, FishGame* va GoChu - o go
+ * chat / chu phong to ma ban ban ca goi bang toa do that; thanh go cua GoChu chi ve tren app, jar J2ME dung hop nhap cua may)
  * sang ham tinh cung ten cua H2 (xem H2.java), chia doi toa do cham o lop Canvas chinh, them tep danh dau "/h2.cfg".
  * Loi goi lcdui nao CHUA co ham thay ma dung toa do -> dung build (khong de sot lenh ve sai ty le).
  */
@@ -72,7 +73,7 @@ public class PatchH2 {
             }
             boolean lop = n.endsWith(".class");
             String tl = lop ? n.substring(0, n.length() - 6) : "";
-            if (lop && !tl.equals("H2") && !tl.equals("H2C") && !tl.equals("FishGame") && !tl.startsWith("FishGame$")) {
+            if (lop && !tl.equals("H2") && !tl.equals("H2C") && !tl.equals("FishGame") && !tl.startsWith("FishGame$") && !tl.equals("GoChu")) {
                 ClassNode cn = new ClassNode();
                 new ClassReader(d).accept(cn, 0);
                 boolean doi = false;
