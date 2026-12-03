@@ -111,7 +111,7 @@ public class PatchFarmFx {
                 case "kg.class": data = va(data, PatchFarmFx::keoBai, can, name); break;
                 case "ja.class": data = va(data, PatchFarmFx::bauCua, can, name); break;
                 case "gw.class": data = va(data, PatchFarmFx::hdGw, can, name); break;
-                case "jy.class":
+                case "jy.class": data = va(va(data, PatchFarmFx::hdDay, can, name), PatchFarmFx::sanhGame, can, name); break;
                 case "hb.class": data = va(data, PatchFarmFx::hdDay, can, name); break;
                 case "gy.class": data = va(data, PatchFarmFx::hdGy, can, name); break;
                 default: break;
@@ -205,6 +205,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("hd_phim_ao", 0) == 1 && can.getOrDefault("hd_o_chat", 0) >= 1
                 && can.getOrDefault("hd_dai", 0) == 3
                 && can.getOrDefault("hd_day_thanh", 0) == 2 && can.getOrDefault("hd_day_phim", 0) == 2
+                && can.getOrDefault("sanh_mo", 0) == 1 && can.getOrDefault("sanh_chon", 0) == 1 && can.getOrDefault("sanh_so_o", 0) == 3 && can.getOrDefault("sanh_ve_o", 0) == 1
                 && can.getOrDefault("hd_k_hop", 0) == 1 && can.getOrDefault("hd_k_khung", 0) == 5
                 && can.getOrDefault("hd_k_menu", 0) == 4 && can.getOrDefault("hd_k_phim", 0) == 1
                 && can.getOrDefault("trom_cay", 0) == 1 && can.getOrDefault("o_kho", 0) == 2
@@ -1132,6 +1133,51 @@ public class PatchFarmFx {
                     mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "phimMemB",
                             "(Lew;" + G + "Lby;Lby;Lby;)V", false));
                     dem(can, "hd_day_phim");
+                }
+            }
+        }
+    }
+
+    /**
+     * Lan 73 - sanh OnGame (jy) them o "Bắn Cá" / "Tài Xỉu" (SanhGame):
+     *  a()V: dau ham goi SanhGame.chuanBi();  a(II)V: dau ham "if (SanhGame.chon(lenh, this.e)) return;";
+     *  l()V: 3 cho "jy.l.c" (so khung dai anh) -> SanhGame.soO();  b(Graphics)V: "jy.l.a(i, x, y, 0, 3, g)" -> SanhGame.veO(...).
+     */
+    static void sanhGame(ClassNode cn, Map<String, Integer> can) {
+        final String G = "Ljavax/microedition/lcdui/Graphics;";
+        for (MethodNode mn : cn.methods) {
+            if (mn.name.equals("a") && mn.desc.equals("()V")) {
+                mn.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, "SanhGame", "chuanBi", "()V", false));
+                dem(can, "sanh_mo");
+            } else if (mn.name.equals("a") && mn.desc.equals("(II)V")) {
+                InsnList l = new InsnList();
+                LabelNode tiep = new LabelNode();
+                l.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                l.add(new FieldInsnNode(Opcodes.GETFIELD, "jy", "e", "I"));
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "SanhGame", "chon", "(II)Z", false));
+                l.add(new JumpInsnNode(Opcodes.IFEQ, tiep));
+                l.add(new InsnNode(Opcodes.RETURN));
+                l.add(tiep);
+                mn.instructions.insert(l);
+                dem(can, "sanh_chon");
+            } else if (mn.name.equals("l") && mn.desc.equals("()V")) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.GETFIELD && ((FieldInsnNode) n).owner.equals("ht") && ((FieldInsnNode) n).name.equals("c")
+                            && n.getPrevious() != null && n.getPrevious().getOpcode() == Opcodes.GETSTATIC
+                            && ((FieldInsnNode) n.getPrevious()).owner.equals("jy") && ((FieldInsnNode) n.getPrevious()).name.equals("l")) {
+                        mn.instructions.remove(n.getPrevious());
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "SanhGame", "soO", "()I", false));
+                        dem(can, "sanh_so_o");
+                    }
+                }
+            } else if (mn.name.equals("b") && mn.desc.equals("(" + G + ")V")) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n instanceof MethodInsnNode && n.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) n).owner.equals("ht")
+                            && ((MethodInsnNode) n).name.equals("a") && ((MethodInsnNode) n).desc.equals("(IIIII" + G + ")V")) {
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "SanhGame", "veO", "(Lht;IIIII" + G + ")V", false));
+                        dem(can, "sanh_ve_o");
+                    }
                 }
             }
         }

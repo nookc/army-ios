@@ -1117,14 +1117,8 @@ public final class HdUi {
         }
         // Sanh OnGame: may chu da bo xeng (cuoc thang bang xu, app nhan co ae.u = false) thi bo o "Chuyen tien" (doi xu <-> xeng)
         // cuoi danh sach tro choi - quan tri: "may game giai tri gio chi co xu, bo han xeng"
-        try {
-            if (!ae.u && kf.eA != null && kf.eA.length == 5) {
-                String[] n = new String[4];
-                System.arraycopy(kf.eA, 0, n, 0, 4);
-                kf.eA = n;
-            }
-        } catch (Throwable e) {
-        }
+        // lan 73: SanhGame lo ca viec nay (va them o Ban ca / Tai xiu khi may chu cho)
+        SanhGame.chuanBi();
     }
 
     public static void phimMemB(ew o, Graphics g, by l, by c, by r) {

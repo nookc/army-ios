@@ -77,6 +77,8 @@ public final class TuDong implements ii {
                 d.readByte();
                 String t = d.readUTF();
                 qTen = t.length() > 18 ? t.substring(0, 17).trim() + "..." : t;
+            } else if (sub == SanhGame.S_SANH) {            // lan 73: o Ban ca / Tai xiu trong sanh OnGame
+                SanhGame.mo = d.readByte() & 3;
             } else if (sub == S_NPC_GAN) {
                 npcGan = d.readByte() != 0;
                 npcTen = d.readUTF();
