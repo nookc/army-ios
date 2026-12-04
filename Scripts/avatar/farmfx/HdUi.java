@@ -678,7 +678,17 @@ public final class HdUi {
 
     public static void oChon(int x, int y, int w, int h, int mau, Graphics g) {
         if (!hd()) {
-            je.a(x, y, w, h, mau, g);
+            // ban 26 (quan tri: "cai nay hay gi all khi chon vao co vien do nha, dung to mau o kieu nay xau, vien do nhu cu ay"):
+            // o dang chon cua luoi do khong con to xanh la ca o - ve VIEN DO (cung mau vien o dang chon cua menu bieu tuong)
+            try {
+                g.setColor(0xE8262B);            // do sang + do sam: dung 2 mau vien o dang chon cua menu bieu tuong
+                g.drawRect(x, y, w - 1, h - 1);
+                g.drawRect(x + 1, y + 1, w - 3, h - 3);
+                g.setColor(0x9E1216);
+                g.drawRect(x - 1, y - 1, w + 1, h + 1);
+            } catch (Throwable e) {
+                je.a(x, y, w, h, mau, g);
+            }
             return;
         }
         g.setColor(MAU_DO);

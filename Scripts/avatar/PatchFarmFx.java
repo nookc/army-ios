@@ -111,7 +111,6 @@ public class PatchFarmFx {
                 case "kg.class": data = va(data, PatchFarmFx::keoBai, can, name); break;
                 case "ja.class": data = va(data, PatchFarmFx::bauCua, can, name); break;
                 case "dt.class": data = va(data, PatchFarmFx::chuongBo, can, name); break;
-                case "cd.class": data = va(data, PatchFarmFx::oMenu, can, name); break;      // ban 26: o dang chon cua menu bieu tuong
                 case "gw.class": data = va(data, PatchFarmFx::hdGw, can, name); break;
                 case "jy.class": data = va(va(data, PatchFarmFx::hdDay, can, name), PatchFarmFx::sanhGame, can, name); break;
                 case "hb.class": data = va(data, PatchFarmFx::hdDay, can, name); break;
@@ -230,7 +229,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
                 && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
-                && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("o_menu", 0) == 1 && can.getOrDefault("ten_icon", 0) == 1;
+                && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1218,25 +1217,6 @@ public class PatchFarmFx {
                                 "(Ljavax/microedition/lcdui/Graphics;IIIILhn;)V", false));
                         dem(can, "ten_icon");
                         break;              // chi lan dau (X); lan sau la bieu tuong sau ten (aa)
-                    }
-                }
-            }
-        }
-    }
-
-    /** Ban 26 - menu bieu tuong (cd.a(Graphics)): main.a.S.a(g, x, y, w, h, kieu) -> OChon.oMenu (o dang chon to xanh la, bo vien do) */
-    static void oMenu(ClassNode cn, Map<String, Integer> can) {
-        final String D = "(Ljavax/microedition/lcdui/Graphics;IIIII)V";
-        for (MethodNode mn : cn.methods) {
-            if (!mn.name.equals("a") || !mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V")) {
-                continue;
-            }
-            for (AbstractInsnNode n : mn.instructions.toArray()) {
-                if (n instanceof MethodInsnNode && n.getOpcode() == Opcodes.INVOKEINTERFACE) {
-                    MethodInsnNode m = (MethodInsnNode) n;
-                    if (m.owner.equals("ew") && m.name.equals("a") && m.desc.equals(D)) {
-                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "OChon", "oMenu", "(Lew;" + D.substring(1), false));
-                        dem(can, "o_menu");
                     }
                 }
             }
