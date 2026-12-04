@@ -39,7 +39,8 @@ public final class SanhGame {
                 System.arraycopy(kf.eA, 0, goc, 0, goc.length);
             }
             // ban HD: may chu da bo xeng (ae.u = false) thi bo o "Chuyen tien" (nhu HdUi truoc day); ban thuong / J2ME giu nhu goc
-            boolean ct = goc.length >= 5 && !(HdUi.hd() && !ae.u);
+            // lan 83 (quan tri: "bo chuyen tien vi khong can thiet"): ban nao cung bo o "Chuyen tien"
+            boolean ct = false;
             int d = (ct ? 4 : 0) | (mo & 3);
             if (d == dau && kf.eA != null && kf.eA.length == soGoc + loai.length) {
                 return;
@@ -99,6 +100,24 @@ public final class SanhGame {
                     g.drawImage(im, x, y, neo);
                 }
             }
+        } catch (Throwable t) {
+        }
+    }
+
+    /** jy.b(Graphics): o dang chon (thay cho g.drawImage(jy.s, x, y, 3)) - lop phu goc + vien vang 2 net co vien toi ben ngoai */
+    public static void veChon(Graphics g, Image s, int x, int y, int neo) {
+        try {
+            if (s != null) {
+                g.drawImage(s, x, y, neo);
+            }
+            int r = 23;                                  // bieu tuong 40 x 40, tam (x, y)
+            g.setColor(0x402000);
+            g.drawRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2);
+            g.setColor(0xFFE040);
+            g.drawRect(x - r, y - r, 2 * r, 2 * r);
+            g.drawRect(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2);
+            g.setColor(0x402000);
+            g.drawRect(x - r + 2, y - r + 2, 2 * r - 4, 2 * r - 4);
         } catch (Throwable t) {
         }
     }

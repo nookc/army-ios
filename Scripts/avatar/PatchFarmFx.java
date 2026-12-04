@@ -110,6 +110,7 @@ public class PatchFarmFx {
                 case "kd.class":
                 case "kg.class": data = va(data, PatchFarmFx::keoBai, can, name); break;
                 case "ja.class": data = va(data, PatchFarmFx::bauCua, can, name); break;
+                case "dt.class": data = va(data, PatchFarmFx::chuongBo, can, name); break;
                 case "gw.class": data = va(data, PatchFarmFx::hdGw, can, name); break;
                 case "jy.class": data = va(va(data, PatchFarmFx::hdDay, can, name), PatchFarmFx::sanhGame, can, name); break;
                 case "hb.class": data = va(data, PatchFarmFx::hdDay, can, name); break;
@@ -225,7 +226,9 @@ public class PatchFarmFx {
                 && can.getOrDefault("ve_preview", 0) == 1 && can.getOrDefault("ve_noi", 0) == 1
                 && can.getOrDefault("keo_bai", 0) == 2
                 && can.getOrDefault("bc_chip", 0) == 2 && can.getOrDefault("bc_bay", 0) == 1 && can.getOrDefault("bc_bay_ve", 0) == 1
-                && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2;
+                && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2
+                && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
+                && can.getOrDefault("bc_luoi", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -494,6 +497,19 @@ public class PatchFarmFx {
             // 12d) "ta kho": cuoi ja.b(Graphics) ve chi dan luot ta + khung noi o da chon (ban goc chi nhap nhay 1 hinh chu nhat
             //      nam DUOI anh o nen gan nhu khong thay): HdUi.taVe(g, aE, f, T, U, R, S)
             if (mn.name.equals("b") && mn.desc.equals("(" + G + ")V")) {
+                // lan 83: luoi 6 o luon theo kich thuoc man hinh hien tai (ja() chi tinh 1 lan): R = BcLuoi.r(O, R); S = BcLuoi.s(O, S)
+                InsnList dau = new InsnList();
+                for (String[] f : new String[][]{{"R", "r"}, {"S", "s"}}) {
+                    dau.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    dau.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    dau.add(new FieldInsnNode(Opcodes.GETFIELD, "ja", "O", "Ljava/util/Vector;"));
+                    dau.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    dau.add(new FieldInsnNode(Opcodes.GETFIELD, "ja", f[0], "I"));
+                    dau.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "BcLuoi", f[1], "(Ljava/util/Vector;I)I", false));
+                    dau.add(new FieldInsnNode(Opcodes.PUTFIELD, "ja", f[0], "I"));
+                }
+                mn.instructions.insert(dau);
+                dem(can, "bc_luoi");
                 for (AbstractInsnNode n : mn.instructions.toArray()) {
                     if (n.getOpcode() == Opcodes.RETURN) {
                         InsnList l = new InsnList();
@@ -1143,6 +1159,19 @@ public class PatchFarmFx {
      *  a()V: dau ham goi SanhGame.chuanBi();  a(II)V: dau ham "if (SanhGame.chon(lenh, this.e)) return;";
      *  l()V: 3 cho "jy.l.c" (so khung dai anh) -> SanhGame.soO();  b(Graphics)V: "jy.l.a(i, x, y, 0, 3, g)" -> SanhGame.veO(...).
      */
+    /** Lan 83 - gia suc trong chuong (dt): dau h()V goi ChuongBo.kep(this) -> con vat khong troi ra ngoai hang rao */
+    static void chuongBo(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (mn.name.equals("h") && mn.desc.equals("()V")) {
+                InsnList l = new InsnList();
+                l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ChuongBo", "kep", "(Lai;)V", false));
+                mn.instructions.insert(l);
+                dem(can, "chuong_bo");
+            }
+        }
+    }
+
     static void sanhGame(ClassNode cn, Map<String, Integer> can) {
         final String G = "Ljavax/microedition/lcdui/Graphics;";
         for (MethodNode mn : cn.methods) {
@@ -1177,6 +1206,16 @@ public class PatchFarmFx {
                             && ((MethodInsnNode) n).name.equals("a") && ((MethodInsnNode) n).desc.equals("(IIIII" + G + ")V")) {
                         mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "SanhGame", "veO", "(Lht;IIIII" + G + ")V", false));
                         dem(can, "sanh_ve_o");
+                    } else if (n instanceof MethodInsnNode && n.getOpcode() == Opcodes.INVOKEVIRTUAL
+                            && ((MethodInsnNode) n).owner.equals("javax/microedition/lcdui/Graphics") && ((MethodInsnNode) n).name.equals("drawImage")) {
+                        // lan 83: o dang chon - ve them VIEN ro (truoc chi phu 1 lop mo, may cam ung con khong ve)
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "SanhGame", "veChon",
+                                "(" + G + "Ljavax/microedition/lcdui/Image;III)V", false));
+                        dem(can, "sanh_vien");
+                    } else if (n.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) n).owner.equals("jy") && ((FieldInsnNode) n).name.equals("r")
+                            && ((FieldInsnNode) n).desc.equals("Z")) {
+                        mn.instructions.set(n, new InsnNode(Opcodes.ICONST_0));      // luon ve o dang chon (ca khi cham man hinh)
+                        dem(can, "sanh_luon_chon");
                     }
                 }
             }
