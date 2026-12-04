@@ -13,6 +13,83 @@ public final class KbHook {
      *  moi lan doi khu vuc / man hinh: giu nut di chuyen di vao cua -> ban phim moi co v = -1 -> lan tha bi mat,
      *  main.a.d[] van "dang giu" -> sang khu moi nhan vat tu chay thang mot huong (vd ve nong trai chay thang len cay). */
     static int held;
+    /** ban 26 - di cheo: phim huong thu hai ngon chinh dang giu (vung cheo cua DiCheo), 0 = khong */
+    static int held2;
+    /** ban 26 - ngon tay thu hai tren ban phim ao (app gui bang ma phim rieng, xem ngon2): 2 phim no dang giu + ma luc nhan */
+    static int n2a, n2b;
+
+    /** ma phim app gui cho ngon thu hai: -(NGON2 + (y << 12 | x)), toa do theo man game nhu su kien cham */
+    static final int NGON2 = 1 << 24;
+
+    private static boolean giu(int k) {
+        return k != 0 && (k == held || k == held2 || k == n2a || k == n2b);
+    }
+
+    /**
+     * Doi bo phim cua ngon chinh (ngon = 1) hoac ngon thu hai (ngon = 2) thanh (a, c) roi nhan / nha DUNG phan chenh lech:
+     * phim ngon kia con giu thi khong nha, phim da duoc giu san thi khong nhan lai.
+     */
+    private static void dat(int ngon, int a, int c) {
+        int o1 = ngon == 1 ? held : n2a, o2 = ngon == 1 ? held2 : n2b;
+        if (o1 == a && o2 == c) {
+            return;
+        }
+        boolean coA = giu(a), coC = giu(c);
+        if (ngon == 1) {
+            held = a;
+            held2 = c;
+        } else {
+            n2a = a;
+            n2b = c;
+        }
+        if (o1 != 0 && !giu(o1)) {
+            main.a.a.keyReleased(o1);
+        }
+        if (o2 != 0 && o2 != o1 && !giu(o2)) {
+            main.a.a.keyReleased(o2);
+        }
+        if (a != 0 && !coA) {
+            main.a.a.keyPressed(a);
+        }
+        if (c != 0 && c != a && !coC) {
+            main.a.a.keyPressed(c);
+        }
+    }
+
+    /**
+     * Dau main.a.keyPressed / keyReleased: ma phim cua NGON THU HAI (app gui khi co them mot ngon cham man hinh trong luc ngon
+     * dau con giu). Ngon thu hai chi co tac dung tren ban phim ao o che do mui ten: giu them mot phim (len + trai = di cheo,
+     * hoac vua di vua bam OK). Tra ve true = da xu ly, game khong xem ma nay la phim that.
+     */
+    public static boolean ngon2(int n, boolean nhan) {
+        if (n > -NGON2) {
+            return false;
+        }
+        try {
+            if (!nhan) {
+                dat(2, 0, 0);
+                return true;
+            }
+            int m = -n - NGON2;
+            int x = m & 0xFFF, y = (m >> 12) & 0xFFF;
+            int s = j2n.Ui.scaleFor(main.a.a);       // cung he so voi su kien cham (Ui: x * s + s / 2)
+            if (s > 1) {
+                x = x * s + (s >> 1);
+                y = y * s + (s >> 1);
+            }
+            b p = main.a.z;
+            if (p == null || p.a || p.u == null || p.f <= 0 || p.g <= 0 || p.l <= 0 || !inPad(p, x, y)) {
+                return true;
+            }
+            int z = DiCheo.vung(p, x, y);
+            if (z < 0 || (z & 0xFF) == 2) {
+                return true;            // o "ABC" khong danh cho ngon thu hai
+            }
+            dat(2, DiCheo.phim1(p, z), DiCheo.phim2(p, z));
+        } catch (Throwable e) {
+        }
+        return true;
+    }
 
     static int cellOf(b p, int key) {
         if (p == null || p.u == null) {
@@ -51,6 +128,23 @@ public final class KbHook {
      * chu / gui chat xong thi tra ban phim ao ve mui ten va dong ban phim dien thoai.
      */
     private static int laThuong = -1;
+    private static int laNat = -1;
+
+    /**
+     * Dang chay trong app native (co lop j2n.*)? Ban jar J2ME cung mang lop nay (cac moc nhan / truot / tha cua ban phim ao nam san
+     * trong jar goc) nhung KHONG co j2n.*: truoc ban 26 vao che do go chu tren ban phim ao cua game la goi j2n.Disp -> loi thieu
+     * lop, luong game dung. Nay ban J2ME de game tu xu ly ban phim T9 nhu game goc.
+     */
+    static boolean nat() {
+        if (laNat < 0) {
+            try {
+                laNat = System.getProperty("j2n.app") != null ? 1 : 0;
+            } catch (Throwable t) {
+                laNat = 0;
+            }
+        }
+        return laNat == 1;
+    }
 
     static boolean thuong() {
         if (laThuong < 0) {
@@ -69,6 +163,12 @@ public final class KbHook {
 
     /** dau b.a() moi khung khi co ban phim ao. true = bo qua xu ly goc (go chu: ban phim dien thoai lo) */
     public static boolean tick(b p) {
+        if (!nat()) {
+            return false;               // ban jar J2ME: ban phim T9 cua game goc
+        }
+        if (n2a != 0 && p.a) {
+            dat(2, 0, 0);               // sang che do go chu: nha phim cua ngon thu hai
+        }
         if (HdUi.dongChat) {
             // cham ra ngoai o chat (HdUi.chamNgoaiChat): dong o chat nhu nut "Dong" -> im.a() tat che do go chu, sync() tra
             // ban phim dien thoai. Lam o vong lap game (khong lam tren luong su kien cham).
@@ -153,7 +253,7 @@ public final class KbHook {
 
     /** dau b.a(Graphics): o che do go chu khong ve ban phim T9 (to den vung do, nam duoi ban phim dien thoai) */
     public static boolean paint(b p, Graphics g) {
-        if (!p.a) {
+        if (!p.a || !nat()) {
             return false;
         }
         int tx = g.getTranslateX(), ty = g.getTranslateY();
@@ -172,6 +272,9 @@ public final class KbHook {
         b p = main.a.z;
         if (held != 0 && p != null && !p.a && p.v < 0) {
             p.v = cellOf(p, held); // ban phim ao vua tao lai: van biet ngon tay dang giu o nao
+        }
+        if (!nat()) {
+            return;
         }
         if (shown && (p == null || !p.a)) {
             shown = false;
@@ -212,15 +315,14 @@ public final class KbHook {
         if (!inPad(p, main.a.h, main.a.i)) {
             return;
         }
-        int nv = (main.a.i - p.c) / p.g * p.l + (main.a.h - p.b) / p.f;
-        if (nv < 0 || nv >= p.u.length || !isDir(p.u[nv]) || p.u[nv] == held) {
+        int z = DiCheo.vung(p, main.a.h, main.a.i);
+        int nv = z < 0 ? -1 : z & 0xFF;
+        if (nv < 0 || nv >= p.u.length || !isDir(p.u[nv])) {
             return;
         }
-        int old = held;
+        // ban 26: truot vao vung cheo (sat canh / goc chung voi o mui ten vuong goc) thi giu ca hai phim
         p.v = nv;
-        held = p.u[nv];
-        main.a.a.keyReleased(old);
-        main.a.a.keyPressed(held);
+        dat(1, p.u[nv], DiCheo.phim2(p, z));
     }
 
     /** sau main.a.pointerPressed: nhan vao o d-pad -> nhan phim NGAY tren luong su kien.
@@ -242,13 +344,11 @@ public final class KbHook {
         if (v < 0 || v >= p.u.length || v == 2) { // o "ABC" (giu de doi kieu go): de game tu xu ly
             return;
         }
-        if (held != 0 && held != p.u[v]) {
-            main.a.a.keyReleased(held); // phim cu con giu (lo mat lan tha) -> nha truoc
-        }
+        // (phim cu con giu - lo mat lan tha - duoc dat() nha truoc)
         p.v = v;
-        held = p.u[v];
         main.a.e = false; // lan nhan nay thuoc ve d-pad, man ban do khong duoc coi la cham de di
-        main.a.a.keyPressed(held);
+        int z = isDir(p.u[v]) ? DiCheo.vung(p, main.a.h, main.a.i) : -1;
+        dat(1, p.u[v], z >= 0 && (z & 0xFF) == v ? DiCheo.phim2(p, z) : 0);     // ban 26: cham ngay vung cheo = 2 phim
     }
 
     /** sau main.a.pointerReleased: nhan bat dau trong d-pad -> nha phim NGAY (tha o dau cung dung lai) */
@@ -261,13 +361,11 @@ public final class KbHook {
         b p = main.a.z;
         if (held != 0) {
             // nha DUNG phim da nhan, ke ca khi ban phim ao da bi tao lai / an giua chung (doi khu vuc, mo hop thoai...)
-            int k = held;
-            held = 0;
             if (p != null) {
                 p.v = -1;
             }
             main.a.f = false; // lan tha thuoc ve d-pad
-            main.a.a.keyReleased(k);
+            dat(1, 0, 0);     // nha ca phim cheo (phim ngon thu hai con giu thi de nguyen)
             return;
         }
         if (p == null || p.a || p.u == null) {

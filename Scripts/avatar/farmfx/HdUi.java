@@ -301,6 +301,54 @@ public final class HdUi {
     }
 
     /** main.a.a(Graphics): nhan "12+" - ban HD xuong goc trai duoi (goc tren trai la nut MENU) */
+    // ---- Ban 26 (quan tri, khoanh do nut "Aa" tren man cau ca: "Xoa cai nay luon"): app native chay do hoa THUONG (khong bat may ve
+    // net cao) co nut "Aa" o mep phai de bat ban phim dien thoai. Nay: cham vao o nhap chu cua form la ban phim tu hien nhu ban HD
+    // (formTick), con nut "Aa" chi hien khi tren man CO o chu (du chua chon) / dang o che do go chu (de du phong); man choi binh thuong (di lai,
+    // cau ca, song bai...) thi an. Bao cho vo app qua "j2n.phim:10" (an) / "j2n.phim:11" (hien).
+    private static int laNatThuong = -1;
+    private static int aaDang = -1;
+    private static long aaLuc;
+
+    static boolean natThuong() {
+        if (laNatThuong < 0) {
+            try {
+                laNatThuong = System.getProperty("j2n.app") != null && System.getProperty("j2n.hdk") == null ? 1 : 0;
+            } catch (Throwable e) {
+                laNatThuong = 0;
+            }
+        }
+        return laNatThuong == 1;
+    }
+
+    private static void aaTick() {
+        try {
+            boolean can = KeyTap.coOChu() || im.c || (main.a.z != null && main.a.z.a) || formPhim;
+            long now = System.currentTimeMillis();
+            if (can) {
+                aaLuc = now;
+            } else if (now - aaLuc < 700) {
+                can = true;             // vua het o chu: giu them mot chut, khong chop tat chop bat
+            }
+            int v = can ? 11 : 10;
+            if (v != aaDang) {
+                aaDang = v;
+                System.getProperty("j2n.phim:" + v + ":0");
+            }
+        } catch (Throwable e) {
+        }
+    }
+
+    /** TocDo.ve (moi vong lap game, MOI man hinh - ke ca cac man khong ve nhan 12+ nhu form dang ky): do hoa Thuong cua app */
+    static void moiKhung() {
+        try {
+            if (!hd() && natThuong()) {
+                formTick();
+                aaTick();
+            }
+        } catch (Throwable e) {
+        }
+    }
+
     public static void ve12(Graphics g, Image img, int x, int y, int neo) {
         if (hd()) {
             formTick();
@@ -840,7 +888,7 @@ public final class HdUi {
                 }
                 rongHang += rongNut[i] + (i > 0 ? 8 : 0);
             }
-            if (n > 3 || n > HOP_NUT || rongHang > toiDa - 28) {
+            if (n > 3 || n > HOP_NUT || rongHang > toiDa - 16) {     // ban 26: -16 (truoc -28) de ban doc van bay du 2 nut Co / Khong
                 hopChon = true;
                 rongHang = 0;
                 for (int i = 0; i < n; i++) {
@@ -894,18 +942,24 @@ public final class HdUi {
             int gi = d.f >= 0 && d.f < n ? d.f : 0;
             int wg = rongHang - 2 * (26 + 6);
             int x0 = (W - rongHang) / 2;
-            veNutHop(g, 0, x0, yn, 26, "<", MAU_NUT_PHU);
+            veNutHop(g, 0, x0, yn, 26, "", MAU_NUT_PHU);
             veNutHop(g, 1, x0 + 26 + 6, yn, wg, nhanNut[gi], MAU_NUT);
-            veNutHop(g, 2, x0 + 26 + 6 + wg + 6, yn, 26, ">", MAU_NUT_PHU);
+            veNutHop(g, 2, x0 + 26 + 6 + wg + 6, yn, 26, "", MAU_NUT_PHU);
+            // ban 26: mui ten ve bang tam giac (phong chu khong co dau < > nen truoc day 2 nut nay de trong)
+            g.setColor(0xFFFFFF);
+            int ym = yn + CAO / 2, xa = x0 + 13, xb = x0 + 26 + 6 + wg + 6 + 13;
+            g.fillTriangle(xa - 5, ym, xa + 3, ym - 6, xa + 3, ym + 6);
+            g.fillTriangle(xb + 5, ym, xb - 3, ym - 6, xb - 3, ym + 6);
             hopSo = 3;
             return;
         }
         int xn = (W - rongHang) / 2;
+        // ban 26 (quan tri: "ban hd bam chon co hoac khong thi hien mau xanh khi o muc co va chuyen sang muc khong no cung doi thanh
+        // mau xanh de mn biet dang co hay k"): nut DANG CHON (d.f - doi bang phim trai / phai) mau xanh, cac nut con lai xam xanh.
+        // Truoc day mau co dinh (nut dau xanh, "Khong" xam) nen bam phim sang "Khong" khong thay gi doi.
+        int dangChon = d.f >= 0 && d.f < n ? d.f : 0;
         for (int i = 0; i < n; i++) {
-            // lua chon dau = nut chinh (xanh), "Khong" / "Dong" / "Huy" = nut phu (xam xanh)
-            String t = nhanNut[i];
-            boolean phu = i > 0 && (t.equals(kf.p) || t.equals(kf.x) || t.equals("Đóng") || t.equals("Hủy") || t.equals("Thôi"));
-            veNutHop(g, i, xn, yn, rongNut[i], t, phu ? MAU_NUT_PHU : MAU_NUT);
+            veNutHop(g, i, xn, yn, rongNut[i], nhanNut[i], n == 1 || i == dangChon ? MAU_NUT : MAU_NUT_PHU);
             xn += rongNut[i] + 8;
         }
         hopSo = n;
@@ -2119,6 +2173,11 @@ public final class HdUi {
         goIn("nhan " + x + "," + y);
         try {
             if (!hd()) {
+                if (natThuong()) {                      // ban 26: do hoa Thuong cua app cung tu bat ban phim khi cham o nhap
+                    chamLuc = System.currentTimeMillis();
+                    chamFx = x;
+                    chamFy = y;
+                }
                 return;
             }
             chamLuc = System.currentTimeMillis();       // cho formTick: cham vao o nhap chu -> xin ban phim

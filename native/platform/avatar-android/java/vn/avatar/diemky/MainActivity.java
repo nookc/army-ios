@@ -770,6 +770,11 @@ public final class MainActivity extends Activity {
         float k = 1f;
         int gameKbArea; // > 0: game dang o go chu (ban phim dien thoai do game xin)
         int ptr = -1;
+        /** ban 26: ngon tay THU HAI (cham them trong luc ngon dau con giu) - gui cho game bang ma phim rieng
+         *  -(1 << 24) - (y << 12 | x) (toa do man game); KbHook.ngon2 doi ra phim cua o ban phim ao dang cham (di cheo) */
+        int ptr2 = -1, ma2;
+        /** ban 26: game bao man khong co o chu nao / khong o che do go chu -> an nut "Aa" */
+        volatile boolean aaAn;
         String lastLayout;
 
         GameView(MainActivity a) {
@@ -929,7 +934,7 @@ public final class MainActivity extends Activity {
                 src.set(0, 0, f.getWidth(), f.getHeight());
                 c.drawBitmap(f, src, dst, banHd ? hdPaint : f.getWidth() > gW || k < 2f ? smooth : sharp);
             }
-            if (started && !banHd) {      // ban HD khong co nut "Aa": cham bong chat / o nhap la ban phim tu hien
+            if (started && !banHd && !aaAn) {      // ban HD khong co nut "Aa"; ban 26: game bao an khi man khong co o chu
                 float r = 9 * getResources().getDisplayMetrics().density;
                 c.drawRoundRect(tabRect, r, r, tab);
                 c.drawRoundRect(tabRect, r, r, tabLine);
@@ -949,6 +954,10 @@ public final class MainActivity extends Activity {
         }
 
         void releaseAll() {
+            if (ptr2 >= 0) {
+                ptr2 = -1;
+                Native.post(Native.KEY_RELEASE, ma2, 0);
+            }
             if (ptr >= 0) {
                 ptr = -1;
                 Native.post(Native.POINTER_RELEASE, 0, 0);
@@ -963,7 +972,7 @@ public final class MainActivity extends Activity {
             }
             int a = e.getActionMasked();
             float x = e.getX(), y = e.getY();
-            if (a == MotionEvent.ACTION_DOWN && !banHd && tabRect.contains(x, y)) {
+            if (a == MotionEvent.ACTION_DOWN && !banHd && !aaAn && tabRect.contains(x, y)) {
                 onTab = true;
                 tabDown = System.currentTimeMillis();
                 return true;
@@ -993,9 +1002,22 @@ public final class MainActivity extends Activity {
                     }
                     break;
                 }
+                case MotionEvent.ACTION_POINTER_DOWN: {
+                    // ban 26: ngon thu hai -> ma phim rieng (ngon thu ba tro di bo qua)
+                    int i = e.getActionIndex();
+                    if (ptr >= 0 && ptr2 < 0 && e.getPointerId(i) != ptr) {
+                        ptr2 = e.getPointerId(i);
+                        ma2 = -((1 << 24) + ((gy(e.getY(i)) & 0xFFF) << 12 | (gx(e.getX(i)) & 0xFFF)));
+                        Native.post(Native.KEY_PRESS, ma2, 0);
+                    }
+                    break;
+                }
                 case MotionEvent.ACTION_POINTER_UP: {
                     int i = e.getActionIndex();
-                    if (e.getPointerId(i) == ptr) {
+                    if (e.getPointerId(i) == ptr2) {
+                        ptr2 = -1;
+                        Native.post(Native.KEY_RELEASE, ma2, 0);
+                    } else if (e.getPointerId(i) == ptr) {
                         ptr = -1;
                         Native.post(Native.POINTER_RELEASE, gx(e.getX(i)), gy(e.getY(i)));
                     }
@@ -1003,6 +1025,10 @@ public final class MainActivity extends Activity {
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    if (ptr2 >= 0) {
+                        ptr2 = -1;
+                        Native.post(Native.KEY_RELEASE, ma2, 0);
+                    }
                     if (ptr >= 0) {
                         ptr = -1;
                         Native.post(Native.POINTER_RELEASE, gx(x), gy(y));
@@ -1019,6 +1045,13 @@ public final class MainActivity extends Activity {
         int kieuGo = 1;
 
         void gameKeyboard(int kieu, int areaBottom) {
+            if (kieu >= 10) {
+                // ban 26 (quan tri: "Xoa cai nay luon" - nut Aa tren man choi): 10 = an nut "Aa" (man khong co o chu / khong o
+                // che do go chu), 11 = hien lai
+                aaAn = kieu == 10;
+                postInvalidate();
+                return;
+            }
             boolean show = kieu != 0;
             InputMethodManager im = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
             gameKbArea = show ? Math.max(1, areaBottom) : 0;

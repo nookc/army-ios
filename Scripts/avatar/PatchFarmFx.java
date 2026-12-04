@@ -66,7 +66,7 @@ public class PatchFarmFx {
                 continue;                      // ban cu cua lop moi (chay lai patcher tren jar da va)
             }
             switch (name) {
-                case "main/a.class": data = va(data, PatchFarmFx::xepPhong, can, name); data = va(va(va(va(data, PatchFarmFx::keyTap, can, name), PatchFarmFx::tocDoVongLap, can, name), PatchFarmFx::veNoi, can, name), PatchFarmFx::hd12, can, name); data = va(data, PatchFarmFx::hdPhimAo, can, name); data = va(data, PatchFarmFx::hdDai, can, name); data = va(data, PatchFarmFx::hdHop, can, name); break;
+                case "main/a.class": data = va(data, PatchFarmFx::xepPhong, can, name); data = va(data, PatchFarmFx::ngon2, can, name); data = va(va(va(va(data, PatchFarmFx::keyTap, can, name), PatchFarmFx::tocDoVongLap, can, name), PatchFarmFx::veNoi, can, name), PatchFarmFx::hd12, can, name); data = va(data, PatchFarmFx::hdPhimAo, can, name); data = va(data, PatchFarmFx::hdDai, can, name); data = va(data, PatchFarmFx::hdHop, can, name); break;
                 case "jj.class": data = va(data, PatchFarmFx::moTruong, can, name); break;
                 case "le.class": data = va(data, PatchFarmFx::hdLe, can, name); break;
                 case "ek.class": data = va(data, PatchFarmFx::kcTu, can, name); break;
@@ -83,7 +83,7 @@ public class PatchFarmFx {
                 case "kz.class": data = va(data, PatchFarmFx::lenh118, can, name); break;
                 case "b.class": data = va(data, PatchFarmFx::banPhim, can, name); break;
                 case "ae.class": data = va(va(va(data, PatchFarmFx::dauTruongAe, can, name), PatchFarmFx::cuoiAn, can, name), PatchFarmFx::nutShop, can, name); break;
-                case "hn.class": data = va(va(va(data, PatchFarmFx::dauTruongHn, can, name), PatchFarmFx::moTruong, can, name), PatchFarmFx::hdDi, can, name);
+                case "hn.class": data = va(data, PatchFarmFx::tenIcon, can, name); data = va(va(va(data, PatchFarmFx::dauTruongHn, can, name), PatchFarmFx::moTruong, can, name), PatchFarmFx::hdDi, can, name);
                     if (System.getProperty("goloi") != null) {
                         data = va(data, PatchFarmFx::goLoiHn, can, name);       // CHI ban thu
                     }
@@ -111,6 +111,7 @@ public class PatchFarmFx {
                 case "kg.class": data = va(data, PatchFarmFx::keoBai, can, name); break;
                 case "ja.class": data = va(data, PatchFarmFx::bauCua, can, name); break;
                 case "dt.class": data = va(data, PatchFarmFx::chuongBo, can, name); break;
+                case "cd.class": data = va(data, PatchFarmFx::oMenu, can, name); break;      // ban 26: o dang chon cua menu bieu tuong
                 case "gw.class": data = va(data, PatchFarmFx::hdGw, can, name); break;
                 case "jy.class": data = va(va(data, PatchFarmFx::hdDay, can, name), PatchFarmFx::sanhGame, can, name); break;
                 case "hb.class": data = va(data, PatchFarmFx::hdDay, can, name); break;
@@ -228,7 +229,8 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_chip", 0) == 2 && can.getOrDefault("bc_bay", 0) == 1 && can.getOrDefault("bc_bay_ve", 0) == 1
                 && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
-                && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1;
+                && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
+                && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("o_menu", 0) == 1 && can.getOrDefault("ten_icon", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1193,6 +1195,72 @@ public class PatchFarmFx {
                 mn.instructions.insertBefore(ve, new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) nguoi).var));
                 mn.instructions.set(ve, new MethodInsnNode(Opcodes.INVOKESTATIC, "BanBeVe", "cham", "(" + G + "IIIILhn;)V", false));
                 dem(can, "bb_cham");
+            }
+        }
+    }
+
+    /**
+     * Ban 26 - the ten (hn.a(Graphics, II)): lan goi DAU TIEN fx.a(g, this.X, x, y, 3) (bieu tuong truoc ten) -> them ALOAD 0 va goi
+     * TenIcon.ve(g, X, x, y, 3, this): ve them bieu tuong danh hieu ben trai logo hoi.
+     */
+    static void tenIcon(ClassNode cn, Map<String, Integer> can) {
+        final String D = "(Ljavax/microedition/lcdui/Graphics;IIII)V";
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;II)V")) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n instanceof MethodInsnNode && n.getOpcode() == Opcodes.INVOKESTATIC) {
+                    MethodInsnNode m = (MethodInsnNode) n;
+                    if (m.owner.equals("fx") && m.name.equals("a") && m.desc.equals(D)) {
+                        mn.instructions.insertBefore(n, new VarInsnNode(Opcodes.ALOAD, 0));
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "TenIcon", "ve",
+                                "(Ljavax/microedition/lcdui/Graphics;IIIILhn;)V", false));
+                        dem(can, "ten_icon");
+                        break;              // chi lan dau (X); lan sau la bieu tuong sau ten (aa)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Ban 26 - menu bieu tuong (cd.a(Graphics)): main.a.S.a(g, x, y, w, h, kieu) -> OChon.oMenu (o dang chon to xanh la, bo vien do) */
+    static void oMenu(ClassNode cn, Map<String, Integer> can) {
+        final String D = "(Ljavax/microedition/lcdui/Graphics;IIIII)V";
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V")) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n instanceof MethodInsnNode && n.getOpcode() == Opcodes.INVOKEINTERFACE) {
+                    MethodInsnNode m = (MethodInsnNode) n;
+                    if (m.owner.equals("ew") && m.name.equals("a") && m.desc.equals(D)) {
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "OChon", "oMenu", "(Lew;" + D.substring(1), false));
+                        dem(can, "o_menu");
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Ban 26 - di cheo bang 2 ngon: dau main.a.keyPressed / keyReleased them "if (KbHook.ngon2(n, true / false)) return;".
+     * App native gui ngon tay THU HAI bang ma phim rieng (-(1 << 24) - (y << 12 | x)); KbHook doi ra phim cua o ban phim ao dang cham.
+     */
+    static void ngon2(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            boolean nhan = mn.name.equals("keyPressed"), nha = mn.name.equals("keyReleased");
+            if ((nhan || nha) && mn.desc.equals("(I)V")) {
+                InsnList l = new InsnList();
+                LabelNode go = new LabelNode();
+                l.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                l.add(new InsnNode(nhan ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "KbHook", "ngon2", "(IZ)Z", false));
+                l.add(new JumpInsnNode(Opcodes.IFEQ, go));
+                l.add(new InsnNode(Opcodes.RETURN));
+                l.add(go);
+                mn.instructions.insert(l);
+                dem(can, "ngon2");
             }
         }
     }

@@ -34,6 +34,7 @@ public final class TocDo {
 
     /** thay Canvas.repaint() trong vong lap game (sau phan logic cua vong) */
     public static void ve(Canvas c) {
+        HdUi.moiKhung();        // ban 26: do hoa Thuong cua app - tu bat ban phim khi cham o nhap, an / hien nut "Aa"
         if (HdUi.GO) {
             HdUi.goSauLogic();
         }

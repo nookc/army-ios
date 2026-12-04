@@ -330,6 +330,10 @@ static void *vsync_thread(void *arg) {
 }
 
 static void kb_hook_log(int show, int area_bottom) {
+    if (show >= 10) {            /* ban 26: 10 = an nut "Aa" cua vo app, 11 = hien */
+        plat_log(show == 10 ? "[banphim] nut Aa: an" : "[banphim] nut Aa: hien");
+        return;
+    }
     char b[96];
     snprintf(b, sizeof b, "[banphim] %s%s (vung game toi y=%d)", show ? "hien" : "an", show == 2 ? " - o mat khau" : "",
              area_bottom);

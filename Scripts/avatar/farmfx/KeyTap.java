@@ -28,6 +28,10 @@ public final class KeyTap {
             }
             main.a.K.a(g, s, p.b + i % p.l * p.f + p.f / 2, p.c + i / p.l * p.g + p.g / 2 - 5, 2);
         }
+        try {
+            DiCheo.ve(p, g);            // ban 26: dau tam giac o cac vung di cheo
+        } catch (Throwable e) {
+        }
         g.setClip(cx, cy, cw, ch);
     }
 
@@ -65,9 +69,18 @@ public final class KeyTap {
     /** o chu dang duoc chon (dx.v) gan nhat - KbHook (ban app) biet la o mat khau (dx.H == 2) de bao ban phim he thong */
     public static dx dangGo;
     private static long dangGoLuc;
+    private static long coChuLuc;
+
+    /** tren man dang co it nhat mot o chu (dx.e() vua chay trong 0,5 giay), du o do chua duoc chon */
+    public static boolean coOChu() {
+        return System.currentTimeMillis() - coChuLuc < 500;
+    }
 
     /** PatchFarmFx: dau dx.e() (moi khung, moi o chu dang hien) */
     public static void oChu(dx d) {
+        if (d != null) {
+            coChuLuc = System.currentTimeMillis();      // ban 26: tren man dang co o chu (du chua chon) - HdUi.aaTick
+        }
         if (d != null && d.d()) {
             dangGo = d;
             dangGoLuc = System.currentTimeMillis();

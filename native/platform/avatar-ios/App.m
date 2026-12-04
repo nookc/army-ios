@@ -102,6 +102,9 @@ static int savedWidth(void) {
 
 @implementation ScreenView {
     BOOL _down;
+    UITouch *_t1;            /* ngon dau (con tro cua game) */
+    UITouch *_t2;            /* ngon thu hai (ban 26) */
+    int _ma2;                /* ma phim da gui cho ngon thu hai (tha phai gui dung ma nay) */
 }
 
 - (instancetype)initWithFrame:(CGRect)f {
@@ -109,7 +112,7 @@ static int savedWidth(void) {
         self.layer.magnificationFilter = kCAFilterNearest;
         self.layer.minificationFilter = kCAFilterLinear;
         self.backgroundColor = UIColor.blackColor;
-        self.multipleTouchEnabled = NO;
+        self.multipleTouchEnabled = YES;     /* ban 26: ngon thu hai tren ban phim ao cua game (di cheo) */
         self.layer.contentsGravity = kCAGravityResize;
     }
     return self;
@@ -123,25 +126,45 @@ static int savedWidth(void) {
     return CGPointMake(MAX(0, MIN(gW - 1, x)), MAX(0, MIN(gH - 1, y)));
 }
 
+/* Ban 26: ngon DAU = con tro cua game (nhu truoc). Ngon THU HAI (cham them trong luc ngon dau con giu) gui bang ma phim rieng
+   -(1 << 24) - (y << 12 | x) (toa do man game): KbHook.ngon2 doi ra phim cua o ban phim ao dang cham -> giu duoc 2 phim huong
+   cung luc (di cheo), hoac vua di vua bam OK. Ngon thu ba tro di bo qua. */
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
     if (!gStarted) return;
-    CGPoint p = [self gamePoint:touches.anyObject];
-    _down = YES;
-    /* (lan 62 dong ban phim o day; lan 63 bo: game con o che do go chu thi vung ban phim ao bi den - de KbHook tu thoat che do go chu) */
-    j2n_post(J2N_POINTER_PRESS, (int)p.x, (int)p.y);
+    for (UITouch *t in touches) {
+        CGPoint p = [self gamePoint:t];
+        if (!_t1) {
+            _t1 = t;
+            _down = YES;
+            /* (lan 62 dong ban phim o day; lan 63 bo: game con o che do go chu thi vung ban phim ao bi den - de KbHook tu thoat che do go chu) */
+            j2n_post(J2N_POINTER_PRESS, (int)p.x, (int)p.y);
+        } else if (!_t2 && t != _t1) {
+            _t2 = t;
+            _ma2 = -((1 << 24) + (((int)p.y & 0xFFF) << 12 | ((int)p.x & 0xFFF)));
+            j2n_post(J2N_KEY_PRESS, _ma2, 0);
+        }
+    }
 }
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
-    if (!_down) return;
-    CGPoint p = [self gamePoint:touches.anyObject];
+    if (!_down || !_t1 || ![touches containsObject:_t1]) return;
+    CGPoint p = [self gamePoint:_t1];
     j2n_post(J2N_POINTER_DRAG, (int)p.x, (int)p.y);
 }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
-    if (!_down) return;
-    _down = NO;
-    CGPoint p = [self gamePoint:touches.anyObject];
-    j2n_post(J2N_POINTER_RELEASE, (int)p.x, (int)p.y);
+    if (_t2 && [touches containsObject:_t2]) {
+        _t2 = nil;
+        j2n_post(J2N_KEY_RELEASE, _ma2, 0);
+    }
+    if (_t1 && [touches containsObject:_t1]) {
+        CGPoint p = [self gamePoint:_t1];
+        _t1 = nil;
+        if (_down) {
+            _down = NO;
+            j2n_post(J2N_POINTER_RELEASE, (int)p.x, (int)p.y);
+        }
+    }
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
@@ -440,6 +463,7 @@ static void ios_kb_hook(int show, int area);
     int _gameKbArea;         /* > 0: game o o go chu, day vung game (diem anh Canvas) dat ngay tren ban phim */
     BOOL _settingsShown;
     int _shownW;
+    BOOL _aaAn;              /* ban 26: game bao khong co o chu nao tren man -> an nut "Aa" */
 }
 
 - (KeyView *)keyView { return _keys; }
@@ -691,6 +715,7 @@ static void ios_kb_hook(int show, int area);
     CGFloat ay = in.top + (s.height - in.top - in.bottom) * 0.42;
     if (_kbTop > 0) ay = MIN(ay, _kbTop - ah - 8);
     _aa.frame = CGRectMake(s.width - in.right - aw - 3, ay, aw, ah);
+    _aa.hidden = _aaAn || !gStarted;
 }
 
 - (void)kbChange:(NSNotification *)n {
@@ -715,6 +740,13 @@ static void ios_kb_hook(int show, int area);
 /* game vao / ra o go chu (KbHook): bat / tat ban phim iPhone, dat o chat ngay tren ban phim */
 - (void)gameKeyboard:(int)show area:(int)area {
     if (!gStarted) return;
+    if (show >= 10) {
+        /* ban 26 (quan tri: "Xoa cai nay luon" - nut Aa tren man choi): 10 = an nut "Aa" (man khong co o chu / khong o che do
+           go chu), 11 = hien lai. Ban HD von khong co nut nay. */
+        _aaAn = (show == 10);
+        if (!gBanHd) _aa.hidden = _aaAn;        /* may ve net cao (ban HD / ban doc net cao) von khong co nut Aa */
+        return;
+    }
     _gameKbArea = show ? MAX(1, area) : 0;
     gGameXinPhim = show ? 1 : 0;
     if (show) {

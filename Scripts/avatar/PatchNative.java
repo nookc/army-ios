@@ -42,7 +42,7 @@ public class PatchNative {
             zo.write(hook);
             zo.closeEntry();
         }
-        String[] need = { "keyPressed", "pointerDragged", "pointerReleased", "main.b", "pad.tick", "pad.paint", "pad.fields", "ba.removeAt", "pointerPressed" };
+        String[] need = { "keyPressed", "keyReleased", "pointerDragged", "pointerReleased", "main.b", "pad.tick", "pad.paint", "pad.fields", "ba.removeAt", "pointerPressed" };
         if (done.get("camera") == null || done.get("camera") != 2) throw new IllegalStateException("camera: " + done);
         for (String n : need) {
             Integer c = done.get(n);
@@ -78,6 +78,14 @@ public class PatchNative {
                         @Override
                         public void visitCode() {
                             super.visitCode();
+                            // ban 26: if (KbHook.ngon2(n, true)) return;  (ma phim cua ngon tay thu hai tren ban phim ao)
+                            Label go0 = new Label();
+                            super.visitVarInsn(Opcodes.ILOAD, 1);
+                            super.visitInsn(Opcodes.ICONST_1);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "KbHook", "ngon2", "(IZ)Z", false);
+                            super.visitJumpInsn(Opcodes.IFEQ, go0);
+                            super.visitInsn(Opcodes.RETURN);
+                            super.visitLabel(go0);
                             Label go = new Label();
                             super.visitVarInsn(Opcodes.ILOAD, 1);
                             super.visitIntInsn(Opcodes.SIPUSH, -1000);
@@ -86,6 +94,23 @@ public class PatchNative {
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, "dx", "b", "(Z)V", false);
                             super.visitInsn(Opcodes.RETURN);
                             super.visitLabel(go);
+                        }
+                    };
+                }
+                if (name.equals("keyReleased") && desc.equals("(I)V")) {
+                    mark("keyReleased");
+                    return new MethodVisitor(Opcodes.ASM9, mv) {
+                        @Override
+                        public void visitCode() {
+                            super.visitCode();
+                            // ban 26: if (KbHook.ngon2(n, false)) return;
+                            Label go0 = new Label();
+                            super.visitVarInsn(Opcodes.ILOAD, 1);
+                            super.visitInsn(Opcodes.ICONST_0);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "KbHook", "ngon2", "(IZ)Z", false);
+                            super.visitJumpInsn(Opcodes.IFEQ, go0);
+                            super.visitInsn(Opcodes.RETURN);
+                            super.visitLabel(go0);
                         }
                     };
                 }
