@@ -101,7 +101,7 @@ public class PatchFarmFx {
                 case "dh.class": data = va(data, PatchFarmFx::chuHoa, can, name); break;
                 case "ea.class": data = va(va(va(data, PatchFarmFx::nhanBanDo, can, name), PatchFarmFx::hdTp, can, name), PatchFarmFx::moTruong, can, name); break;
                 case "dx.class": data = va(data, PatchFarmFx::oChu, can, name); break;
-                case "cy.class": data = va(data, PatchFarmFx::danhSach, can, name); break;
+                case "cy.class": data = va(va(data, PatchFarmFx::danhSach, can, name), PatchFarmFx::banBeCham, can, name); break;
                 case "gt.class": data = va(va(data, PatchFarmFx::hoiShop, can, name), PatchFarmFx::moTruong, can, name); break;
                 case "jx.class": data = va(va(va(data, PatchFarmFx::thongTinXem, can, name), PatchFarmFx::moTruong, can, name), PatchFarmFx::veO, can, name); break;
                 case "fz.class": data = va(data, PatchFarmFx::veO, can, name); break;
@@ -228,7 +228,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_chip", 0) == 2 && can.getOrDefault("bc_bay", 0) == 1 && can.getOrDefault("bc_bay_ve", 0) == 1
                 && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
-                && can.getOrDefault("bc_luoi", 0) == 1;
+                && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1159,6 +1159,44 @@ public class PatchFarmFx {
      *  a()V: dau ham goi SanhGame.chuanBi();  a(II)V: dau ham "if (SanhGame.chon(lenh, this.e)) return;";
      *  l()V: 3 cho "jy.l.c" (so khung dai anh) -> SanhGame.soO();  b(Graphics)V: "jy.l.a(i, x, y, 0, 3, g)" -> SanhGame.veO(...).
      */
+    /** Lan 83 - danh sach ban be (cy.a(Graphics)): hinh "truoc dong trang thai" (hn.ab) ve len dong ten, sau tim / nhan (BanBeVe.cham) */
+    static void banBeCham(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("(" + G + ")V")) {
+                continue;
+            }
+            int thay = 0;
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (!(n.getOpcode() == Opcodes.GETFIELD && ((FieldInsnNode) n).owner.equals("hn") && ((FieldInsnNode) n).name.equals("ab"))) {
+                    continue;
+                }
+                if (++thay != 2) {          // lan 1: dieu kien "ab != -1"; lan 2: tham so ma hinh cua lenh ve
+                    continue;
+                }
+                AbstractInsnNode nguoi = n.getPrevious();                 // ALOAD hn
+                AbstractInsnNode luu = n;                                 // ISTORE n10 = 12 * gy.Y ngay truoc do
+                while (luu != null && luu.getOpcode() != Opcodes.ISTORE) {
+                    luu = luu.getPrevious();
+                }
+                AbstractInsnNode ve = n;
+                while (ve != null && !(ve.getOpcode() == Opcodes.INVOKESTATIC && ((MethodInsnNode) ve).owner.equals("fx") && ((MethodInsnNode) ve).name.equals("a"))) {
+                    ve = ve.getNext();
+                }
+                if (!(nguoi instanceof VarInsnNode) || nguoi.getOpcode() != Opcodes.ALOAD || luu == null || ve == null
+                        || !((MethodInsnNode) ve).desc.equals("(" + G + "IIII)V")) {
+                    continue;
+                }
+                InsnList sau = new InsnList();
+                sau.add(new InsnNode(Opcodes.ICONST_0));
+                sau.add(new VarInsnNode(Opcodes.ISTORE, ((VarInsnNode) luu).var));
+                mn.instructions.insert(ve, sau);
+                mn.instructions.insertBefore(ve, new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) nguoi).var));
+                mn.instructions.set(ve, new MethodInsnNode(Opcodes.INVOKESTATIC, "BanBeVe", "cham", "(" + G + "IIIILhn;)V", false));
+                dem(can, "bb_cham");
+            }
+        }
+    }
+
     /** Lan 83 - gia suc trong chuong (dt): dau h()V goi ChuongBo.kep(this) -> con vat khong troi ra ngoai hang rao */
     static void chuongBo(ClassNode cn, Map<String, Integer> can) {
         for (MethodNode mn : cn.methods) {
