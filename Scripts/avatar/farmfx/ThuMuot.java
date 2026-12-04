@@ -25,9 +25,49 @@ public final class ThuMuot {
     private ThuMuot() {
     }
 
+    // Lan 79: 1000 canh ma 21000..21999, moi canh 6 khung lien nhau (ma anh -32768 + canh * 6 + khung). Game goc chi doi 2 khung luc di ->
+    // o day doi du 6 khung theo THOI GIAN (ca luc dung yen). Chi doi khi ca 6 khung da tai xong; chua xong thi ve khung game dinh ve.
+    static final int C0 = -32768, C1 = -26768, CN = 6, CANH = 900;
+    private static final boolean[] duC = new boolean[(C1 - C0) / CN];
+    private static final long[] xemC = new long[(C1 - C0) / CN];
+
+    private static short canh(short id) {
+        int cap = (id - C0) / CN;
+        int goc = C0 + cap * CN;
+        long nay = System.currentTimeMillis();
+        if (!duC[cap]) {
+            if (nay - xemC[cap] < 500 && nay >= xemC[cap]) {
+                return id;
+            }
+            xemC[cap] = nay;
+            boolean ok = true;
+            for (int i = 0; i < CN; i++) {
+                f a = fx.b((short) (goc + i));
+                if (a == null || a.d == -1 || a.a == null) {
+                    ok = false;
+                }
+            }
+            if (!ok) {
+                return id;
+            }
+            duC[cap] = true;
+        }
+        short moi = (short) (goc + (int) (((nay + cap * 137L) % CANH) * CN / CANH));
+        f a = fx.b(moi);
+        if (a == null || a.d == -1 || a.a == null) {
+            duC[cap] = false;
+            xemC[cap] = 0;
+            return id;
+        }
+        return moi;
+    }
+
     /** ma anh game goc dinh ve -> ma anh khung muot (hoac giu nguyen) */
     public static short anh(short id, gr p) {
         try {
+            if (id >= C0 && id < C1) {
+                return canh(id);
+            }
             if (id < ANH0 || id >= ANH1) {
                 return id;
             }
