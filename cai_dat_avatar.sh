@@ -159,10 +159,13 @@ mkdir -p "$DIR/server/res"
 cp -a "$TMP/anh/AvatarFull/server/res/." "$DIR/server/res/"
 rm -rf "$TMP/anh"
 # anh le (khong nen zip): chep de len sau cac goi zip - tu lan 79 (6 khung x 1000 canh moi)
-if [ -d "$G/anh-le/AvatarFull/server/res" ]; then
-  echo "  chep anh le ($(find "$G/anh-le" -type f | wc -l) tep)..."
-  cp -a "$G/anh-le/AvatarFull/server/res/." "$DIR/server/res/" || loi "chep anh le loi"
-fi
+# anh le: goi/anh-le roi goi/anh-le2, anh-le3... (thu muc sau de len thu muc truoc)
+for AL in "$G"/anh-le "$G"/anh-le[0-9]*; do
+  if [ -d "$AL/AvatarFull/server/res" ]; then
+    echo "  chep anh le $(basename "$AL") ($(find "$AL" -type f | wc -l) tep)..."
+    cp -a "$AL/AvatarFull/server/res/." "$DIR/server/res/" || loi "chep anh le loi"
+  fi
+done
 cp -f "$G"/database/*.sql "$DIR/database/"
 rm -rf "$DIR/web.moi" && cp -a "$G/web/public" "$DIR/web.moi"
 cp -f "$G"/client/* "$DIR/client/"
