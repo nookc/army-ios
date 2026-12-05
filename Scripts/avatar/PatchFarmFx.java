@@ -228,7 +228,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_chip", 0) == 2 && can.getOrDefault("bc_bay", 0) == 1 && can.getOrDefault("bc_bay_ve", 0) == 1
                 && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
-                && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
+                && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bc_thu_tu", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
                 && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
@@ -508,6 +508,39 @@ public class PatchFarmFx {
                     dau.add(new FieldInsnNode(Opcodes.GETFIELD, "ja", f[0], "I"));
                     dau.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "BcLuoi", f[1], "(Ljava/util/Vector;I)I", false));
                     dau.add(new FieldInsnNode(Opcodes.PUTFIELD, "ja", f[0], "I"));
+                }
+                // ban 28 (quan tri: "canh thien vuong to che mat o Cua"): ban goc ve 6 o TRUOC roi moi ve nguoi ngoi (kx.a_) nen canh / thu cuoi
+                //   to cua nguoi ngoi canh ban de len o. Doi thu tu khi dang choi (kx.j || kx.k): main.a.c(g); a_(g); main.a.c(g); roi moi ve o
+                //   -> o + tien cuoc luon nam tren. Khi khong (j || k) giu nguyen a_ o cho cu.
+                {
+                    AbstractInsnNode dat = null, cu = null;
+                    for (AbstractInsnNode n : mn.instructions.toArray()) {
+                        if (n instanceof MethodInsnNode) {
+                            MethodInsnNode m = (MethodInsnNode) n;
+                            if (dat == null && m.getOpcode() == Opcodes.INVOKESTATIC && m.owner.equals("main/a") && m.name.equals("c") && m.desc.equals("(" + G + ")V")) dat = n;
+                            if (cu == null && m.getOpcode() == Opcodes.INVOKEVIRTUAL && m.name.equals("a_") && m.desc.equals("(" + G + ")V")) cu = n;
+                        }
+                    }
+                    if (dat != null && cu != null && cu.getPrevious().getOpcode() == Opcodes.ALOAD && cu.getPrevious().getPrevious().getOpcode() == Opcodes.ALOAD) {
+                        String chu = ((MethodInsnNode) cu).owner;
+                        InsnList som = new InsnList();
+                        som.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                        som.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                        som.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, chu, "a_", "(" + G + ")V", false));
+                        som.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                        som.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "main/a", "c", "(" + G + ")V", false));
+                        mn.instructions.insert(dat, som);
+                        // cho cu: chi ve khi !(kx.j || kx.k)
+                        LabelNode bo = new LabelNode();
+                        InsnList dk = new InsnList();
+                        dk.add(new FieldInsnNode(Opcodes.GETSTATIC, "kx", "j", "Z"));
+                        dk.add(new JumpInsnNode(Opcodes.IFNE, bo));
+                        dk.add(new FieldInsnNode(Opcodes.GETSTATIC, "kx", "k", "Z"));
+                        dk.add(new JumpInsnNode(Opcodes.IFNE, bo));
+                        mn.instructions.insertBefore(cu.getPrevious().getPrevious(), dk);
+                        mn.instructions.insert(cu, bo);
+                        dem(can, "bc_thu_tu");
+                    }
                 }
                 mn.instructions.insert(dau);
                 dem(can, "bc_luoi");
