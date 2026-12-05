@@ -110,6 +110,7 @@ public class PatchFarmFx {
                 case "kd.class":
                 case "kg.class": data = va(data, PatchFarmFx::keoBai, can, name); break;
                 case "ja.class": data = va(data, PatchFarmFx::bauCua, can, name); break;
+                case "kq.class": data = va(data, PatchFarmFx::vitBoi, can, name); break;       // ban 29: vit tren ho boi qua lai
                 case "dt.class": data = va(data, PatchFarmFx::chuongBo, can, name); break;
                 case "gw.class": data = va(data, PatchFarmFx::hdGw, can, name); break;
                 case "jy.class": data = va(va(data, PatchFarmFx::hdDay, can, name), PatchFarmFx::sanhGame, can, name); break;
@@ -229,7 +230,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
                 && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bc_thu_tu", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
-                && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1;
+                && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1 && can.getOrDefault("vit_boi", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1235,6 +1236,21 @@ public class PatchFarmFx {
      * Ban 26 - the ten (hn.a(Graphics, II)): lan goi DAU TIEN fx.a(g, this.X, x, y, 3) (bieu tuong truoc ten) -> them ALOAD 0 va goi
      * TenIcon.ve(g, X, x, y, 3, this): ve them bieu tuong danh hieu ben trai logo hoi.
      */
+    /** Ban 29: dau kq.a(Graphics) (ve mot vat the ban do) them VitBoi.buoc(this, g) - vit loai 106 / 107 boi qua lai, gap nhau hien tim. */
+    static void vitBoi(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V")) {
+                continue;
+            }
+            InsnList dau = new InsnList();
+            dau.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            dau.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            dau.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "VitBoi", "buoc", "(Lkq;Ljavax/microedition/lcdui/Graphics;)V", false));
+            mn.instructions.insert(dau);
+            dem(can, "vit_boi");
+        }
+    }
+
     static void tenIcon(ClassNode cn, Map<String, Integer> can) {
         final String D = "(Ljavax/microedition/lcdui/Graphics;IIII)V";
         for (MethodNode mn : cn.methods) {
