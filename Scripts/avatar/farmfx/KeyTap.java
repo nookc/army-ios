@@ -29,7 +29,8 @@ public final class KeyTap {
             main.a.K.a(g, s, p.b + i % p.l * p.f + p.f / 2, p.c + i / p.l * p.g + p.g / 2 - 5, 2);
         }
         try {
-            DiCheo.ve(p, g);            // ban 26: dau tam giac o cac vung di cheo
+            // ban 31 (quan tri khoanh 4 hinh tam giac tren ban phim: khong muon thay): BO dau tam giac o cac vung di cheo.
+            // Di cheo van con (cham vao mep / goc giua hai o mui ten, hoac 2 ngon), chi khong ve dau nua. DiCheo.ve giu lai, khong goi.
         } catch (Throwable e) {
         }
         g.setClip(cx, cy, cw, ch);
