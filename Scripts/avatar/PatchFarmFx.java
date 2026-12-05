@@ -74,12 +74,12 @@ public class PatchFarmFx {
                 case "hj.class": data = va(data, PatchFarmFx::hdGoc, can, name); break;
                 case "dm.class": data = va(data, PatchFarmFx::tocDoCaiDat, can, name); break;
                 case "kc.class": data = va(data, PatchFarmFx::cayRong, can, name); break;
-                case "ir.class": data = va(va(va(data, PatchFarmFx::oDat, can, name), PatchFarmFx::chamVat, can, name), PatchFarmFx::hdVeVat, can, name);
+                case "ir.class": data = va(va(va(data, PatchFarmFx::oDat, can, name), PatchFarmFx::chamVat, can, name), PatchFarmFx::hdVeVat, can, name); data = va(data, PatchFarmFx::chuongGa, can, name);
                     if (System.getProperty("goloi") != null) {
                         data = va(data, PatchFarmFx::goLoiIr, can, name);       // CHI ban thu (-Dgoloi=1): chen diem theo doi
                     }
                     break;
-                case "go.class": data = va(va(va(va(data, PatchFarmFx::luatDat, can, name), PatchFarmFx::tromCay, can, name), PatchFarmFx::nhanChon, can, name), PatchFarmFx::chamDat, can, name); data = va(data, PatchFarmFx::chamSoc, can, name); break;
+                case "go.class": data = va(data, PatchFarmFx::chuongGa, can, name); data = va(va(va(va(data, PatchFarmFx::luatDat, can, name), PatchFarmFx::tromCay, can, name), PatchFarmFx::nhanChon, can, name), PatchFarmFx::chamDat, can, name); data = va(data, PatchFarmFx::chamSoc, can, name); break;
                 case "kz.class": data = va(data, PatchFarmFx::lenh118, can, name); break;
                 case "b.class": data = va(data, PatchFarmFx::banPhim, can, name); break;
                 case "ae.class": data = va(va(va(data, PatchFarmFx::dauTruongAe, can, name), PatchFarmFx::cuoiAn, can, name), PatchFarmFx::nutShop, can, name); break;
@@ -110,6 +110,7 @@ public class PatchFarmFx {
                 case "kd.class":
                 case "kg.class": data = va(data, PatchFarmFx::keoBai, can, name); break;
                 case "ja.class": data = va(data, PatchFarmFx::bauCua, can, name); break;
+                case "kx.class": data = va(data, PatchFarmFx::nutPhong, can, name); break;
                 case "kq.class": data = va(data, PatchFarmFx::vitBoi, can, name); break;       // ban 29: vit tren ho boi qua lai
                 case "dt.class": data = va(data, PatchFarmFx::chuongBo, can, name); break;
                 case "gw.class": data = va(data, PatchFarmFx::hdGw, can, name); break;
@@ -230,7 +231,9 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_gui_ta", 0) == 1 && can.getOrDefault("bc_cung_o", 0) == 2
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
                 && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bc_thu_tu", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
-                && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1 && can.getOrDefault("vit_boi", 0) == 1;
+                && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1 && can.getOrDefault("vit_boi", 0) == 1
+                && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
+                && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -496,6 +499,18 @@ public class PatchFarmFx {
     static void bauCua(ClassNode cn, Map<String, Integer> can) {
         hdGhe(cn, can, "ja", "aK");
         for (MethodNode mn : cn.methods) {
+            // ban 32 (may chu lan 96: "Cho ta nhieu cua" - ta xong van giao lai luot cho nguoi do): ja.a(byte ghe) (lenh 100 = toi luot ghe
+            //   nao) khong xoa 2 o da chon (T = o lay, U = o don) nen lan giao luot thu hai app khong cho chon nua -> dau ham dat T = U = -1.
+            if (mn.name.equals("a") && mn.desc.equals("(B)V") && (mn.access & Opcodes.ACC_STATIC) == 0) {
+                InsnList l = new InsnList();
+                for (String f : new String[]{"T", "U"}) {
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    l.add(new InsnNode(Opcodes.ICONST_M1));
+                    l.add(new FieldInsnNode(Opcodes.PUTFIELD, "ja", f, "B"));
+                }
+                mn.instructions.insert(l);
+                dem(can, "bc_luot_lai");
+            }
             // 12d) "ta kho": cuoi ja.b(Graphics) ve chi dan luot ta + khung noi o da chon (ban goc chi nhap nhay 1 hinh chu nhat
             //      nam DUOI anh o nen gan nhu khong thay): HdUi.taVe(g, aE, f, T, U, R, S)
             if (mn.name.equals("b") && mn.desc.equals("(" + G + ")V")) {
@@ -1290,6 +1305,74 @@ public class PatchFarmFx {
                 l.add(go);
                 mn.instructions.insert(l);
                 dem(can, "ngon2");
+            }
+        }
+    }
+
+    /**
+     * Ban 32 - bien MUA rieng cua chuong ga vit (farmfx/ChuongGa.java):
+     *  - ir.a(InputStream, int, boolean) (dung ban do): truoc moi RETURN goi ChuongGa.dat(n) -> dat bien vao nong trai cua minh;
+     *  - dau ir.a(II)Z (xu ly o vua bam): ChuongGa.cham(x, y);
+     *  - moi cho goi it.f(II)V (lenh 80: hoi gia / tra tien nang chuong) trong ir va go doi thanh ChuongGa.goi(it, n, cach).
+     */
+    static void chuongGa(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (cn.name.equals("ir") && mn.name.equals("a") && mn.desc.equals("(Ljava/io/InputStream;IZ)V")) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.RETURN) {
+                        InsnList l = new InsnList();
+                        l.add(new VarInsnNode(Opcodes.ILOAD, 2));
+                        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ChuongGa", "dat", "(I)V", false));
+                        mn.instructions.insertBefore(n, l);
+                        dem(can, "ga_dat");
+                    }
+                }
+            }
+            if (cn.name.equals("ir") && mn.name.equals("a") && mn.desc.equals("(II)Z")) {
+                InsnList l = new InsnList();          // o vua bam: nho lai de biet bam bien nao
+                l.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                l.add(new VarInsnNode(Opcodes.ILOAD, 2));
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ChuongGa", "cham", "(II)V", false));
+                mn.instructions.insert(l);
+                dem(can, "ga_cham");
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n instanceof MethodInsnNode && n.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) n).owner.equals("it")
+                        && ((MethodInsnNode) n).name.equals("f") && ((MethodInsnNode) n).desc.equals("(II)V")) {
+                    mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "ChuongGa", "goi", "(Lit;II)V", false));
+                    dem(can, "ga_goi_" + cn.name);
+                }
+            }
+        }
+    }
+
+    /**
+     * Ban 32 - phong cho / ban choi OnGame (kx), ban thuong: hien nut ban phim ao, bong chat, ki hieu roi ban (farmfx/NutPhong.java):
+     *  - kx.a(Graphics): truoc moi RETURN goi NutPhong.ve(g);
+     *  - kx.l(): dau ham "if (NutPhong.cham()) return;".
+     */
+    static void nutPhong(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (mn.name.equals("a") && mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V") && (mn.access & Opcodes.ACC_STATIC) == 0) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.RETURN) {
+                        InsnList l = new InsnList();
+                        l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "NutPhong", "ve", "(Ljavax/microedition/lcdui/Graphics;)V", false));
+                        mn.instructions.insertBefore(n, l);
+                        dem(can, "np_ve");
+                    }
+                }
+            }
+            if (mn.name.equals("l") && mn.desc.equals("()V") && (mn.access & Opcodes.ACC_STATIC) == 0) {
+                InsnList l = new InsnList();
+                LabelNode tiep = new LabelNode();
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "NutPhong", "cham", "()Z", false));
+                l.add(new JumpInsnNode(Opcodes.IFEQ, tiep));
+                l.add(new InsnNode(Opcodes.RETURN));
+                l.add(tiep);
+                mn.instructions.insert(l);
+                dem(can, "np_cham");
             }
         }
     }

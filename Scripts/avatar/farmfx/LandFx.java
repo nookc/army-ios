@@ -45,6 +45,15 @@ public final class LandFx {
         try {
             DataInputStream d = m.b();
             int n = d.readByte() & 0xFF;
+            if (n == 255) {
+                // ban 32: goi CAU HINH cua may chu (lan 96 tro di; chi gui cho app ban 32+): byte khoa + int gia tri
+                int khoa = d.readByte();
+                int gt = d.readInt();
+                if (khoa == 1) {
+                    KeyTap.bcChip = gt;          // Bau cua: so chip toi da 1 nguoi bam / van
+                }
+                return true;
+            }
             Vector v = go.c;
             for (int i = 0; i < n; i++) {
                 byte cap = d.readByte();

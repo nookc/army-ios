@@ -476,9 +476,28 @@ public final class KeyTap {
      * Bau Cua (ja.l / ja.j, lan 34 "cuoc khong gioi han"): game goc chi cho bam dat 6 chip / van. Nay moi o toi da 127 chip
      * (so chip 1 o gui may chu bang 1 byte). o = ja.O (cac o kl, kl.b = so chip dang bam), v = o dang chon.
      */
+    /**
+     * Ban 32 (quan tri gui video bam toi 21 chip: "Cai so chip an den so 6 la khong duoc an them nua ... bat ke ban to hay be"): tong so
+     * chip 1 nguoi bam trong 1 van khong qua bcChip (mac dinh 6 nhu game goc; may chu lan 96 gui so trong cau hinh bc_chip_toi_da qua
+     * lenh 118 / 255 moi dau van, 0 hoac am = khong gioi han). Moi o van toi da 127 chip.
+     */
+    public static int bcChip = 6;
+
     public static boolean chipO(java.util.Vector o, int v) {
         try {
-            return ((kl) o.elementAt(v)).b < 127;
+            if (((kl) o.elementAt(v)).b >= 127) {
+                return false;
+            }
+            if (bcChip > 0) {
+                int tong = 0;
+                for (int i = 0; i < o.size(); i++) {
+                    tong += ((kl) o.elementAt(i)).b;
+                }
+                if (tong >= bcChip) {
+                    return false;
+                }
+            }
+            return true;
         } catch (Throwable t) {
             return false;
         }

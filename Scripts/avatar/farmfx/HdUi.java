@@ -642,6 +642,8 @@ public final class HdUi {
     }
 
     static final int MAU_DO = 0xE8262B, MAU_DO_TOI = 0x9E1216;
+    /** ban 32: mau long o dang chon cua menu bieu tuong (xanh la nhu o dang chon cua luoi do goc: 0x22FF77) + vien sam */
+    static final int MAU_CHON = 0x22FF77, MAU_CHON_TOI = 0x129C48;
 
     /**
      * ew.a(Graphics, x, y, w, h, kieu) - 1 O BIEU TUONG cua bang hanh dong / cam xuc / bang chon nguoi (cd...), kieu 4 = o DANG CHON.
@@ -653,25 +655,23 @@ public final class HdUi {
         if (kieu != 4 || w < 14 || h < 14) {
             return;
         }
+        // ban 32 (quan tri, anh menu bieu tuong co vien do + video o dang chon cua bang Quay so to xanh: "thay cai vien do nay thanh doi mau
+        // khi bam den ay", "Kieu bam toi muc nao no doi mau o muc do ay"): o dang chon KHONG ve vien do nua - TO MAU long o (xanh la cua
+        // o dang chon trong luoi do). Ham nay chay sau khi app ve xong o va TRUOC khi ve bieu tuong nen bieu tuong van nam tren.
         try {
+            int c0 = g.getColor();
             if (hd()) {
-                int c0 = g.getColor();
-                g.setColor(MAU_DO_TOI);
+                g.setColor(MAU_CHON_TOI);
                 g.fillRoundRect(x + 2, y + 2, w - 4, h - 4, 10, 10);
-                g.setColor(MAU_DO);
-                g.fillRoundRect(x + 2, y + 2, w - 4, h - 5, 10, 10);
-                g.setColor(0xFFFFFF);
-                g.fillRoundRect(x + 5, y + 5, w - 10, h - 10, 5, 5);
-                g.setColor(c0);
-                return;
+                g.setColor(MAU_CHON);
+                g.fillRoundRect(x + 4, y + 4, w - 8, h - 9, 7, 7);
+            } else {
+                g.setColor(MAU_CHON_TOI);
+                g.fillRoundRect(x + 3, y + 3, w - 6, h - 6, 8, 8);
+                g.setColor(MAU_CHON);
+                g.fillRoundRect(x + 4, y + 4, w - 8, h - 8, 6, 6);
             }
-            int cu = g.getColor();
-            g.setColor(MAU_DO_TOI);
-            g.drawRect(x + 1, y + 1, w - 3, h - 3);
-            g.setColor(MAU_DO);
-            g.drawRect(x + 2, y + 2, w - 5, h - 5);
-            g.drawRect(x + 3, y + 3, w - 7, h - 7);
-            g.setColor(cu);
+            g.setColor(c0);
         } catch (Throwable e) {
         }
     }
@@ -1064,7 +1064,7 @@ public final class HdUi {
     static final int CAO = 22;      // cao nut chu
     static final int NUT = 24;      // canh nut bieu tuong
     static final int MAU_NUT = 0x2C88E2;
-    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_PHIM = 7, N_TU = 8, N_SO = 9;
+    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_PHIM = 7, N_TU = 8, N_ROI = 9, N_SO = 10;
     private static final int[][] vn = new int[N_SO][4];     // x, y, rong, cao (rong = 0: khong co nut)
     static long vnLuc;                                      // luc ve cac nut tren (ms)
     private static int chamPhim = -1;                       // phim mem vua cham (vungPhimMem -> phimNao)
@@ -1324,6 +1324,14 @@ public final class HdUi {
             }
             sc = null;
         }
+        // ban 32 (quan tri: trong phong can "ki hieu thoat phong"): phong cho / ban choi OnGame co nut "Roi ban" o goc phai tren
+        // (= muc "Roi ban" cua Menu; ban thuong: ki hieu canh cua trong NutPhong)
+        if (phong && tran) {
+            int wr = rongNutChu(kf.u);
+            xp -= wr;
+            veNutChu(g, N_ROI, xp, yT, wr, kf.u);
+            xp -= 6;
+        }
         daiX0 = xt + 4;
         // man chao / chon thanh pho / ban do thanh pho co nhan phien ban hoac luu luong o goc phai tren: chua cho
         daiX1 = xp - 4 - (man instanceof ea || man instanceof es || man instanceof ez ? 44 : 0);
@@ -1487,13 +1495,24 @@ public final class HdUi {
             main.a.f = false;
             return false;
         }
+        if (n == N_ROI && trong(n, main.a.j, main.a.k, 9)) {
+            main.a.g = false;
+            main.a.f = false;
+            try {
+                if (main.a.r instanceof kx) {
+                    main.a.r.d(5, -1);              // nhu chon "Roi ban" trong Menu (le goi gy.d; dang choi thi game hoi lai)
+                }
+            } catch (Throwable e) {
+            }
+            return false;
+        }
         if (n == N_PHIM && trong(n, main.a.j, main.a.k, 9)) {
             batTatPhimAo();
             main.a.g = false;
             main.a.f = false;
             return false;
         }
-        if (n < 0 || n == N_CHAT || n == N_PHIM || n == N_TU || !trong(n, main.a.j, main.a.k, 9)) {     // nut chat: gy.l() lo tiep (vungChat)
+        if (n < 0 || n == N_CHAT || n == N_PHIM || n == N_TU || n == N_ROI || !trong(n, main.a.j, main.a.k, 9)) {     // nut chat: gy.l() lo tiep (vungChat)
             return false;
         }
         if (n <= N_PHAI) {
