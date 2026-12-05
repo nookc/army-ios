@@ -79,7 +79,7 @@ public class PatchFarmFx {
                         data = va(data, PatchFarmFx::goLoiIr, can, name);       // CHI ban thu (-Dgoloi=1): chen diem theo doi
                     }
                     break;
-                case "go.class": data = va(data, PatchFarmFx::chuongGa, can, name); data = va(va(va(va(data, PatchFarmFx::luatDat, can, name), PatchFarmFx::tromCay, can, name), PatchFarmFx::nhanChon, can, name), PatchFarmFx::chamDat, can, name); data = va(data, PatchFarmFx::chamSoc, can, name); break;
+                case "go.class": data = va(data, PatchFarmFx::chuongGa, can, name); data = va(va(va(va(data, PatchFarmFx::luatDat, can, name), PatchFarmFx::tromCay, can, name), PatchFarmFx::nhanChon, can, name), PatchFarmFx::chamDat, can, name); data = va(data, PatchFarmFx::chamSoc, can, name); data = va(data, PatchFarmFx::nutBanDacBiet, can, name); break;
                 case "kz.class": data = va(data, PatchFarmFx::lenh118, can, name); break;
                 case "b.class": data = va(data, PatchFarmFx::banPhim, can, name); break;
                 case "ae.class": data = va(va(va(data, PatchFarmFx::dauTruongAe, can, name), PatchFarmFx::cuoiAn, can, name), PatchFarmFx::nutShop, can, name); break;
@@ -234,7 +234,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
                 && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bc_thu_tu", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
                 && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1 && can.getOrDefault("vit_boi", 0) == 1
-                && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("bc_that", 0) == 1 && can.getOrDefault("bc_bong_tren", 0) >= 1 && can.getOrDefault("bong_kep", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
+                && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("bc_that", 0) == 1 && can.getOrDefault("bc_bong_tren", 0) >= 1 && can.getOrDefault("bong_kep", 0) == 1 && can.getOrDefault("ban_dac_biet", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
                 && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
@@ -1949,6 +1949,34 @@ public class PatchFarmFx {
      * Lan 61 - MENU trong nong trai cua minh (go.a(int, int), case 7 dung Vector cac muc by(kf.dR, 10) / by(kf.dS, 8) / by(kf.dT, 9) / Thoat):
      *  - ngay truoc luc mo menu (le.a().a(vector, 0) sau by(kf.dT, 9)): ChamSoc.them(vector) -> muc "Cham soc nhanh" dung dau.
      */
+    /**
+     * Ban 35 (quan tri: "khoai tay loi k bao gia ban"): Kho hang (go.C()) dung o j cho nong san dac biet (mon nau, qua khe, va tu may
+     * chu lan 102 ca Khoai tay / Bap... cua hat loai 2) voi chu nut RONG -> ban HD (cham) khong co nut Ban, chi ban doc co phim OK moi
+     * ban duoc. Doi chu "" thanh kf.bg ("Ban"): bam nut -> dp.a(11) -> "Ban co muon ban ...?" -> lenh 63 nhu o nong san thuong.
+     */
+    static void nutBanDacBiet(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("C") || !mn.desc.equals("()Ljava/util/Vector;")) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (!(n instanceof LdcInsnNode) || !"".equals(((LdcInsnNode) n).cst)) {
+                    continue;
+                }
+                AbstractInsnNode sau = n.getNext();
+                while (sau != null && sau.getOpcode() < 0) {
+                    sau = sau.getNext();
+                }
+                AbstractInsnNode truoc = truocThat(n);
+                if (sau instanceof IntInsnNode && sau.getOpcode() == Opcodes.BIPUSH && ((IntInsnNode) sau).operand == 11
+                        && truoc != null && truoc.getOpcode() == Opcodes.ALOAD && ((VarInsnNode) truoc).var == 0) {
+                    mn.instructions.set(n, new FieldInsnNode(Opcodes.GETSTATIC, "kf", "bg", "Ljava/lang/String;"));
+                    dem(can, "ban_dac_biet");
+                }
+            }
+        }
+    }
+
     static void chamSoc(ClassNode cn, Map<String, Integer> can) {
         for (MethodNode mn : cn.methods) {
             if (mn.instructions == null || !mn.name.equals("a") || !mn.desc.equals("(II)V")) {
