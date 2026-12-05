@@ -1,0 +1,301 @@
+chon: iPhone 17
+simulator AF1084DD-B9A3-4B27-9DA0-D24495E71629
+Monitoring boot status for iPhone 17 (AF1084DD-B9A3-4B27-9DA0-D24495E71629).
+[2026-12-05 16:54:15 +0000] Status=2, isTerminal=NO, Elapsed=00:21.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:16 seconds
+
+[2026-12-05 16:54:16 +0000] Status=2, isTerminal=NO, Elapsed=00:23.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:17 seconds
+
+[2026-12-05 16:54:19 +0000] Status=2, isTerminal=NO, Elapsed=00:26.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:18 seconds
+
+[2026-12-05 16:54:20 +0000] Status=2, isTerminal=NO, Elapsed=00:27.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:20 seconds
+
+[2026-12-05 16:54:21 +0000] Status=2, isTerminal=NO, Elapsed=00:28.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:22 seconds
+
+[2026-12-05 16:54:22 +0000] Status=2, isTerminal=NO, Elapsed=00:28.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:22 seconds
+
+[2026-12-05 16:54:22 +0000] Status=2, isTerminal=NO, Elapsed=00:29.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:23 seconds
+
+[2026-12-05 16:54:23 +0000] Status=2, isTerminal=NO, Elapsed=00:30.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:24 seconds
+
+[2026-12-05 16:54:24 +0000] Status=2, isTerminal=NO, Elapsed=00:30.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:25 seconds
+
+[2026-12-05 16:54:25 +0000] Status=2, isTerminal=NO, Elapsed=00:31.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:26 seconds
+
+[2026-12-05 16:54:26 +0000] Status=2, isTerminal=NO, Elapsed=00:33.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:27 seconds
+
+[2026-12-05 16:54:27 +0000] Status=2, isTerminal=NO, Elapsed=00:34.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:28 seconds
+
+[2026-12-05 16:54:28 +0000] Status=2, isTerminal=NO, Elapsed=00:34.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:29 seconds
+
+[2026-12-05 16:54:29 +0000] Status=2, isTerminal=NO, Elapsed=00:35.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:30 seconds
+
+[2026-12-05 16:54:30 +0000] Status=2, isTerminal=NO, Elapsed=00:36.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:31 seconds
+
+[2026-12-05 16:54:31 +0000] Status=2, isTerminal=NO, Elapsed=00:37.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:32 seconds
+
+[2026-12-05 16:54:32 +0000] Status=2, isTerminal=NO, Elapsed=00:38.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:33 seconds
+
+[2026-12-05 16:54:33 +0000] Status=2, isTerminal=NO, Elapsed=00:39.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:34 seconds
+
+[2026-12-05 16:54:34 +0000] Status=2, isTerminal=NO, Elapsed=00:40.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:35 seconds
+
+[2026-12-05 16:54:35 +0000] Status=2, isTerminal=NO, Elapsed=00:41.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:36 seconds
+
+[2026-12-05 16:54:36 +0000] Status=2, isTerminal=NO, Elapsed=00:42.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:37 seconds
+
+[2026-12-05 16:54:37 +0000] Status=2, isTerminal=NO, Elapsed=00:43.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:38 seconds
+
+[2026-12-05 16:54:38 +0000] Status=2, isTerminal=NO, Elapsed=00:44.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:39 seconds
+
+[2026-12-05 16:54:39 +0000] Status=2, isTerminal=NO, Elapsed=00:45.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:40 seconds
+
+[2026-12-05 16:54:40 +0000] Status=2, isTerminal=NO, Elapsed=00:46.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:41 seconds
+
+[2026-12-05 16:54:41 +0000] Status=2, isTerminal=NO, Elapsed=00:47.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:42 seconds
+
+[2026-12-05 16:54:42 +0000] Status=2, isTerminal=NO, Elapsed=00:48.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:43 seconds
+
+[2026-12-05 16:54:43 +0000] Status=2, isTerminal=NO, Elapsed=00:49.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:44 seconds
+
+[2026-12-05 16:54:44 +0000] Status=2, isTerminal=NO, Elapsed=00:50.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:45 seconds
+
+[2026-12-05 16:54:45 +0000] Status=2, isTerminal=NO, Elapsed=00:51.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:46 seconds
+
+[2026-12-05 16:54:46 +0000] Status=2, isTerminal=NO, Elapsed=00:52.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:47 seconds
+
+[2026-12-05 16:54:47 +0000] Status=2, isTerminal=NO, Elapsed=00:53.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:48 seconds
+
+[2026-12-05 16:54:48 +0000] Status=2, isTerminal=NO, Elapsed=00:54.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:49 seconds
+
+[2026-12-05 16:54:49 +0000] Status=2, isTerminal=NO, Elapsed=00:55.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:50 seconds
+
+[2026-12-05 16:54:50 +0000] Status=2, isTerminal=NO, Elapsed=00:56.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:51 seconds
+
+[2026-12-05 16:54:55 +0000] Status=2, isTerminal=NO, Elapsed=01:02.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.securityd.KeychainMigrator (KeychainMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:52 seconds
+
+[2026-12-05 16:54:58 +0000] Status=2, isTerminal=NO, Elapsed=01:05.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.MobileSafari.migrator (MobileSafari.migrator)
+		Migration Elapsed:00:56 seconds
+
+[2026-12-05 16:55:02 +0000] Status=4, isTerminal=NO, Elapsed=01:09.
+	Waiting on System App
+
+[2026-12-05 16:55:03 +0000] Status=4, isTerminal=NO, Elapsed=01:10.
+	Waiting on System App
+
+[2026-12-05 16:55:04 +0000] Status=4, isTerminal=NO, Elapsed=01:11.
+	Waiting on System App
+
+[2026-12-05 16:55:05 +0000] Status=4, isTerminal=NO, Elapsed=01:12.
+	Waiting on System App
+
+[2026-12-05 16:55:06 +0000] Status=4, isTerminal=NO, Elapsed=01:13.
+	Waiting on System App
+
+[2026-12-05 16:55:07 +0000] Status=4, isTerminal=NO, Elapsed=01:14.
+	Waiting on System App
+
+[2026-12-05 16:55:07 +0000] Status=4, isTerminal=NO, Elapsed=01:14.
+	Waiting on System App
+
+[2026-12-05 16:55:08 +0000] Status=4, isTerminal=NO, Elapsed=01:15.
+	Waiting on System App
+
+[2026-12-05 16:55:09 +0000] Status=4, isTerminal=NO, Elapsed=01:16.
+	Waiting on System App
+
+[2026-12-05 16:55:10 +0000] Status=4, isTerminal=NO, Elapsed=01:17.
+	Waiting on System App
+
+[2026-12-05 16:55:18 +0000] Status=4294967295, isTerminal=YES, Elapsed=01:25.
+	Finished
+
+app khoi dong sau 5 giay
+Detected file type 'PNG' from extension
+Wrote screenshot to: /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/test/man_hinh_simulator.png
+Detected file type 'PNG' from extension
+Wrote screenshot to: /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/test/hd_man_hinh_simulator.png
+== HD:
+man 542x250
+fps man mo dau 20.0
+ram 274 MB
+05/12 16:58:30 [app] vao game HD: man 542x250 net x4 (tran man 874x402 diem)
+total 35104
+drwxr-xr-x  29 runner  staff      928 Dec  5 16:59 .
+drwxr-xr-x  13 runner  staff      416 Dec  5 16:53 ..
+-rw-r--r--@  1 runner  staff       43 Dec  5 16:58 autotest.txt
+-rw-r--r--   1 runner  staff     2482 Dec  5 16:58 console.log
+-rw-r--r--   1 runner  staff        0 Dec  5 16:58 crash_app.txt
+-rw-r--r--@  1 runner  staff       43 Dec  5 16:59 hd_autotest.txt
+-rw-r--r--   1 runner  staff     2511 Dec  5 16:59 hd_console.log
+-rw-r--r--   1 runner  staff        0 Dec  5 16:59 hd_crash_app.txt
+-rw-r--r--   1 runner  staff     1264 Dec  5 16:59 hd_log_app.txt
+-rw-r--r--@  1 runner  staff  2038742 Dec  5 16:59 hd_man_hinh_simulator.png
+-rw-r--r--   1 runner  staff  1141759 Dec  5 16:59 hd_t1_mo_dau.png
+-rw-r--r--   1 runner  staff  1153261 Dec  5 16:59 hd_t2_o_dang_nhap.png
+-rw-r--r--   1 runner  staff  2004652 Dec  5 16:59 hd_t3_ban_phim.png
+-rw-r--r--   1 runner  staff  1151412 Dec  5 16:59 hd_t4_da_go.png
+-rw-r--r--   1 runner  staff  1142295 Dec  5 16:59 hd_t5_choi_tiep.png
+-rw-r--r--   1 runner  staff  1118693 Dec  5 16:59 hd_t6_thanh_pho.png
+-rw-r--r--   1 runner  staff  1052737 Dec  5 16:59 hd_t7_ket_noi.png
+-rw-r--r--   1 runner  staff     1238 Dec  5 16:58 log_app.txt
+-rw-r--r--@  1 runner  staff   679519 Dec  5 16:58 man_hinh_simulator.png
+-rw-r--r--   1 runner  staff      551 Dec  5 16:53 may_chu_gia.py
+-rw-r--r--   1 runner  staff       94 Dec  5 16:59 may_chu_gia.txt
+-rw-r--r--   1 runner  staff   866953 Dec  5 16:58 t1_mo_dau.png
+-rw-r--r--   1 runner  staff   884124 Dec  5 16:58 t2_o_dang_nhap.png
+-rw-r--r--   1 runner  staff  1512724 Dec  5 16:58 t3_ban_phim.png
+-rw-r--r--   1 runner  staff   875093 Dec  5 16:58 t4_da_go.png
+-rw-r--r--   1 runner  staff   859669 Dec  5 16:58 t5_choi_tiep.png
+-rw-r--r--   1 runner  staff   734893 Dec  5 16:58 t6_thanh_pho.png
+-rw-r--r--   1 runner  staff   691498 Dec  5 16:58 t7_ket_noi.png
+-rw-r--r--   1 runner  staff       13 Dec  5 16:58 trang_thai_app.txt
+native/tools/avatar_sim_test.sh: line 127:  3004 Terminated: 15          python3 "$OUT/may_chu_gia.py" "$OUT/may_chu_gia.txt"
+app con chay
+man 270x522
+fps man mo dau 19.8
+ram 274 MB
+== may chu gia:
+ket noi tu 127.0.0.1:50118 nhan 3 byte: e50000
+ket noi tu 127.0.0.1:50431 nhan 3 byte: e50000
+05/12 16:57:44 [app] khoi dong Avatar 2.5.8 (70), iOS 26.2, ban thuan (ma may)
+05/12 16:57:44 [app] vao game HD: man 270x522 net x4 (tran man 402x778 diem)
+05/12 16:58:09 [mang] 127.0.0.1:14444 -> may chu
+2026-12-05 16:57:44.332 Avatar[5553:21196] [app] khoi dong Avatar 2.5.8 (70), iOS 26.2, ban thuan (ma may)
+2026-12-05 16:57:44.496 Avatar[5553:21196] [app] vao game HD: man 270x522 net x4 (tran man 402x778 diem)
+2026-12-05 16:57:44.587 Avatar[5553:21196] [gc] khoi dong: 471 thu vien da nap, GC xet 1021 vung du lieu (giu 3 cua app, bo 1018 cua he thong)
+2026-12-05 16:57:44.630 Avatar[5553:21251] [Boot] khoi dong main.GameMidlet
+2026-12-05 16:57:47.494 Avatar[5553:21256] index: 25
+2026-12-05 16:57:47.495 Avatar[5553:21256] saveLogin
+2026-12-05 16:57:48.155 Avatar[5553:21257] [Boot] giai nen san anh lon: 0 ms
+2026-12-05 16:57:52.456 Avatar[5553:21204] [autotest] t1_mo_dau 1080x2088 khung 152
+2026-12-05 16:57:57.606 Avatar[5553:21256] clickNewGame: false    1
+2026-12-05 16:57:59.216 Avatar[5553:21204] [autotest] t2_o_dang_nhap 1080x2088 khung 286
+2026-12-05 16:58:01.965 Avatar[5553:21196] [autotest] t3_ban_phim (cua so)
+2026-12-05 16:58:03.689 Avatar[5553:21204] [autotest] t4_da_go 1080x2088 khung 367
+2026-12-05 16:58:06.240 Avatar[5553:21204] [autotest] t5_choi_tiep 1080x2088 khung 418
+2026-12-05 16:58:06.275 Avatar[5553:21256] clickNewGame: false    0
+2026-12-05 16:58:09.564 Avatar[5553:21204] [autotest] t6_thanh_pho 1080x2088 khung 482
+2026-12-05 16:58:09.595 Avatar[5553:23333] [mang] 127.0.0.1:14444 -> may chu
+2026-12-05 16:58:09.596 Avatar[5553:21256] setProviderAndClientType: frp2qrxacmig_,nld1com.noig_,trfrp1qr3555d0824d870t250ig_,fvfrp1qr011233r8ddd0srg1t252ig_,trfrp1qr3555d0824d872t250ig_,xs0frp1qr11233r3yr783903t251ig_,trfrp1qr3555d0824d874t250ig_,fvfrp1qr011233r8ddd0srg5t252ig_,trfrp1qr3555d0824d876t250ig_,fvfrp1qr011233r8ddd0srg7t252ig_,trfrp1qr3555d0824d878t250ig_,xs0frp1qr11233r3yr783909t251    nld1    0nld1
+2026-12-05 16:58:09.596 Avatar[5553:21256] login: true    0
+2026-12-05 16:58:09.597 Avatar[5553:21256] loginaaaaaaaaaaaaaa: test1    123456
+2026-12-05 16:58:14.803 Avatar[5553:21204] [autotest] t7_ket_noi 1080x2088 khung 585
+2026-12-05 16:58:14.805 Avatar[5553:21204] [autotest] man 270x522
+fps man mo dau 19.8
+ram 274 MB
+2026-12-05 16:58:14.806 Avatar[5553:21204] [gc] sau tu kiem thu: 724 thu vien da nap, GC xet 1620 vung du lieu (giu 3 cua app, bo 1617 cua he thong)
+2026-12-05 16:58:14.806 Avatar[5553:21204] [autotest] xong
+2026-12-05 16:58:19.795 Avatar[5553:23336] onDisconnected
+2026-12-05 16:58:21.877 Avatar[5553:21251] [hd] may ve cham (31226 us/khung) -> tat hau ky canh
+vn.avatar.diemky: 5553
+KET QUA: client da ket noi va gui goi dang nhap toi may chu (OK)

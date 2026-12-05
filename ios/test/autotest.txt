@@ -1,0 +1,3 @@
+man 270x522
+fps man mo dau 19.8
+ram 274 MB

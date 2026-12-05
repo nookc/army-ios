@@ -1,0 +1,80 @@
+warning: refs/tags/v8.2.8 d54010c33189bfac434d85d315ad69783be7ea9b is not a commit!
+j2c: 529 lop, 9 tep, 0 loi dich, 0 tham chieu thieu
+classes 529
+methods 4113
+literals 1506
+selectors 166
+icache 468
+loi dich 0
+tham chieu thieu:
+== bien dich (iphoneos)
+== lien ket
+== Info.plist: Xcode 26.3 (17C529) -> DTXcode 2630, SDK iphoneos26.2 (23C57), macOS 24H232
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/PrivacyInfo.xcprivacy: OK
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/icon-info.plist
+
+co Assets.car
+total 191040
+drwxr-xr-x  12 runner  staff       384 Dec  5 16:53 .
+drwxr-xr-x   8 runner  staff       256 Dec  5 16:53 ..
+-rw-r--r--   1 runner  staff     22627 Dec  5 16:53 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff     35666 Dec  5 16:52 AppIcon60x60@3x.png
+-rw-r--r--   1 runner  staff     33091 Dec  5 16:53 AppIcon76x76@2x~ipad.png
+-rw-r--r--   1 runner  staff    669512 Dec  5 16:53 Assets.car
+-rwxr-xr-x   1 runner  staff   3253528 Dec  5 16:52 Avatar
+-rw-r--r--   1 runner  staff  93772774 Dec  5 16:52 Avatar258.jar
+-rw-r--r--   1 runner  staff      1568 Dec  5 16:52 Info.plist
+-rw-r--r--   1 runner  staff         8 Dec  5 16:53 PkgInfo
+-rw-r--r--   1 runner  staff       549 Dec  5 16:52 PrivacyInfo.xcprivacy
+-rw-r--r--   1 runner  staff         0 Dec  5 16:52 server.txt
+-rw-r--r--  1 runner  staff  95873641 Dec  5 16:53 /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/Avatar-Thuan.ipa
+Non-fat file: /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/Avatar is architecture: arm64
+vn.avatar.diemky.hd
+Avatar 250 HD
+Array {
+    UIInterfaceOrientationLandscapeRight
+    UIInterfaceOrientationLandscapeLeft
+}
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/ipa-hd/Payload/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/ipa-hd/Payload/Avatar.app/Assets.car
+
+HD: co Assets.car (bieu tuong rieng)
+-rw-r--r--  1 runner  staff  97332538 Dec  5 16:53 /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/AvatarHD-Thuan.ipa
+== bien dich (iphonesimulator)
+== lien ket
+== Info.plist: Xcode 26.3 (17C529) -> DTXcode 2630, SDK iphonesimulator26.2 (23C57), macOS 24H232
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/PrivacyInfo.xcprivacy: OK
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/icon-info.plist
+
+co Assets.car
+total 191088
+drwxr-xr-x  12 runner  staff       384 Dec  5 16:53 .
+drwxr-xr-x   8 runner  staff       256 Dec  5 16:53 ..
+-rw-r--r--   1 runner  staff     22627 Dec  5 16:53 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff     35666 Dec  5 16:53 AppIcon60x60@3x.png
+-rw-r--r--   1 runner  staff     33091 Dec  5 16:53 AppIcon76x76@2x~ipad.png
+-rw-r--r--   1 runner  staff    669512 Dec  5 16:53 Assets.car
+-rwxr-xr-x   1 runner  staff   3279304 Dec  5 16:53 Avatar
+-rw-r--r--   1 runner  staff  93772774 Dec  5 16:53 Avatar258.jar
+-rw-r--r--   1 runner  staff      1595 Dec  5 16:53 Info.plist
+-rw-r--r--   1 runner  staff         8 Dec  5 16:53 PkgInfo
+-rw-r--r--   1 runner  staff       549 Dec  5 16:53 PrivacyInfo.xcprivacy
+-rw-r--r--   1 runner  staff         0 Dec  5 16:53 server.txt
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app: replacing existing signature
+vn.avatar.diemky.hd
+Avatar 250 HD
+Array {
+    UIInterfaceOrientationLandscapeRight
+    UIInterfaceOrientationLandscapeLeft
+}
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app/Assets.car
+
+HD: co Assets.car (bieu tuong rieng)
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app: replacing existing signature

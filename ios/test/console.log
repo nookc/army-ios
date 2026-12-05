@@ -1,0 +1,28 @@
+2026-12-05 16:57:44.332 Avatar[5553:21196] [app] khoi dong Avatar 2.5.8 (70), iOS 26.2, ban thuan (ma may)
+2026-12-05 16:57:44.496 Avatar[5553:21196] [app] vao game HD: man 270x522 net x4 (tran man 402x778 diem)
+2026-12-05 16:57:44.587 Avatar[5553:21196] [gc] khoi dong: 471 thu vien da nap, GC xet 1021 vung du lieu (giu 3 cua app, bo 1018 cua he thong)
+2026-12-05 16:57:44.630 Avatar[5553:21251] [Boot] khoi dong main.GameMidlet
+2026-12-05 16:57:47.494 Avatar[5553:21256] index: 25
+2026-12-05 16:57:47.495 Avatar[5553:21256] saveLogin
+2026-12-05 16:57:48.155 Avatar[5553:21257] [Boot] giai nen san anh lon: 0 ms
+2026-12-05 16:57:52.456 Avatar[5553:21204] [autotest] t1_mo_dau 1080x2088 khung 152
+2026-12-05 16:57:57.606 Avatar[5553:21256] clickNewGame: false    1
+2026-12-05 16:57:59.216 Avatar[5553:21204] [autotest] t2_o_dang_nhap 1080x2088 khung 286
+2026-12-05 16:58:01.965 Avatar[5553:21196] [autotest] t3_ban_phim (cua so)
+2026-12-05 16:58:03.689 Avatar[5553:21204] [autotest] t4_da_go 1080x2088 khung 367
+2026-12-05 16:58:06.240 Avatar[5553:21204] [autotest] t5_choi_tiep 1080x2088 khung 418
+2026-12-05 16:58:06.275 Avatar[5553:21256] clickNewGame: false    0
+2026-12-05 16:58:09.564 Avatar[5553:21204] [autotest] t6_thanh_pho 1080x2088 khung 482
+2026-12-05 16:58:09.595 Avatar[5553:23333] [mang] 127.0.0.1:14444 -> may chu
+2026-12-05 16:58:09.596 Avatar[5553:21256] setProviderAndClientType: frp2qrxacmig_,nld1com.noig_,trfrp1qr3555d0824d870t250ig_,fvfrp1qr011233r8ddd0srg1t252ig_,trfrp1qr3555d0824d872t250ig_,xs0frp1qr11233r3yr783903t251ig_,trfrp1qr3555d0824d874t250ig_,fvfrp1qr011233r8ddd0srg5t252ig_,trfrp1qr3555d0824d876t250ig_,fvfrp1qr011233r8ddd0srg7t252ig_,trfrp1qr3555d0824d878t250ig_,xs0frp1qr11233r3yr783909t251    nld1    0nld1
+2026-12-05 16:58:09.596 Avatar[5553:21256] login: true    0
+2026-12-05 16:58:09.597 Avatar[5553:21256] loginaaaaaaaaaaaaaa: test1    123456
+2026-12-05 16:58:14.803 Avatar[5553:21204] [autotest] t7_ket_noi 1080x2088 khung 585
+2026-12-05 16:58:14.805 Avatar[5553:21204] [autotest] man 270x522
+fps man mo dau 19.8
+ram 274 MB
+2026-12-05 16:58:14.806 Avatar[5553:21204] [gc] sau tu kiem thu: 724 thu vien da nap, GC xet 1620 vung du lieu (giu 3 cua app, bo 1617 cua he thong)
+2026-12-05 16:58:14.806 Avatar[5553:21204] [autotest] xong
+2026-12-05 16:58:19.795 Avatar[5553:23336] onDisconnected
+2026-12-05 16:58:21.877 Avatar[5553:21251] [hd] may ve cham (31226 us/khung) -> tat hau ky canh
+vn.avatar.diemky: 5553
