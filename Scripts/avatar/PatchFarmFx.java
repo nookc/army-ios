@@ -109,7 +109,9 @@ public class PatchFarmFx {
                 case "ho.class": data = va(data, PatchFarmFx::hdChonO, can, name); break;
                 case "kd.class":
                 case "kg.class": data = va(data, PatchFarmFx::keoBai, can, name); break;
-                case "ja.class": data = va(data, PatchFarmFx::bauCua, can, name); break;
+                case "ja.class": data = va(va(data, PatchFarmFx::bauCua, can, name), PatchFarmFx::bcBongTren, can, name); break;
+                case "da.class": data = va(data, PatchFarmFx::bcTienThat, can, name); break;     // ban 34: bong bong ket thuc van hien so that
+                case "fh.class": data = va(data, PatchFarmFx::bongKep, can, name); break;        // ban 34: bong bong song bai khong bi cat mep
                 case "kx.class": data = va(data, PatchFarmFx::nutPhong, can, name); break;
                 case "kq.class": data = va(data, PatchFarmFx::vitBoi, can, name); break;       // ban 29: vit tren ho boi qua lai
                 case "dt.class": data = va(data, PatchFarmFx::chuongBo, can, name); break;
@@ -232,7 +234,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("chuong_bo", 0) == 1 && can.getOrDefault("sanh_vien", 0) == 1 && can.getOrDefault("sanh_luon_chon", 0) == 1
                 && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bc_thu_tu", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
                 && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1 && can.getOrDefault("vit_boi", 0) == 1
-                && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
+                && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("bc_that", 0) == 1 && can.getOrDefault("bc_bong_tren", 0) >= 1 && can.getOrDefault("bong_kep", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
                 && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
@@ -1382,6 +1384,69 @@ public class PatchFarmFx {
      *  - kx.l(): dau ham "if (NutPhong.cham()) return;".
      */
     /** Ban 33 - dp.d() (dong bang luoi do): dau ham goi KhungDong.dong() -> bao may chu dung auto nang cap */
+    /** ban 34 (may chu lan 99): da.a(jr) lenh 51 FINISH "ja.a.a(int[])" -> BauCuaFx.ketThuc(ja.a, int[], jr): doc them 5 so tien that,
+     *  bong bong hien so that (nguoi tren 2,1 ty xu truoc day thang van hien 0) */
+    static void bcTienThat(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("(Ljr;)V") || (mn.access & Opcodes.ACC_STATIC) != 0) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) n).owner.equals("ja") && ((MethodInsnNode) n).name.equals("a")
+                        && ((MethodInsnNode) n).desc.equals("([I)V")) {
+                    InsnList l = new InsnList();
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                    l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "BauCuaFx", "ketThuc", "(Lja;[ILjr;)V", false));
+                    mn.instructions.insertBefore(n, l);
+                    mn.instructions.remove(n);
+                    dem(can, "bc_that");
+                }
+            }
+        }
+    }
+
+    /** ban 34: truoc moi return cua ja.b(Graphics) goi BauCuaFx.bongTren(g): bong bong cac ghe ve lai tren cung (o cuoc ve sau nguoi
+     *  nen truoc day che mat bong bong cua ghe hai ben, "-29000000" chi con thay "-290000") */
+    static void bcBongTren(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("b") || !mn.desc.equals("(" + G + ")V") || (mn.access & Opcodes.ACC_STATIC) != 0) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.RETURN) {
+                    InsnList l = new InsnList();
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                    l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "BauCuaFx", "bongTren", "(" + G + ")V", false));
+                    mn.instructions.insertBefore(n, l);
+                    dem(can, "bc_bong_tren");
+                }
+            }
+        }
+    }
+
+    /** ban 34: cuoi fh.a() (bong bong con song, "return false") goi BauCuaFx.kep(this): o man song bai giu bong bong trong man hinh theo
+     *  dung be rong (ban goc chi lui tam cach mep 30 diem -> "-6000000" o ghe sat mep bi cat) */
+    static void bongKep(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("()Z") || (mn.access & Opcodes.ACC_STATIC) != 0) {
+                continue;
+            }
+            AbstractInsnNode cuoi = null;
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.IRETURN && n.getPrevious() != null && n.getPrevious().getOpcode() == Opcodes.ICONST_0) {
+                    cuoi = n.getPrevious();
+                }
+            }
+            if (cuoi != null) {
+                InsnList l = new InsnList();
+                l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "BauCuaFx", "kep", "(Lfh;)V", false));
+                mn.instructions.insertBefore(cuoi, l);
+                dem(can, "bong_kep");
+            }
+        }
+    }
+
     static void khungDong(ClassNode cn, Map<String, Integer> can) {
         for (MethodNode mn : cn.methods) {
             if (mn.name.equals("d") && mn.desc.equals("()V") && (mn.access & Opcodes.ACC_STATIC) == 0) {
