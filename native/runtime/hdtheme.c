@@ -432,14 +432,18 @@ static void th_ground(uint32_t *px, int w, int h, int th) {
         if ((c >> 24) == 0) continue;
         int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
         if (th == 1) {
-            /* phu tuyet: co xanh trang han, cho khac trang nhe */
+            /* phu tuyet: co xanh thanh tuyet, cho khac (gach lat, duong, dat) gan nhu giu mau.
+             * Ban 32 (quan tri: "do hoa noel kieu nay hoi bi mo ... do anh sang trang qua"): truoc day moi o deu bi keo ve MOT mau
+             * trang (236, 242, 252) toi 24 - 66 % nen ca canh bac mau, mat net o gach. Nay mau tuyet DI THEO do sang cua o goc
+             * (net ve / hoa van cua o con nguyen), tuyet hoi xanh lanh chu khong trang xoa, va gach / duong chi phu rat nhe. */
             int xanh = g - (r > b ? r : b);
-            int t = xanh > 18 ? 168 : xanh > 4 ? 120 : 62;
+            int t = xanh > 18 ? 150 : xanh > 4 ? 84 : 26;
             int lum = (r * 77 + g * 150 + b * 29) >> 8;
-            if (lum < 60) t = t * lum / 60;                                     /* net vien / bong toi giu lai */
-            int sr = 236 + (lum - 128) / 9, sg = 242 + (lum - 128) / 9, sb = 252;
-            sr = sr < 200 ? 200 : sr > 255 ? 255 : sr;
-            sg = sg < 205 ? 205 : sg > 255 ? 255 : sg;
+            if (lum < 70) t = t * lum / 70;                                     /* net vien / bong toi giu lai */
+            int s0 = 208 + (lum - 128) * 9 / 16;                                /* tuyet sang / toi theo o goc */
+            s0 = s0 < 132 ? 132 : s0 > 246 ? 246 : s0;
+            int sr = s0 - 4, sg = s0 + 3, sb = s0 + 14;
+            sb = sb > 255 ? 255 : sb;
             r += (sr - r) * t / 256;
             g += (sg - g) * t / 256;
             b += (sb - b) * t / 256;

@@ -48,7 +48,8 @@ def co(map_, x, y):
 # 2 loi vao lat gach: x 240..432 va 624..768; san gach y 72..167.
 CV = 11
 # vat chung (co khi bat chu de bat ky): tat ca tren co
-dat(CV, -1, 'cong_hoa', 168, 70); dat(CV, -1, 'chau_hoa', 84, 68, 852, 68); dat(CV, -1, 'khi_cau', 1020, 44)
+# ban 32 (quan tri gui anh Cong vien chu de Noel: "cai cong chao o kia bo di"): bo cong hoa (168, 70) canh bien KHU
+dat(CV, -1, 'chau_hoa', 84, 68, 852, 68); dat(CV, -1, 'khi_cau', 1020, 44)
 dat(CV, -1, 'khung_anh', 540, 44); dat(CV, -1, 'den_long', 588, 44); dat(CV, -1, 'canh_tt', 36, 44); dat(CV, -1, 'xich_du', 828, 44)
 # Giang sinh (theo anh mau): cot den treo vong hoa + nguoi tuyet dung 2 ben moi loi vao, cay thong + hop qua tren co, mang tuyet tren san
 dat(CV, 1, 'cay_den', 228, 46, 444, 44, 612, 46, 780, 46); dat(CV, 1, 'nguoi_tuyet', 204, 66, 468, 66, 588, 66, 804, 66)
