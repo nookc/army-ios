@@ -85,6 +85,9 @@ public final class KbHook {
             if (z < 0 || (z & 0xFF) == 2) {
                 return true;            // o "ABC" khong danh cho ngon thu hai
             }
+            if (KeyTap.diCheo < 1 && isDir(held) && DiCheo.laHuong(DiCheo.phim1(p, z))) {
+                return true;            // ban 33: di cheo dang tat - ngon thu hai bam them mot phim huong thi bo qua (bam OK / F1 / F2 van duoc)
+            }
             dat(2, DiCheo.phim1(p, z), DiCheo.phim2(p, z));
         } catch (Throwable e) {
         }

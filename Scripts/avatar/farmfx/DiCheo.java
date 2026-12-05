@@ -60,8 +60,8 @@ public final class DiCheo {
             return -1;
         }
         int k = p.u[v];
-        if (!laHuong(k)) {
-            return v;
+        if (!laHuong(k) || KeyTap.diCheo < 2) {
+            return v;                   // ban 33: bo han vung cheo (KeyTap.diCheo = 0) - moi o chi 1 phim
         }
         int lx = x - p.b - cx * p.f, ly = y - p.c - cy * p.g;
         int ex = p.f * 24 / 100, ey = p.g * 24 / 100, gx = p.f * 36 / 100, gy = p.g * 36 / 100;

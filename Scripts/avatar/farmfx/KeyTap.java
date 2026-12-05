@@ -30,7 +30,7 @@ public final class KeyTap {
         }
         try {
             // ban 31 (quan tri khoanh 4 hinh tam giac tren ban phim: khong muon thay): BO dau tam giac o cac vung di cheo.
-            // Di cheo van con (cham vao mep / goc giua hai o mui ten, hoac 2 ngon), chi khong ve dau nua. DiCheo.ve giu lai, khong goi.
+            // ban 33: di cheo tat han theo mac dinh (KeyTap.diCheo = 0). DiCheo.ve giu lai, khong goi.
         } catch (Throwable e) {
         }
         g.setClip(cx, cy, cw, ch);
@@ -482,6 +482,13 @@ public final class KeyTap {
      * lenh 118 / 255 moi dau van, 0 hoac am = khong gioi han). Moi o van toi da 127 chip.
      */
     public static int bcChip = 6;
+
+    /**
+     * Ban 33 (quan tri: "Tat phim roi ma no van nhay phim di cheo kia", "an r nhung van bi di cheo", "k ai bao m them cai nay"): BO HAN di
+     * cheo tren ban phim ao (ban 26 - 32 co vung cheo o mep / goc giua hai o mui ten va ngon thu hai giu them phim huong). Moi lan cham chi
+     * nhan dung 1 phim huong cua o dang cham; ngon thu hai bam them phim huong khac khong co tac dung (bam OK / F1 / F2 van duoc).
+     */
+    public static final int diCheo = 0;
 
     public static boolean chipO(java.util.Vector o, int v) {
         try {

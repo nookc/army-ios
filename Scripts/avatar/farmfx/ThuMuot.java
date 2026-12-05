@@ -30,8 +30,17 @@ public final class ThuMuot {
     static final int C0 = -32768, C1 = -26768, CN = 6, CANH = 900;
     private static final boolean[] duC = new boolean[(C1 - C0) / CN];
     private static final long[] xemC = new long[(C1 - C0) / CN];
+    // Ban 33: dai thu hai cho canh VIP moi (quan tri 05/12: "them 20 cai canh cung tuong tu nhu nay, nhung dep hon, vip hon"): ma anh
+    // -26760 .. -26641 = 20 canh x 6 khung (may chu lan 99+). Cung cach doi khung theo thoi gian nhu 1000 canh.
+    static final int D0 = -26760, D1 = -26640;
+    private static final boolean[] duD = new boolean[(D1 - D0) / CN];
+    private static final long[] xemD = new long[(D1 - D0) / CN];
 
     private static short canh(short id) {
+        return canh(id, C0, duC, xemC);
+    }
+
+    private static short canh(short id, int C0, boolean[] duC, long[] xemC) {
         int cap = (id - C0) / CN;
         int goc = C0 + cap * CN;
         long nay = System.currentTimeMillis();
@@ -67,6 +76,9 @@ public final class ThuMuot {
         try {
             if (id >= C0 && id < C1) {
                 return canh(id);
+            }
+            if (id >= D0 && id < D1) {
+                return canh(id, D0, duD, xemD);
             }
             if (id < ANH0 || id >= ANH1) {
                 return id;
