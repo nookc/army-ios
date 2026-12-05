@@ -90,7 +90,7 @@ public class PatchFarmFx {
                     break;
                 case "ce.class": data = va(data, PatchFarmFx::dauTruongCe, can, name); break;
                 case "do.class": data = va(va(data, PatchFarmFx::camMo, can, name), PatchFarmFx::hdCamTruoc, can, name); break;
-                case "gr.class": data = va(va(va(va(data, PatchFarmFx::moTruong, can, name), PatchFarmFx::hdThu, can, name), PatchFarmFx::thuAnToan, can, name), PatchFarmFx::thuMuot, can, name); break;
+                case "gr.class": data = va(va(va(va(va(data, PatchFarmFx::moTruong, can, name), PatchFarmFx::hdThu, can, name), PatchFarmFx::thuAnToan, can, name), PatchFarmFx::thuMuot, can, name), PatchFarmFx::cuoiBoQua, can, name); break;
                 case "fa.class": data = va(data, PatchFarmFx::thuMuot, can, name); break;
                 case "ic.class":
                 case "bb.class": data = va(data, PatchFarmFx::tatHuongDan, can, name); break;
@@ -131,6 +131,9 @@ public class PatchFarmFx {
             }
             if (name.equals("hn.class") || name.equals("db.class")) {
                 data = va(data, PatchFarmFx::hdLac, can, name);          // chuyen dong song cho canh / thu cung khong co hoat hinh
+            }
+            if (name.equals("hn.class")) {
+                data = va(data, PatchFarmFx::cuoiThu, can, name);        // ban 36: nguoi ngoi tren thu cuoi 3D canh lua
             }
             if (name.equals("ez.class")) {
                 data = va(data, PatchFarmFx::tpEz, can, name);           // danh sach thanh pho dang mo (TpMo)
@@ -235,7 +238,8 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_luoi", 0) == 1 && can.getOrDefault("bc_thu_tu", 0) == 1 && can.getOrDefault("bb_cham", 0) == 1
                 && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1 && can.getOrDefault("vit_boi", 0) == 1
                 && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("bc_that", 0) == 1 && can.getOrDefault("bc_bong_tren", 0) >= 1 && can.getOrDefault("bong_kep", 0) == 1 && can.getOrDefault("ban_dac_biet", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
-                && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2;
+                && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2
+                && can.getOrDefault("cuoi_truoc", 0) == 1 && can.getOrDefault("cuoi_sau", 0) >= 2 && can.getOrDefault("cuoi_bong", 0) == 1 && can.getOrDefault("cuoi_bo_qua", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1650,6 +1654,70 @@ public class PatchFarmFx {
             l.add(tiep);
             mn.instructions.insert(l);
             dem(can, "hd_thu");
+        }
+    }
+
+    /**
+     * Ban 36 - CUOI THU THAT (ThuMuot.cuoiTruoc / cuoiSau / bong): hn.a(Graphics) ve nhan vat trong khu:
+     *  - dau ham: ThuMuot.cuoiTruoc(this, g) (ve lop sau thu cuoi duoi chan, nang nguoi cuoi bang translate)
+     *  - truoc moi return: ThuMuot.cuoiSau(this, g) (tra translate, ve lop truoc che chan)
+     *  - "g.drawImage(ir.r, ...)" (bong chan) -> ThuMuot.bong(g, ir.r, ...) (dang cuoi thi bo bong)
+     */
+    static void cuoiThu(ClassNode cn, Map<String, Integer> can) {
+        final String G = "Ljavax/microedition/lcdui/Graphics;";
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("(" + G + ")V") || (mn.access & Opcodes.ACC_STATIC) != 0) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.RETURN) {
+                    InsnList l = new InsnList();
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                    l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "cuoiSau", "(Lhn;" + G + ")V", false));
+                    mn.instructions.insertBefore(n, l);
+                    dem(can, "cuoi_sau");
+                } else if (n.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) n).owner.equals("javax/microedition/lcdui/Graphics")
+                        && ((MethodInsnNode) n).name.equals("drawImage") && ((MethodInsnNode) n).desc.equals("(Ljavax/microedition/lcdui/Image;III)V")) {
+                    // anh bong = GETSTATIC ir.r o phia truoc trong vai lenh
+                    boolean laBong = false;
+                    AbstractInsnNode q = n.getPrevious();
+                    for (int i = 0; i < 30 && q != null; i++, q = q.getPrevious()) {
+                        if (q.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) q).owner.equals("ir") && ((FieldInsnNode) q).name.equals("r")) {
+                            laBong = true;
+                            break;
+                        }
+                    }
+                    if (laBong) {
+                        mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "bong", "(" + G + "Ljavax/microedition/lcdui/Image;III)V", false));
+                        dem(can, "cuoi_bong");
+                    }
+                }
+            }
+            InsnList l = new InsnList();
+            l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "cuoiTruoc", "(Lhn;" + G + ")V", false));
+            mn.instructions.insert(l);
+            dem(can, "cuoi_truoc");
+        }
+    }
+
+    /** Ban 36: gr.a(Graphics) (thu di theo): mon la thu cuoi that -> bo qua (da ve duoi nguoi trong hn.a) */
+    static void cuoiBoQua(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("a") || !mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V") || (mn.access & Opcodes.ACC_STATIC) != 0) {
+                continue;
+            }
+            LabelNode tiep = new LabelNode();
+            InsnList l = new InsnList();
+            l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "boQua", "(Lgr;)Z", false));
+            l.add(new JumpInsnNode(Opcodes.IFEQ, tiep));
+            l.add(new InsnNode(Opcodes.RETURN));
+            l.add(tiep);
+            mn.instructions.insert(l);
+            dem(can, "cuoi_bo_qua");
         }
     }
 

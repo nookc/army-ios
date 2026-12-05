@@ -36,6 +36,13 @@ public final class ThuMuot {
     private static final boolean[] duD = new boolean[(D1 - D0) / CN];
     private static final long[] xemD = new long[(D1 - D0) / CN];
 
+    // Ban 36: thu cuoi 3D canh lua (Creature Kit, quan tri 06/12: "canh thay bang lua dang chay ruc ro khi vay"): anh goc
+    // 30900..30959 (4 anh / con, toi da 15 con) -> khung muot 31180 + con * 12 + khung (may chu lan 106+). Cung cach doi khung theo
+    // thoi gian nhu ngua canh; thieu anh muot (may chu cu / dang tai) -> 4 anh goc.
+    static final int E0 = 30900, E1 = 30960, MUOT2 = 31180;
+    private static final boolean[] duE = new boolean[(E1 - E0) / 4];
+    private static final long[] xemE = new long[(E1 - E0) / 4];
+
     private static short canh(short id) {
         return canh(id, C0, duC, xemC);
     }
@@ -80,40 +87,48 @@ public final class ThuMuot {
             if (id >= D0 && id < D1) {
                 return canh(id, D0, duD, xemD);
             }
+            if (id >= E0 && id < E1) {
+                return muot(id, p, E0, MUOT2, duE, xemE);
+            }
             if (id < ANH0 || id >= ANH1) {
                 return id;
             }
-            int cap = (id - ANH0) >> 2;
-            long nay = System.currentTimeMillis();
-            int k = khung(p, nay);
-            if (!du[cap]) {
-                if (nay - xem[cap] < 500 && nay >= xem[cap]) {
-                    return id;
-                }
-                xem[cap] = nay;
-                boolean ok = true;
-                for (int i = 0; i < N; i++) {                   // fx.b tu xin may chu anh chua co
-                    f a = fx.b((short) (MUOT0 + cap * N + i));
-                    if (a == null || a.d == -1 || a.a == null) {
-                        ok = false;
-                    }
-                }
-                if (!ok) {
-                    return id;
-                }
-                du[cap] = true;
-            }
-            short moi = (short) (MUOT0 + cap * N + k);
-            f a = fx.b(moi);
-            if (a == null || a.d == -1 || a.a == null) {        // bo nho dem vua xoa (thu ra khoi man hinh lau): tai lai
-                du[cap] = false;
-                xem[cap] = 0;
-                return id;
-            }
-            return moi;
+            return muot(id, p, ANH0, MUOT0, du, xem);
         } catch (Throwable e) {
             return id;
         }
+    }
+
+    /** 4 anh goc / con (A0 + con * 4 + j) -> 12 khung muot (M0 + con * 12 + khung) theo thoi gian */
+    private static short muot(short id, gr p, int A0, int M0, boolean[] du, long[] xem) {
+        int cap = (id - A0) >> 2;
+        long nay = System.currentTimeMillis();
+        int k = khung(p, nay);
+        if (!du[cap]) {
+            if (nay - xem[cap] < 500 && nay >= xem[cap]) {
+                return id;
+            }
+            xem[cap] = nay;
+            boolean ok = true;
+            for (int i = 0; i < N; i++) {                   // fx.b tu xin may chu anh chua co
+                f a = fx.b((short) (M0 + cap * N + i));
+                if (a == null || a.d == -1 || a.a == null) {
+                    ok = false;
+                }
+            }
+            if (!ok) {
+                return id;
+            }
+            du[cap] = true;
+        }
+        short moi = (short) (M0 + cap * N + k);
+        f a = fx.b(moi);
+        if (a == null || a.d == -1 || a.a == null) {        // bo nho dem vua xoa (thu ra khoi man hinh lau): tai lai
+            du[cap] = false;
+            xem[cap] = 0;
+            return id;
+        }
+        return moi;
     }
 
     // ---- HIEU UNG "SSS" (app may ve net cao, lan 42 - quan tri: "hieu ung sss vip hon"): quang sang tho theo nhip canh phia
@@ -196,6 +211,193 @@ public final class ThuMuot {
             }
         } catch (Throwable e) {
         }
+    }
+
+    // ======================================================================================================================
+    // CUOI THU THAT (ban 36, quan tri 06/12: "do la thu cuoi, nguoi se ngoi tren con thu, con thu se di duoi dat va vay canh"):
+    // mon thu cuoi 3D canh lua (anh goc E0..E1) khong con la thu DI THEO (gr) nua: ve NGAY DUOI nhan vat (hn.a(Graphics)):
+    //   1. lop SAU (thu + canh lua) tai mat dat = diem neo nhan vat (dx / dy cua mon)
+    //   2. nang nguoi cuoi len NANG diem (Graphics.translate) -> nguoi ngoi tren yen; bong chan nhan vat (ir.r) bo di
+    //   3. ve nhan vat nhu cu (dung yen: chan khong buoc khi thu dang di)
+    //   4. tra translate, ve lop TRUOC (nua than phia nguoi xem, thap hon mat yen) de che chan nguoi ngoi
+    // Anh: 31180 + con * 48 + [0..11 sau-dung, 12..23 sau-di, 24..35 truoc-dung, 36..47 truoc-di]; chua tai du -> 4 anh goc, khong lop truoc.
+    static final int CAO_YEN = 40, NANG = 31, M2 = 48, DAY = 7;     // DAY: mat dat cach mep duoi anh 7 diem (moi anh thu cuoi that)
+    private static final boolean[] duR = new boolean[(E1 - E0) / 4];
+    private static final long[] xemR = new long[(E1 - E0) / 4];
+    private static final Hashtable phaR = new Hashtable();          // hn -> int[] {pha (phan nghin khung), moc ms, ms / nhip}
+    private static hn dangCuoi;                                     // nhan vat dang ve (giua cuoiTruoc .. cuoiSau)
+    private static short truocId = -1;
+    private static int truocDx, truocK, giuY = -1;
+
+    /** mon thu cuoi that cua nhan vat (null: khong cuoi) */
+    static fa thuCuoi(hn p) {
+        try {
+            if (p == null || p.V <= 0) {
+                return null;
+            }
+            Object o = fx.a(p.V);
+            if (!(o instanceof fa)) {
+                return null;
+            }
+            fa f = (fa) o;
+            if (f.g < 2000 || f.c == null || f.c.length < 4 || f.c[0] < E0 || f.c[0] >= E1 || f.d == null || f.e == null) {
+                return null;
+            }
+            return f;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** gr.a(Graphics) dau ham: thu cuoi that thi KHONG ve thu di theo (da ve duoi nguoi) */
+    public static boolean boQua(gr p) {
+        return p != null && thuCuoi(p.r) != null;
+    }
+
+    private static int khungCuoi(hn p, long nay, boolean di) {
+        int t = (int) (nay & 0x3fffffffL);
+        int muon = di ? 760 : 1250;                                 // ms / 12 khung: di nhanh, dung tho cham
+        int[] s = (int[]) phaR.get(p);
+        if (s == null) {
+            if (phaR.size() > 80) {
+                phaR.clear();
+            }
+            s = new int[] { (p.hashCode() & 0x7fff) % (N * 1000), t, muon };
+            phaR.put(p, s);
+        }
+        int dt = t - s[1];
+        if (dt < 0 || dt > 400) {
+            dt = 60;
+        }
+        s[1] = t;
+        if (dt > 0) {
+            int d = muon - s[2];
+            s[2] += d > 40 ? 40 : d < -40 ? -40 : d;
+            s[0] = (s[0] + dt * N * 1000 / s[2]) % (N * 1000);
+        }
+        return s[0] / 1000;
+    }
+
+    /** du 48 anh muot cua con thu da tai chua (lan dau / bi xoa: xin tai, 0.5 s xem lai 1 lan) */
+    private static boolean duCuoi(int con) {
+        long nay = System.currentTimeMillis();
+        if (duR[con]) {
+            return true;
+        }
+        if (nay - xemR[con] < 500 && nay >= xemR[con]) {
+            return false;
+        }
+        xemR[con] = nay;
+        boolean ok = true;
+        for (int i = 0; i < M2; i++) {
+            f a = fx.b((short) (MUOT2 + con * M2 + i));
+            if (a == null || a.d == -1 || a.a == null) {
+                ok = false;
+            }
+        }
+        duR[con] = ok;
+        return ok;
+    }
+
+    /** may HD: anh thu cuoi 3D da tu co khoi / vien / bong -> bao may ve ve NGUYEN BAN (0x4855: khong khoi noi, khong bong do),
+     *  ve xong tra lai che do vat the dong (0x4850). May J2ME that khong goi (setStrokeStyle chi nhan 0 / 1). */
+    private static void nguyenBan(Graphics g, boolean bat) {
+        if (!HdUi.hd()) {
+            return;
+        }
+        try {
+            g.setStrokeStyle(bat ? 0x4855 : 0x4850);
+        } catch (Throwable e) {
+        }
+    }
+
+    /** dang ve nguoi cuoi tren lung thu (giua cuoiTruoc .. cuoiSau): HdUi khong cho tung mon do cua nguoi do bong xuong
+     *  (duong chan da bi nang len -> bong in len lung thu) */
+    public static boolean dangVeCuoi() {
+        return dangCuoi != null;
+    }
+
+    /** ve anh thu cuoi: mat dat cua anh (DAY diem tren mep duoi) dat dung diem neo (x, y) cua nhan vat */
+    private static boolean ve(Graphics g, short id, int x, int y, int dx, int k, int s) {
+        f b = fx.b(id);
+        if (b == null || b.d == -1 || b.a == null) {
+            return false;
+        }
+        int dy = DAY - b.c;
+        int xx = x * s + dx * s - (k == gx.J ? ((dx * gy.Y << 1) + b.b * gy.Y) : 0);
+        nguyenBan(g, true);
+        try {
+            g.drawRegion(b.a, 0, 0, b.b, b.c, k, xx, (y + dy) * s, 0);
+        } finally {
+            nguyenBan(g, false);
+        }
+        return true;
+    }
+
+    /** dau hn.a(Graphics) */
+    public static void cuoiTruoc(hn p, Graphics g) {
+        dangCuoi = null;
+        try {
+            fa f = thuCuoi(p);
+            if (f == null || p.L) {
+                return;
+            }
+            int s = js.ay <= 0 ? 1 : js.ay;
+            int con = (f.c[0] - E0) >> 2;
+            boolean di = p.H == 1;
+            int k = khungCuoi(p, System.currentTimeMillis(), di);
+            short sau, truoc = -1;
+            if (duCuoi(con)) {
+                sau = (short) (MUOT2 + con * M2 + (di ? 12 : 0) + k);
+                truoc = (short) (MUOT2 + con * M2 + 24 + (di ? 12 : 0) + k);
+            } else {
+                sau = f.c[di ? (k < 6 ? 0 : 1) : 3];
+            }
+            int dx = f.d[0];
+            if (!ve(g, sau, p.aw, p.ax, dx, p.K, s)) {
+                duR[con] = false;
+                xemR[con] = 0;
+                truoc = -1;
+            }
+            g.translate(0, -NANG * s);
+            dangCuoi = p;
+            truocId = truoc;
+            truocDx = dx;
+            truocK = p.K;
+            giuY = p.y;
+            if (di) {
+                p.y = 0;                            // nguoi ngoi yen tren lung (khung dung, khong buoc chan) khi thu dang di
+            }
+        } catch (Throwable e) {
+        }
+    }
+
+    /** truoc moi return cua hn.a(Graphics) */
+    public static void cuoiSau(hn p, Graphics g) {
+        try {
+            if (dangCuoi == null || dangCuoi != p) {
+                return;
+            }
+            dangCuoi = null;
+            int s = js.ay <= 0 ? 1 : js.ay;
+            g.translate(0, NANG * s);
+            if (giuY >= 0) {
+                p.y = giuY;
+                giuY = -1;
+            }
+            if (truocId != -1) {
+                ve(g, truocId, p.aw, p.ax, truocDx, truocK, s);
+            }
+        } catch (Throwable e) {
+        }
+    }
+
+    /** hn.a(Graphics): bong chan nhan vat (ir.r) - dang cuoi thi bo (thu cuoi co bong rieng duoi chan) */
+    public static void bong(Graphics g, Image im, int x, int y, int a) {
+        if (dangCuoi != null) {
+            return;
+        }
+        g.drawImage(im, x, y, a);
     }
 
     private static int khung(gr p, long nay) {

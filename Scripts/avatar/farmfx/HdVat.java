@@ -44,8 +44,14 @@ final class HdVat extends cc {
             if (x + w / 2 < cx || x - w / 2 > cx + main.a.m) {
                 return;
             }
-            if (khongBong) {
+            // ban 36: vat tu ve da co san mau / tuyet cua no -> ve o che do "vat the dong" (0x4850): may ve KHONG nhuom / phu tuyet theo
+            // chu de (che do vat the tinh 0x4853 bien moi mau xanh la thanh tuyet: cay thong, khan nguoi tuyet...). Doi che do thi mat
+            // duong chan (bong do) -> bao lai.
+            g.setStrokeStyle(0x4850);
+            if (khongBong || HdUi.bongTat) {
                 g.setStrokeStyle(0x4854);       // la rung, mang nhen...: nam sat dat / treo cao -> khong do bong
+            } else {
+                g.setStrokeStyle(0x4A000000 | ((veY * s) & 0xFFFF));
             }
             long now = System.currentTimeMillis();
             Image ve = im2 != null && ((now / 260 + aw) & 1) == 1 ? im2 : im;

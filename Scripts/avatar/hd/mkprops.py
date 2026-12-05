@@ -654,6 +654,156 @@ def bi_to():
     return c.xong()
 
 
+# ------------------------------------------------------------------ ban 34: vat GIUA QUANG TRUONG Cong vien theo chu de
+# (quan tri 05/12: "ve cay thong hoac trang tri theo chu de no o day, chinh giua nhu nay, cay thong phai to dep, halowin thi thay bang bi,
+# qua bi, voi ca them chu de co hon ... o day se co mot dau lau to dep")
+
+def cay_thong_to():
+    """cay thong Noel TO: 6 tang la ru, tuyet tren mep tang, day kim tuyen vang xoan, 30 qua chau 5 mau co bong sang, 34 bong den nho, sao
+    vang lon tren dinh, chau do vien vang, 4 hop qua duoi goc"""
+    c = Cv(112, 170)
+    X = 56
+    # chau
+    c.rrect(X - 19, 150, X + 19, 167, 3, (214, 46, 52), (150, 20, 34), sang=(X - 8, 154, 8, 3, 0.35))
+    c.rrect(X - 21, 147, X + 21, 152.5, 2, (255, 214, 90), (226, 160, 40), dv=0.4)
+    c.rrect(X - 4, 138, X + 4, 149, 1.2, GO, GO2)
+    rnd = random.Random(2412)
+    tang = ((140, 50, 30), (118, 44, 30), (97, 37, 29), (77, 30, 27), (58, 23, 25), (40, 16, 22))     # (day tang, nua rong, cao)
+    for i, (y, w, h) in enumerate(tang):
+        dinh = y - h
+        pts = [(X - w, y)]
+        n = 7
+        for k in range(n):                                     # mep duoi gon song (canh la ru xuong)
+            x0 = X - w + 2 * w * k / n
+            x1 = X - w + 2 * w * (k + 1) / n
+            pts += [((x0 + x1) / 2, y + 3.2), (x1, y)]
+        pts += [(X + w * 0.5, y - h * 0.45), (X, dinh), (X - w * 0.5, y - h * 0.45)]
+        c.poly(pts, (66, 178, 96), (18, 96, 56), dv=0.55, sang=(X - w * 0.35, y - h * 0.55, w * 0.32, h * 0.22, 0.18))
+        # bong toi giua than (khoi) + tuyet tren mep tang
+        c.poly([(X - w * 0.12, y + 1), (X, dinh + h * 0.35), (X + w * 0.55, y + 1)], (34, 120, 70), (14, 80, 48), vien=None)
+        for k in range(n):
+            x = X - w + 2 * w * (k + 0.5) / n
+            c.ell(x, y + 1.6, w / n * 0.9, 1.9, (250, 252, 255), (206, 222, 244), vien=None, sang=(x - 1, y + 1, 1.5, 0.8, 0.6))
+        c.poly([(X - w * 0.42, y - h * 0.62), (X, dinh + 0.5), (X + w * 0.42, y - h * 0.62), (X + w * 0.2, y - h * 0.55), (X, y - h * 0.62),
+                (X - w * 0.2, y - h * 0.55)], (250, 252, 255), (214, 228, 246), vien=None)
+    # day kim tuyen vang xoan quanh cay
+    for i, (y, w, h) in enumerate(tang[:-1]):
+        pts = []
+        for k in range(17):
+            t = k / 16.0
+            pts.append((X - w * 0.92 + 2 * w * 0.92 * t, y - h * (0.28 + 0.36 * t) + 1.5 * math.sin(t * 9)))
+        c.line(pts, 1.6, (255, 214, 80), (176, 120, 20), 0.25, sang=None)
+    # qua chau
+    mau = [(232, 40, 52), (255, 200, 50), (60, 140, 255), (236, 236, 250), (250, 110, 200)]
+    for i in range(30):
+        tt = tang[rnd.randrange(len(tang) - 1)]
+        y = tt[0] - rnd.uniform(4, tt[2] - 6)
+        w = tt[1] * (1 - (tt[0] - y) / tt[2]) * 0.85
+        x = X + rnd.uniform(-w, w)
+        m = mau[i % 5]; r = rnd.uniform(2.6, 4.2)
+        c.line([(x, y - r - 1.6), (x, y - r)], 0.6, (220, 190, 120))
+        c.ell(x, y, r, r, m, toi(m, 0.62), dv=0.35, sang=(x - r * 0.35, y - r * 0.38, r * 0.35, r * 0.3, 0.9))
+    # bong den nho
+    for i in range(34):
+        tt = tang[rnd.randrange(len(tang))]
+        y = tt[0] - rnd.uniform(2, tt[2] - 3)
+        w = tt[1] * (1 - (tt[0] - y) / tt[2]) * 0.9
+        x = X + rnd.uniform(-w, w)
+        m = [(255, 244, 170), (255, 170, 90), (170, 230, 255)][i % 3]
+        c.ell(x, y, 1.3, 1.3, m, toi(m, 0.85), vien=None, sang=(x, y, 1.3, 1.3, 1.0))
+    # sao dinh
+    c.sao(X, 14, 13, (255, 240, 120), (248, 172, 30), dv=0.6, sang=(X - 3, 10, 5, 4, 0.7))
+    c.sao(X, 14, 6.5, (255, 252, 220), (255, 222, 120), vien=None)
+    # hop qua
+    for x, w, h, m, n in ((24, 15, 12, (60, 150, 255), (255, 230, 90)), (12, 11, 9, (240, 60, 80), (255, 255, 255)),
+                          (88, 15, 13, (250, 110, 200), (255, 230, 90)), (100, 10, 8, (90, 200, 120), (240, 60, 80))):
+        _hop(c, x - w / 2, 167 - h, w, h, m, n)
+    return c.xong()
+
+
+def bi_khong_lo():
+    """qua bi ngo KHONG LO khac mat sang ruc tu trong, cuong + day leo + la, 4 bi nho, nen, mu phu thuy nghieng tren dinh"""
+    c = Cv(136, 128)
+    X, Y, R = 68, 82, 40
+    for sx in (-1, 1):                                                                     # day leo
+        c.line([(X + sx * 10, Y - R + 2), (X + sx * 30, Y - R - 8), (X + sx * 48, Y - R + 6), (X + sx * 58, Y - 6), (X + sx * 50, Y + 22)], 1.8,
+               (96, 150, 60), (56, 100, 40), 0.35)
+        for lx, ly, g in ((X + sx * 32, Y - R - 6, -20 * sx), (X + sx * 56, Y - 4, 70 * sx), (X + sx * 50, Y + 20, 120 * sx)):
+            c.la(lx, ly, 6.5, g, (100, 170, 70))
+    for dx, f in ((-0.78, 0.66), (0.78, 0.66), (-0.5, 0.84), (0.5, 0.84), (-0.22, 0.96), (0.22, 0.96), (0, 1.0)):
+        c.ell(X + dx * R, Y, R * 0.42, R * 0.86 * f + 3, (255, 152, 36), (214, 84, 14), dv=0.6, sang=(X + dx * R - 5, Y - R * 0.42, 6, 7, 0.32))
+    c.rrect(X - 4.5, Y - R - 12, X + 5, Y - R + 4, 1.4, (110, 150, 56), (64, 100, 36), dv=0.45)                       # cuong
+    c.line([(X + 4, Y - R - 10), (X + 12, Y - R - 16), (X + 18, Y - R - 12)], 1.2, (96, 140, 50), (60, 100, 40), 0.3)
+    # mat khac: sang ruc tu trong (vang -> cam), vien nau
+    m1, v1 = (255, 244, 150), (140, 56, 10)
+    c.poly([(X - 30, Y - 4), (X - 9, Y - 4), (X - 19, Y - 26)], m1, vien=v1, dv=0.5, sang=(X - 19, Y - 10, 6, 6, 0.8))
+    c.poly([(X + 30, Y - 4), (X + 9, Y - 4), (X + 19, Y - 26)], m1, vien=v1, dv=0.5, sang=(X + 19, Y - 10, 6, 6, 0.8))
+    c.poly([(X - 4, Y + 4), (X + 4, Y + 4), (X, Y - 5)], m1, vien=v1, dv=0.5)
+    mieng = [(X - 34, Y + 10)]
+    for k in range(9):
+        x = X - 34 + 68 * (k + 1) / 9.0
+        mieng.append((x - 3.8, Y + (17 if k % 2 == 0 else 12)))
+        mieng.append((x, Y + 10 + (6 if k % 2 else 0)))
+    mieng += [(X + 34, Y + 10), (X + 22, Y + 30), (X, Y + 34), (X - 22, Y + 30)]
+    c.poly(mieng, (255, 200, 70), (255, 120, 20), vien=v1, dv=0.5, sang=(X, Y + 22, 18, 6, 0.75))
+    _mu_pt(c, X + 6, Y - R - 2, 15)
+    for x, r in ((14, 9.5), (122, 10.5), (30, 7.2), (106, 7.6)):                             # bi nho
+        _bi(c, x, 118, r, True, True)
+    for x in (44, 92):                                                                        # nen
+        c.rrect(x - 2.6, 108, x + 2.6, 124, 0.8, (250, 244, 226), (214, 200, 170), dv=0.35)
+        c.ell(x, 105, 2.0, 3.6, (255, 236, 140), (255, 150, 40), vien=None, sang=(x, 105, 2, 3.4, 1.0))
+    return c.xong()
+
+
+def dau_lau_to():
+    """chu de Co hon: DAU LAU KHONG LO tren dong xuong / da: so trang nga co bong, 2 sung cong do tham, mat lua do ruc, rang, vet nut,
+    xich, 2 cay nen do, lua do bay quanh"""
+    c = Cv(136, 132)
+    X = 68
+    DA, DA2 = (70, 46, 54), (36, 20, 28)
+    c.ell(X, 122, 58, 10, DA, DA2, dv=0.6)                                                         # dong da / xuong
+    for x, y, r in ((22, 116, 9), (112, 117, 10), (40, 120, 7), (96, 121, 7), (68, 124, 8)):
+        c.ell(x, y, r, r * 0.7, (92, 64, 74), DA2, dv=0.4)
+    for x0, y0, x1, y1 in ((10, 114, 34, 106), (104, 104, 126, 114), (44, 126, 62, 118)):        # xuong
+        c.line([(x0, y0), (x1, y1)], 2.6, (232, 222, 206), (150, 136, 126), 0.35)
+        for xx, yy in ((x0, y0), (x1, y1)):
+            c.ell(xx, yy - 1, 2.2, 2.2, (240, 232, 218), (160, 146, 136), dv=0.3)
+    for sx in (-1, 1):                                                                              # sung cong
+        c.poly([(X + sx * 26, 46), (X + sx * 40, 30), (X + sx * 50, 12), (X + sx * 47, 2), (X + sx * 44, 14), (X + sx * 34, 28), (X + sx * 18, 38)],
+               (170, 30, 40), (70, 8, 18), dv=0.55, sang=(X + sx * 40, 22, 3, 6, 0.35))
+    # so
+    c.ell(X, 58, 34, 33, (246, 238, 222), (176, 160, 150), dv=0.7, sang=(X - 12, 42, 12, 9, 0.45))
+    c.poly([(X - 30, 66), (X - 25, 92), (X - 14, 100), (X + 14, 100), (X + 25, 92), (X + 30, 66)], (240, 230, 214), (170, 152, 144), dv=0.65)
+    c.ell(X - 27, 74, 7, 9, (226, 214, 198), (150, 136, 128), vien=None)                          # go ma
+    c.ell(X + 27, 74, 7, 9, (226, 214, 198), (150, 136, 128), vien=None)
+    for sx in (-1, 1):                                                                              # hoc mat + mat lua
+        c.ell(X + sx * 14, 64, 11, 10, (36, 10, 16), (10, 0, 4), dv=0.4)
+        c.ell(X + sx * 14, 65, 6.4, 6.0, (255, 40, 30), (150, 0, 12), vien=None)
+        c.ell(X + sx * 14, 65, 3.6, 3.4, (255, 150, 70), (240, 40, 20), vien=None, sang=(X + sx * 14, 64, 2.4, 2.2, 0.6))
+        c.ell(X + sx * 14 - 0.8, 64, 1.2, 1.2, (255, 236, 190), (255, 200, 140), vien=None)
+    c.poly([(X, 74), (X - 5, 84), (X - 2, 86), (X, 84), (X + 2, 86), (X + 5, 84)], (40, 12, 18), (12, 2, 6), dv=0.35)     # mui
+    c.rrect(X - 20, 88, X + 20, 100, 2, (30, 8, 14), (10, 0, 4), dv=0.3)                         # mieng
+    for k in range(8):
+        x = X - 18 + k * 5.1
+        c.rrect(x, 88.5, x + 4.4, 94, 0.9, (250, 244, 232), (198, 186, 174), dv=0.25)
+        c.rrect(x, 95, x + 4.4, 99.5, 0.9, (240, 232, 220), (190, 176, 166), dv=0.25)
+    c.line([(X + 4, 26), (X + 10, 36), (X + 6, 44), (X + 13, 52)], 0.9, (110, 92, 92))       # vet nut
+    c.line([(X - 20, 32), (X - 14, 40), (X - 18, 46)], 0.8, (110, 92, 92))
+    # xich
+    for sx in (-1, 1):
+        for k in range(7):
+            x = X + sx * (30 + k * 4.2); y = 86 + k * 3.4
+            c.ell(x, y, 2.4, 1.6, (150, 140, 150), (80, 72, 86), dv=0.3)
+    for x in (26, 110):                                                                              # nen do
+        c.rrect(x - 3, 92, x + 3, 112, 1, (200, 30, 40), (120, 10, 24), dv=0.4)
+        c.ell(x, 89, 2.4, 4.4, (255, 220, 140), (255, 80, 30), vien=None, sang=(x, 88, 2.6, 4, 1.0))
+    rnd = random.Random(15)
+    for i in range(14):                                                                              # tan lua do bay
+        x = X + rnd.uniform(-56, 56); y = rnd.uniform(8, 100)
+        c.ell(x, y, 1.1, 1.1, (255, 120, 60), (220, 30, 20), vien=None, sang=(x, y, 1.2, 1.2, 1.0))
+    return c.xong()
+
+
 def la_thu():
     c = Cv(30, 14)
     rnd = random.Random(41)
@@ -1094,11 +1244,279 @@ def bao_n():
     return _bao('!')
 
 
+# ================================================================== ban 36: GIANG SINH "PHU TUYET CA BAN DO" (quan tri gui anh mau 05/12)
+# Vat nho dat ven loi di / bai co theo bo cuc tung ban do (HdTrangTri.tuDat): keo gay, keo mut, pha le bang, hop qua nho, tat Noel,
+# chim canh cut, gau mu Noel, thong phu tuyet, nguoi tuyet mu Noel; cay thong BANG to dat giua (Cong vien).
+TUYET = (250, 252, 255); TUYET2 = (204, 222, 244)
+DO_N = (226, 48, 56); DO_N2 = (162, 22, 36)
+XANH_N = (54, 160, 84); XANH_N2 = (26, 104, 56)
+
+
+def _u_tuyet(c, cx, cy, rx, ry):
+    """u tuyet nho duoi chan vat"""
+    c.ell(cx, cy, rx, ry, TUYET, TUYET2, vien=(170, 196, 228), dv=0.3)
+    c.ell(cx - rx * 0.25, cy - ry * 0.3, rx * 0.5, ry * 0.4, (255, 255, 255), None, vien=None)
+
+
+def _no(c, cx, cy, s, mau, mau2):
+    """no (no ruy bang) 2 canh + nut + 2 duoi"""
+    c.poly([(cx, cy), (cx - 2.6 * s, cy + 3.2 * s), (cx - 1.2 * s, cy + 3.4 * s)], mau, mau2, dv=0.25)
+    c.poly([(cx, cy), (cx + 2.6 * s, cy + 3.2 * s), (cx + 1.2 * s, cy + 3.4 * s)], mau, mau2, dv=0.25)
+    c.ell(cx - 1.9 * s, cy - 0.5 * s, 2.0 * s, 1.4 * s, mau, mau2, dv=0.25)
+    c.ell(cx + 1.9 * s, cy - 0.5 * s, 2.0 * s, 1.4 * s, mau, mau2, dv=0.25)
+    c.ell(cx, cy - 0.2 * s, 0.95 * s, 0.95 * s, tron(mau, (255, 255, 255), 0.15), mau2, dv=0.25)
+
+
+def keo_gay():
+    """keo gay trang soc do CHEO (cat theo hinh keo), no xanh o cho cong, cam tren u tuyet"""
+    c = Cv(16, 36)
+    _u_tuyet(c, 7.2, 33.4, 5.6, 2.2)
+    pts = [(6.4, 33 - i * 1.0) for i in range(0, 23)]                       # than thang 33 -> 11
+    for i in range(1, 19):
+        a = math.radians(180 - i * 10)
+        pts.append((9.8 + 3.4 * math.cos(a), 11 - 3.4 * math.sin(a)))      # moc cong sang phai
+    c.line(pts, 3.6, (255, 255, 255), vien=(150, 40, 48), dv=0.45)
+    # mat na than keo (hep hon 1 chut de giu vien)
+    m = c._mask()
+    d = ImageDraw.Draw(m)
+    P = [(x * U, y * U) for x, y in pts]
+    d.line(P, fill=255, width=int(3.3 * U), joint='curve')
+    for x, y in (P[0], P[-1]):
+        r = 1.65 * U
+        d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    # soc cheo: moi 2,4 don vi doc theo duong
+    lop = Image.new('L', c.im.size, 0)
+    dl = ImageDraw.Draw(lop)
+    dai = 0.0
+    for k in range(1, len(pts)):
+        (x0, y0), (x1, y1) = pts[k - 1], pts[k]
+        seg = math.hypot(x1 - x0, y1 - y0)
+        tx, ty = (x1 - x0) / seg, (y1 - y0) / seg
+        nx, ny = -ty, tx
+        while dai <= seg:
+            px, py = x0 + tx * dai, y0 + ty * dai
+            q = [(px + nx * 2.4 - tx * 0.5 + tx * 1.1, py + ny * 2.4 - ty * 0.5 + ty * 1.1), (px + nx * 2.4 + tx * 0.6 + tx * 1.1, py + ny * 2.4 + ty * 0.6 + ty * 1.1),
+                 (px - nx * 2.4 + tx * 0.6 - tx * 1.1, py - ny * 2.4 + ty * 0.6 - ty * 1.1), (px - nx * 2.4 - tx * 0.5 - tx * 1.1, py - ny * 2.4 - ty * 0.5 - ty * 1.1)]
+            dl.polygon([(a * U, b * U) for a, b in q], fill=255)
+            dai += 2.4
+        dai -= seg
+    soc = ImageChops.multiply(lop, m)
+    c.im.paste(Image.new('RGBA', c.im.size, tuple(DO_N) + (255,)), (0, 0), soc)
+    c.line([(5.5, 31.5), (5.5, 13.5)], 0.6, (255, 230, 230))                 # vet sang
+    _no(c, 6.6, 15.6, 1.0, XANH_N, XANH_N2)
+    return c.xong()
+
+
+def _keo_mut(mau, mau2, no, no2):
+    c = Cv(20, 36)
+    _u_tuyet(c, 10, 33.6, 5.4, 2.0)
+    c.line([(10, 33), (10, 15)], 1.5, (250, 246, 236), vien=(176, 160, 136), dv=0.3)
+    c.ell(10, 9.4, 8.4, 8.4, (255, 255, 255), (238, 242, 250), vien=toi(mau2, 0.85), dv=0.45)
+    # xoan oc 2 vong
+    pts = []
+    for i in range(0, 120):
+        t = i / 119.0
+        a = t * 4.4 * math.pi
+        r = 0.6 + 7.2 * t
+        pts.append((10 + r * math.cos(a), 9.4 + r * math.sin(a)))
+    c.line(pts, 1.9, mau, None)
+    c.ell(7.4, 6.6, 2.2, 1.4, (255, 255, 255), None, vien=None)                   # bong sang
+    _no(c, 10, 18.4, 1.05, no, no2)
+    return c.xong()
+
+
+def keo_mut():
+    return _keo_mut(DO_N, DO_N2, DO_N, DO_N2)
+
+
+def keo_mut2():
+    return _keo_mut((60, 176, 96), XANH_N2, DO_N, DO_N2)
+
+
+def pha_le():
+    """cum pha le bang xanh nhat trong suot nhe, mat cat sang toi, dom sang"""
+    c = Cv(28, 24)
+    _u_tuyet(c, 14, 21.6, 11, 2.4)
+
+    def tinh(x, y, dai, rong, goc, sang=1.0):
+        a = math.radians(goc)
+        ux, uy = math.sin(a), -math.cos(a)                  # huong len
+        vx, vy = math.cos(a), math.sin(a)                   # ngang
+        d = [(x - vx * rong, y - vy * rong), (x - vx * rong + ux * dai * 0.78, y - vy * rong + uy * dai * 0.78),
+             (x + ux * dai, y + uy * dai), (x + vx * rong + ux * dai * 0.78, y + vy * rong + uy * dai * 0.78), (x + vx * rong, y + vy * rong)]
+        c.poly(d, tron((196, 236, 255), (255, 255, 255), 0.2 * sang), (110, 178, 236), vien=(64, 120, 196), dv=0.35)
+        # mat trai sang
+        c.poly([d[0], d[1], d[2], (x + ux * dai * 0.5, y + uy * dai * 0.5)], (240, 252, 255), (180, 226, 255), vien=None)
+        c.line([(x + ux * dai * 0.2 - vx * rong * 0.2, y + uy * dai * 0.2 - vy * rong * 0.2), (x + ux * dai * 0.85, y + uy * dai * 0.85)], 0.5, (255, 255, 255))
+    tinh(7.4, 21, 10, 2.2, -24, 0.8)
+    tinh(20.8, 21, 11, 2.3, 22, 0.8)
+    tinh(10.6, 21.2, 14, 2.8, -8)
+    tinh(17, 21.2, 17, 3.2, 6)
+    tinh(13.6, 21.6, 8, 2.0, -40, 0.6)
+    for x, y in ((12, 6), (21, 9), (6, 13)):
+        c.sao(x, y, 1.6, (255, 255, 255), None, vien=None, n=4, trong=0.3)
+    c.im.putalpha(c.im.getchannel('A').point(lambda v: v * 236 // 255))
+    return c.xong()
+
+
+def qua_nho():
+    c = Cv(20, 20)
+    _u_tuyet(c, 10, 18.2, 8.4, 1.8)
+    _hop(c, 2.4, 6.6, 15.2, 11.4, DO_N, (255, 220, 90))
+    return c.xong()
+
+
+def tat_noel():
+    """tat Noel do co vien long trang, keo gay + qua nho thoi ra, dua tren u tuyet"""
+    c = Cv(22, 28)
+    _u_tuyet(c, 11, 25.6, 9, 2.2)
+    c.line([(13.5, 9), (13.5, 2.6), (15.6, 1), (17.6, 2.6)], 1.5, (255, 255, 255), vien=(150, 40, 48), dv=0.35)      # keo gay thoi ra
+    c.line([(13.5, 8.6), (13.5, 6.4)], 1.2, DO_N); c.line([(13.5, 4.6), (13.5, 3.0)], 1.2, DO_N)
+    c.rrect(5.4, 3.6, 11.4, 9.0, 0.8, (80, 150, 240), (40, 100, 200), dv=0.3)                # qua nho xanh duong
+    c.rrect(7.8, 3.6, 9.0, 9.0, 0, (255, 255, 255), None, vien=None)
+    # than tat: ong + ban chan quay phai
+    c.poly([(5, 9), (16, 9), (16, 18), (20.6, 19.6), (20.8, 23.6), (17, 25), (8.6, 24.6), (5.4, 21)], DO_N, DO_N2, dv=0.45)
+    c.ell(18, 22.4, 2.6, 2.4, (255, 255, 255), (226, 232, 244), dv=0.3)                    # mui tat trang
+    c.rrect(3.6, 7.4, 17.4, 12.2, 2.2, (255, 255, 255), (220, 228, 242), dv=0.4)            # vien long
+    c.ell(8, 9.4, 1.0, 0.8, (255, 255, 255), None, vien=None)
+    c.sao(10.6, 17, 2.4, (255, 214, 80), (230, 160, 40), dv=0.25)
+    return c.xong()
+
+
+def _mu_noel(c, cx, cy, w, cao, nghieng=1):
+    """mu Noel do: day vien trang rong w tai (cx, cy), dinh cong sang phai, qua bong trang"""
+    c.poly([(cx - w / 2, cy), (cx + w / 2, cy), (cx + w * 0.62 * nghieng, cy - cao * 0.82), (cx + w * 0.2 * nghieng, cy - cao)], DO_N, DO_N2, dv=0.35)
+    c.rrect(cx - w / 2 - 1, cy - 1.6, cx + w / 2 + 1, cy + 1.6, 1.4, (255, 255, 255), (224, 230, 244), dv=0.3)
+    c.ell(cx + w * 0.66 * nghieng, cy - cao * 0.84, 1.8, 1.8, (255, 255, 255), (224, 230, 244), dv=0.3)
+
+
+def canh_cut():
+    """chim canh cut mu Noel, khan do, om hop qua"""
+    c = Cv(24, 30)
+    c.ell(12, 28, 8, 1.8, (196, 214, 236), None, vien=None)
+    c.ell(8.6, 27.4, 2.6, 1.2, (255, 160, 40), (226, 110, 20), dv=0.25); c.ell(15.4, 27.4, 2.6, 1.2, (255, 160, 40), (226, 110, 20), dv=0.25)
+    c.ell(12, 19, 8.2, 9, (48, 52, 70), (22, 24, 34), sang=(9, 14, 2.4, 3, 0.25))                  # than
+    c.ell(12, 20.4, 5.6, 7, (255, 255, 255), (226, 232, 244), vien=None)                          # bung
+    c.ell(4.6, 18.6, 2, 4.4, (40, 44, 60), (20, 22, 30), dv=0.3); c.ell(19.4, 18.6, 2, 4.4, (40, 44, 60), (20, 22, 30), dv=0.3)
+    c.ell(12, 9.4, 6.4, 6, (48, 52, 70), (22, 24, 34))                                            # dau
+    c.ell(12, 10.6, 4.4, 3.8, (255, 255, 255), (232, 236, 246), vien=None)
+    c.ell(10.2, 9.6, 0.9, 1.1, (24, 24, 30), vien=None); c.ell(13.8, 9.6, 0.9, 1.1, (24, 24, 30), vien=None)
+    c.ell(9.8, 9.2, 0.35, 0.35, (255, 255, 255), vien=None); c.ell(13.4, 9.2, 0.35, 0.35, (255, 255, 255), vien=None)
+    c.poly([(10.6, 11.4), (13.4, 11.4), (12, 13.2)], (255, 170, 40), (236, 120, 20), dv=0.25)    # mo
+    c.ell(9.2, 12, 1.0, 0.6, (255, 150, 160), None, vien=None); c.ell(14.8, 12, 1.0, 0.6, (255, 150, 160), None, vien=None)
+    c.rrect(6.2, 14.2, 17.8, 16.4, 1.1, DO_N, DO_N2, dv=0.3); c.rrect(14.2, 15, 16.6, 20.6, 0.9, DO_N, DO_N2, dv=0.3)     # khan
+    _mu_noel(c, 12, 5.0, 12, 6.4)
+    _hop(c, 8.4, 20.6, 7.2, 5.6, (80, 190, 110), (255, 220, 90))                                 # om qua
+    return c.xong()
+
+
+def gau_noel():
+    """gau bong trang ngoi, mu Noel, khan do"""
+    c = Cv(26, 28)
+    TR = (255, 251, 244); TR2 = (220, 210, 198)
+    c.ell(7.2, 24.6, 4.0, 3.0, TR, TR2); c.ell(18.8, 24.6, 4.0, 3.0, TR, TR2)                    # chan
+    c.ell(7.2, 24.8, 1.8, 1.4, (246, 196, 186), None, vien=None); c.ell(18.8, 24.8, 1.8, 1.4, (246, 196, 186), None, vien=None)
+    c.ell(13, 19.6, 7.6, 7.2, TR, TR2)                                                            # than
+    c.ell(5.6, 18, 2.4, 3.6, TR, TR2); c.ell(20.4, 18, 2.4, 3.6, TR, TR2)                        # tay
+    c.ell(6.2, 6.6, 2.6, 2.6, TR, TR2); c.ell(19.8, 6.6, 2.6, 2.6, TR, TR2)                       # tai
+    c.ell(13, 9.6, 7.2, 6.4, TR, TR2, sang=(10.4, 7, 2.2, 1.6, 0.4))                             # dau
+    c.ell(13, 11.6, 3.2, 2.3, (255, 255, 255), (236, 230, 222), dv=0.25)
+    c.ell(13, 10.8, 1.1, 0.8, (60, 44, 40), vien=None)
+    c.ell(10.2, 9.0, 0.8, 1.0, (40, 30, 28), vien=None); c.ell(15.8, 9.0, 0.8, 1.0, (40, 30, 28), vien=None)
+    c.ell(9.0, 11.4, 1.1, 0.6, (255, 160, 170), None, vien=None); c.ell(17.0, 11.4, 1.1, 0.6, (255, 160, 170), None, vien=None)
+    c.rrect(7.2, 14.2, 18.8, 16.4, 1.1, DO_N, DO_N2, dv=0.3); c.rrect(15.2, 15, 17.6, 20.6, 0.9, DO_N, DO_N2, dv=0.3)
+    _mu_noel(c, 13, 5.2, 12.6, 6.4)
+    return c.xong()
+
+
+def thong_tuyet():
+    """thong phu tuyet day (nhu hang thong goc ban do trong anh mau)"""
+    c = Cv(26, 44)
+    c.rrect(11.4, 36, 14.6, 42.6, 0.8, GO, GO2)
+    _u_tuyet(c, 13, 42.4, 9, 1.8)
+    for i, (y, w) in enumerate(((37, 12.4), (29, 10.2), (21.4, 8), (14.4, 5.8))):
+        h = 10.5 - i * 1.2
+        c.poly([(13 - w, y), (13, y - h), (13 + w, y), (13 + w * 0.5, y - 1.6), (13, y + 0.4), (13 - w * 0.5, y - 1.6)], (52, 132, 110), (28, 88, 80), dv=0.35)
+        # tuyet day tren moi tang
+        c.poly([(13 - w * 0.86, y - 1.2), (13, y - h + 0.4), (13 + w * 0.86, y - 1.2), (13 + w * 0.56, y - 0.4), (13 + w * 0.2, y - 2.2), (13 - w * 0.2, y - 0.6), (13 - w * 0.56, y - 2.0)],
+               TUYET, TUYET2, vien=(176, 200, 232), dv=0.25)
+    c.ell(13, 4.6, 2.2, 1.6, TUYET, TUYET2, vien=(176, 200, 232), dv=0.25)
+    return c.xong()
+
+
+def nguoi_tuyet2():
+    """nguoi tuyet mu Noel, khan do (ban 36: nhu anh mau)"""
+    c = Cv(34, 42)
+    _u_tuyet(c, 17, 39.6, 13, 2.4)
+    c.line([(7, 24), (1.6, 18)], 1.0, GO2); c.line([(1.6, 18), (0.6, 15.6)], 0.7, GO2); c.line([(27, 24), (32.4, 18)], 1.0, GO2); c.line([(32.4, 18), (33.6, 15.4)], 0.7, GO2)
+    c.ell(17, 30.6, 11, 9.6, TUYET, TUYET2, sang=(13, 26, 4, 3, 0.6))
+    c.ell(17, 16.6, 7.8, 7.2, TUYET, TUYET2, sang=(14, 13.4, 3, 2.4, 0.6))
+    c.ell(13.8, 15.6, 1.0, 1.2, (40, 40, 50), vien=None); c.ell(20.2, 15.6, 1.0, 1.2, (40, 40, 50), vien=None)
+    c.poly([(17, 17.2), (23.6, 18.8), (17, 19.8)], (255, 150, 50), (236, 110, 30), dv=0.3)
+    c.ell(12.4, 18.6, 1.1, 0.6, (255, 170, 180), None, vien=None); c.ell(21.6, 18.6, 1.1, 0.6, (255, 170, 180), None, vien=None)
+    for y in (27.6, 31.6, 35.2):
+        c.ell(17, y, 1.1, 1.1, DO_N, DO_N2, dv=0.25)
+    c.rrect(9, 21.4, 25, 24.4, 1.4, DO_N, DO_N2); c.rrect(19.6, 23, 23, 31.6, 1.2, DO_N, DO_N2)
+    c.line([(19.8, 31.2), (23, 31.2)], 0.6, (255, 255, 255))
+    _mu_noel(c, 17, 10.6, 13.6, 9.6)
+    return c.xong()
+
+
+def cay_bang():
+    """CAY THONG BANG to (giua Cong vien): 5 tang pha le xanh trong, vet sang, hoa tuyet tren dinh, cum pha le + qua duoi goc"""
+    c = Cv(84, 128)
+    # bong mo xanh quanh cay
+    h = Image.new('L', c.im.size, 0)
+    ImageDraw.Draw(h).ellipse([16 * U, 26 * U, 68 * U, 116 * U], fill=110)
+    h = h.filter(ImageFilter.GaussianBlur(7 * U))
+    c.im.paste(Image.new('RGBA', c.im.size, (214, 240, 255, 255)), (0, 0), h.point(lambda v: v * 2 // 5))
+    # chan de pha le + tuyet
+    c.ell(42, 121, 30, 5.4, TUYET, TUYET2, vien=(170, 196, 228), dv=0.35)
+    tang = ((112, 34, 20), (94, 29, 19), (77, 24, 18), (61, 19, 16), (46, 14, 15))
+    for i, (y, w, cao) in enumerate(tang):
+        # tang hinh rang cua (3 mui) chieu sang tu trai
+        pts = [(42 - w, y)]
+        for j in range(1, 6):
+            pts.append((42 - w + j * w * 2 / 6, y + (2.6 if j % 2 else 0)))
+        pts += [(42 + w, y), (42, y - cao)]
+        c.poly(pts, (178, 228, 255), (60, 130, 214), vien=(40, 90, 176), dv=0.5)
+        c.poly([(42 - w * 0.94, y - 0.6), (42, y - cao + 0.8), (42 - w * 0.12, y - 1.4)], (236, 250, 255), (160, 214, 252), vien=None)    # mat trai sang
+        c.poly([(42 + w * 0.2, y - 1.2), (42, y - cao + 1.2), (42 + w * 0.94, y - 0.6)], (110, 176, 236), (54, 116, 204), vien=None)     # mat phai toi
+        c.line([(42 - w * 0.5, y - 3), (42 - w * 0.08, y - cao * 0.7)], 0.6, (255, 255, 255))
+        # tuyet dong mep tang
+        for j in range(5):
+            x = 42 - w * 0.8 + j * w * 0.4
+            c.ell(x, y - 0.4, 2.6, 1.3, TUYET, None, vien=None)
+    # day den / ngoc pha le
+    rnd = random.Random(36)
+    for i in range(26):
+        y = rnd.uniform(36, 108)
+        w = (y - 26) * 0.36
+        x = 42 + rnd.uniform(-w, w)
+        m = [(255, 255, 255), (190, 240, 255), (255, 230, 120), (180, 210, 255)][i % 4]
+        c.ell(x, y, 1.5, 1.5, m, toi(m, 0.75), dv=0.25, sang=(x - 0.4, y - 0.5, 0.6, 0.5, 0.9))
+    # hoa tuyet tren dinh
+    for a in range(0, 180, 30):
+        r = math.radians(a)
+        c.line([(42 - 7.2 * math.cos(r), 23 - 7.2 * math.sin(r)), (42 + 7.2 * math.cos(r), 23 + 7.2 * math.sin(r))], 1.5, (255, 255, 255), vien=(90, 160, 230), dv=0.35)
+    c.ell(42, 23, 2.4, 2.4, (255, 255, 255), (210, 236, 255), vien=(90, 160, 230), dv=0.3)
+    # cum pha le + qua duoi goc
+    for x, y, d, g in ((22, 119, 11, -28), (28, 120, 14, -10), (60, 119, 12, 26), (55, 120, 15, 8), (16, 120, 7, -40), (67, 120, 8, 40)):
+        a = math.radians(g)
+        ux, uy, vx, vy = math.sin(a), -math.cos(a), math.cos(a), math.sin(a)
+        r = 2.4
+        c.poly([(x - vx * r, y - vy * r), (x - vx * r + ux * d * 0.8, y - vy * r + uy * d * 0.8), (x + ux * d, y + uy * d), (x + vx * r + ux * d * 0.8, y + vy * r + uy * d * 0.8), (x + vx * r, y + vy * r)],
+               (210, 244, 255), (90, 160, 236), vien=(50, 100, 190), dv=0.4)
+    _hop(c, 33, 112, 9, 7.6, DO_N, (255, 220, 90)); _hop(c, 43.6, 113.4, 8, 6.4, (80, 150, 240), (255, 255, 255))
+    return c.xong()
+
+
 NUT = [nut_menu, nut_thu, nut_chat, nut_cam_xuc, nut_hanh_dong, nut_them, nut_dong, nut_phim, nut_phim_bat, bao_n] + [_bao_n(i) for i in range(1, 10)]
 
 VAT = NUT + [vong, bui_0, bui_1, bui_2, bui_3, cong_hoa, khung_anh, huong_duong, rom_bi, bu_nhin, co_day, cay_thong, nguoi_tuyet, ong_noel, hop_qua, cong_tim, chu_love, gau_tim,
        cong_bong, sao_vui, bi_ngo, cay_ma, bia_mo, canh_tt, dai_phun, khi_cau, xich_du, den_long, chau_hoa, cong_trai,
-       bi_chong, nen, nen_2, vac_thuoc, bi_to, la_thu, mang_nhen, bu_nhin_bi, cay_den, gau_trang, xe_tuyet, qua_cau, bo_hoa, bong_tim, banh_kem, mang_tuyet, lap_lanh, khe_0, khe_1, khe_2, khe_3, khe_4]
+       bi_chong, nen, nen_2, vac_thuoc, bi_to, cay_thong_to, bi_khong_lo, dau_lau_to, la_thu, mang_nhen, bu_nhin_bi, cay_den, gau_trang, xe_tuyet, qua_cau, bo_hoa, bong_tim, banh_kem, mang_tuyet, lap_lanh, khe_0, khe_1, khe_2, khe_3, khe_4,
+       keo_gay, keo_mut, keo_mut2, pha_le, qua_nho, tat_noel, canh_cut, gau_noel, thong_tuyet, nguoi_tuyet2, cay_bang]
 
 
 def png_hd(im, he_so):
@@ -1119,6 +1537,10 @@ if __name__ == '__main__':
         im = f()
         if f.__name__ == 'cong_trai':
             im = im.resize((108 * S, 76 * S), Image.LANCZOS)        # vua khoang giua hang rao va may ATM
+        # ban 35: vat to giua Cong vien (ve to cho net roi thu lai): cay thong cao ~130 diem (khong cham mep tren man HD)
+        CO_GIUA = {'cay_thong_to': (86, 130), 'bi_khong_lo': (112, 105), 'dau_lau_to': (112, 109)}
+        if f.__name__ in CO_GIUA:
+            im = im.resize((CO_GIUA[f.__name__][0] * S, CO_GIUA[f.__name__][1] * S), Image.LANCZOS)
         open(os.path.join(out, 'p_%s.png' % f.__name__), 'wb').write(png_hd(im, S))
         ims.append((f.__name__, im))
         print('%-12s %dx%d' % (f.__name__, im.size[0] // S, im.size[1] // S))

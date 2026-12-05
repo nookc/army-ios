@@ -1601,7 +1601,7 @@ public final class HdUi {
                 System.out.println(sb.toString());
             }
             try {
-                g.setStrokeStyle(0x4870 + (chuDe >= 1 && chuDe <= 4 ? chuDe : 0));     // bao chu de cho may ve
+                g.setStrokeStyle(0x4F000000 | chuDeVe());     // bao chu de cho may ve (ban 36: 0..31)
                 g.setStrokeStyle(0x4852);                                              // sap ve nen
             } catch (Throwable e) {
             }
@@ -1611,6 +1611,9 @@ public final class HdUi {
                 HdPhong.camera();       // phong trong nha: camera khong lo khoang den phia tren tran
             } catch (Throwable e) {
             }
+        }
+        if (hd) {
+            nenTroi();
         }
         try {
             o.b(g);     // nen (o gach mat dat): giu phang, khong do bong (chi nhuom mau theo chu de)
@@ -1650,6 +1653,48 @@ public final class HdUi {
             if (!bongTat && (main.a.r instanceof ae || main.a.r instanceof go)) {
                 veChan(g);
             }
+        }
+    }
+
+    /**
+     * Ban 36: NEN TROI + RUNG XA cua ban do (ir.b - game ghep 1 lan luc vao ban do tu anh troi + anh canh xa) la anh mutable nen
+     * may HD khong nhuom theo chu de -> bat Giang sinh van thay hang cay xanh phia sau. Giu anh goc, chu de khac 0 thi chep ra anh
+     * moi roi bao may ve nhuom anh do (0x4E | chu de); doi chu de / game ghep anh moi thi lam lai tu anh goc.
+     */
+    private static Image nenGoc, nenDa;
+    private static int nenCd = -1;
+
+    static int chuDeVe() {
+        return chuDe >= 1 && chuDe <= 31 && chuDe != 5 ? chuDe : 0;
+    }
+
+    private static void nenTroi() {
+        try {
+            Image b = ir.b;
+            if (b == null) {
+                return;
+            }
+            if (b != nenDa) {
+                nenGoc = b;                 // game vua ghep anh nen moi (vao ban do khac / doi gio)
+                nenCd = -1;
+            }
+            int cd = chuDeVe();
+            if (cd == nenCd) {
+                return;
+            }
+            nenCd = cd;
+            if (cd == 0) {
+                ir.b = nenGoc;
+                nenDa = nenGoc;
+                return;
+            }
+            Image m = Image.createImage(nenGoc.getWidth(), nenGoc.getHeight());
+            Graphics mg = m.getGraphics();
+            mg.drawImage(nenGoc, 0, 0, 0);
+            mg.setStrokeStyle(0x4E000000 | cd);
+            ir.b = m;
+            nenDa = m;
+        } catch (Throwable e) {
         }
     }
 
@@ -1774,7 +1819,7 @@ public final class HdUi {
             return;
         }
         try {
-            g.setStrokeStyle(0x4870 + (chuDe >= 1 && chuDe <= 4 ? chuDe : 0));
+            g.setStrokeStyle(0x4F000000 | chuDeVe());
             g.setStrokeStyle(0x48A0 + 1 + (ir.j == 1 ? 4 : 0));     // ngoai troi, khong co su song mat dat
             g.setStrokeStyle(0x4852);
         } catch (Throwable e) {
@@ -1990,7 +2035,7 @@ public final class HdUi {
             kieu = p.j == 5 ? 1 : p.j == 3 ? 3 : p.j == -1 ? 2 : 0;        // canh / hao quang / thu cung
         }
         try {
-            if (p.j != 3 && !bongTat) {
+            if (p.j != 3 && !bongTat && !ThuMuot.dangVeCuoi()) {      // ban 36: nguoi dang ngoi tren thu cuoi -> khong do bong
                 // duong chan: mon do nay do bong xuong dat; pha nhip tho rieng cua tung nguoi (theo x: di thi nhun nhe)
                 g.setStrokeStyle(0x4B000000 | (((x * 32 / 3) & 0xFF) << 16) | (y & 0xFFFF));
             }

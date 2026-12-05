@@ -74,6 +74,18 @@ void j2n_set_hd_k(int k) { gfx_hdk = (k >= 2 && k <= 4) ? k : 0; }   /* truoc kh
 static __thread int hd_ngay;
 
 /* lay (va ghim) ban he so rq cua anh bat bien; NULL = chua co (dang lam / khong lam duoc) -> ve tam bang diem anh goc */
+/* ban 36: che do anh = co (bit 0-7) + MA chu de (bit 8-12, 0..31). Co thi gop bang OR (anh ve ca o giao dien lan the gioi), con ma chu
+ * de la SO: khong duoc OR (1 | 2 = 3 la chu de khac). Ban da lam du dung khi: co can >= co da lam va (khong can chu de hoac cung chu de) */
+static inline int hd_mode_du(int co, int can) {
+    if (co & HD_MODE_CU) return 0;                  /* lam theo chu de cu (dang lam do luc doi chu de): lam lai */
+    int tc = can & HD_MODE_TH;
+    return ((co | can) & ~HD_MODE_TH) == (co & ~HD_MODE_TH) && (tc == 0 || tc == (co & HD_MODE_TH));
+}
+static inline int hd_mode_gop(int co, int can) {
+    int tc = can & HD_MODE_TH;
+    return ((co | can) & ~(HD_MODE_TH | HD_MODE_CU)) | (tc ? tc : (co & HD_MODE_TH));
+}
+
 static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
     int s = im->f_hd_I > 1 ? im->f_hd_I : 1;
     {
@@ -85,7 +97,7 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
             __atomic_add_fetch(&f->pins, 1, __ATOMIC_SEQ_CST);
             int st = __atomic_load_n(&f->state, __ATOMIC_SEQ_CST);
             if ((st == HD_READY || st == HD_NONE) && f->gen == (uint32_t)im->f_bgen_I && f->rq == rq
-                && (f->mode | gfx_hd_mode) == f->mode) {
+                && hd_mode_du(f->mode, gfx_hd_mode)) {
                 f->last = hd_frame_no;
                 if (st == HD_READY) return f;
                 __atomic_sub_fetch(&f->pins, 1, __ATOMIC_SEQ_CST);
@@ -105,10 +117,10 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
     if (slot >= 0 && slot < HD_SLOTS) {
         e = &hd_tab[slot];
         if (e->gen != (uint32_t)im->f_bgen_I || e->state == HD_FREE) e = 0;
-        else if (e->rq != rq || ((e->mode | gfx_hd_mode) != e->mode && (e->state == HD_READY || e->state == HD_NONE))) {
+        else if (e->rq != rq || (!hd_mode_du(e->mode, gfx_hd_mode) && (e->state == HD_READY || e->state == HD_NONE))) {
             /* doi he so (hiem: K vua doi) / anh tung ve o giao dien nay duoc ve trong the gioi (can khoi noi, bong):
              * bo ban cu neu duoc roi lam lai */
-            want_mode = e->mode | gfx_hd_mode;
+            want_mode = hd_mode_gop(e->mode, gfx_hd_mode);
             if (!hd_drop_try(slot)) {
                 pthread_mutex_unlock(&hd_mu);
                 return 0;
@@ -893,6 +905,21 @@ void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha)
         gfx_le_phai = r > 160 ? 0 : r;
         return;
     }
+    if (((uint32_t)pha >> 24) == 0x4F) {
+        /* ban 36: chu de may chu bao (0..31; ma cu 0x4870 + n chi toi 7). Linux thu nghiem: bien J2N_THEME de len */
+        static int ep = -2;
+        if (ep == -2) ep = getenv("J2N_THEME") ? atoi(getenv("J2N_THEME")) : -1;
+        gfx_hd_set_theme(ep >= 0 ? ep : (pha & 0xFF));
+        return;
+    }
+    if (((uint32_t)pha >> 24) == 0x4E) {
+        /* ban 36: nhuom anh mutable dang ve vao (nen troi + rung xa cua ban do - game tu ghep luc vao ban do, may HD khong xu ly
+         * anh mutable nen truoc day cay xa van xanh khi bat chu de) theo chu de = 8 bit thap */
+        tgt o;
+        int th = pha & 0xFF;
+        if (th > 0 && gfx_hd_fx >= 1 && target(t, self, &o) && o.px != gfx_fb) th_ground(o.px, o.w, o.h, th, o.k);
+        return;
+    }
     if (((uint32_t)pha >> 24) == 0x4C) {
         /* nguon sang ban dem: kieu (2 bit) | x + 1024 (12 bit) | y + 256 (10 bit), toa do nhu khi ve (chan cua vat) */
         tgt o;
@@ -916,11 +943,18 @@ void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha)
         return;
     }
     int th = gfx_hd_fx >= 1 ? gfx_theme : 0;
+    if (pha == 5) {
+        /* ban 36: anh tu to khoi san (thu cuoi 3D: da co sang toi, vien, bong duoi chan) -> ve nguyen ban, khong khoi noi / mat na
+         * bong do (khoi noi tinh theo mep hinh lam hien vet sang toi la tren than + bong do in len lung thu). Van o trong the gioi;
+         * client ve xong bao lai 0x4850 */
+        if (gfx_world) gfx_hd_mode = 0;
+        return;
+    }
     if (pha == 3) {
         gfx_dem_canh++;
         /* sap ve nen (o gach, phong nen): nhuom mau theo chu de + van noi; chuan bi bang danh dau bong do */
         gfx_world = 0;
-        gfx_hd_mode = gfx_hd_fx >= 1 ? ((th << 2) | 32 | 128) : 0;
+        gfx_hd_mode = gfx_hd_fx >= 1 ? ((th << 8) | 32 | 128) : 0;
         fx_den_n = 0;
         gfx_le_trai = gfx_le_phai = 0;
         tgt o;
@@ -932,7 +966,7 @@ void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha)
         /* 1 = vat the dong (nhan vat, thu): khoi noi; 4 = vat the tinh cua ban do (cay, ghe, nha...): them van noi, xu ly
          * theo chu de, cay lay theo gio */
         gfx_world = gfx_hd_fx >= 1;
-        gfx_hd_mode = gfx_hd_fx >= 1 ? (3 | (th << 2) | (pha == 4 ? (64 | 128) : 0)) : 0;     /* 1 khoi noi + 2 mat na bong do */
+        gfx_hd_mode = gfx_hd_fx >= 1 ? (3 | (th << 8) | (pha == 4 ? (64 | 128) : 0)) : 0;     /* 1 khoi noi + 2 mat na bong do; chu de o bit 8-12 */
         if (gfx_le_trai > 0 || gfx_le_phai > 0) {
             /* vua ve xong NEN cua ban do hep hon man hinh: lat guong mep nen ra 2 le (truoc khi ve vat the -> chu / vat khong bi
              * lat theo), canh kin man hinh */

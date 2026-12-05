@@ -21,6 +21,12 @@ public final class HdTrangTri {
         if (ten.equals("cay_den")) {
             return 8;
         }
+        if (ten.equals("cay_thong_to") || ten.equals("cay_bang")) {
+            return 9;                                       // ban 35: cay thong to giua Cong vien; ban 36: cay thong bang
+        }
+        if (ten.equals("pha_le")) {
+            return 2;
+        }
         if (ten.equals("cay_thong") || ten.equals("cong_tim")) {
             return 5;
         }
@@ -35,11 +41,11 @@ public final class HdTrangTri {
         if (ten.equals("cay_den")) {
             return 1;
         }
-        if (ten.equals("den_long") || ten.equals("cay_thong") || ten.equals("cong_tim") || ten.equals("chu_love") || ten.equals("cong_bong")
+        if (ten.equals("den_long") || ten.equals("cay_thong") || ten.equals("cay_thong_to") || ten.equals("cay_bang") || ten.equals("cong_tim") || ten.equals("chu_love") || ten.equals("cong_bong")
                 || ten.equals("cong_hoa") || ten.equals("khung_anh")) {
             return 3;
         }
-        if (ten.equals("nen") || ten.equals("bi_ngo") || ten.equals("bi_to") || ten.equals("bi_chong") || ten.equals("bu_nhin_bi")
+        if (ten.equals("nen") || ten.equals("bi_ngo") || ten.equals("bi_to") || ten.equals("bi_khong_lo") || ten.equals("dau_lau_to") || ten.equals("bi_chong") || ten.equals("bu_nhin_bi")
                 || ten.equals("vac_thuoc") || ten.equals("qua_cau")) {
             return 2;
         }
@@ -112,7 +118,7 @@ public final class HdTrangTri {
         dang.removeAllElements();
     }
 
-    static final boolean DUMP_O = false;        // khao sat: in luoi loai o + ma o cua ban do (dat vat trang tri khong vuong duong)
+    static final boolean DUMP_O = false;            // khao sat: in luoi loai o + ma o cua ban do (dat vat trang tri khong vuong duong)
 
     private static void dumpO() {
         try {
@@ -134,6 +140,221 @@ public final class HdTrangTri {
         } catch (Throwable e) {
             System.out.println("[o] loi " + e);
         }
+    }
+
+    // ================================================================ ban 36: TU DAT VAT TRANG TRI THEO BO CUC MOI BAN DO
+    // Quan tri (05/12, gui anh Noel cua game khac: "full map j j luon ... tuong tu cac chu de khac cung trang tri theo bo cuc cho dep"):
+    // moi ban do thanh pho tu tim cho dat vat theo luoi o cua chinh no - KHONG dat tren loi di (san gach / duong dat / nuoc), chi tren
+    // o CO dang trong: o co sat loi di -> vat nho (keo gay, pha le...), bai co rong / hang dau sat bui cay -> vat vua (nguoi tuyet, chim
+    // canh cut...). Tranh cua ra / bien KHU (o di dac biet), vat the cua ban do (cay, ghe, cot den, nha) va vat da dat tay (HdViTri).
+    // Ban do doi xung trai - phai thi dat doi xung. Vi tri tinh tu luoi o nen ban do nao cung co, khong can vi tri viet tay.
+
+    /** loai o theo VI TRI trong bang o thanh pho (anh 7 cot x 18 hang; ma o M = cot * 18 + hang) - giong TH_O_TP cua may ve:
+     *  P san gach / duong nhua, W nuoc, D duong dat / cat, G co / bui, O vat dung (ghe, rao, chan den, thung rac), I trong nha / khac */
+    static final String LOAI_O = "PWDDIIG" + "PWDDIIG" + "POOIIIG" + "POOIIID" + "GOOIIID" + "GOOOIOD" + "GOIIIPD" + "POGOIGD" + "POIIIPD"
+            + "GOIIIOD" + "GOIIIWI" + "GOIIIWI" + "GODIIID" + "WGDIIID" + "WGDIIID" + "WODIIID" + "WDDIIII" + "WDDIIGI";
+
+    /** chi so o trong anh (hang * 7 + cot) tu ma o M; -1 neu khong phai o cua bang thanh pho */
+    static int viTriAnh(int m) {
+        if (m < 0 || m >= 126) {
+            return -1;
+        }
+        return (m % 18) * 7 + m / 18;
+    }
+
+    /** o co trong (dat vat duoc): co tron, co hoa nho, co co cay non */
+    static boolean oCo(int m) {
+        int v = viTriAnh(m);
+        return v == 28 || v == 35 || v == 20;
+    }
+
+    /** o loi di / mat nuoc: san gach, duong, dat, nuoc, da lot loi di (ke ben -> o co la "ven duong") */
+    static boolean oDuong(int m) {
+        int v = viTriAnh(m);
+        if (v < 0) {
+            return false;
+        }
+        if (v == 42 || v == 51) {
+            return true;                                // da lot loi di tren co
+        }
+        char c = LOAI_O.charAt(v);
+        return c == 'P' || c == 'D' || c == 'W';
+    }
+
+    /** ban do thanh pho dung bang o thanh pho, ngoai troi (18 - 20 la trong nha, 25 nong trai rieng) */
+    static boolean banDoTuDat(int map) {
+        return map >= 0 && map <= 24 && (map < 18 || map > 20);
+    }
+
+    /** vat tu dat theo chu de: {to (giua ban do), vua (bai co / hang dau), nho (ven duong)} - ten anh hdx/p_<ten>.png */
+    static String[][] boVat(int cd) {
+        switch (cd) {
+            case 1:
+                return new String[][]{{"cay_bang"}, {"nguoi_tuyet2", "canh_cut", "hop_qua", "gau_noel", "thong_tuyet", "nguoi_tuyet", "canh_cut", "xe_tuyet"},
+                        {"keo_gay", "pha_le", "keo_mut", "qua_nho", "tat_noel", "keo_mut2", "pha_le"}};
+            default:
+                return null;
+        }
+    }
+
+    private static int[] chiSoTen;
+
+    static int soAnh(String ten) {
+        for (int i = 0; i < TEN.length; i++) {
+            if (TEN[i].equals(ten)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** dat vat tu dong cho ban do map (chu de cd) vao danh sach l; 'bi' = o da co vat dat tay (de tranh) */
+    static void tuDat(int map, int cd, Vector l, Vector daDat) {
+        String[][] bo = boVat(cd);
+        if (bo == null || !banDoTuDat(map)) {
+            return;
+        }
+        short[] M = ir.d, L = ir.g;
+        int E = ir.e, F = ir.f, T = ir.i > 0 ? ir.i : 24;
+        if (M == null || L == null || E <= 2 || F <= 2 || M.length < E * F || L.length < E * F) {
+            return;
+        }
+        int n = E * F;
+        boolean[] chan = new boolean[n];       // o khong dat duoc / qua gan thu khac
+        // 1) o di dac biet (cua ra, bien KHU, cho dung NPC...): ma luoi khac 80 (di duoc), 79 (ghe), 88 (chan) -> chan ban kinh 2
+        for (int y = 0; y < F; y++) {
+            for (int x = 0; x < E; x++) {
+                int c = L[y * E + x];
+                if (c != 80 && c != 79 && c != 88) {
+                    chanVung(chan, E, F, x, y, 2);
+                }
+            }
+        }
+        // 2) vat the cua ban do (cay, cot den, nha, quay hang) + vat da dat tay
+        for (int i = 0; i < l.size(); i++) {
+            Object v = l.elementAt(i);
+            if (!(v instanceof cc)) {
+                continue;
+            }
+            cc o = (cc) v;
+            int rong = o.g > 0 ? o.g : 24, cao = o.aA;
+            int x0 = (o.aw - rong / 2) / T, x1 = (o.aw + rong / 2) / T, fy = (o.ax - 1) / T;
+            int tren = cao > 48 ? 2 : 1;
+            boolean tay = v instanceof HdVat;
+            for (int y = fy - tren; y <= fy + 1; y++) {
+                for (int x = x0 - (tay ? 1 : 0); x <= x1 + (tay ? 1 : 0); x++) {
+                    if (x >= 0 && x < E && y >= 0 && y < F) {
+                        chan[y * E + x] = true;
+                    }
+                }
+            }
+        }
+        // 3) phan loai o co trong
+        boolean[] co = new boolean[n];
+        boolean[] venDuong = new boolean[n];
+        for (int y = 1; y < F - 1; y++) {
+            for (int x = 1; x < E - 1; x++) {
+                int k = y * E + x;
+                if (!oCo(M[k]) || L[k] != 80) {
+                    continue;
+                }
+                co[k] = true;
+                venDuong[k] = oDuong(M[k - 1]) || oDuong(M[k + 1]) || oDuong(M[k - E]) || oDuong(M[k + E]);
+            }
+        }
+        // doi xung trai - phai?
+        int giong = 0, tong = 0;
+        for (int y = 0; y < F; y++) {
+            for (int x = 0; x < E / 2; x++) {
+                tong++;
+                if (viTriAnh(M[y * E + x]) >= 0 && LOAI_O.charAt(Math.max(0, viTriAnh(M[y * E + x])))
+                        == LOAI_O.charAt(Math.max(0, viTriAnh(M[y * E + E - 1 - x])))) {
+                    giong++;
+                }
+            }
+        }
+        boolean doiXung = tong > 0 && giong * 100 >= tong * 86;
+        int xMax = doiXung ? (E + 1) / 2 : E;
+        Vector chon = new Vector();             // int[] {x, y, vai tro, so anh}
+        int[] dem = new int[3];
+        int nVua = Math.max(1, E / (doiXung ? 9 : 5)), nNho = Math.max(1, E / (doiXung ? 6 : 3));
+        // 4) VAT VUA: bai co rong (it nhat 4 o co trong quanh) hoac hang dau sat bui cay; cach nhau >= 4 o
+        for (int y = 1; y < F - 1 && dem[1] < nVua; y++) {
+            for (int x = 1; x < xMax && dem[1] < nVua; x++) {
+                int k = y * E + x;
+                if (!co[k] || chan[k]) {
+                    continue;
+                }
+                int quanh = 0;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int kk = (y + dy) * E + x + dx;
+                        if ((dx != 0 || dy != 0) && co[kk]) {
+                            quanh++;
+                        }
+                    }
+                }
+                boolean hangDau = !co[k - E] && !oDuong(M[k - E]);
+                if ((quanh >= 4 || hangDau) && !venDuong[k] && xa(chon, x, y, 4)) {
+                    chon.addElement(new int[]{x, y, 1, dem[1]++});
+                }
+            }
+        }
+        // 5) VAT NHO: o co sat loi di; cach moi vat >= 3 o
+        for (int x = 1; x < xMax && dem[2] < nNho; x++) {
+            for (int y = 1; y < F - 1 && dem[2] < nNho; y++) {
+                int k = y * E + x;
+                if (co[k] && venDuong[k] && !chan[k] && xa(chon, x, y, 3)) {
+                    chon.addElement(new int[]{x, y, 2, dem[2]++});
+                }
+            }
+        }
+        // 6) tao vat (doi xung: them ban guong)
+        for (int i = 0; i < chon.size(); i++) {
+            int[] c = (int[]) chon.elementAt(i);
+            String[] ds = bo[c[2]];
+            String ten = ds[(c[3] + map * 3) % ds.length];
+            themVat(l, daDat, ten, c[0] * T + T / 2, c[1] * T + T - 3);
+            if (doiXung && c[0] != E - 1 - c[0]) {
+                themVat(l, daDat, ten, (E - 1 - c[0]) * T + T / 2, c[1] * T + T - 3);
+            }
+        }
+    }
+
+    private static void chanVung(boolean[] chan, int E, int F, int x, int y, int r) {
+        for (int yy = y - r; yy <= y + r; yy++) {
+            for (int xx = x - r; xx <= x + r; xx++) {
+                if (xx >= 0 && xx < E && yy >= 0 && yy < F) {
+                    chan[yy * E + xx] = true;
+                }
+            }
+        }
+    }
+
+    private static boolean xa(Vector chon, int x, int y, int d) {
+        for (int i = 0; i < chon.size(); i++) {
+            int[] c = (int[]) chon.elementAt(i);
+            if (Math.abs(c[0] - x) < d && Math.abs(c[1] - y) < d) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void themVat(Vector l, Vector daDat, String ten, int x, int y) {
+        int so = soAnh(ten);
+        Image im = lay(so);
+        if (im == null) {
+            return;
+        }
+        HdVat o = new HdVat(x, y, im, lapLanh(ten), false);
+        o.den = denCua(ten);
+        int k = 0, n = l.size();
+        while (k < n && ((js) l.elementAt(k)).ax <= o.ax) {
+            k++;
+        }
+        l.insertElementAt(o, k);
+        daDat.addElement(o);
     }
 
     public static void capNhat() {
@@ -162,7 +383,11 @@ public final class HdTrangTri {
                 // chu de do; 5 = "cong vien hoa": chi vat chung (dai phun, cong hoa, chau hoa, bong bay...)
                 // -2 = vat LUON co (cong nong trai: anh goc da bi an nen khong ve la mat cong), ke ca chu de 0 / may chu cu
                 int loai = v[i + 1];
-                boolean ve = loai == -2 || (cd >= 1 && cd <= 5 && (loai == -1 || loai == cd));
+                // ban 35: chu de 6 = Co hon (troi do tham, dau lau to giua Cong vien): CHI vat cua chu de 6 (khong bay vat chung vui tuoi
+                // nhu khinh khi cau, chau hoa, xich du)
+                // ban 36: -3 = vat chung chu de 2..5 (chau hoa, huong duong, rom bi, bu nhin: khong hop Giang sinh phu tuyet); chu de 7.. (moi)
+                // chi vat cua chinh no
+                boolean ve = loai == -2 || (cd >= 1 && loai == cd) || (loai == -1 && cd >= 1 && cd <= 5) || (loai == -3 && cd >= 2 && cd <= 5);
                 if (v[i] != map || !ve) {
                     continue;
                 }
@@ -187,6 +412,9 @@ public final class HdTrangTri {
                 }
                 l.insertElementAt(o, k);
                 dang.addElement(o);
+            }
+            if (cd >= 1) {
+                tuDat(map, cd, l, dang);            // ban 36: them vat theo bo cuc ban do
             }
         } catch (Throwable e) {
         }

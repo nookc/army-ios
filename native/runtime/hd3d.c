@@ -14,7 +14,9 @@ int gfx_world;                      /* dang ve the gioi (giua hdCanh(1) va hdCan
 
 /* chu de (hdtheme.c, gop sau tep nay) */
 extern int gfx_theme;
-static void th_ground(uint32_t *px, int w, int h, int th);
+static void th_ground(uint32_t *px, int w, int h, int th, int k);
+static void th_tuyet_vat(uint32_t *px, int w, int h);
+static void th_cohon(uint32_t *px, int w, int h);
 static void th_snowcap(uint32_t *px, int w, int h, int k);
 static void th_autumn(uint32_t *px, int w, int h);
 static void hd_bump(uint32_t *px, int w, int h, int k, int manh, int luoi);
@@ -128,17 +130,19 @@ static int hd_is_sprite(const uint32_t *px, int w, int h) {
     return 1;
 }
 
-/* mode: bit 0 khoi noi, bit 2-4 chu de, bit 5 (32) = anh nen (o gach / phong nen), bit 6 (64) = vat the tinh cua ban do,
+/* mode: bit 0 khoi noi, bit 8-12 chu de (ban 36), bit 5 (32) = anh nen (o gach / phong nen), bit 6 (64) = vat the tinh cua ban do,
  * bit 7 (128) = van noi */
 static void hd_post(uint32_t *px, int w, int h, int k, int mode) {
-    int th = (mode >> 2) & 7;
+    int th = (mode >> 8) & 31;          /* ban 36: chu de o bit 8-12 (truoc: bit 2-4, toi da 7) */
     if (mode & 32) {
-        if (th) th_ground(px, w, h, th);
+        if (th) th_ground(px, w, h, th, k);
         /* bang o 24 x 24 (rong, cao chia het cho 24 diem logic): khong tinh van noi qua ranh o */
         if (mode & 128) hd_bump(px, w, h, k, 64, (w % (24 * k) == 0 && h % (24 * k) == 0) ? 24 * k : 0);
         return;
     }
     if ((mode & 64) && th == 4) th_autumn(px, w, h);           /* vat the ban do: tan cay xanh -> la thu vang cam */
+    if ((mode & 64) && th == 1) th_tuyet_vat(px, w, h);        /* ban 36: tan cay / bui -> phu tuyet kin */
+    if ((mode & 64) && th == 6) th_cohon(px, w, h);            /* ban 35: co hon - vat the ban do nhuom do sam */
     if ((mode & 128) && hd_is_sprite(px, w, h)) hd_bump(px, w, h, k, 78, 0);
     if ((mode & 1) && hd_is_sprite(px, w, h)) {
         hd_relief(px, w, h, k);
@@ -422,7 +426,9 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
     int ngoai = gfx_canh_co & 1, song = gfx_canh_co & 2;
     int dem = ngoai ? ((gfx_canh_co & 4) ? 1 : 0) : fx_dem(fb, W, x0, y0, x1, y1, k);
     fx_dem_cu = dem;
-    int nguong = 218;                           /* nguong sang de loa */
+    /* nguong sang de loa. Ban 36: chu de Giang sinh phu tuyet trang ca ban do -> chi diem gan trang tinh moi loa (khong thi ca mat
+     * dat tuyet loa sang choi) */
+    int nguong = gfx_theme == 1 ? 246 : 218;
     /* BAN DEM ngoai troi: ca canh toi di + nga xanh, cot den toa vung sang am. O SANG (bong thoai trang, bong den, bang hieu)
      * thi khong lam toi - he so toi tinh theo do sang trung binh cua o (fx_lum) - nen chu trong bong thoai van ro net */
     int toi_dem = (ngoai && dem) ? (song ? 186 : 226) : 256;
@@ -500,7 +506,8 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
                 } else {
                     int wgt = (key - nguong) * 256 / (255 - nguong);       /* 0..256 */
                     wgt = wgt * wgt >> 8;
-                    wgt = wgt * gfx_fx_bloom / 100 * (dem ? 140 : 126) / 256;      /* cuong do loa (cong bao hoa) */
+                    /* ban 36 (quan tri: "den hien tai dang bi loe sang qua"): dem 140 -> 92 */
+                    wgt = wgt * gfx_fx_bloom / 100 * (dem ? 92 : 126) / 256;       /* cuong do loa (cong bao hoa) */
                     d[0] = (uint16_t)(r * wgt >> 8);
                     d[1] = (uint16_t)(g * wgt >> 8);
                     d[2] = (uint16_t)(b * wgt >> 8);
@@ -550,21 +557,23 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
             if (co) do_bloom = 1;
         }
         if (ngoai && dem && fx_den_n > 0) {
-            /* DEN BAN DEM: quang sang quanh bong den + vung sang elip tren mat dat duoi chan den (nhap nhay rat nhe) */
+            /* DEN BAN DEM: quang sang quanh bong den + vung sang elip tren mat dat duoi chan den (nhap nhay rat nhe).
+             * Ban 36 (quan tri gui anh Cong vien dem: "den hien tai dang bi loe sang qua"): quang + vung sang con ~55%, vung sang
+             * mat dat hep lai - truoc day 3 - 4 cot den canh nhau cong don thanh 1 mang trang choi */
             float sk = (float)k / FXB;                  /* diem logic -> o */
             for (int i = 0; i < fx_den_n; i++) {
                 float lx = ((float)fx_den[i].x * k - x0) / FXB, ly = ((float)fx_den[i].y * k - y0) / FXB;
                 float nh = 0.93f + 0.07f * sinf((float)tt * (2.1f + (i % 5) * 0.37f) + i * 1.7f);
                 int kieu = fx_den[i].kieu;
                 if (kieu == 1) {
-                    fx_quang(fx_bl, bw, bh, lx, ly - 38.0f * sk, 24.0f * sk, 24.0f * sk, (int)(112 * nh), (int)(88 * nh), (int)(42 * nh));
-                    fx_quang(fx_bl, bw, bh, lx, ly + 4.0f * sk, 82.0f * sk, 34.0f * sk, (int)(118 * nh), (int)(96 * nh), (int)(52 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly - 38.0f * sk, 20.0f * sk, 20.0f * sk, (int)(64 * nh), (int)(50 * nh), (int)(24 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly + 4.0f * sk, 64.0f * sk, 26.0f * sk, (int)(58 * nh), (int)(47 * nh), (int)(26 * nh));
                 } else if (kieu == 3) {
-                    fx_quang(fx_bl, bw, bh, lx, ly - 22.0f * sk, 22.0f * sk, 22.0f * sk, (int)(120 * nh), (int)(90 * nh), (int)(42 * nh));
-                    fx_quang(fx_bl, bw, bh, lx, ly + 3.0f * sk, 56.0f * sk, 24.0f * sk, (int)(90 * nh), (int)(72 * nh), (int)(38 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly - 22.0f * sk, 18.0f * sk, 18.0f * sk, (int)(68 * nh), (int)(51 * nh), (int)(24 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly + 3.0f * sk, 46.0f * sk, 20.0f * sk, (int)(48 * nh), (int)(38 * nh), (int)(20 * nh));
                 } else {
-                    fx_quang(fx_bl, bw, bh, lx, ly - 7.0f * sk, 20.0f * sk, 18.0f * sk, (int)(124 * nh), (int)(88 * nh), (int)(34 * nh));
-                    fx_quang(fx_bl, bw, bh, lx, ly + 2.0f * sk, 40.0f * sk, 17.0f * sk, (int)(74 * nh), (int)(56 * nh), (int)(26 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly - 7.0f * sk, 17.0f * sk, 15.0f * sk, (int)(72 * nh), (int)(51 * nh), (int)(20 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly + 2.0f * sk, 34.0f * sk, 14.0f * sk, (int)(42 * nh), (int)(32 * nh), (int)(15 * nh));
                 }
             }
             do_bloom = 1;
@@ -611,8 +620,9 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
             int vg = (fx_vg && gfx_fx_vig > 0) ? 256 - (256 - fx_vg[(size_t)by * bw + bx]) * gfx_fx_vig / 100 : 256;
             if (toi_dem < 256) {
                 int L = fx_lum[(size_t)by * bw + bx], f = toi_dem;
-                if (L > 196) {
-                    int tq = (L - 196) * 256 / 48;
+                int ls = gfx_theme == 1 ? 238 : 196;        /* ban 36: tuyet (sang ~200 - 240) van toi di ban dem */
+                if (L > ls) {
+                    int tq = (L - ls) * 256 / 48;
                     f = toi_dem + ((256 - toi_dem) * (tq > 256 ? 256 : tq) >> 8);
                 }
                 vg = vg * f >> 8;

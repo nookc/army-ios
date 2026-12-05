@@ -19,6 +19,8 @@
 #define HD_SYNC_US 3000             /* han muc lam ngay moi khung (micro giay) */
 
 enum { HD_FREE = 0, HD_WAIT, HD_BUILD, HD_READY, HD_NONE };
+#define HD_MODE_TH 0x1F00           /* ban 36: ma chu de trong che do anh (bit 8-12) */
+#define HD_MODE_CU 0x10000          /* ban 36: o lam theo chu de cu (dang lam / dang ve luc doi chu de) -> lan ve sau lam lai */
 
 typedef struct hd_ent {
     uint32_t *px;               /* diem anh he so k (malloc) */
@@ -245,10 +247,12 @@ int gfx_hd_info(int what) {
 /* doi chu de: anh da xu ly theo chu de cu (nhuom nen, tuyet dong) phai lam lai -> bo het ban cu */
 extern int gfx_theme;
 void gfx_hd_set_theme(int th) {
-    if (th < 0 || th > 7 || th == gfx_theme) return;
+    if (th < 0 || th > 31 || th == gfx_theme) return;
     pthread_mutex_lock(&hd_mu);
     gfx_theme = th;
-    for (int i = 0; i < HD_SLOTS; i++) hd_drop_try(i);
+    for (int i = 0; i < HD_SLOTS; i++)
+        if (!hd_drop_try(i) && hd_tab[i].state != HD_FREE)
+            __atomic_or_fetch(&hd_tab[i].mode, HD_MODE_CU, __ATOMIC_SEQ_CST);    /* dang lam / dang ve: danh dau, lan sau lam lai */
     pthread_mutex_unlock(&hd_mu);
 }
 

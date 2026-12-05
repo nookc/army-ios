@@ -150,6 +150,14 @@ public class Graphics {
             hdChanK = 0;
             return;
         }
+        if (s == 0x4855) {
+            // May HD (ban 36): anh sap ve da tu to khoi + vien + bong (thu cuoi 3D dung san) -> ve nguyen ban: khong khoi noi, khong
+            // bong do. Ve xong client bao lai 0x4850 (vat the dong)
+            hdChan = Integer.MIN_VALUE;
+            hdChanK = 0;
+            hdCanh(5);
+            return;
+        }
         if (s >= 0x4850 && s <= 0x4853) {
             hdChan = Integer.MIN_VALUE;
             hdChanK = 0;
@@ -160,6 +168,16 @@ public class Graphics {
         }
         if ((s >>> 24) == 0x4D) {
             // May HD: le trong 2 ben cua ban do hep hon man hinh (trai << 12 | phai) - may ve lat guong mep ban do ra le
+            hdCanh(s);
+            return;
+        }
+        if ((s >>> 24) == 0x4F) {
+            // May HD (ban 36): chu de may chu bao 0..31 (8 bit thap) - ma cu 0x4870 + n chi toi 7
+            hdCanh(s);
+            return;
+        }
+        if ((s >>> 24) == 0x4E) {
+            // May HD (ban 36): nhuom ANH DANG VE VAO (anh mutable cua Graphics nay, vd nen troi + rung xa ir.b) theo chu de (8 bit thap)
             hdCanh(s);
             return;
         }
