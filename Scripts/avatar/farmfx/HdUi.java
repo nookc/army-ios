@@ -1665,7 +1665,8 @@ public final class HdUi {
     private static int nenCd = -1;
 
     static int chuDeVe() {
-        return chuDe >= 1 && chuDe <= 31 && chuDe != 5 ? chuDe : 0;
+        // ban 37: chu de 5 (Cong vien hoa) cung bao xuong may ve (cay ra hoa, hoa moc tren co, buom) - truoc day = 0 (canh thuong)
+        return chuDe >= 1 && chuDe <= 31 ? chuDe : 0;
     }
 
     private static void nenTroi() {

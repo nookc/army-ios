@@ -17,6 +17,10 @@ extern int gfx_theme;
 static void th_ground(uint32_t *px, int w, int h, int th, int k);
 static void th_tuyet_vat(uint32_t *px, int w, int h);
 static void th_cohon(uint32_t *px, int w, int h);
+static void th_anh_dao_vat(uint32_t *px, int w, int h);
+static void th_thu_vat(uint32_t *px, int w, int h);
+static void th_san_ho_vat(uint32_t *px, int w, int h, int than_tien);
+static void th_rac_vat(uint32_t *px, int w, int h, int k, int kieu);
 static void th_snowcap(uint32_t *px, int w, int h, int k);
 static void th_autumn(uint32_t *px, int w, int h);
 static void hd_bump(uint32_t *px, int w, int h, int k, int manh, int luoi);
@@ -143,6 +147,10 @@ static void hd_post(uint32_t *px, int w, int h, int k, int mode) {
     if ((mode & 64) && th == 4) th_autumn(px, w, h);           /* vat the ban do: tan cay xanh -> la thu vang cam */
     if ((mode & 64) && th == 1) th_tuyet_vat(px, w, h);        /* ban 36: tan cay / bui -> phu tuyet kin */
     if ((mode & 64) && th == 6) th_cohon(px, w, h);            /* ban 35: co hon - vat the ban do nhuom do sam */
+    if ((mode & 64) && th == 10) th_anh_dao_vat(px, w, h);     /* ban 37: hoa anh dao - tan cay / bui -> hong anh dao */
+    if ((mode & 64) && th == 13) th_thu_vat(px, w, h);         /* ban 37: mua thu - tan cay do / cam / vang */
+    if ((mode & 64) && (th == 15 || th == 16)) th_san_ho_vat(px, w, h, th == 16);   /* ban 37: dai duong - san ho / than tien - xanh ngoc */
+    if ((mode & 64) && (th == 5 || th == 2)) th_rac_vat(px, w, h, k, th == 2);      /* ban 37: cong vien hoa - cay ra hoa / tinh nhan - tim tren tan */
     if ((mode & 128) && hd_is_sprite(px, w, h)) hd_bump(px, w, h, k, 78, 0);
     if ((mode & 1) && hd_is_sprite(px, w, h)) {
         hd_relief(px, w, h, k);
@@ -738,7 +746,7 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
         }
     }
     /* --- bui sang bay (vi tri tinh theo thoi gian, khong can trang thai) */
-    if (gfx_fx_bui > 0 && dem != 2 && gfx_theme == 0) {
+    if (gfx_fx_bui > 0 && dem != 2 && (gfx_theme == 0 || gfx_theme == 5)) {      /* ban 37: cong vien hoa giu bui sang / dom dom cua canh thuong */
         int np = 26;
         double t = (double)(now % 3600000) / 1000.0;
         for (int i = 0; i < np; i++) {
@@ -767,7 +775,7 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
             }
         }
     }
-    if (ngoai && song && !dem && gfx_theme == 0 && gfx_fx_bui > 0) th_life(fb, W, H, x0, y0, x1, y1, k, tx);
+    if (ngoai && song && !dem && (gfx_theme == 0 || gfx_theme == 5) && gfx_fx_bui > 0) th_life(fb, W, H, x0, y0, x1, y1, k, tx);   /* ban 37: + cong vien hoa */
     th_draw(fb, W, H, x0, y0, x1, y1, k, dem);
 #if defined(__linux__) && !defined(__ANDROID__)
     {

@@ -1003,7 +1003,7 @@ void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha)
             int ngoai = gfx_canh_co & 1;
             int dem = ngoai ? ((gfx_canh_co & 4) ? 1 : 0) : fx_dem(o.px, o.w, X0, Y0, X1, Y1, o.k);
             fx_dem_cu = dem;
-            if (ngoai && (gfx_canh_co & 2) && !dem && !th && gfx_fx_bui > 0) th_life(o.px, o.w, o.h, X0, Y0, X1, Y1, o.k, o.tx);
+            if (ngoai && (gfx_canh_co & 2) && !dem && (!th || th == 5) && gfx_fx_bui > 0) th_life(o.px, o.w, o.h, X0, Y0, X1, Y1, o.k, o.tx);   /* ban 37: + cong vien hoa */
             if (th) th_draw(o.px, o.w, o.h, X0, Y0, X1, Y1, o.k, dem);
         }
     }

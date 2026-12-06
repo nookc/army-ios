@@ -21,16 +21,18 @@ public final class HdTrangTri {
         if (ten.equals("cay_den")) {
             return 8;
         }
-        if (ten.equals("cay_thong_to") || ten.equals("cay_bang")) {
+        if (ten.equals("cay_thong_to") || ten.equals("cay_bang") || ten.equals("mai_to") || ten.equals("bang_2027")) {
             return 9;                                       // ban 35: cay thong to giua Cong vien; ban 36: cay thong bang
         }
-        if (ten.equals("pha_le")) {
+        if (ten.equals("pha_le") || ten.equals("den_sao") || ten.equals("gian_phao") || ten.equals("keo_mut_cao") || ten.equals("hoa_pha_le") || ten.equals("nam_sang")
+                || ten.equals("den_tien") || ten.equals("nen_tim") || ten.equals("lo_hoa_vang")) {
             return 2;
         }
-        if (ten.equals("cay_thong") || ten.equals("cong_tim")) {
+        if (ten.equals("cay_thong") || ten.equals("cong_tim") || ten.equals("den_ong_sao_to") || ten.equals("nha_nam") || ten.equals("lau_dai_bien")
+                || ten.equals("cay_tinh_yeu") || ten.equals("banh_kem_to") || ten.equals("thap_hoa")) {
             return 5;
         }
-        if (ten.equals("dai_phun") || ten.equals("bi_to") || ten.equals("chu_love") || ten.equals("khung_anh") || ten.equals("qua_cau")) {
+        if (ten.equals("nha_keo") || ten.equals("vong_quay_ngua") || ten.equals("dai_phun") || ten.equals("bi_to") || ten.equals("chu_love") || ten.equals("khung_anh") || ten.equals("qua_cau")) {
             return 3;
         }
         return 0;
@@ -42,11 +44,16 @@ public final class HdTrangTri {
             return 1;
         }
         if (ten.equals("den_long") || ten.equals("cay_thong") || ten.equals("cay_thong_to") || ten.equals("cay_bang") || ten.equals("cong_tim") || ten.equals("chu_love") || ten.equals("cong_bong")
-                || ten.equals("cong_hoa") || ten.equals("khung_anh")) {
+                || ten.equals("mai_to") || ten.equals("den_long_tet") || ten.equals("den_long_nho") || ten.equals("bang_tet")
+                || ten.equals("bang_2027") || ten.equals("den_sao") || ten.equals("nha_keo") || ten.equals("den_da") || ten.equals("den_giay")
+                || ten.equals("den_ong_sao_to") || ten.equals("den_ca_chep") || ten.equals("den_sao_nho") || ten.equals("mam_banh")
+                || ten.equals("nha_nam") || ten.equals("nam_sang") || ten.equals("den_tien") || ten.equals("dom_dom_lo") || ten.equals("lau_dai_bien")
+                || ten.equals("cong_hoa") || ten.equals("khung_anh") || ten.equals("cay_tinh_yeu") || ten.equals("banh_kem_to") || ten.equals("nen_tim")
+                || ten.equals("den_long_trang") || ten.equals("xe_bong_ngo")) {
             return 3;
         }
         if (ten.equals("nen") || ten.equals("bi_ngo") || ten.equals("bi_to") || ten.equals("bi_khong_lo") || ten.equals("dau_lau_to") || ten.equals("bi_chong") || ten.equals("bu_nhin_bi")
-                || ten.equals("vac_thuoc") || ten.equals("qua_cau")) {
+                || ten.equals("vac_thuoc") || ten.equals("qua_cau") || ten.equals("lo_hoa_vang") || ten.equals("mam_cung") || ten.equals("bat_huong")) {
             return 2;
         }
         return 0;
@@ -189,6 +196,51 @@ public final class HdTrangTri {
     /** vat tu dat theo chu de: {to (giua ban do), vua (bai co / hang dau), nho (ven duong)} - ten anh hdx/p_<ten>.png */
     static String[][] boVat(int cd) {
         switch (cd) {
+            case 7:                                 // ban 37: Tet
+                return new String[][]{{"mai_to"}, {"chau_quat", "dao_chau", "den_long_tet", "banh_chung", "dao_chau", "chau_quat"},
+                        {"cuc_vang", "den_long_nho", "hop_mut", "cuc_vang", "den_long_nho"}};
+            case 8:                                 // ban 37: Nam moi 2027 - phao hoa
+                return new String[][]{{"bang_2027"}, {"chum_bong", "den_sao", "gian_phao", "hop_qua_vang", "chum_bong", "den_sao"},
+                        {"mu_tiec", "keo_no", "hop_qua_vang", "mu_tiec", "keo_no"}};
+            case 9:                                 // ban 37: Keo ngot
+                return new String[][]{{"nha_keo"}, {"keo_mut_cao", "cupcake_to", "cay_keo_bong", "kem_que", "keo_mut_cao", "cupcake_to"},
+                        {"keo_gay2", "keo_deo", "banh_quy", "keo_gay2", "keo_deo"}};
+            case 10:                                // ban 37: Hoa anh dao
+                return new String[][]{{"anh_dao_to"}, {"chau_anh_dao", "den_da", "o_giay", "chau_anh_dao", "den_da"},
+                        {"den_giay", "chau_anh_dao", "den_giay"}};
+            case 11:                                // ban 37: Trung thu
+                return new String[][]{{"den_ong_sao_to"}, {"den_ca_chep", "tho_ngoc", "mam_banh", "den_ca_chep", "tho_ngoc"},
+                        {"den_sao_nho", "banh_tt", "den_sao_nho"}};
+            case 12:                                // ban 37: Mua he bien
+                return new String[][]{{"dua_bien_to"}, {"du_bien", "lau_cat", "phao_boi", "van_luot", "du_bien", "lau_cat"},
+                        {"bong_bien", "xo_cat", "dua_nuoc", "bong_bien"}};
+            case 13:                                // ban 37: Mua thu
+                return new String[][]{{"cay_phong_to"}, {"dong_la", "xe_bi_ngo", "gio_tao", "bu_nhin", "dong_la", "xe_bi_ngo"},
+                        {"nam_thu", "qua_thong", "nam_thu", "gio_tao"}};
+            case 14:                                // ban 37: Thieu nhi
+                return new String[][]{{"vong_quay_ngua"}, {"chong_chong", "ngua_bap_benh", "gau_bong", "chong_chong", "ngua_bap_benh"},
+                        {"khoi_go", "bong_da", "khoi_go", "bong_da"}};
+            case 15:                                // ban 37: Dai duong
+                return new String[][]{{"lau_dai_bien"}, {"san_ho", "rong_bien", "ruong_bau", "san_ho", "rong_bien", "sao_bien_da"},
+                        {"vo_so", "ngoc_trai", "vo_so", "sao_bien_da"}};
+            case 16:                                // ban 37: Rung than tien
+                return new String[][]{{"nha_nam"}, {"nam_sang", "den_tien", "hoa_pha_le", "nam_sang", "den_tien"},
+                        {"dom_dom_lo", "hoa_pha_le", "dom_dom_lo"}};
+            case 2:                                 // ban 37: nang cap Tinh nhan len kieu phu kin ban do
+                return new String[][]{{"cay_tinh_yeu"}, {"gau_tim", "bong_tim", "hom_thu_tinh", "ghe_tim", "bo_hoa", "bong_tim"},
+                        {"hop_socola", "nen_tim", "bo_hoa", "hop_socola", "nen_tim"}};
+            case 3:                                 // ban 37: nang cap Vui nhon
+                return new String[][]{{"banh_kem_to"}, {"sao_vui", "hop_lo_xo", "xe_bong_ngo", "chum_bong", "banh_kem", "sao_vui"},
+                        {"keo_bong_gon", "mu_tiec", "keo_no", "keo_bong_gon", "bong_tim"}};
+            case 4:                                 // ban 37: nang cap Halloween
+                return new String[][]{{"bi_khong_lo"}, {"bu_nhin_bi", "vac_thuoc", "bia_mo", "cay_ma", "bu_nhin_bi", "vac_thuoc"},
+                        {"bi_chong", "nen", "bi_chong", "nen"}};
+            case 5:                                 // ban 37: nang cap Cong vien hoa
+                return new String[][]{{"thap_hoa"}, {"chau_hoa", "huong_duong", "xe_hoa", "chau_tulip", "dai_phun", "huong_duong"},
+                        {"chau_tulip", "binh_tuoi", "chau_hoa", "chau_tulip"}};
+            case 6:                                 // ban 37: nang cap Co hon
+                return new String[][]{{"dau_lau_to"}, {"cay_ma", "mam_cung", "bia_mo", "den_long_trang", "cay_ma", "lo_hoa_vang"},
+                        {"nen", "bat_huong", "nen", "bia_mo"}};
             case 1:
                 return new String[][]{{"cay_bang"}, {"nguoi_tuyet2", "canh_cut", "hop_qua", "gau_noel", "thong_tuyet", "nguoi_tuyet", "canh_cut", "xe_tuyet"},
                         {"keo_gay", "pha_le", "keo_mut", "qua_nho", "tat_noel", "keo_mut2", "pha_le"}};
@@ -396,7 +448,7 @@ public final class HdTrangTri {
                     continue;
                 }
                 String ten = TEN[v[i + 2]];
-                boolean phang = ten.equals("la_thu") || ten.equals("mang_tuyet");
+                boolean phang = ten.equals("la_thu") || ten.equals("mang_tuyet") || ten.equals("canh_hoa_dong");
                 HdVat o = new HdVat(v[i + 3], v[i + 4], im, lapLanh(ten), phang);
                 o.khongBong = phang || ten.equals("mang_nhen") || ten.equals("den_long") || ten.equals("co_day");
                 o.den = denCua(ten);
