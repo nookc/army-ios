@@ -2023,17 +2023,23 @@ public final class HdUi {
         if (p == null) {
             return;                             // game goc: mat bieu cam tro vao mon khong co -> null -> ca khung hong
         }
+        boolean hq = HaoQuang.la(p);                // ban 38: hao quang co khung cung chuyen dong + sao lap lanh
         if (!hd()) {
             try {
                 p.a(g, a, x, y, d);
             } catch (Throwable e) {
                 loiVe("mon", p, "khung " + a, e);
             }
+            if (hq) {
+                HaoQuang.sao(p, g, a, x, y, d);
+            }
             return;
         }
         int kieu = 0;
         if (!(p instanceof fa)) {
             kieu = p.j == 5 ? 1 : p.j == 3 ? 3 : p.j == -1 ? 2 : 0;        // canh / hao quang / thu cung
+        } else if (hq) {
+            kieu = 3;
         }
         try {
             if (p.j != 3 && !bongTat && !ThuMuot.dangVeCuoi()) {      // ban 36: nguoi dang ngoi tren thu cuoi -> khong do bong
@@ -2057,6 +2063,9 @@ public final class HdUi {
             g.setStrokeStyle(0x4880);
             g.setStrokeStyle(0x4854);
         } catch (Throwable e) {
+        }
+        if (hq) {
+            HaoQuang.sao(p, g, a, x, y, d);
         }
     }
 

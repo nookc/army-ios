@@ -1234,6 +1234,16 @@ static int draw_img_lac(tgt *o, const uint32_t *src, int sstride, int k, int xs,
         float f = sinf((float)(tg * 2.6));
         sx = sy = 1.0f + 0.05f * f;
     }
+    /* ban 38 (hao quang chuyen dong): sang len / diu xuong theo nhip phap phong + 1 dai sang quet cheo qua (2,4 giay / lan) */
+    int sang = 0, quet = -100000, quetRong = 1;
+    if (lac == 3) {
+        float f = sinf((float)(tg * 2.6));
+        sang = (int)(26 + 26 * f);                                  /* 0..52 / 256 sang them */
+        float chu = (float)fmod(tg, 2.4) / 2.4f;                    /* 0..1 */
+        int dai = w * k + h * k;
+        quetRong = dai / 7 + 1;
+        quet = (int)(-quetRong * 2 + chu * (dai + quetRong * 4));
+    }
     int W0 = w * k, H0 = h * k;
     float W1 = W0 * sx, H1 = H0 * sy;
     float X1 = px * k + (W0 - W1) * 0.5f;
@@ -1256,6 +1266,22 @@ static int draw_img_lac(tgt *o, const uint32_t *src, int sstride, int k, int xs,
             int u = (int)((X + 0.5f - X1) * ix);
             if (u < 0 || u >= W0) continue;
             uint32_t c = row[tr == 2 ? W0 - 1 - u : u];
+            if (lac == 3 && (c >> 24)) {
+                /* hao quang: sang theo nhip + dai sang quet (theo duong cheo u + v cua anh goc) */
+                int dq = u + v - quet;
+                int them = sang;
+                if (dq > -quetRong && dq < quetRong) {
+                    int q = quetRong - (dq < 0 ? -dq : dq);
+                    them += 150 * q / quetRong;
+                }
+                if (them > 0) {
+                    int R = (c >> 16) & 255, G = (c >> 8) & 255, B = c & 255;
+                    R += (255 - R) * them >> 8;
+                    G += (255 - G) * them >> 8;
+                    B += (255 - B) * them >> 8;
+                    c = (c & 0xFF000000u) | ((uint32_t)R << 16) | ((uint32_t)G << 8) | (uint32_t)B;
+                }
+            }
             if (kind == 0) d[X] = c | 0xFF000000u;
             else if ((c >> 24) == 255) d[X] = c;
             else if (c >> 24) d[X] = blend(c, d[X]);

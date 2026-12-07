@@ -570,16 +570,19 @@ public final class DauTruong {
             vaoSan = sanMoi();
         }
         if (vaoSan) {
-            // dau truong moi khong co cua: app tu dat o (0,0) -> dua vao dau san (may chu cung dat o day) roi buoc 1 doan cho dong bo
+            // dau truong moi khong co cua: app tu dat o goc tren trai (0, 1) -> (3, 4), sat Trong tai: Tu danh khong chay (dang
+            // hien nut Giao dich), cham khong di. Ban 38: vi tri goc chi co SAU khi xu ly xong goi vao khu (~0,5-0,8 giay sau
+            // khung dau - truoc day chi kiem 1 lan o khung dau nen hut) -> kiem trong 3 giay dau, luc nhan vat dung yen thi dat
+            // thang vao dau san va bao may chu (lenh di lai).
             hn me0 = main.GameMidlet.i;
-            if (me0.aw < 40 || me0.ax < 30) {
-                me0.a(96 + rnd(0, 40), 112 + rnd(0, 30));
-                ir.u.a = (me0.aw + 24) * js.ay;
-                ir.u.b = me0.ax * js.ay;
-                me0.av = ir.u;
-                me0.l();
+            if (me0.Q == 0 && (me0.aw < 40 || me0.ax < 30 || me0.ax > 205)) {
+                int x = 96 + rnd(0, 40), y = 112 + rnd(0, 30);
+                me0.a(x, y);
+                ae.a(x, y, me0.K, 0);
             }
-            vaoSan = false;
+            if (t - vaoLuc > 3000) {
+                vaoSan = false;
+            }
         }
         if (!coTT && t - hoiLuc > 2500) {
             hoiLuc = t;

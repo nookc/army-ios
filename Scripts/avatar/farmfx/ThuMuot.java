@@ -337,6 +337,7 @@ public final class ThuMuot {
     /** dau hn.a(Graphics) */
     public static void cuoiTruoc(hn p, Graphics g) {
         dangCuoi = null;
+        VaoKhu.truoc(p, g);                         // ban 38: khe nut khong gian luc nhan vat xuat hien trong khu
         try {
             fa f = thuCuoi(p);
             if (f == null || p.L) {
@@ -375,21 +376,21 @@ public final class ThuMuot {
     /** truoc moi return cua hn.a(Graphics) */
     public static void cuoiSau(hn p, Graphics g) {
         try {
-            if (dangCuoi == null || dangCuoi != p) {
-                return;
-            }
-            dangCuoi = null;
-            int s = js.ay <= 0 ? 1 : js.ay;
-            g.translate(0, NANG * s);
-            if (giuY >= 0) {
-                p.y = giuY;
-                giuY = -1;
-            }
-            if (truocId != -1) {
-                ve(g, truocId, p.aw, p.ax, truocDx, truocK, s);
+            if (dangCuoi != null && dangCuoi == p) {
+                dangCuoi = null;
+                int s = js.ay <= 0 ? 1 : js.ay;
+                g.translate(0, NANG * s);
+                if (giuY >= 0) {
+                    p.y = giuY;
+                    giuY = -1;
+                }
+                if (truocId != -1) {
+                    ve(g, truocId, p.aw, p.ax, truocDx, truocK, s);
+                }
             }
         } catch (Throwable e) {
         }
+        VaoKhu.sau(p, g);                           // ban 38: tra vung cat (sau lop truoc cua thu cuoi), hat sang
     }
 
     /** hn.a(Graphics): bong chan nhan vat (ir.r) - dang cuoi thi bo (thu cuoi co bong rieng duoi chan) */

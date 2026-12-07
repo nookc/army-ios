@@ -154,6 +154,36 @@ public final class TocDo {
         kf.eG[4] = new String[]{s, s, "Tốc độ game"};
     }
 
+    /** ban 38: MENU > Tien ich > "Tốc độ game" chon thang (may chu lan 116). Kenh 119: may chu -> app S_TOC_DO (byte: 1..10 = dat,
+     *  0 = hoi), app -> may chu C_TOC_DO (byte toc do dang dung) -> may chu mo bang x1..x10 co danh dau dong dang dung. */
+    static final int S_TOC_DO = 59, C_TOC_DO = 60;
+
+    /** TuDong.tin: lenh con S_TOC_DO */
+    static void tuMayChu(int v) {
+        doc();
+        if (v == 0) {
+            try {
+                jr m = new jr((byte) 119);
+                java.io.DataOutputStream o = m.c();
+                o.writeByte(C_TOC_DO);
+                o.writeByte(x);
+                kt.a().a(m);
+            } catch (Throwable t) {
+            }
+            return;
+        }
+        if (v < 1 || v > 10) {
+            return;
+        }
+        x = v;
+        lich = 0;
+        nhan();
+        try {
+            aw.a("avatarTocDo", new byte[]{(byte) x});
+        } catch (Throwable t) {
+        }
+    }
+
     private static void doc() {
         if (daDoc) {
             return;

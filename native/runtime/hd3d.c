@@ -992,11 +992,128 @@ static void hd_ui2(tgt *o, int X, int Y, int Wd, int Hd, int R, int kieu, uint32
     }
 }
 
+/* ------------------------------------------------------------ ban 38: KHE NUT KHONG GIAN (HdUi.kieu 12, VaoKhu.java)
+ * "truoc khi vao khu nao 1 giay xe rach khong gian roi buoc ra": khe nut doc hinh tia chop rach ra, ben trong la khoang khong
+ * tim than co tinh van xoay + sao, vien chay sang trang -> mau chu de, quang sang ngoai; khep lai thi loe sang.
+ * Khung (X, Y, Wd, Hd) diem anh that; P = tien do 0..1000 (1,1 giay); color = mau chu de. Hat + nhan vat buoc ra: Java. */
+static inline uint32_t khe_cong(uint32_t d, int r, int g, int b, int a) {   /* cong sang (bao hoa) mau (r,g,b) * a/255 */
+    int R = ((d >> 16) & 255) + r * a / 255, G = ((d >> 8) & 255) + g * a / 255, B = (d & 255) + b * a / 255;
+    return 0xFF000000u | ((uint32_t)(R > 255 ? 255 : R) << 16) | ((uint32_t)(G > 255 ? 255 : G) << 8) | (uint32_t)(B > 255 ? 255 : B);
+}
+
+static inline float khe_hash(int a, int b) {
+    unsigned h = (unsigned)a * 374761393u + (unsigned)b * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return (float)((h ^ (h >> 16)) & 0xFFFF) / 65535.0f;
+}
+
+static void hd_khe(tgt *o, int X, int Y, int Wd, int Hd, int P, uint32_t color, int K) {
+    if (Wd <= 4 || Hd <= 4 || P < 0 || P > 1000) return;
+    int cx0 = o->x0, cy0 = o->y0, cx1 = o->x1, cy1 = o->y1;
+    int br = (color >> 16) & 255, bg = (color >> 8) & 255, bb = color & 255;
+    float t = P / 1000.0f;
+    /* mo: 0..0.22 rach ra (nhanh, qua da 1 chut), 0.22..0.68 mo (rung nhe), 0.68..1 khep lai */
+    float mo, cao;
+    if (t < 0.22f) {
+        float u = t / 0.22f;
+        mo = u * u * (3.0f - 2.0f * u) * 1.08f;
+        cao = 0.30f + 0.70f * (1.0f - (1.0f - u) * (1.0f - u));
+    } else if (t < 0.68f) {
+        mo = 1.0f + 0.05f * sinf((t - 0.22f) * 46.0f);
+        cao = 1.0f;
+    } else {
+        float u = (t - 0.68f) / 0.32f;
+        mo = (1.0f - u) * (1.0f - u);
+        cao = 1.0f - 0.35f * u;
+    }
+    float tg = (float)(fx_ms() % 3600000) / 1000.0f;
+    float cx = X + Wd * 0.5f, cy = Y + Hd * 0.46f;
+    float nuaCao = Hd * 0.46f * cao;
+    float nuaRong = Wd * 0.205f * mo;                     /* nua be rong lon nhat cua khe */
+    float vien = 1.6f * K + nuaRong * 0.10f;              /* vien chay sang */
+    float quang = Wd * 0.25f;                             /* quang sang ra ngoai */
+    float loe = t > 0.66f && t < 0.86f ? 1.0f - fabsf(t - 0.74f) / 0.12f : 0.0f;   /* loe sang luc khep */
+    if (loe < 0) loe = 0;
+    int seed = (X / K) * 31 + (Y / K) * 17;
+    int y0 = Y < cy0 ? cy0 : Y, y1 = Y + Hd > cy1 ? cy1 : Y + Hd;
+    int x0 = X < cx0 ? cx0 : X, x1 = X + Wd > cx1 ? cx1 : X + Wd;
+    if (y1 <= y0 || x1 <= x0) return;
+    int doan = 9;                                         /* duong giua khe gay khuc 9 doan (tia chop) */
+    for (int y = y0; y < y1; y++) {
+        uint32_t *row = o->px + (size_t)y * o->w;
+        float ny = (y + 0.5f - cy) / (nuaCao > 1 ? nuaCao : 1);
+        float hy = 0, lech = 0;
+        if (ny > -1.0f && ny < 1.0f) {
+            float f = 1.0f - ny * ny;
+            hy = nuaRong * powf(f, 0.62f);
+            /* duong giua gay khuc: noi suy tuyen tinh giua cac moc ngau nhien (co dinh theo nguoi) */
+            float v = (ny * 0.5f + 0.5f) * doan;
+            int i = (int)v;
+            float fr = v - i;
+            float a = (khe_hash(seed, i) - 0.5f), b = (khe_hash(seed, i + 1) - 0.5f);
+            lech = (a + (b - a) * fr) * Wd * 0.16f * f;
+            /* mep rang cua (tan so cao) + run khi dang mo */
+            float rang = khe_hash(seed + 7, (int)((y - Y) / (2.2f * K))) - 0.5f;
+            hy *= 1.0f + 0.30f * rang;
+            if (t < 0.68f) hy *= 1.0f + 0.04f * sinf(tg * 31.0f + y * 0.11f / K);
+        }
+        float tamX = cx + lech;
+        for (int x = x0; x < x1; x++) {
+            float dx = x + 0.5f - tamX;
+            float d = fabsf(dx) - hy;                     /* < 0: trong khe */
+            uint32_t c = row[x];
+            if (hy > 0.6f && d < -vien) {
+                /* khoang khong: tim than + tinh van xoay + sao */
+                float px = (x + 0.5f - cx) / K, py = (y + 0.5f - cy) / K;
+                float n = sinf(px * 0.21f + py * 0.13f - tg * 2.6f) + sinf(py * 0.17f - px * 0.11f + tg * 1.9f);
+                n = n * 0.25f + 0.5f;
+                float sau = -d / (hy > 1 ? hy : 1);       /* 0 sat vien .. 1 giua */
+                int r = (int)(16 + br * 0.30f * n + 14 * (1 - sau));
+                int g = (int)(6 + bg * 0.18f * n);
+                int b = (int)(34 + bb * 0.42f * n + 22 * (1 - sau));
+                c = 0xFF000000u | ((uint32_t)(r > 255 ? 255 : r) << 16) | ((uint32_t)(g > 255 ? 255 : g) << 8) | (uint32_t)(b > 255 ? 255 : b);
+                float sao = khe_hash((int)(px * 1.0f) + 977, (int)(py * 1.0f) + (int)(tg * 3.0f));
+                if (sao > 0.985f) c = khe_cong(c, 235, 230, 255, (int)(255 * (sao - 0.985f) / 0.015f));
+            } else if (hy > 0.6f && d < 0.5f * K) {
+                /* vien chay: trang o mep trong -> mau chu de o mep ngoai */
+                float u = (d + vien) / (vien + 0.5f * K);  /* 0 trong .. 1 ngoai */
+                if (u < 0) u = 0;
+                if (u > 1) u = 1;
+                int r = (int)(255 + (br - 255) * u), g = (int)(255 + (bg - 255) * u), b = (int)(255 + (bb - 255) * u);
+                float nh = 0.85f + 0.15f * sinf(tg * 40.0f + y * 0.3f / K);
+                c = ui_mix(c, r, g, b, (int)(250 * nh));
+            } else {
+                /* quang sang ngoai khe (ca phan tren / duoi dau khe: theo khoang cach toi doan thang giua) */
+                float dd = d;
+                if (hy <= 0.6f) {
+                    float ey = fabsf(ny) - 1.0f;
+                    dd = (ey > 0 ? ey * nuaCao : 0) + fabsf(dx);
+                }
+                if (dd < quang && mo > 0.02f) {
+                    float q = 1.0f - dd / quang;
+                    int a = (int)(150 * q * q * (mo > 1 ? 1 : mo));
+                    if (a > 0) c = khe_cong(c, br, bg, bb, a);
+                }
+            }
+            if (loe > 0) {
+                float rx = (x + 0.5f - cx) / (Wd * 0.5f), ry = (y + 0.5f - cy) / (Hd * 0.5f);
+                float r2 = rx * rx + ry * ry * 0.55f;
+                if (r2 < 1.0f) c = khe_cong(c, 255, 250, 255, (int)(210 * loe * (1.0f - r2) * (1.0f - r2)));
+            }
+            row[x] = c;
+        }
+    }
+}
+
 static void hd_ui(tgt *o, int X, int Y, int Wd, int Hd, int R, int kieu, uint32_t color) {
     int k = o->k;                                   /* dich da chuyen sang diem anh that -> k = 1; lay ti le tu gfx_hdk */
     (void)k;
     int K = gfx_hdk > 1 ? gfx_hdk : 1;
     int cx0 = o->x0, cy0 = o->y0, cx1 = o->x1, cy1 = o->y1;
+    if (kieu == 12) {
+        hd_khe(o, X, Y, Wd, Hd, R / K, color, K);    /* ban 38: R = tien do * K (HdUi.kieu dat r = tien do) */
+        return;
+    }
     if (R > Wd / 2) R = Wd / 2;
     if (R > Hd / 2) R = Hd / 2;
     float hw = Wd * 0.5f, hh = Hd * 0.5f, mx = X + hw, my = Y + hh;

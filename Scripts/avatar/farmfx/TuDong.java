@@ -67,6 +67,12 @@ public final class TuDong implements ii {
             if (sub == S_CAI_DAT) {
                 int t = d.readByte();
                 qsToc = t < 1 ? 1 : t > 3 ? 3 : t;
+                if (d.available() > 0) {                    // ban 38 (may chu lan 116): hieu ung vao khu, hao quang chuyen dong
+                    VaoKhu.che = d.readByte();
+                }
+                if (d.available() > 0) {
+                    HaoQuang.bat = d.readByte() != 0;
+                }
             } else if (sub == S_DUNG_QUAY) {
                 HdDi.dungTuQuay();
             } else if (sub == S_NANG) {
@@ -86,6 +92,8 @@ public final class TuDong implements ii {
             } else if (sub == S_NPC_GAN) {
                 npcGan = d.readByte() != 0;
                 npcTen = d.readUTF();
+            } else if (sub == TocDo.S_TOC_DO) {            // ban 38: Tien ich > Tốc độ game chon thang
+                TocDo.tuMayChu(d.readByte());
             }
         } catch (Throwable t) {
             System.out.println("[TuDong] tin loi: " + t);
