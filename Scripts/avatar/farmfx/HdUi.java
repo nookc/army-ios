@@ -2110,29 +2110,16 @@ public final class HdUi {
         if (canhCuoiKieu == 0) {
             // ban 48 (quan tri 09/12 04:22 - 04:26 gui 3 anh: "hieu ung bi cat nua phia truoc khi ngoi tren thu", "bi cat trong rat xau"): mac dinh
             // ve NGUYEN canh, khong cat gi, lui canhCuoiLui diem ra sau lung nguoi cuoi (may chu chinh duoc; kieu 1 = nhin ngang co cat nhu ban 47).
+            // quan tri 04:51 gui anh duong cat ngang o mat yen: "dung bao gio de t thay cai lat cat nhu nay" -> KHONG chia lop, KHONG cat:
+            // ve ca canh 1 lan, TRUOC than thu (canh nam sau thu, than thu che phan canh thong xuong theo dung hinh dang cua no).
             int tx = sau * canhCuoiLui * s;
             g.translate(tx, 0);
             try {
-                if (yen < cy + ch) {
-                    int t = yen > cy ? yen : cy;
-                    g.setClip(cx - tx, t, cw, cy + ch - t);
-                    vePhan0(p, g, a, x, y, d);
-                }
+                vePhan0(p, g, a, x, y, d);
             } finally {
                 g.translate(-tx, 0);
-                g.setClip(cx, cy, cw, ch);
             }
             ThuMuot.veSauCho(g);
-            g.translate(tx, 0);
-            try {
-                if (yen > cy) {
-                    g.setClip(cx - tx, cy, cw, (yen < cy + ch ? yen : cy + ch) - cy);
-                    vePhan0(p, g, a, x, y, d);
-                }
-            } finally {
-                g.translate(-tx, 0);
-                g.setClip(cx, cy, cw, ch);
-            }
             return;
         }
         if (coXa) {
