@@ -76,7 +76,7 @@ public class XuongThu {
             if (HdUi.hd()) {
                 w = main.a.L.a(chu) + 20;
                 x = (W - w) / 2;
-                y = 32;
+                y = 5;                                          // ban 48 (quan tri 04:36 "nhich len tren"): cung hang voi cum nut tren, giua man hinh
                 h = HdUi.nutThu(g, x, y, w, chu, mau);
             } else {
                 chu = cuoi ? "Xuong thu" : "Goi thu";
