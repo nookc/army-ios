@@ -2095,42 +2095,41 @@ public final class HdUi {
      * Ban 44: xem chu thich trong than ham (phan duoi mat yen ve nguyen anh sau than thu).
      */
     static void veCanhNghieng(ld p, Graphics g, int a, int x, int y, int d, boolean coXa) {
+        // Ban 47 (quan tri 09/12 03:28 gui anh ban 46: canh nguoi cuoi vo thanh mang - nua tren cat kieu nhin ngang nhung nua duoi mat yen lai ve
+        // NGUYEN anh nen thoi ra mot manh phia truoc, canh gio to nen lo ro): nhin ngang NHAT QUAN tu tren xuong duoi.
+        //  - canh XA (nua truoc lat guong ra sau lung): ve truoc than thu, ca chieu cao;
+        //  - canh GAN (nua sau lung): phan duoi mat yen ve truoc than thu (nam sau thu), phan tren ve de len than thu;
+        //  - duong cat doc o giua than nguoi (CANH_TIEN) -> mep cat khuat sau nguoi. Khong con manh nao ve nguyen anh.
         int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
         int s = js.ay <= 0 ? 1 : js.ay;
         boolean trai = d == gx.J;
         int sau = trai ? 1 : -1;                                    // huong ve phia sau lung (phia duoi thu) tren man hinh
         int truc = x - sau * 2 * s;                                 // truc doi xung cua anh canh dang ve
-        // ban 46 (quan tri 09/12 02:41 "cho nhan vat xoay ngang nhu tranh nhu cu, dung xoay canh ra kieu day"): tro lai kieu nhin ngang cua ban 44
-        // (ban 45 ve nguyen canh chinh dien bi che). Duong cat tien ve GIUA than nguoi (truoc: sau lung 3 diem) -> mep cat khuat sau nguoi,
-        // hien them canh ("tien 1 xiu ve truoc").
         int goc = truc - sau * ThuMuot.CANH_TIEN * s;
-        // ban 44, quan tri 22:30 "dung bo goc rong, de goc nhu cu": phan TREN mat yen giu nguyen kieu nhin ngang cua ban 40 - 42
-        // (canh xa = nua truoc lat guong ra sau lung, canh gan = nua sau lung), ve de len than thu.
-        // Phan DUOI mat yen (vong xoay / vat o giua anh canh sat dat - truoc day bi cat doi thanh canh thang dung, quan tri 21:47; canh
-        // to thong xuong che mat thu, 21:59): ve NGUYEN anh, khong cat, TRUOC than thu -> nam sau thu.
         int yen = y - (ThuMuot.CAT - 3) * s;
+        if (coXa) {
+            int X = goc - sau * ThuMuot.CANH_XA_X * s;              // canh xa: nhich ve phia dau
+            int lat = 2 * x - truc;                                 // truc cua anh khi lat guong quanh diem neo x
+            veNua(p, g, a, x, y, trai ? 0 : gx.J, X - lat, -ThuMuot.CANH_XA_Y * s, X, sau, cx, cy, cw, ch);
+        }
         if (yen < cy + ch) {
             int t = yen > cy ? yen : cy;
-            g.translate(goc - truc, 0);
+            g.setClip(cx, t, cw, cy + ch - t);
             try {
-                g.clipRect(cx - (goc - truc), t, cw, cy + ch - t);
-                vePhan0(p, g, a, x, y, d);
+                veNua(p, g, a, x, y, d, goc - truc, 0, goc, sau, cx, t, cw, cy + ch - t);
             } finally {
-                g.translate(-(goc - truc), 0);
                 g.setClip(cx, cy, cw, ch);
             }
         }
         ThuMuot.veSauCho(g);
         if (yen > cy) {
             int h = (yen < cy + ch ? yen : cy + ch) - cy;
-            if (coXa) {
-                int X = goc - sau * ThuMuot.CANH_XA_X * s;              // canh xa: nhich ve phia dau
-                int lat = 2 * x - truc;                                 // truc cua anh khi lat guong quanh diem neo x
-                g.clipRect(cx, cy, cw, h + ThuMuot.CANH_XA_Y * s);
-                veNua(p, g, a, x, y, trai ? 0 : gx.J, X - lat, -ThuMuot.CANH_XA_Y * s, X, sau, cx, cy, cw, h + ThuMuot.CANH_XA_Y * s);
+            g.setClip(cx, cy, cw, h);
+            try {
+                veNua(p, g, a, x, y, d, goc - truc, 0, goc, sau, cx, cy, cw, h);
+            } finally {
                 g.setClip(cx, cy, cw, ch);
             }
-            veNua(p, g, a, x, y, d, goc - truc, 0, goc, sau, cx, cy, cw, h);
         }
     }
 
