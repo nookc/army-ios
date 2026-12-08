@@ -439,7 +439,10 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
     int nguong = gfx_theme == 1 ? 246 : 218;
     /* BAN DEM ngoai troi: ca canh toi di + nga xanh, cot den toa vung sang am. O SANG (bong thoai trang, bong den, bang hieu)
      * thi khong lam toi - he so toi tinh theo do sang trung binh cua o (fx_lum) - nen chu trong bong thoai van ro net */
-    int toi_dem = (ngoai && dem) ? (song ? 186 : 226) : 256;
+    /* ban 49 (quan tri 09/12 05:23 - 05:24: nhan vat / canh ban dem bi toi, mo menu thi sang dep hon; "tat bo han may cai gay toi di"):
+     * KHONG lam toi canh ban dem nua (truoc: 186 / 226 tren 256 + nga xanh). Den ban dem, sao, hat sang van giu. */
+    int toi_dem = 256;
+    (void)song;
     if (toi_dem < 256) {
         if (fx_ln < bw * bh) {
             free(fx_lum);
@@ -573,6 +576,12 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
                 float lx = ((float)fx_den[i].x * k - x0) / FXB, ly = ((float)fx_den[i].y * k - y0) / FXB;
                 float nh = 0.93f + 0.07f * sinf((float)tt * (2.1f + (i % 5) * 0.37f) + i * 1.7f);
                 int kieu = fx_den[i].kieu;
+                if (kieu == 0) {
+                    /* ban 49 (quan tri 09/12 05:23: canh 3D ban dem bi toi, "mo menu mau sang dep hon" - menu ve lai nhan vat SAU hau ky nen
+                     * khong bi lam toi): canh 3D tu toa sang - quang trang trung tinh phu ca canh, bu lai muc toi ban dem (khong nhap nhay) */
+                    fx_quang(fx_bl, bw, bh, lx, ly - 26.0f * sk, 50.0f * sk, 44.0f * sk, 74, 74, 80);
+                    continue;
+                }
                 if (kieu == 1) {
                     fx_quang(fx_bl, bw, bh, lx, ly - 38.0f * sk, 20.0f * sk, 20.0f * sk, (int)(64 * nh), (int)(50 * nh), (int)(24 * nh));
                     fx_quang(fx_bl, bw, bh, lx, ly + 4.0f * sk, 64.0f * sk, 26.0f * sk, (int)(58 * nh), (int)(47 * nh), (int)(26 * nh));

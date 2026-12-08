@@ -2257,7 +2257,7 @@ public final class HdUi {
 
     /** ban 48 (quan tri 09/12 04:19 gui anh menu: "khi bam vo menu mau no sang dep hon, cho no nhu nay luon"): canh 3D ve kieu KHOI NOI cua may HD
      *  (sang, ro net nhu hinh nhan vat trong menu) thay vi "nguyen ban" (ban 42 - 47). May chu bat / tat qua goi S_CAI_DAT (cai dat hu_canh_noi). */
-    static boolean canhNoi = true;
+    static boolean canhNoi = false;         // ban 49: mac dinh tat - cai quan tri thich o menu la canh KHONG bi lam toi ban dem (hd3d.c), khong phai khoi noi
     static int canhCuoiKieu = 0, canhCuoiLui = 8;      // ban 48: canh nguoi cuoi (0 nguyen canh lui sau lung / 1 nhin ngang co cat), may chu dat
 
     private static final int[] MAU_SAO = {0xFFFFFF, 0xFFE9A0, 0xBFE8FF, 0xFFD0F0};
