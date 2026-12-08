@@ -2024,9 +2024,10 @@ public final class HdUi {
             return;                             // game goc: mat bieu cam tro vao mon khong co -> null -> ca khung hong
         }
         if (ThuMuot.dangVeCuoi()) {
-            // ban 39 (nguoi dang ngoi tren thu cuoi): lop sau thu ve ngay truoc mon dau tien tu lop CANH (5) tro len -> canh + than nguoi
-            // ve DE LEN thu, du canh nhu ban cu (quan tri 12:51 "thu back lai kieu nay"; ban thu 2 lop cat doi canh de lai vet cat - bo);
-            // hao quang / do lop thap (< 4) nam sau thu, hao quang dang vong / hoa duoi chan ve o mat dat (duoi chan thu)
+            // ban 40 (quan tri 08/12 gui anh mau "Da chinh lai" + 14:45 "dung de bi che canh"): lop sau thu ve ngay truoc CANH (5) hoac
+            // mon THAN dau tien (lop >= 10): hao quang (3), do lop 0 nam sau thu; canh ve DE LEN thu kieu nhin ngang (2 canh moc sau lung
+            // xoe ve phia duoi thu - khong che dau thu, khong bi thu che); than nguoi ve cuoi. Hao quang dang vong / hoa duoi chan ve o mat
+            // dat (duoi chan thu).
             if (p.j >= 10) {
                 ThuMuot.veSauCho(g);
                 // than nguoi cuoi: khong ve phan duoi mat yen (chan khuat trong long thu - ngoi dang chan tren lung thu)
@@ -2041,8 +2042,6 @@ public final class HdUi {
                     g.setClip(cx, cy, cw, ch);
                 }
                 return;
-            } else if (p.j >= 4) {
-                ThuMuot.veSauCho(g);
             } else if (ThuMuot.vongDat(p, a)) {
                 ThuMuot.xuongDat(g, true);
                 try {
@@ -2051,9 +2050,59 @@ public final class HdUi {
                     ThuMuot.xuongDat(g, false);
                 }
                 return;
+            } else if (p.j == 5) {
+                ThuMuot.veSauCho(g);                    // quan tri 14:45 "dung de bi che canh": canh ve DE LEN than thu (thu ve truoc)
+                if (ThuMuot.canhKieu() != 0) {
+                    veCanhNghieng(p, g, a, x, y, d, ThuMuot.canhKieu() == 1);
+                } else {
+                    vePhan0(p, g, a, x, y, d);
+                }
+                return;
             }
         }
         vePhan0(p, g, a, x, y, d);
+    }
+
+    /**
+     * Ban 40 (quan tri 08/12 gui anh mau "Da chinh lai": nguoi cuoi nhin ngang, 2 canh moc sau lung xoe ve phia duoi thu): canh cua
+     * nguoi DANG CUOI ve kieu NHIN NGANG. Anh canh cua game la 2 canh doi xung nhin chinh dien -> canh GAN = nua anh phia sau lung
+     * (giu nguyen), canh XA = nua phia truoc lat guong sang phia sau lung, nhich ve phia dau + len cao mot chut (lo ra sau canh gan).
+     * Ca 2 cat doc theo truc canh (-2 don vi so voi diem neo, may chu lan 117+), goc canh lui CANH_LUI ve sau lung. Ve de len than thu
+     * (quan tri: "dung de bi che canh").
+     */
+    static void veCanhNghieng(ld p, Graphics g, int a, int x, int y, int d, boolean coXa) {
+        int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
+        int s = js.ay <= 0 ? 1 : js.ay;
+        boolean trai = d == gx.J;
+        int sau = trai ? 1 : -1;                                    // huong ve phia sau lung (phia duoi thu) tren man hinh
+        int truc = x - sau * 2 * s;                                 // truc doi xung cua anh canh dang ve
+        int goc = truc + sau * ThuMuot.CANH_LUI * s;                // goc canh: sau lung nguoi cuoi
+        if (coXa) {
+            int X = goc - sau * ThuMuot.CANH_XA_X * s;              // canh xa: nhich ve phia dau
+            int lat = 2 * x - truc;                                 // truc cua anh khi lat guong quanh diem neo x
+            veNua(p, g, a, x, y, trai ? 0 : gx.J, X - lat, -ThuMuot.CANH_XA_Y * s, X, sau, cx, cy, cw, ch);
+        }
+        veNua(p, g, a, x, y, d, goc - truc, 0, goc, sau, cx, cy, cw, ch);
+    }
+
+    /** ve anh canh dich (tx, ty), chi giu phan phia sau lung (sau) cua duong doc X (toa do truoc dich) */
+    private static void veNua(ld p, Graphics g, int a, int x, int y, int d, int tx, int ty, int X, int sau, int cx, int cy, int cw, int ch) {
+        g.translate(tx, ty);
+        try {
+            int X2 = X - tx, ccx = cx - tx, ccy = cy - ty;
+            if (sau < 0) {
+                if (X2 > ccx) {
+                    g.clipRect(ccx, ccy, X2 - ccx, ch);
+                    vePhan0(p, g, a, x, y, d);
+                }
+            } else if (ccx + cw > X2) {
+                g.clipRect(X2, ccy, ccx + cw - X2, ch);
+                vePhan0(p, g, a, x, y, d);
+            }
+        } finally {
+            g.translate(-tx, -ty);
+            g.setClip(cx, cy, cw, ch);
+        }
     }
 
     private static void vePhan0(ld p, Graphics g, int a, int x, int y, int d) {

@@ -238,17 +238,30 @@ public final class ThuMuot {
     //   1. lop SAU (thu + canh lua) tai mat dat = diem neo nhan vat (dx / dy cua mon)
     //   2. nang nguoi cuoi len NANG diem (Graphics.translate) -> nguoi ngoi tren yen; bong chan nhan vat (ir.r) bo di
     //   3. ve nhan vat o khung dung / dong tac, phan than duoi mat yen khong ve (ban 39: chan khuat trong long thu)
-    //   4. tra translate (ban 39: khong ve lop TRUOC nua - chan ngoi hien tren yen)
+    //   4. tra translate, ve lop TRUOC (dai than thu ngay duoi mat yen, che cho hong cham yen; ban 39 bo, ban 40 ve lai)
     // Anh: 31180 + con * 48 + [0..11 sau-dung, 12..23 sau-di, 24..35 truoc-dung, 36..47 truoc-di]; chua tai du -> 4 anh goc.
     // Ban 39: lop sau ve HOAN toi mon than dau tien (veSauCho) - do sau lung / hao quang / canh cua nguoi cuoi nam sau thu.
-    static final int CAO_YEN = 40, NANG = 33, M2 = 48, DAY = 7;     // DAY: mat dat cach mep duoi anh 7 diem (moi anh thu cuoi that)
+    static final int CAO_YEN = 40, NANG = 32, M2 = 48, DAY = 7;     // DAY: mat dat cach mep duoi anh 7 diem (moi anh thu cuoi that)
     // ban 39 (quan tri 08/12 "van lech yen ngua", 13:16 "cho no ngoi kieu khac dc k, ngoi kieu nay xau qua" - khung 3 ngoi ghe dui
     // dua ra truoc): nguoi cuoi giu tu the dung / dong tac cua game (khung buoc chan 2, ngoi 3, ngoi xom 4, nam 5 -> dung 0), mong
     // dat tren mat yen, phan than duoi mat yen KHONG ve (HdUi.vePhan cat cac mon than lop >= 10 o duong CAT diem tren chan) -> chan
     // khuat trong long thu nhu dang ngoi dang chan tren lung thu; tren yen thay tu hong tro len.
-    static final int CAT = CAO_YEN - NANG;
-    // Ngoi that tren yen: KHONG ve lop TRUOC nua (lop truoc che het nua duoi nguoi -> nhu dung sau lung thu); dui + ong chan ngoi hien
-    // tren yen / suon thu. App chi tai 24 khung lop SAU (31180 + con * 48 + 0..23), khong xin 24 khung lop truoc.
+    static final int CAT = 7;                                       // hong nhan vat: 7 diem tren ban chan (khung dung)
+    // ban 40 (quan tri 08/12 gui "huong dan chinh tu the thu cuoi": diem ngoi rieng tung thu, hong cham yen, lop than thu phia truoc
+    // che cho tiep xuc): nguoi cuoi ha 1 diem (NANG 32: hong o 39 = mat yen do tren anh, truoc day ngoi tren mat yen 1 diem);
+    // tam yen thu di dat (do tu phan yen toi khung dung): 0 Hon Don +1, 1 Bach Long +2, 2 Ngan Ha +2, 3 Anh Dao -2 (duong: ve phia dau).
+    static final byte[] YEN_DAT = { 1, 2, 2, -2 };
+    // canh nguoi dang cuoi kieu nhin ngang (HdUi.veCanhNghieng, quan tri gui anh mau "Da chinh lai"): goc canh lui CANH_LUI ve sau lung;
+    // canh xa nhich CANH_XA_X ve phia dau, CANH_XA_Y len cao
+    static final int CANH_LUI = 3, CANH_XA_X = 3, CANH_XA_Y = 3;
+    static final boolean TRUOC_DAT = true;                          // thu di dat cung ve lop than truoc (che cho hong cham yen)
+    static final int CANH_KIEU = 1;
+
+    /** kieu canh nguoi dang cuoi: 0 = 2 canh chinh dien (sau than thu), 1 = nhin ngang 2 canh, 2 = nhin ngang 1 canh */
+    public static int canhKieu() {
+        return CANH_KIEU;
+    }
+    // So khung muot can tai khi khong ve lop truoc (chi 24 khung lop SAU).
     static final int M2_SAU = 24;
     // Ban 39: 20 THU CUOI BAY (quan tri 08/12 gui goi "thu cuoi bay", "moi thu cuoi nay deu co xe rach khong gian"; may chu lan 117+):
     // mon 20080..20099, anh goc B0 + b * 4 (b = 0..19), khung muot MUOT3 + b * 48 (bo cuc 48 khung nhu dai E). Bay, khong buoc chan:
@@ -429,7 +442,7 @@ public final class ThuMuot {
             boolean di = p.H == 1;
             int k = khungCuoi(p, System.currentTimeMillis(), di, con, bay);
             short sau, truoc = -1;
-            boolean coTruoc = bay && TRUOC_BAY;
+            boolean coTruoc = bay ? TRUOC_BAY : TRUOC_DAT;
             boolean muot = duCuoi(idx, m0, coTruoc ? M2 : M2_SAU);
             if (muot) {
                 sau = (short) (m0 + (di ? 12 : 0) + k);
@@ -452,12 +465,15 @@ public final class ThuMuot {
             kCuoi = k;
             // nguoi cuoi: nang len mat yen + theo mat yen nhun / xo cua khung di (lat ngang khi quay trai)
             int ox = 0, oy = 0;
+            if (!bay && con < YEN_DAT.length) {
+                ox = YEN_DAT[con] * s;                          // ban 40: tam yen rieng tung thu
+            }
             if (muot && di && !bay) {
-                ox = yen(YEN_X, con, k, s);
-                oy = yen(YEN_Y, con, k, s);
-                if (huong == gx.J) {
-                    ox = -ox;
-                }
+                ox += yen(YEN_X, con < YEN_X.length ? con : 0, k, s);       // thu 2, 3 cung bo khung di voi thu 0
+                oy = yen(YEN_Y, con < YEN_Y.length ? con : 0, k, s);
+            }
+            if (huong == gx.J) {
+                ox = -ox;
             }
             dichX = ox;
             dichY = oy - NANG * s;
