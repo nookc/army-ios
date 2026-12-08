@@ -76,6 +76,10 @@ public final class TuDong implements ii {
                 if (d.available() > 0) {
                     HdUi.canhNoi = d.readByte() != 0;       // ban 48
                 }
+                if (d.available() > 1) {
+                    HdUi.canhCuoiKieu = d.readByte();
+                    HdUi.canhCuoiLui = d.readByte();
+                }
             } else if (sub == S_DUNG_QUAY) {
                 HdDi.dungTuQuay();
             } else if (sub == S_NANG) {

@@ -2107,6 +2107,34 @@ public final class HdUi {
         int truc = x - sau * 2 * s;                                 // truc doi xung cua anh canh dang ve
         int goc = truc - sau * ThuMuot.CANH_TIEN * s;
         int yen = y - (ThuMuot.CAT - 3) * s;
+        if (canhCuoiKieu == 0) {
+            // ban 48 (quan tri 09/12 04:22 - 04:26 gui 3 anh: "hieu ung bi cat nua phia truoc khi ngoi tren thu", "bi cat trong rat xau"): mac dinh
+            // ve NGUYEN canh, khong cat gi, lui canhCuoiLui diem ra sau lung nguoi cuoi (may chu chinh duoc; kieu 1 = nhin ngang co cat nhu ban 47).
+            int tx = sau * canhCuoiLui * s;
+            g.translate(tx, 0);
+            try {
+                if (yen < cy + ch) {
+                    int t = yen > cy ? yen : cy;
+                    g.setClip(cx - tx, t, cw, cy + ch - t);
+                    vePhan0(p, g, a, x, y, d);
+                }
+            } finally {
+                g.translate(-tx, 0);
+                g.setClip(cx, cy, cw, ch);
+            }
+            ThuMuot.veSauCho(g);
+            g.translate(tx, 0);
+            try {
+                if (yen > cy) {
+                    g.setClip(cx - tx, cy, cw, (yen < cy + ch ? yen : cy + ch) - cy);
+                    vePhan0(p, g, a, x, y, d);
+                }
+            } finally {
+                g.translate(-tx, 0);
+                g.setClip(cx, cy, cw, ch);
+            }
+            return;
+        }
         if (coXa) {
             int X = goc - sau * ThuMuot.CANH_XA_X * s;              // canh xa: nhich ve phia dau
             int lat = 2 * x - truc;                                 // truc cua anh khi lat guong quanh diem neo x
@@ -2243,6 +2271,7 @@ public final class HdUi {
     /** ban 48 (quan tri 09/12 04:19 gui anh menu: "khi bam vo menu mau no sang dep hon, cho no nhu nay luon"): canh 3D ve kieu KHOI NOI cua may HD
      *  (sang, ro net nhu hinh nhan vat trong menu) thay vi "nguyen ban" (ban 42 - 47). May chu bat / tat qua goi S_CAI_DAT (cai dat hu_canh_noi). */
     static boolean canhNoi = true;
+    static int canhCuoiKieu = 0, canhCuoiLui = 8;      // ban 48: canh nguoi cuoi (0 nguyen canh lui sau lung / 1 nhin ngang co cat), may chu dat
 
     private static final int[] MAU_SAO = {0xFFFFFF, 0xFFE9A0, 0xBFE8FF, 0xFFD0F0};
 
