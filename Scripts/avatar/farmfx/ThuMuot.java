@@ -237,14 +237,16 @@ public final class ThuMuot {
     // mon thu cuoi 3D canh lua (anh goc E0..E1) khong con la thu DI THEO (gr) nua: ve NGAY DUOI nhan vat (hn.a(Graphics)):
     //   1. lop SAU (thu + canh lua) tai mat dat = diem neo nhan vat (dx / dy cua mon)
     //   2. nang nguoi cuoi len NANG diem (Graphics.translate) -> nguoi ngoi tren yen; bong chan nhan vat (ir.r) bo di
-    //   3. ve nhan vat o khung NGOI (ban 39; truoc day khung dung)
+    //   3. ve nhan vat o khung dung / dong tac, phan than duoi mat yen khong ve (ban 39: chan khuat trong long thu)
     //   4. tra translate (ban 39: khong ve lop TRUOC nua - chan ngoi hien tren yen)
     // Anh: 31180 + con * 48 + [0..11 sau-dung, 12..23 sau-di, 24..35 truoc-dung, 36..47 truoc-di]; chua tai du -> 4 anh goc.
     // Ban 39: lop sau ve HOAN toi mon than dau tien (veSauCho) - do sau lung / hao quang / canh cua nguoi cuoi nam sau thu.
-    static final int CAO_YEN = 40, NANG = 31, M2 = 48, DAY = 7;     // DAY: mat dat cach mep duoi anh 7 diem (moi anh thu cuoi that)
-    // ban 39 (quan tri 08/12 "van lech yen ngua"): nguoi cuoi truoc day o khung DUNG (chan thang) -> lop truoc che het nua duoi, trong
-    // nhu dung sau lung thu. Khung 3 = khung NGOI cua game (hn.aN[2], ngoi ghe / ghe da: H = 2): dui gap ra truoc -> ngoi tren yen.
-    static final int NGOI = 3;
+    static final int CAO_YEN = 40, NANG = 33, M2 = 48, DAY = 7;     // DAY: mat dat cach mep duoi anh 7 diem (moi anh thu cuoi that)
+    // ban 39 (quan tri 08/12 "van lech yen ngua", 13:16 "cho no ngoi kieu khac dc k, ngoi kieu nay xau qua" - khung 3 ngoi ghe dui
+    // dua ra truoc): nguoi cuoi giu tu the dung / dong tac cua game (khung buoc chan 2, ngoi 3, ngoi xom 4, nam 5 -> dung 0), mong
+    // dat tren mat yen, phan than duoi mat yen KHONG ve (HdUi.vePhan cat cac mon than lop >= 10 o duong CAT diem tren chan) -> chan
+    // khuat trong long thu nhu dang ngoi dang chan tren lung thu; tren yen thay tu hong tro len.
+    static final int CAT = CAO_YEN - NANG;
     // Ngoi that tren yen: KHONG ve lop TRUOC nua (lop truoc che het nua duoi nguoi -> nhu dung sau lung thu); dui + ong chan ngoi hien
     // tren yen / suon thu. App chi tai 24 khung lop SAU (31180 + con * 48 + 0..23), khong xin 24 khung lop truoc.
     static final int M2_SAU = 24;
@@ -465,7 +467,10 @@ public final class ThuMuot {
             truocDx = dx;
             truocK = huong;
             giuY = p.y;
-            p.y = NGOI;                             // ban 39: tu the NGOI (khung 3 - nhu ngoi ghe, dui dua ra truoc) ca luc dung lan luc di
+            int kh = p.y;
+            if (kh >= 2 && kh <= 5) {
+                p.y = 0;                            // buoc chan / ngoi ghe / ngoi xom / nam -> khung dung (chan khuat duoi mat yen)
+            }
         } catch (Throwable e) {
         }
     }

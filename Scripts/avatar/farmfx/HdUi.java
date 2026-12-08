@@ -2027,7 +2027,21 @@ public final class HdUi {
             // ban 39 (nguoi dang ngoi tren thu cuoi): lop sau thu ve ngay truoc mon dau tien tu lop CANH (5) tro len -> canh + than nguoi
             // ve DE LEN thu, du canh nhu ban cu (quan tri 12:51 "thu back lai kieu nay"; ban thu 2 lop cat doi canh de lai vet cat - bo);
             // hao quang / do lop thap (< 4) nam sau thu, hao quang dang vong / hoa duoi chan ve o mat dat (duoi chan thu)
-            if (p.j >= 4) {
+            if (p.j >= 10) {
+                ThuMuot.veSauCho(g);
+                // than nguoi cuoi: khong ve phan duoi mat yen (chan khuat trong long thu - ngoi dang chan tren lung thu)
+                int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
+                int cat = y - ThuMuot.CAT * (js.ay <= 0 ? 1 : js.ay);
+                try {
+                    if (cat > cy) {
+                        g.clipRect(cx, cy, cw, cat - cy);
+                        vePhan0(p, g, a, x, y, d);
+                    }
+                } finally {
+                    g.setClip(cx, cy, cw, ch);
+                }
+                return;
+            } else if (p.j >= 4) {
                 ThuMuot.veSauCho(g);
             } else if (ThuMuot.vongDat(p, a)) {
                 ThuMuot.xuongDat(g, true);
