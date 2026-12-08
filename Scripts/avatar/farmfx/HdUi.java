@@ -2024,6 +2024,9 @@ public final class HdUi {
             return;                             // game goc: mat bieu cam tro vao mon khong co -> null -> ca khung hong
         }
         if (ThuMuot.dangVeCuoi()) {
+            if (ThuMuot.anNguoi()) {
+                return;                         // ban 42: hinh thu chua tai xong -> chua ve nguoi cuoi (ca canh, hao quang)
+            }
             // ban 40 (quan tri 08/12 gui anh mau "Da chinh lai" + 14:45 "dung de bi che canh"): lop sau thu ve ngay truoc CANH (5) hoac
             // mon THAN dau tien (lop >= 10): hao quang (3), do lop 0 nam sau thu; canh ve DE LEN thu kieu nhin ngang (2 canh moc sau lung
             // xoe ve phia duoi thu - khong che dau thu, khong bi thu che); than nguoi ve cuoi. Hao quang dang vong / hoa duoi chan ve o mat
@@ -2133,6 +2136,14 @@ public final class HdUi {
             return;
         }
         int kieu = 0;
+        boolean canh3d = false;                 // ban 42 (quan tri 17:23: "canh bi loe qua"): 100 canh 3D (dai F)
+        try {
+            if (p instanceof fa && p.j == 5) {
+                short c0 = ((fa) p).c[0];
+                canh3d = c0 >= ThuMuot.F0 && c0 < ThuMuot.F1;
+            }
+        } catch (Throwable e) {
+        }
         if (!(p instanceof fa)) {
             kieu = p.j == 5 ? 1 : p.j == 3 ? 3 : p.j == -1 ? 2 : 0;        // canh / hao quang / thu cung
         } else if (hq) {
@@ -2145,6 +2156,9 @@ public final class HdUi {
             }
             if (kieu != 0) {
                 g.setStrokeStyle(0x4880 + kieu);
+            }
+            if (canh3d) {
+                g.setStrokeStyle(0x4855);       // ban 42: canh 3D da co san khoi / vien / sang -> ve nguyen ban (khong chong them khoi noi)
             }
         } catch (Throwable e) {
         }
@@ -2159,6 +2173,9 @@ public final class HdUi {
         try {
             g.setStrokeStyle(0x4880);
             g.setStrokeStyle(0x4854);
+            if (canh3d) {
+                g.setStrokeStyle(0x4850);       // tra lai che do vat the dong
+            }
         } catch (Throwable e) {
         }
         if (hq) {

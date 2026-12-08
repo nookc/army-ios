@@ -423,9 +423,17 @@ public final class ThuMuot {
         return true;
     }
 
+    /** ban 42: hinh thu chua tai xong -> luot ve nay an ca nguoi cuoi (khong de nguoi ngoi lo lung roi thu moi hien) */
+    private static boolean anNguoi;
+
+    public static boolean anNguoi() {
+        return dangCuoi != null && anNguoi;
+    }
+
     /** dau hn.a(Graphics) */
     public static void cuoiTruoc(hn p, Graphics g) {
         dangCuoi = null;
+        anNguoi = false;
         sauCho = false;
         kCuoi = -1;
         VaoKhu.truoc(p, g);                         // ban 38: khe nut khong gian luc nhan vat xuat hien trong khu
@@ -451,6 +459,13 @@ public final class ThuMuot {
                 }
             } else {
                 sau = f.c[di ? (k < 6 ? 0 : 1) : 3];
+            }
+            // ban 42 (quan tri 08/12 17:22: "xe rach xong sau day van chua muot"): hinh thu dang tai -> an nguoi cuoi toi khi co hinh
+            try {
+                f b0 = fx.b(sau);
+                anNguoi = b0 == null || b0.d == -1 || b0.a == null;
+            } catch (Throwable e2) {
+                anNguoi = false;
             }
             int dx = f.d[0];
             int huong = p.K == gx.J ? gx.J : 0;     // chi 0 (phai) / 2 (trai): huong la tu may chu khong duoc lat doc anh thu
@@ -569,6 +584,7 @@ public final class ThuMuot {
         }
         sauCho = false;
         kCuoi = -1;
+        anNguoi = false;
         VaoKhu.sau(p, g);                           // ban 38: tra vung cat (sau lop truoc cua thu cuoi), hat sang
     }
 
