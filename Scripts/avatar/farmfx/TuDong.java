@@ -92,6 +92,8 @@ public final class TuDong implements ii {
             } else if (sub == S_NPC_GAN) {
                 npcGan = d.readByte() != 0;
                 npcTen = d.readUTF();
+            } else if (sub == XuongThu.S_THU) {             // ban 46: co thu dang cat (nut Goi thu)
+                XuongThu.tin(d);
             } else if (sub == TocDo.S_TOC_DO) {            // ban 38: Tien ich > Tốc độ game chon thang
                 TocDo.tuMayChu(d.readByte());
             }

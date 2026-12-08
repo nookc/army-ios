@@ -549,6 +549,9 @@ public final class KeyTap {
         if (DauTruong.cham(x, y)) {
             return;                      // cham vao bang sung / nut / boss o dau truong
         }
+        if (XuongThu.cham(x, y)) {
+            return;                      // ban 46: nut Xuong thu / Goi thu
+        }
         if (TuDong.cham(x, y)) {
             return;                      // lan 67: cham vao o "Hủy" (khung nang cap / vong quay)
         }

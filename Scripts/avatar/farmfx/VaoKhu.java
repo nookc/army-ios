@@ -30,6 +30,12 @@ public final class VaoKhu {
     private VaoKhu() {
     }
 
+    /** ban 46 (XuongThu): nguoi nay vua goi thu -> chay lai hieu ung xe rach khong gian */
+    static void lai(hn p) {
+        daThay.remove(p);
+        hieu.remove(p);
+    }
+
     static boolean hop(hn p) {
         if (che >= 2) {
             return true;

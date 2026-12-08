@@ -254,6 +254,7 @@ public final class ThuMuot {
     // canh nguoi dang cuoi kieu nhin ngang (HdUi.veCanhNghieng, quan tri gui anh mau "Da chinh lai"): goc canh lui CANH_LUI ve sau lung;
     // canh xa nhich CANH_XA_X ve phia dau, CANH_XA_Y len cao
     static final int CANH_LUI = 3, CANH_XA_X = 3, CANH_XA_Y = 3;
+    static final int CANH_TIEN = 4;                                 // ban 46: duong cat canh nguoi cuoi tien 4 diem ve phia truoc truc canh
     static final int CANH_LUI45 = 1;                                // ban 45: nguoi cuoi ve nguyen canh, goc canh lui 1 diem sau lung
     static final boolean TRUOC_DAT = true;                          // thu di dat cung ve lop than truoc (che cho hong cham yen)
     static final int CANH_KIEU = 1;
@@ -408,7 +409,7 @@ public final class ThuMuot {
     }
 
     /** ve anh thu cuoi: mat dat cua anh (DAY diem tren mep duoi) dat dung diem neo (x, y) cua nhan vat */
-    private static boolean ve(Graphics g, short id, int x, int y, int dx, int k, int s) {
+    static boolean ve(Graphics g, short id, int x, int y, int dx, int k, int s) {
         f b = fx.b(id);
         if (b == null || b.d == -1 || b.a == null) {
             return false;
@@ -441,6 +442,9 @@ public final class ThuMuot {
         try {
             fa f = thuCuoi(p);
             if (f == null || p.L) {
+                if (!p.L) {
+                    XuongThu.khongCuoi(p, g);           // ban 46: thu vua bi cat -> chui vao khe nut, nguoi ha xuong dat
+                }
                 return;
             }
             int s = js.ay <= 0 ? 1 : js.ay;
@@ -471,6 +475,7 @@ public final class ThuMuot {
             int dx = f.d[0];
             int huong = p.K == gx.J ? gx.J : 0;     // chi 0 (phai) / 2 (trai): huong la tu may chu khong duoc lat doc anh thu
             // lop sau: hoan toi mon dau tien cua than nguoi (veSauCho) -> canh / hao quang nguoi cuoi nam sau than thu
+            XuongThu.nho(p, sau, dx, huong);         // ban 46
             sauId = sau;
             sauX = p.aw;
             sauY = p.ax;
@@ -564,6 +569,7 @@ public final class ThuMuot {
 
     /** truoc moi return cua hn.a(Graphics) */
     public static void cuoiSau(hn p, Graphics g) {
+        XuongThu.sau(g);                            // ban 46
         try {
             if (dangCuoi != null && dangCuoi == p) {
                 veSauCho(g);                        // phong khi nguoi khong co mon than nao (khong xay ra): van ve thu
