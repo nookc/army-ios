@@ -49,7 +49,7 @@ public class XuongThu {
     public static void ve(Object o, Graphics g) {
         try {
             bw = 0;
-            if (main.a.Z != 0) {
+            if (main.a.Z != 0 || main.a.r == cd.b()) {
                 return;                                         // ban 48: dang mo menu bieu tuong / bang -> an nut (truoc de len menu)
             }
             if (System.currentTimeMillis() - tgLuc > 300) {
@@ -76,7 +76,7 @@ public class XuongThu {
             if (HdUi.hd()) {
                 w = main.a.L.a(chu) + 20;
                 x = (W - w) / 2;
-                y = 5;                                          // ban 48 (quan tri 04:36 "nhich len tren"): cung hang voi cum nut tren, giua man hinh
+                y = 22;                                         // ban 48 (quan tri 04:36 "nhich len tren"): sat duoi dong chu chay, tren thanh cong cu
                 h = HdUi.nutThu(g, x, y, w, chu, mau);
             } else {
                 chu = cuoi ? "Xuong thu" : "Goi thu";
