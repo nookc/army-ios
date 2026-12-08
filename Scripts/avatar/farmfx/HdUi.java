@@ -2023,6 +2023,26 @@ public final class HdUi {
         if (p == null) {
             return;                             // game goc: mat bieu cam tro vao mon khong co -> null -> ca khung hong
         }
+        if (ThuMuot.dangVeCuoi()) {
+            // ban 39 (nguoi dang ngoi tren thu cuoi): lop sau thu ve ngay truoc mon dau tien tu lop CANH (5) tro len -> canh + than nguoi
+            // ve DE LEN thu, du canh nhu ban cu (quan tri 12:51 "thu back lai kieu nay"; ban thu 2 lop cat doi canh de lai vet cat - bo);
+            // hao quang / do lop thap (< 4) nam sau thu, hao quang dang vong / hoa duoi chan ve o mat dat (duoi chan thu)
+            if (p.j >= 4) {
+                ThuMuot.veSauCho(g);
+            } else if (ThuMuot.vongDat(p, a)) {
+                ThuMuot.xuongDat(g, true);
+                try {
+                    vePhan0(p, g, a, x, y, d);
+                } finally {
+                    ThuMuot.xuongDat(g, false);
+                }
+                return;
+            }
+        }
+        vePhan0(p, g, a, x, y, d);
+    }
+
+    private static void vePhan0(ld p, Graphics g, int a, int x, int y, int d) {
         boolean hq = HaoQuang.la(p);                // ban 38: hao quang co khung cung chuyen dong + sao lap lanh
         if (!hd()) {
             try {

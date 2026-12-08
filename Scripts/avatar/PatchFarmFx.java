@@ -74,7 +74,7 @@ public class PatchFarmFx {
                 case "hj.class": data = va(data, PatchFarmFx::hdGoc, can, name); break;
                 case "dm.class": data = va(data, PatchFarmFx::tocDoCaiDat, can, name); break;
                 case "kc.class": data = va(data, PatchFarmFx::cayRong, can, name); break;
-                case "ir.class": data = va(va(va(data, PatchFarmFx::oDat, can, name), PatchFarmFx::chamVat, can, name), PatchFarmFx::hdVeVat, can, name); data = va(data, PatchFarmFx::chuongGa, can, name);
+                case "ir.class": data = va(va(va(data, PatchFarmFx::oDat, can, name), PatchFarmFx::chamVat, can, name), PatchFarmFx::hdVeVat, can, name); data = va(data, PatchFarmFx::chuongGa, can, name); data = va(data, PatchFarmFx::dauChon, can, name);
                     if (System.getProperty("goloi") != null) {
                         data = va(data, PatchFarmFx::goLoiIr, can, name);       // CHI ban thu (-Dgoloi=1): chen diem theo doi
                     }
@@ -239,7 +239,8 @@ public class PatchFarmFx {
                 && can.getOrDefault("ngon2", 0) == 2 && can.getOrDefault("ten_icon", 0) == 1 && can.getOrDefault("vit_boi", 0) == 1
                 && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("bc_that", 0) == 1 && can.getOrDefault("bc_bong_tren", 0) >= 1 && can.getOrDefault("bong_kep", 0) == 1 && can.getOrDefault("ban_dac_biet", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
                 && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2
-                && can.getOrDefault("cuoi_truoc", 0) == 1 && can.getOrDefault("cuoi_sau", 0) >= 2 && can.getOrDefault("cuoi_bong", 0) == 1 && can.getOrDefault("cuoi_bo_qua", 0) == 1;
+                && can.getOrDefault("cuoi_truoc", 0) == 1 && can.getOrDefault("cuoi_sau", 0) >= 2 && can.getOrDefault("cuoi_bong", 0) == 1 && can.getOrDefault("cuoi_bo_qua", 0) == 1
+                && can.getOrDefault("dau_chon", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1700,6 +1701,41 @@ public class PatchFarmFx {
             l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "cuoiTruoc", "(Lhn;" + G + ")V", false));
             mn.instructions.insert(l);
             dem(can, "cuoi_truoc");
+        }
+    }
+
+    /**
+     * Ban 39: ir ve DAU CHON (anh ae.d) tren dau nguoi dang chon (ir.p): "g.drawImage(ae.d, x, y, 3)" -> ThuMuot.dauChon(g, ae.d, x, y, 3)
+     * (nguoi dang cuoi thu that duoc nang len NANG diem -> dau chon nang theo, truoc day de len mat nguoi cuoi).
+     */
+    static void dauChon(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (mn.instructions == null) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() != Opcodes.INVOKEVIRTUAL || !((MethodInsnNode) n).owner.equals("javax/microedition/lcdui/Graphics")
+                        || !((MethodInsnNode) n).name.equals("drawImage") || !((MethodInsnNode) n).desc.equals("(Ljavax/microedition/lcdui/Image;III)V")) {
+                    continue;
+                }
+                boolean laDau = false, coP = false;
+                AbstractInsnNode q = n.getPrevious();
+                for (int i = 0; i < 40 && q != null; i++, q = q.getPrevious()) {
+                    if (q.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) q).owner.equals("ir") && ((FieldInsnNode) q).name.equals("p")) {
+                        coP = true;
+                    }
+                    if (q.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) q).owner.equals("ae") && ((FieldInsnNode) q).name.equals("d")
+                            && ((FieldInsnNode) q).desc.equals("Ljavax/microedition/lcdui/Image;")) {
+                        laDau = true;
+                        break;
+                    }
+                }
+                if (laDau && coP) {
+                    mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "dauChon",
+                            "(Ljavax/microedition/lcdui/Graphics;Ljavax/microedition/lcdui/Image;III)V", false));
+                    dem(can, "dau_chon");
+                }
+            }
         }
     }
 
