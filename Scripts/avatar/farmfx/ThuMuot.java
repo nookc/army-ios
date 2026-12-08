@@ -268,12 +268,9 @@ public final class ThuMuot {
     // khung theo thoi gian x Toc do game (bay tai cho THO, dang bay BAY ms / vong). Co lop TRUOC (dai than + yen ngay duoi mat yen).
     static final int B0 = 31400, B1 = 31480, MUOT3 = -25960, BAY = 760;
     static final int NE = (E1 - E0) / 4, NB = (B1 - B0) / 4;
-    // Ban 43: dai G - 7 thu cuoi moi (quan tri 08/12 gui goi "thu cuoi moi": Ky Lan Dung Nham, Thien Ma Bang Tinh ...; mon 20100..):
-    // anh goc G0 + g * 4, khung muot MUOT4 + g * 48, cung bo cuc / diem ngoi nhu dai B (khung 300 x 180, yen co dinh).
-    static final int G0 = 31500, G1 = 31540, MUOT4 = -24800, NG = (G1 - G0) / 4;
     static final boolean TRUOC_BAY = true;
-    private static final boolean[] duR = new boolean[NE + NB + NG];      // [0, NE): thu cuoi di dat (dai E), [NE, NE + NB): thu bay
-    private static final long[] xemR = new long[NE + NB + NG];
+    private static final boolean[] duR = new boolean[NE + NB];      // [0, NE): thu cuoi di dat (dai E), [NE, NE + NB): thu bay
+    private static final long[] xemR = new long[NE + NB];
     private static int kCuoi = -1;                                  // khung thu cua nguoi dang ve (canh vo cung nhip)
     private static final Hashtable phaR = new Hashtable();          // hn -> int[] {pha (phan nghin khung), moc ms}
     private static hn dangCuoi;                                     // nhan vat dang ve (giua cuoiTruoc .. cuoiSau)
@@ -317,7 +314,7 @@ public final class ThuMuot {
             }
             fa f = (fa) o;
             if (f.g < 2000 || f.c == null || f.c.length < 4 || f.d == null || f.e == null
-                    || !((f.c[0] >= E0 && f.c[0] < E1) || (f.c[0] >= B0 && f.c[0] < B1) || (f.c[0] >= G0 && f.c[0] < G1))) {
+                    || !((f.c[0] >= E0 && f.c[0] < E1) || (f.c[0] >= B0 && f.c[0] < B1))) {
                 return null;
             }
             return f;
@@ -447,10 +444,9 @@ public final class ThuMuot {
             }
             int s = js.ay <= 0 ? 1 : js.ay;
             boolean bay = f.c[0] >= B0;
-            boolean moi = f.c[0] >= G0 && f.c[0] < G1;      // dai G: xu ly nhu thu bay (yen co dinh, co lop truoc)
-            int con = moi ? (f.c[0] - G0) >> 2 : bay ? (f.c[0] - B0) >> 2 : (f.c[0] - E0) >> 2;
-            int idx = moi ? NE + NB + con : bay ? NE + con : con;
-            int m0 = (moi ? MUOT4 : bay ? MUOT3 : MUOT2) + con * M2;
+            int con = bay ? (f.c[0] - B0) >> 2 : (f.c[0] - E0) >> 2;
+            int idx = bay ? NE + con : con;
+            int m0 = (bay ? MUOT3 : MUOT2) + con * M2;
             boolean di = p.H == 1;
             int k = khungCuoi(p, System.currentTimeMillis(), di, con, bay);
             short sau, truoc = -1;
@@ -602,6 +598,17 @@ public final class ThuMuot {
         } catch (Throwable e) {
         }
         g.drawImage(im, x, y, a);
+    }
+
+    /** ban 44: menu bieu tuong (cd) ve lai nhan vat cua minh o mat dat - dang cuoi thu that thi bo (canh da ve nguoi ngoi tren thu) */
+    public static void veMenu(hn p, Graphics g, int x, int y, boolean b) {
+        try {
+            if (p != null && !p.L && thuCuoi(p) != null) {
+                return;
+            }
+        } catch (Throwable e) {
+        }
+        p.a(g, x, y, b);
     }
 
     /** hn.a(Graphics): bong chan nhan vat (ir.r) - dang cuoi thi bo (thu cuoi co bong rieng duoi chan) */

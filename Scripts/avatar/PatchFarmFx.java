@@ -74,6 +74,7 @@ public class PatchFarmFx {
                 case "hj.class": data = va(data, PatchFarmFx::hdGoc, can, name); break;
                 case "dm.class": data = va(data, PatchFarmFx::tocDoCaiDat, can, name); break;
                 case "kc.class": data = va(data, PatchFarmFx::cayRong, can, name); break;
+                case "cd.class": data = va(data, PatchFarmFx::menuCuoi, can, name); break;
                 case "ir.class": data = va(va(va(data, PatchFarmFx::oDat, can, name), PatchFarmFx::chamVat, can, name), PatchFarmFx::hdVeVat, can, name); data = va(data, PatchFarmFx::chuongGa, can, name); data = va(data, PatchFarmFx::dauChon, can, name);
                     if (System.getProperty("goloi") != null) {
                         data = va(data, PatchFarmFx::goLoiIr, can, name);       // CHI ban thu (-Dgoloi=1): chen diem theo doi
@@ -240,7 +241,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("bc_that", 0) == 1 && can.getOrDefault("bc_bong_tren", 0) >= 1 && can.getOrDefault("bong_kep", 0) == 1 && can.getOrDefault("ban_dac_biet", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
                 && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2
                 && can.getOrDefault("cuoi_truoc", 0) == 1 && can.getOrDefault("cuoi_sau", 0) >= 2 && can.getOrDefault("cuoi_bong", 0) == 1 && can.getOrDefault("cuoi_bo_qua", 0) == 1
-                && can.getOrDefault("dau_chon", 0) == 1;
+                && can.getOrDefault("dau_chon", 0) == 1 && can.getOrDefault("menu_cuoi", 0) == 1;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1734,6 +1735,27 @@ public class PatchFarmFx {
                     mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "dauChon",
                             "(Ljavax/microedition/lcdui/Graphics;Ljavax/microedition/lcdui/Image;III)V", false));
                     dem(can, "dau_chon");
+                }
+            }
+        }
+    }
+
+    /**
+     * Ban 44 (quan tri 08/12 21:22 "bam vo ruong do no hien 2 nguoi"): menu bieu tuong (cd.a(Graphics)) ve lai nhan vat cua minh de len canh
+     * bang hn.a(g, x, y, false) o vi tri MAT DAT - nguoi dang cuoi thu that (da duoc nang len lung thu) thanh ra hien 2 nguoi.
+     * Doi loi goi do sang ThuMuot.veMenu: dang cuoi thu thi bo, khong thi goi ham goc.
+     */
+    static void menuCuoi(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (mn.instructions == null || !mn.name.equals("a") || !mn.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V")) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) n).owner.equals("hn") && ((MethodInsnNode) n).name.equals("a")
+                        && ((MethodInsnNode) n).desc.equals("(Ljavax/microedition/lcdui/Graphics;IIZ)V")) {
+                    mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "ThuMuot", "veMenu",
+                            "(Lhn;Ljavax/microedition/lcdui/Graphics;IIZ)V", false));
+                    dem(can, "menu_cuoi");
                 }
             }
         }
