@@ -254,6 +254,7 @@ public final class ThuMuot {
     // canh nguoi dang cuoi kieu nhin ngang (HdUi.veCanhNghieng, quan tri gui anh mau "Da chinh lai"): goc canh lui CANH_LUI ve sau lung;
     // canh xa nhich CANH_XA_X ve phia dau, CANH_XA_Y len cao
     static final int CANH_LUI = 3, CANH_XA_X = 3, CANH_XA_Y = 3;
+    static final int CANH_GAP = 14;                                 // ban 44: canh xa (nua truoc) keo lui ve sau lung (goc nhin 3/4)
     static final boolean TRUOC_DAT = true;                          // thu di dat cung ve lop than truoc (che cho hong cham yen)
     static final int CANH_KIEU = 1;
 
