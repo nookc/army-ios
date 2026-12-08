@@ -2189,7 +2189,7 @@ public final class HdUi {
             if (kieu != 0) {
                 g.setStrokeStyle(0x4880 + kieu);
             }
-            if (canh3d) {
+            if (canh3d && !canhNoi) {
                 g.setStrokeStyle(0x4855);       // ban 42: canh 3D da co san khoi / vien / sang -> ve nguyen ban (khong chong them khoi noi)
             }
         } catch (Throwable e) {
@@ -2239,6 +2239,10 @@ public final class HdUi {
             return 0;
         }
     }
+
+    /** ban 48 (quan tri 09/12 04:19 gui anh menu: "khi bam vo menu mau no sang dep hon, cho no nhu nay luon"): canh 3D ve kieu KHOI NOI cua may HD
+     *  (sang, ro net nhu hinh nhan vat trong menu) thay vi "nguyen ban" (ban 42 - 47). May chu bat / tat qua goi S_CAI_DAT (cai dat hu_canh_noi). */
+    static boolean canhNoi = true;
 
     private static final int[] MAU_SAO = {0xFFFFFF, 0xFFE9A0, 0xBFE8FF, 0xFFD0F0};
 

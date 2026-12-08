@@ -49,6 +49,9 @@ public class XuongThu {
     public static void ve(Object o, Graphics g) {
         try {
             bw = 0;
+            if (main.a.Z != 0) {
+                return;                                         // ban 48: dang mo menu bieu tuong / bang -> an nut (truoc de len menu)
+            }
             if (System.currentTimeMillis() - tgLuc > 300) {
                 return;                                         // khung nay khong ve the gioi (dang o man khac)
             }

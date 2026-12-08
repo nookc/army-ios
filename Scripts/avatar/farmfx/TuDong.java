@@ -73,6 +73,9 @@ public final class TuDong implements ii {
                 if (d.available() > 0) {
                     HaoQuang.bat = d.readByte() != 0;
                 }
+                if (d.available() > 0) {
+                    HdUi.canhNoi = d.readByte() != 0;       // ban 48
+                }
             } else if (sub == S_DUNG_QUAY) {
                 HdDi.dungTuQuay();
             } else if (sub == S_NANG) {
