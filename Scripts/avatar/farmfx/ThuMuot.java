@@ -477,6 +477,10 @@ public final class ThuMuot {
             }
             dichX = ox;
             dichY = oy - NANG * s;
+            NgoiNgang.dau();
+            if (NgoiNgang.BAT) {
+                dichY += NgoiNgang.HA * s;           // ban 41: than ngoi nhin ngang - ha ca nguoi cho mong cham yen
+            }
             g.translate(dichX, dichY);
             dangCuoi = p;
             truocId = truoc;
@@ -547,6 +551,8 @@ public final class ThuMuot {
         try {
             if (dangCuoi != null && dangCuoi == p) {
                 veSauCho(g);                        // phong khi nguoi khong co mon than nao (khong xay ra): van ve thu
+                NgoiNgang.xa(g, null);              // ban 41: nguoi khong co mon dau nao -> than nhin ngang ve o day
+                boolean ngang = NgoiNgang.daVe();
                 dangCuoi = null;
                 int s = js.ay <= 0 ? 1 : js.ay;
                 g.translate(-dichX, -dichY);
@@ -555,7 +561,7 @@ public final class ThuMuot {
                     p.y = giuY;
                     giuY = -1;
                 }
-                if (truocId != -1) {
+                if (truocId != -1 && !ngang) {      // ban 41: than nhin ngang -> chan vat ngoai suon thu, khong ve lop truoc de len
                     ve(g, truocId, p.aw, p.ax, truocDx, truocK, s);
                 }
             }

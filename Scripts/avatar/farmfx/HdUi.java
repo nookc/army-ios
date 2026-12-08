@@ -2030,17 +2030,17 @@ public final class HdUi {
             // dat (duoi chan thu).
             if (p.j >= 10) {
                 ThuMuot.veSauCho(g);
-                // than nguoi cuoi: khong ve phan duoi mat yen (chan khuat trong long thu - ngoi dang chan tren lung thu)
-                int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
-                int cat = y - ThuMuot.CAT * (js.ay <= 0 ? 1 : js.ay);
-                try {
-                    if (cat > cy) {
-                        g.clipRect(cx, cy, cw, cat - cy);
-                        vePhan0(p, g, a, x, y, d);
+                if (NgoiNgang.BAT) {
+                    // ban 41 (quan tri 15:28 "nhin ngang on nha, lam thu di", 15:37 "phai nhan vat cua game va ve lai kieu day"): than
+                    // (quan 10, ao 20) gom lai -> truoc mon dau dau tien (lop >= 30) ve 1 than NGOI NHIN NGANG to theo mau do dang
+                    // mac; dau giu nguyen hinh game goc
+                    if (p.j < 30) {
+                        NgoiNgang.gom(p, a, x, y, d);
+                        return;
                     }
-                } finally {
-                    g.setClip(cx, cy, cw, ch);
+                    NgoiNgang.xa(g, p);
                 }
+                veCat(p, g, a, x, y, d);
                 return;
             } else if (ThuMuot.vongDat(p, a)) {
                 ThuMuot.xuongDat(g, true);
@@ -2061,6 +2061,20 @@ public final class HdUi {
             }
         }
         vePhan0(p, g, a, x, y, d);
+    }
+
+    /** mon than cua nguoi dang cuoi kieu ban 40: khong ve phan duoi mat yen (chan khuat trong long thu) */
+    static void veCat(ld p, Graphics g, int a, int x, int y, int d) {
+        int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
+        int cat = y - ThuMuot.CAT * (js.ay <= 0 ? 1 : js.ay);
+        try {
+            if (cat > cy) {
+                g.clipRect(cx, cy, cw, cat - cy);
+                vePhan0(p, g, a, x, y, d);
+            }
+        } finally {
+            g.setClip(cx, cy, cw, ch);
+        }
     }
 
     /**
