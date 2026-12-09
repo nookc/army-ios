@@ -10,6 +10,7 @@
  * (khong can trang thai) nen khong ton gi khi tat.
  */
 int gfx_theme;                      /* chu de dang bat (0 = khong) */
+extern int gfx_theme_trai;
 
 /* ------------------------------------------------------------ con dau: moi diem = do sang L (180 = mau goc, 255 = trang)
  * + do duc A */
@@ -1254,8 +1255,43 @@ static void th_tuyet_nen(uint32_t *px, int w, int h, int k) {
     }
     /* anh nen khac (ban do thanh pho, bieu tuong khu, o nong trai...): chi phu tuyet len co / la */
     size_t n = (size_t)w * h;
+    if (gfx_theme_trai) {
+        /* ban 51 (quan tri 09/12 "cho nay cho no mau goc de biet dang trong gi"): o nong trai, hinh CO DIEM TRONG SUOT (cay trong, rau,
+         * hoa - khong phai o nen kin) giu mau goc */
+        for (size_t i = 0; i < n; i++)
+            if ((px[i] >> 24) == 0) return;
+    }
     for (size_t i = 0; i < n; i++)
         if (px[i] >> 24) px[i] = th_tuyet_diem(px[i], 0);
+}
+
+/* ban 51: troi + rung xa cua ban do o chu de Giang sinh. Quan tri 09/12: "cay phia sau cho no ve do hoa goc" roi "cho no mem mai ti,
+ * dung co mot lat cat nhu ranh gioi": phan tren (troi, tan cay xa) GIU anh goc; tu ~45% chieu cao tro xuong tuyet phu DAN len co / bui
+ * (do phu tang dan + nhieu theo diem nen mep loang lo, khong thanh duong thang); sat day la tuyet kin, noi lien voi mat dat tuyet. */
+static void th_tuyet_xa(uint32_t *px, int w, int h, int k) {
+    if (k < 1) k = 1;
+    int y0 = h * 45 / 100, y1 = h * 93 / 100;
+    if (y1 <= y0) return;
+    for (int y = y0; y < h; y++) {
+        int t = y >= y1 ? 256 : (y - y0) * 256 / (y1 - y0);
+        t = t * t * (3 * 256 - 2 * t) / (256 * 256);                         /* muot 2 dau */
+        uint32_t *d = px + (size_t)y * w;
+        for (int x = 0; x < w; x++) {
+            uint32_t c = d[x];
+            if ((c >> 24) == 0) continue;
+            unsigned hs = th_hash((unsigned)(x / (2 * k)) * 7919u + (unsigned)(y / (2 * k)) * 104729u);
+            int a = t + (int)(hs & 127) - 64;                                /* nhieu: tuyet bam lom dom o vung chuyen */
+            if (t >= 250) a = 256;
+            if (a <= 0) continue;
+            if (a > 256) a = 256;
+            uint32_t s2 = th_tuyet_diem(c, 0);
+            if (s2 == c) continue;
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            int R = (s2 >> 16) & 255, G = (s2 >> 8) & 255, B = s2 & 255;
+            r += (R - r) * a / 256; g += (G - g) * a / 256; b += (B - b) * a / 256;
+            d[x] = (c & 0xFF000000u) | ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+        }
+    }
 }
 
 /* ============================================================ TET (ban 37): XAC PHAO DO tren san gach / duong dat (manh giay do

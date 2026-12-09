@@ -14,6 +14,7 @@ int gfx_world;                      /* dang ve the gioi (giua hdCanh(1) va hdCan
 
 /* chu de (hdtheme.c, gop sau tep nay) */
 extern int gfx_theme;
+extern int gfx_theme_trai;
 static void th_ground(uint32_t *px, int w, int h, int th, int k);
 static void th_tuyet_vat(uint32_t *px, int w, int h);
 static void th_cohon(uint32_t *px, int w, int h);
@@ -145,7 +146,7 @@ static void hd_post(uint32_t *px, int w, int h, int k, int mode) {
         return;
     }
     if ((mode & 64) && th == 4) th_autumn(px, w, h);           /* vat the ban do: tan cay xanh -> la thu vang cam */
-    if ((mode & 64) && th == 1) th_tuyet_vat(px, w, h);        /* ban 36: tan cay / bui -> phu tuyet kin */
+    if ((mode & 64) && th == 1 && !gfx_theme_trai) th_tuyet_vat(px, w, h);        /* ban 36: tan cay / bui -> phu tuyet kin */
     if ((mode & 64) && th == 6) th_cohon(px, w, h);            /* ban 35: co hon - vat the ban do nhuom do sam */
     if ((mode & 64) && th == 10) th_anh_dao_vat(px, w, h);     /* ban 37: hoa anh dao - tan cay / bui -> hong anh dao */
     if ((mode & 64) && th == 13) th_thu_vat(px, w, h);         /* ban 37: mua thu - tan cay do / cam / vang */
@@ -154,7 +155,7 @@ static void hd_post(uint32_t *px, int w, int h, int k, int mode) {
     if ((mode & 128) && hd_is_sprite(px, w, h)) hd_bump(px, w, h, k, 78, 0);
     if ((mode & 1) && hd_is_sprite(px, w, h)) {
         hd_relief(px, w, h, k);
-        if (th == 1 && (mode & 64)) th_snowcap(px, w, h, k);    /* tuyet dong chi tren vat the ban do (khong len dau nguoi) */
+        if (th == 1 && (mode & 64) && !gfx_theme_trai) th_snowcap(px, w, h, k);    /* tuyet dong chi tren vat the ban do (khong len dau nguoi) */
     }
 }
 

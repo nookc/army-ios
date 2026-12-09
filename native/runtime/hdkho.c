@@ -246,14 +246,20 @@ int gfx_hd_info(int what) {
 
 /* doi chu de: anh da xu ly theo chu de cu (nhuom nen, tuyet dong) phai lam lai -> bo het ban cu */
 extern int gfx_theme;
-void gfx_hd_set_theme(int th) {
-    if (th < 0 || th > 31 || th == gfx_theme) return;
+int gfx_theme_trai;                 /* ban 51: dang o nong trai -> chu de Giang sinh KHONG phu tuyet len cay trong / vat the (de biet dang trong gi) */
+void gfx_hd_set_theme2(int th, int trai) {
+    trai = trai ? 1 : 0;
+    if (th < 0 || th > 31 || (th == gfx_theme && trai == gfx_theme_trai)) return;
     pthread_mutex_lock(&hd_mu);
     gfx_theme = th;
+    gfx_theme_trai = trai;
     for (int i = 0; i < HD_SLOTS; i++)
         if (!hd_drop_try(i) && hd_tab[i].state != HD_FREE)
             __atomic_or_fetch(&hd_tab[i].mode, HD_MODE_CU, __ATOMIC_SEQ_CST);    /* dang lam / dang ve: danh dau, lan sau lam lai */
     pthread_mutex_unlock(&hd_mu);
+}
+void gfx_hd_set_theme(int th) {
+    gfx_hd_set_theme2(th, 0);
 }
 
 /* doi he so K luc dang chay (tu ha do net khi may yeu): bo het ban cu khong con dung */

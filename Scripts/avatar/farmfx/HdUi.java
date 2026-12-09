@@ -1610,7 +1610,7 @@ public final class HdUi {
                 System.out.println(sb.toString());
             }
             try {
-                g.setStrokeStyle(0x4F000000 | chuDeVe());     // bao chu de cho may ve (ban 36: 0..31)
+                g.setStrokeStyle(0x4F000000 | chuDeVe() | (main.a.r instanceof go ? 0x100 : 0));     // ban 51: bit 8 = nong trai (Giang sinh khong phu tuyet cay trong)     // bao chu de cho may ve (ban 36: 0..31)
                 g.setStrokeStyle(0x4852);                                              // sap ve nen
             } catch (Throwable e) {
             }
@@ -1829,7 +1829,7 @@ public final class HdUi {
             return;
         }
         try {
-            g.setStrokeStyle(0x4F000000 | chuDeVe());
+            g.setStrokeStyle(0x4F000000 | chuDeVe() | (main.a.r instanceof go ? 0x100 : 0));     // ban 51: bit 8 = nong trai (Giang sinh khong phu tuyet cay trong)
             g.setStrokeStyle(0x48A0 + 1 + (ir.j == 1 ? 4 : 0));     // ngoai troi, khong co su song mat dat
             g.setStrokeStyle(0x4852);
         } catch (Throwable e) {

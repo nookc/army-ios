@@ -909,7 +909,7 @@ void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha)
         /* ban 36: chu de may chu bao (0..31; ma cu 0x4870 + n chi toi 7). Linux thu nghiem: bien J2N_THEME de len */
         static int ep = -2;
         if (ep == -2) ep = getenv("J2N_THEME") ? atoi(getenv("J2N_THEME")) : -1;
-        gfx_hd_set_theme(ep >= 0 ? ep : (pha & 0xFF));
+        gfx_hd_set_theme2(ep >= 0 ? ep : (pha & 0xFF), (pha >> 8) & 1);      /* ban 51: bit 8 = dang o nong trai */
         return;
     }
     if (((uint32_t)pha >> 24) == 0x4E) {
@@ -917,7 +917,12 @@ void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha)
          * anh mutable nen truoc day cay xa van xanh khi bat chu de) theo chu de = 8 bit thap */
         tgt o;
         int th = pha & 0xFF;
-        if (th > 0 && gfx_hd_fx >= 1 && target(t, self, &o) && o.px != gfx_fb) th_ground(o.px, o.w, o.h, th, o.k);
+        /* ban 51 (quan tri 09/12 "may cai cay phia sau cho no ve do hoa goc"): chu de Giang sinh KHONG nhuom troi + rung xa nua (cay xa
+         * thanh khoi xanh nhat than den) - giu anh goc cua game */
+        if (th > 0 && gfx_hd_fx >= 1 && target(t, self, &o) && o.px != gfx_fb) {
+            if (th == 1) th_tuyet_xa(o.px, o.w, o.h, o.k);
+            else th_ground(o.px, o.w, o.h, th, o.k);
+        }
         return;
     }
     if (((uint32_t)pha >> 24) == 0x4C) {
