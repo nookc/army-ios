@@ -87,7 +87,8 @@ dat(CV, -1, 'den_long', 588, 44); dat(CV, -1, 'canh_tt', 36, 44); dat(CV, -1, 'x
 # (ca ban do da phu tuyet); vat nho ven loi di do HdTrangTri.tuDat tu dat
 dat(CV, 1, 'nguoi_tuyet2', 468, 66, 588, 66); dat(CV, 1, 'nguoi_tuyet', 204, 66, 804, 66)
 dat(CV, 1, 'cay_bang', 528, 70); dat(CV, 1, 'thong_tuyet', 60, 62); dat(CV, 1, 'ong_noel', 996, 62); dat(CV, 1, 'hop_qua', 828, 68)
-dat(CV, 1, 'hop_qua', 572, 74, 600, 70); dat(CV, 1, 'qua_nho', 586, 78)   # ban 51: them hop qua ben phai cay thong cho can doi
+# ban 52: hop qua them o ban 51 dat nham cho (cay thong ngoai ben xe) -> chuyen sang KHU SU KIEN (ban do 0), ben phai cay thong Noel (giua ban do, x 312)
+dat(0, 1, 'hop_qua', 356, 100); dat(0, 1, 'qua_nho', 342, 106)
 dat(CV, 1, 'gau_noel', 924, 62); dat(CV, 1, 'xe_tuyet', 852, 66); dat(CV, 1, 'canh_cut', 228, 46, 780, 46)
 # Tinh nhan
 # ban 35 (quan tri: "trang tri bi vuong duong di ... nhu may cong chao nho nho thi bo di"): bo cong tim / cong bong bay
@@ -226,7 +227,7 @@ for (m, cd, t, x, y) in V:
     ten = TEN[t]
     if ten in PHANG or ten in TREO or ten in GIUA or ten == 'cong_trai':
         continue
-    if m == CV and cd == 1 and 560 <= x <= 610 and ten in ('hop_qua', 'qua_nho'):
+    if m == 0 and cd == 1 and 330 <= x <= 370 and ten in ('hop_qua', 'qua_nho'):
         continue                    # ban 51: hop qua sat chan cay thong (quan tri yeu cau cho can doi)
     ok = co(m, x, y) if m in LUOI else (y <= 66 and not (160 <= x <= 255))
     if not ok:
