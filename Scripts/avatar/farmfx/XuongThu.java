@@ -76,7 +76,11 @@ public class XuongThu {
             if (HdUi.hd()) {
                 w = main.a.L.a(chu) + 20;
                 x = (W - w) / 2;
-                y = 22;                                         // ban 48 (quan tri 04:36 "nhich len tren"): sat duoi dong chu chay, tren thanh cong cu
+                if (HdUi.docPhim() || main.a.m < 400) {
+                    // ban 50 (quan tri 09/12 05:41 gui anh ban doc: nut de len hang nut tren, "cho no ra 1 goc"): ban doc dat o GOC PHAI, duoi hang nut
+                    x = W - w - 6;
+                }
+                y = (HdUi.docPhim() || main.a.m < 400) ? 38 : 22;                                         // ban 48 (quan tri 04:36 "nhich len tren"): sat duoi dong chu chay, tren thanh cong cu
                 h = HdUi.nutThu(g, x, y, w, chu, mau);
             } else {
                 chu = cuoi ? "Xuong thu" : "Goi thu";
