@@ -508,10 +508,67 @@ public final class HdUi {
     /** so cot cua bang do / shop / ruong (dp): ban HD man ngang rong -> 8 cot; con lai 5 nhu goc */
     public static int soCot() {
         try {
-            return hd() && main.a.m >= 420 ? 8 : 5;
+            return hd() && (main.a.m >= 420 || docTo()) ? 8 : 5;
         } catch (Throwable e) {
             return 5;
         }
+    }
+
+    /**
+     * ban 53 (quan tri 10/12 18:20, anh Ruong do: "thiet ke ruong do cho no rong ve phia duoi 1 ti"): dp.l = phan luoi lo them phia duoi
+     * 2 hang o (ban goc -e/2 = lo nua hang thu 3, duoi do la vung mo ta con trong nhieu). Bang co tu 3 hang mon tro len (dp.s, PatchFarmFx dua vao) -> lo DU
+     * hang thu 3 (-e), vung mo ta lui xuong nua o. Moi ban (JAR / doc / HD) nhu nhau. dp.l = 0 (shop, bang luoi day) giu nguyen.
+     */
+    public static int luoiL(int l, int soHang) {
+        try {
+            if (dp.f > 2) {
+                return l;                               // bang luoi day (khong co vung mo ta): so hang hien = dp.f (hangDay)
+            }
+            int r = l < 0 && soHang >= 3 ? -dp.e : l;
+            int them = soHang - (r < 0 ? 3 : 2);        // con bao nhieu hang mon chua hien
+            if (them > hangThem()) {
+                them = hangThem();
+            }
+            return them > 0 ? r - them * dp.e : r;
+        } catch (Throwable t) {
+            return l;
+        }
+    }
+
+    /**
+     * ban 53 (quan tri 10/12 18:25, anh Ruong do ban doc: "day cung v, thiet ke no rong ra ti nua"): ban DOC net cao man hinh con trong
+     * nhieu -> bang do / shop / ruong 8 cot (nhu ban ngang, 8 x 30 + 14 = 254 / 270) va cao them 3 hang o.
+     */
+    static boolean docTo() {
+        try {
+            return hd() && main.a.m >= 260 && main.a.m < 420 && main.a.n >= 440;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** so hang o them cua bang (dp) so voi ban goc: ban doc net cao 3, con lai 0 */
+    public static int hangThem() {
+        return docTo() ? 3 : 0;
+    }
+
+    /** dp.d (cao bang, goc 6e + 10) + hang them */
+    public static int bangCao(int d) {
+        try {
+            return d + hangThem() * dp.e;
+        } catch (Throwable t) {
+            return d;
+        }
+    }
+
+    /** dp.a(Graphics) ve mon cua (dp.f + hangVe()) hang ke tu hang dang cuon: goc 1 ; nay luoi lo them 1 hang (+ hang them) */
+    public static int hangVe() {
+        return 2 + hangThem();
+    }
+
+    /** so hang cua bang luoi day (dp.f = 5 o ban goc) */
+    public static int hangDay() {
+        return 5 + hangThem();
     }
 
     /** o luoi cua bang (dp.e): ban HD 30 -> 32 (bang cao 203 / 250, rong 8 x 32 + 14 = 270) */

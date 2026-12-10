@@ -228,7 +228,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("hd_di_muot", 0) == 2 && can.getOrDefault("hd_di_buoc", 0) == 1 && can.getOrDefault("hd_thu", 0) == 2 && can.getOrDefault("thu_muot", 0) == 2 && can.getOrDefault("thu_muot_fa", 0) == 1 && can.getOrDefault("thu_muot_hu", 0) == 1 && can.getOrDefault("chat_dong", 0) == 1 && can.getOrDefault("xep_phong", 0) == 1 && can.getOrDefault("kc_tu_u", 0) == 1 && can.getOrDefault("kc_tu_l", 0) == 1 && can.getOrDefault("kc_tu_e", 0) == 1 && can.getOrDefault("gw_o_do", 0) == 1
                 && can.getOrDefault("tp_tin", 0) == 1 && can.getOrDefault("tp_nap", 0) == 2 && can.getOrDefault("tp_cap_nhat", 0) == 1
                 && can.getOrDefault("tp_noi", 0) == 1 && can.getOrDefault("cs_menu", 0) == 1 && can.getOrDefault("menu_lenh", 0) == 1
-                && can.getOrDefault("quay_ve", 0) >= 1 && can.getOrDefault("quay_he", 0) == 1 && can.getOrDefault("quay_buoc", 0) == 1 && can.getOrDefault("menu_goc", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
+                && can.getOrDefault("quay_ve", 0) >= 1 && can.getOrDefault("quay_he", 0) == 1 && can.getOrDefault("quay_buoc", 0) == 1 && can.getOrDefault("menu_goc", 0) == 1 && can.getOrDefault("bang_o", 0) == 1 && can.getOrDefault("bang_y", 0) == 1 && can.getOrDefault("bang_l", 0) == 2 && can.getOrDefault("bang_ve", 0) == 1 && can.getOrDefault("bang_cao", 0) == 1 && can.getOrDefault("bang_hang", 0) == 2 && can.getOrDefault("bc_ta_ve", 0) >= 1 && can.getOrDefault("cot5_khac", 0) == 2 && can.getOrDefault("quay_dong", 0) == 1 && can.getOrDefault("quay_lenh", 0) == 1 && can.getOrDefault("quay_tick", 0) == 1 && can.getOrDefault("quay_mo", 0) == 1 && can.getOrDefault("quay_dau", 0) == 1 && can.getOrDefault("quay_giam", 0) == 1 && can.getOrDefault("quay_bo", 0) == 1 && can.getOrDefault("bang_cot", 0) >= 8 && can.getOrDefault("phong_cho", 0) == 1 && can.getOrDefault("ghe_kx", 0) >= 2 && can.getOrDefault("ghe_ja", 0) >= 2 && can.getOrDefault("gw_khung", 0) == 1 && can.getOrDefault("gw_chon", 0) == 1 && can.getOrDefault("o_luoi", 0) == 1 && can.getOrDefault("o_chon", 0) >= 1 && can.getOrDefault("quay_giu", 0) == 1 && can.getOrDefault("quay_san", 0) == 2 && can.getOrDefault("quay_luc", 0) == 1 && can.getOrDefault("dua_chip", 0) == 1 && can.getOrDefault("dua_nhan", 0) == 1 && can.getOrDefault("tp_dang_nhap", 0) == 2 && can.getOrDefault("thu_cap", 0) == 1 && can.getOrDefault("thu_ngau", 0) >= 2
                 && can.getOrDefault("hd_cam_truoc", 0) == 1 && can.getOrDefault("cham_dat", 0) >= 6
                 && can.getOrDefault("dau_shop", 0) == 1 && can.getOrDefault("ve_o", 0) == 2
                 && can.getOrDefault("ve_preview", 0) == 1 && can.getOrDefault("ve_noi", 0) == 1
@@ -2324,11 +2324,37 @@ public class PatchFarmFx {
                         op = Opcodes.IMUL;
                     }
                 }
+                if (op == Opcodes.PUTSTATIC && ((FieldInsnNode) nx).owner.equals("dp") && ((FieldInsnNode) nx).name.equals("f")) {
+                    mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "hangDay", "()I", false));   // ban 53: bang luoi day 5 hang -> 5 + hang them
+                    dem(can, "bang_hang");
+                    continue;
+                }
                 boolean cot = op == Opcodes.IMUL || op == Opcodes.IDIV || op == Opcodes.IREM
                         || (op == Opcodes.PUTSTATIC && ((FieldInsnNode) nx).owner.equals("dp") && ((FieldInsnNode) nx).name.equals("r"));
                 if (cot) {
                     mn.instructions.set(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "soCot", "()I", false));
                     dem(can, "bang_cot");
+                }
+            }
+            // ban 53: dp.a(Graphics) chi ve mon cua (dp.f + 1) hang ke tu hang dang cuon -> luoi hien nhieu hang hon thi hang duoi trong:
+            // "dp.f + 1" -> "dp.f + HdUi.hangVe()"
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                AbstractInsnNode a1 = n.getNext(), a2 = a1 == null ? null : a1.getNext();
+                if (n.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) n).owner.equals("dp") && ((FieldInsnNode) n).name.equals("f")
+                        && a1 != null && a1.getOpcode() == Opcodes.ICONST_1 && a2 != null && a2.getOpcode() == Opcodes.IADD) {
+                    mn.instructions.set(a1, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "hangVe", "()I", false));
+                    dem(can, "bang_ve");
+                }
+            }
+            // ban 53 (quan tri 10/12 "thiet ke ruong do cho no rong ve phia duoi 1 ti"): dp.i() dat dp.l (phan luoi lo them duoi 2 hang:
+            // -e/2 = nua hang) -> HdUi.luoiL: bang co tu 3 hang mon tro len thi lo them DU 1 hang (luoi 3 hang, vung mo ta lui xuong nua o)
+            if (mn.name.equals("i") && mn.desc.equals("()V") && (mn.access & Opcodes.ACC_STATIC) == 0) {
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.PUTSTATIC && ((FieldInsnNode) n).owner.equals("dp") && ((FieldInsnNode) n).name.equals("l")) {
+                        mn.instructions.insertBefore(n, new FieldInsnNode(Opcodes.GETSTATIC, "dp", "s", "I"));      // dp.s private -> dua vao tham so
+                        mn.instructions.insertBefore(n, new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "luoiL", "(II)I", false));
+                        dem(can, "bang_l");
+                    }
                 }
             }
             if (mn.name.equals("e") && mn.desc.equals("()V") && (mn.access & Opcodes.ACC_STATIC) != 0) {
@@ -2338,6 +2364,17 @@ public class PatchFarmFx {
                 l.add(new FieldInsnNode(Opcodes.PUTSTATIC, "dp", "e", "I"));
                 mn.instructions.insert(l);
                 dem(can, "bang_o");
+                // ban 53: cuoi dp.e(): dp.d = HdUi.bangCao(dp.d) (ban doc net cao: bang cao them 3 hang o)
+                for (AbstractInsnNode n : mn.instructions.toArray()) {
+                    if (n.getOpcode() == Opcodes.RETURN) {
+                        InsnList c = new InsnList();
+                        c.add(new FieldInsnNode(Opcodes.GETSTATIC, "dp", "d", "I"));
+                        c.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "HdUi", "bangCao", "(I)I", false));
+                        c.add(new FieldInsnNode(Opcodes.PUTSTATIC, "dp", "d", "I"));
+                        mn.instructions.insertBefore(n, c);
+                        dem(can, "bang_cao");
+                    }
+                }
             }
         }
     }
