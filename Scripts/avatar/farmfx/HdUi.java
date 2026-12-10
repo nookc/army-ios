@@ -541,15 +541,24 @@ public final class HdUi {
      */
     static boolean docTo() {
         try {
-            return hd() && main.a.m >= 260 && main.a.m < 420 && main.a.n >= 440;
+            return hd() && main.a.m >= 260 && main.a.m < 420;
         } catch (Throwable t) {
             return false;
         }
     }
 
-    /** so hang o them cua bang (dp) so voi ban goc: ban doc net cao 3, con lai 0 */
+    /** so hang o them cua bang (dp) so voi ban goc: ban doc net cao 0..3 theo chieu cao man, con lai 0 */
     public static int hangThem() {
-        return docTo() ? 3 : 0;
+        // ban 55: theo chieu cao man hinh dang co (bat ban phim ao thi man choi con ~320 -> 0 hang them, van 8 cot ; khong ban phim 480 -> 3)
+        try {
+            if (!docTo()) {
+                return 0;
+            }
+            int k = (main.a.n - 300) / 30;
+            return k < 0 ? 0 : k > 3 ? 3 : k;
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     /** dp.d (cao bang, goc 6e + 10) + hang them */
