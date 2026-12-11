@@ -251,6 +251,9 @@ public final class ThuMuot {
     // che cho tiep xuc): nguoi cuoi ha 1 diem (NANG 32: hong o 39 = mat yen do tren anh, truoc day ngoi tren mat yen 1 diem);
     // tam yen thu di dat (do tu phan yen toi khung dung): 0 Hon Don +1, 1 Bach Long +2, 2 Ngan Ha +2, 3 Anh Dao -2 (duong: ve phia dau).
     static final byte[] YEN_DAT = { 1, 2, 2, -2 };
+    /** ban 57: dy chuan (khung dau) cua tung thu di dat / cua moi thu bay - dy tu may chu lech bao nhieu thi nguoi cuoi nhich bay nhieu */
+    static final byte[] DY_DAT = { -69, -75, -75, -82 };
+    static final int DY_BAY = -83;
     // canh nguoi dang cuoi kieu nhin ngang (HdUi.veCanhNghieng, quan tri gui anh mau "Da chinh lai"): goc canh lui CANH_LUI ve sau lung;
     // canh xa nhich CANH_XA_X ve phia dau, CANH_XA_Y len cao
     static final int CANH_LUI = 3, CANH_XA_X = 3, CANH_XA_Y = 3;
@@ -497,7 +500,22 @@ public final class ThuMuot {
                 ox = -ox;
             }
             dichX = ox;
-            dichY = oy - NANG * s;
+            // ban 57 (quan tri 11/12 14:56 "vi tri ngoi thu cuoi cung chinh duoc luon dung k"): quan tri dich hinh thu len / xuong o trang
+            // quan tri (Vi tri do) -> dy cua mon lech khoi so chuan. Thu van dung tren mat dat, NGUOI CUOI nhich nguoc lai bay nhieu diem
+            // (thu xuong 3 = nguoi ngoi cao hon 3). Ngang: thu ve theo dx cua mon nen tu lech theo.
+            int lechYen = 0;
+            try {
+                int chuan = bay ? DY_BAY : (con >= 0 && con < DY_DAT.length ? DY_DAT[con] : f.e[0]);
+                lechYen = f.e[0] - chuan;
+                if (lechYen < -24) {
+                    lechYen = -24;
+                } else if (lechYen > 24) {
+                    lechYen = 24;
+                }
+            } catch (Throwable e3) {
+                lechYen = 0;
+            }
+            dichY = oy - (NANG + lechYen) * s;
             NgoiNgang.dau();
             if (NgoiNgang.BAT) {
                 dichY += NgoiNgang.HA * s;           // ban 41: than ngoi nhin ngang - ha ca nguoi cho mong cham yen
@@ -552,7 +570,7 @@ public final class ThuMuot {
                 return false;
             }
             fa f = (fa) p;
-            return f.e != null && a >= 0 && a < f.e.length && f.e[a] >= -26;
+            return f.e != null && a >= 0 && a < f.e.length && f.e[a] >= -31;       // ban 57: -26 -> -31 (hao quang bo suu tap lui 5 diem o may chu lan 200)
         } catch (Throwable e) {
             return false;
         }
