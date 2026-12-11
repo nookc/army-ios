@@ -1423,7 +1423,12 @@ public final class HdUi {
                 int bx = k.g, bw = k.f, bh = k.e, by0 = k.h;
                 if (bw >= 150 && bh >= 120 && bx >= 0 && bx + bw <= W && by0 >= 0 && by0 + bh <= H + 4) {
                     if (sr != null && sr.equals(kf.d)) {
-                        int x = bx + bw - NUT / 2 - 5, y = by0 + je.o - NUT / 2 + 3;
+                        // ban 56 (quan tri 11/12 13:15 anh nut X nua trong nua ngoai khung "dung de bi lech"): nut X nam GON trong khung,
+                        // goc tren phai, giua hang the (truoc: tam nut nam tren mep phai, thap hon dinh khung 1 hang the)
+                        int x = bx + bw - NUT - 7, y = by0 + (je.o - NUT) / 2 + 3;
+                        if (y < by0 + 4) {
+                            y = by0 + 4;
+                        }
                         if (x > W - NUT - 2) {
                             x = W - NUT - 2;
                         }
