@@ -1,0 +1,9 @@
+12/12 08:07:09 [app] khoi dong Army2.5.0 (Windows), man 320x400, jar trong exe
+12/12 08:07:09 [am thanh] khong mo duoc waveOut (se thu lai)
+12/12 08:07:09 [Boot] khoi dong coreLG.TerrainMidlet
+12/12 08:07:09 [am thanh] audio/x-wav 7180 byte: ok
+12/12 08:07:09 [am thanh] audio/x-wav 1834 byte: ok
+12/12 08:07:09 [am thanh] audio/x-wav 2934 byte: ok
+12/12 08:07:12 [Boot] giai nen san anh lon: 56 ms
+12/12 08:07:19 [am thanh] audio/x-wav 902214 byte: ok
+12/12 08:07:29 [app] hop nhap chu (kieu 0, toi da 500)
