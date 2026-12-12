@@ -1,0 +1,16 @@
+12/12 08:26:38 [app] khoi dong Avatar 2.5.8 (101), iOS 26.2, ban thuan (ma may)
+12/12 08:26:38 [app] le an toan: trai 38 phai 38 duoi 12 (diem game)
+12/12 08:26:38 [app] vao game HD: man 542x250 net x4 (tran man 874x402 diem)
+12/12 08:26:38 [gc] khoi dong: 471 thu vien da nap, GC xet 1021 vung du lieu (giu 3 cua app, bo 1018 cua he thong)
+12/12 08:26:38 [Boot] khoi dong main.GameMidlet
+12/12 08:26:41 index: 25
+12/12 08:26:41 saveLogin
+12/12 08:26:41 [Boot] giai nen san anh lon: 0 ms
+12/12 08:26:51 clickNewGame: false    1
+12/12 08:27:00 clickNewGame: false    0
+12/12 08:27:03 [mang] 127.0.0.1:14444 -> may chu
+12/12 08:27:03 setProviderAndClientType: frp2qrxacmig_,nld1com.noig_,trfrp1qr3555d328824d87-4t250ig_,xs4frp1qr11233r3yr7839372-3t251ig_,trfrp1qr3555d328824d87-2t250ig_,fvfrp1qr411233r8ddd484srg-1t252ig_,trfrp1qr3555d328824d870t250ig_,fvfrp1qr411233r8ddd484srg1t252ig_,trfrp1qr3555d328824d872t250ig_,xs4frp1qr11233r3yr78393723t251ig_,trfrp1qr3555d328824d874t250ig_,fvfrp1qr411233r8ddd484srg5t252    nld1    4nld1
+12/12 08:27:03 login: true    0
+12/12 08:27:03 loginaaaaaaaaaaaaaa: test1    123456
+12/12 08:27:08 [gc] sau tu kiem thu: 724 thu vien da nap, GC xet 1620 vung du lieu (giu 3 cua app, bo 1617 cua he thong)
+12/12 08:27:13 onDisconnected
