@@ -107,7 +107,6 @@ public class PatchFarmFx {
                 case "gt.class": data = va(va(data, PatchFarmFx::hoiShop, can, name), PatchFarmFx::moTruong, can, name); break;
                 case "jx.class": data = va(va(va(data, PatchFarmFx::thongTinXem, can, name), PatchFarmFx::moTruong, can, name), PatchFarmFx::veO, can, name); break;
                 case "fz.class": data = va(data, PatchFarmFx::veO, can, name); break;
-                case "id.class": data = va(data, PatchFarmFx::oCuaHang, can, name); break;
                 case "dp.class": data = va(va(data, PatchFarmFx::dauShop, can, name), PatchFarmFx::khungDong, can, name); break;
                 case "ho.class": data = va(data, PatchFarmFx::hdChonO, can, name); break;
                 case "kd.class":
@@ -244,7 +243,7 @@ public class PatchFarmFx {
                 && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2
                 && can.getOrDefault("cuoi_truoc", 0) == 1 && can.getOrDefault("cuoi_sau", 0) >= 2 && can.getOrDefault("cuoi_bong", 0) == 1 && can.getOrDefault("cuoi_bo_qua", 0) == 1
                 && can.getOrDefault("dau_chon", 0) == 1 && can.getOrDefault("menu_cuoi", 0) == 1
-                && can.getOrDefault("bo_mat_ruong", 0) == 2 && can.getOrDefault("o_cua_hang", 0) == 1;
+                && can.getOrDefault("bo_mat_ruong", 0) == 2;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -436,26 +435,6 @@ public class PatchFarmFx {
                         mn.instructions.set(m, moi);
                         n = moi;
                         dem(can, "ve_o");
-                    }
-                }
-            }
-        }
-    }
-
-    /** ban 61: o cua hang (id.a(Graphics, int, int)): ld.b(g, x, y, 0, 3) -> OAnh.veB (hinh mon to kin o, net) */
-    static void oCuaHang(ClassNode cn, Map<String, Integer> can) {
-        for (MethodNode mn : cn.methods) {
-            if (!mn.name.equals("a") || !mn.desc.equals("(" + G + "II)V")) {
-                continue;
-            }
-            for (AbstractInsnNode n = mn.instructions.getFirst(); n != null; n = n.getNext()) {
-                if (n instanceof MethodInsnNode) {
-                    MethodInsnNode m = (MethodInsnNode) n;
-                    if (m.getOpcode() == Opcodes.INVOKEVIRTUAL && m.owner.equals("ld") && m.name.equals("b") && m.desc.equals("(" + G + "IIII)V")) {
-                        MethodInsnNode moi = new MethodInsnNode(Opcodes.INVOKESTATIC, "OAnh", "veB", "(Lld;" + G + "IIII)V", false);
-                        mn.instructions.set(m, moi);
-                        n = moi;
-                        dem(can, "o_cua_hang");
                     }
                 }
             }

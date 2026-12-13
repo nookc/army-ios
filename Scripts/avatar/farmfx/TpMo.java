@@ -12,7 +12,7 @@ import main.GameMidlet;
  */
 public final class TpMo {
     /** so ban giao (may chu: Session.banApp) */
-    public static final int BAN = 61;      // ban 61: hinh mon trong o luoi to kin o, net (OAnh + lenh ve phong 0x47)
+    public static final int BAN = 60;      // ban 60: bo Tet (11 canh, 2 thu cuoi di dat moi, 11 hao quang duoi chan 12 khung 2 lop)
     /** mo san khi chua tung noi may chu: Dieu Ky (5), Mong Mo (6) */
     static final int[] MAC_DINH = {5, 6};
 

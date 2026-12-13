@@ -32,8 +32,6 @@ public class Graphics {
     int hdChan = Integer.MIN_VALUE;
     /** May HD: 0 = vat the thuong; 0x100 | pha = manh cua nhan vat (khong ap nguong kich thuoc bong; pha nhip tho) */
     int hdChanK;
-    /** Avatar ban 61: lan drawRegion KE TIEP ve phong / thu theo he so hdPhong / 256 (lay mau min tu diem anh that), C doc roi xoa */
-    int hdPhong;
 
     Graphics(Image target) {
         img = target;
@@ -196,11 +194,6 @@ public class Graphics {
         if (s >= 0x4870 && s <= 0x4877) {
             // May HD: chu de may chu bao (0 khong, 1 Giang sinh, 2 Tinh nhan, 3 Vui nhon, 4 Halloween)
             hdCanh(16 + (s - 0x4870));
-            return;
-        }
-        if ((s >>> 24) == 0x47) {
-            // Avatar ban 61: lan drawRegion ke tiep phong / thu theo he so (16 bit thap) / 256 - o do trong ruong, cua hang (OAnh)
-            hdPhong = s & 0xFFFF;
             return;
         }
         if (s == 0x4846) {

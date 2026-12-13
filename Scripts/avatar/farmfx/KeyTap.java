@@ -387,9 +387,6 @@ public final class KeyTap {
         if (l == null) {
             return;
         }
-        if (OAnh.ve(l, g, x, y)) {
-            return;                         // ban 61: hinh mon to kin o, net (OAnh)
-        }
         if (l.g >= 2000) {
             f im = fx.b((short) l.h);
             int o = dp.e - 4 * gy.Y;

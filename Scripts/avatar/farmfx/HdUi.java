@@ -508,10 +508,7 @@ public final class HdUi {
     /** so cot cua bang do / shop / ruong (dp): ban HD man ngang rong -> 8 cot; con lai 5 nhu goc */
     public static int soCot() {
         try {
-            if (docTo()) {
-                return 6;                           // ban 61 (quan tri 13/12 anh mau o to): ban doc net cao 6 cot o 40 (truoc 8 cot o 30)
-            }
-            return hd() && main.a.m >= 420 ? 8 : 5;
+            return hd() && (main.a.m >= 420 || docTo()) ? 8 : 5;
         } catch (Throwable e) {
             return 5;
         }
@@ -557,7 +554,7 @@ public final class HdUi {
             if (!docTo()) {
                 return 0;
             }
-            int k = (main.a.n - 300) / (dp.e > 0 ? dp.e : 30);        // ban 61: o 40 -> it hang them hon
+            int k = (main.a.n - 300) / 30;
             return k < 0 ? 0 : k > 3 ? 3 : k;
         } catch (Throwable t) {
             return 0;
@@ -586,9 +583,6 @@ public final class HdUi {
     /** o luoi cua bang (dp.e): ban HD 30 -> 32 (bang cao 203 / 250, rong 8 x 32 + 14 = 270) */
     public static int oLuoi(int e) {
         try {
-            if (docTo() && e == 30) {
-                return 40;                          // ban 61: 6 cot x 40 = 240, rong bang nhu 8 x 30 cu
-            }
             return hd() && main.a.m >= 420 && e == 30 ? 32 : e;
         } catch (Throwable t) {
             return e;
