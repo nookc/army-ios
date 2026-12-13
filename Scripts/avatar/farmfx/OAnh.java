@@ -23,6 +23,61 @@ public final class OAnh {
     private static final Hashtable HOP = new Hashtable();
     private static final Hashtable NHO = new Hashtable();
     static boolean bat = true;
+    static final int S_O_CO = 80;
+    /** ma mon (Integer) -> co rieng (Integer: 0 = co goc, 20..100 % o) */
+    private static final Hashtable CO = new Hashtable();
+    static int coCanh = 100, coThu = 100, coKhac = 0;
+    /** canh 6 khung (1000 canh, VIP, 3D, Tet): 2 = 2 nhip mo / khep (mac dinh, ban 62), 6 = du 6 khung */
+    public static int nhipCanh = 2;
+    /** ma thu cuoi (Integer) -> cho ngoi nguoi cuoi (Integer, diem, duong = len) */
+    private static Hashtable NGOI = new Hashtable();
+
+    /** cho ngoi nguoi cuoi quan tri dat cho thu cuoi id (diem, duong = len) */
+    public static int ngoi(int id) {
+        Hashtable n = NGOI;
+        if (n.isEmpty()) {
+            return 0;
+        }
+        Object v = n.get(new Integer(id));
+        return v == null ? 0 : ((Integer) v).intValue();
+    }
+
+    /** TuDong.tin (kenh 119, muc con S_O_CO): byte canh, byte thu, byte khac, int n, n x (int ma mon, byte co) */
+    public static void tin(java.io.DataInputStream d) {
+        try {
+            int a = d.readByte(), b = d.readByte(), c = d.readByte();
+            int n = d.readInt();
+            Hashtable m = new Hashtable();
+            for (int i = 0; i < n; i++) {
+                int id = d.readInt();
+                m.put(new Integer(id), new Integer(d.readByte()));
+            }
+            synchronized (CO) {
+                CO.clear();
+                java.util.Enumeration e = m.keys();
+                while (e.hasMoreElements()) {
+                    Object k = e.nextElement();
+                    CO.put(k, m.get(k));
+                }
+            }
+            coCanh = a;
+            coThu = b;
+            coKhac = c;
+            int k = d.readInt();
+            Hashtable ng = new Hashtable();
+            for (int i = 0; i < k; i++) {
+                int id = d.readInt();
+                ng.put(new Integer(id), new Integer(d.readByte()));
+            }
+            NGOI = ng;
+            if (d.available() > 0) {
+                int nc = d.readByte();
+                nhipCanh = nc == 6 ? 6 : 2;
+            }
+        } catch (Throwable e) {
+        }
+    }
+
     static final int LE = 1, PHONG_MAX = 4;          // quan tri 14/12 01:17 (anh mau canh kin o): hinh sat mep o
 
     private static boolean thuPhong(Graphics g) {
@@ -102,6 +157,14 @@ public final class OAnh {
         if (!bat || p == null || p.g == -1 || g == null) {
             return false;
         }
+        // ban 62 (quan tri 13/12 20:46: "may vien kim cuong, quan gi dung phong to, canh voi thu thi co the duoc chu may kia cho nhu binh
+        // thuong" ; 02:48: "admin co the chinh onl luon duoc, quan ao canh j co the chinh kich co luon"): co hinh = % o, may chu gui (S_O_CO):
+        // mac dinh canh (lop 5, 6) / thu (lop -1) kin o, mon khac co goc ; quan tri dat rieng tung mon tren trang "Sua mon do"
+        Object rieng = CO.isEmpty() ? null : CO.get(new Integer(p.g));
+        int pt = rieng != null ? ((Integer) rieng).intValue() : (p.j == 5 || p.j == 6) ? coCanh : p.j == -1 ? coThu : coKhac;
+        if (pt <= 0) {
+            return false;
+        }
         try {
             f chon = null;
             int[] hc = null;
@@ -134,7 +197,10 @@ public final class OAnh {
             if (o < 6) {
                 return false;
             }
-            int q = o * 256 / (hc[2] > hc[3] ? hc[2] : hc[3]);
+            int q = o * pt * 256 / 100 / (hc[2] > hc[3] ? hc[2] : hc[3]);
+            if (rieng == null && q > 2 * 256) {
+                return false;       // mac dinh: hinh ve diem nho (phai phong qua 2 lan) phong to se vo khoi -> ve nhu cu ; dat rieng thi theo so da dat
+            }
             if (q > PHONG_MAX * 256) {
                 q = PHONG_MAX * 256;
             }

@@ -160,7 +160,7 @@ public final class ThuMuot {
             }
             xemC[cap] = nay;
             boolean ok = true;
-            for (int i = 0; i < CN; i++) {
+            for (int i = 0; i < CN; i += OAnh.nhipCanh == 2 ? 3 : 1) {      // ban 62: 2 nhip chi can khung 0 (mo) va 3 (dong)
                 f a = fx.b((short) (goc + i));
                 if (a == null || a.d == -1 || a.a == null) {
                     ok = false;
@@ -186,10 +186,18 @@ public final class ThuMuot {
      * -> canh vo cung nhip voi thu (1 lan vo / 1 vong buoc chan / vong bay cua thu, theo toc do game); khong cuoi -> theo thoi gian.
      */
     private static int khungCanh(long nay, int cap) {
+        int k;
         if (dangCuoi != null && kCuoi >= 0 && kCuoi < N) {
-            return kCuoi * CN / N;
+            k = kCuoi * CN / N;
+        } else {
+            k = (int) (((nay + cap * 137L) % CANH) * CN / CANH);
         }
-        return (int) (((nay + cap * 137L) % CANH) * CN / CANH);
+        // ban 62 (quan tri 14/12 03:05: "nhieu cai canh moi kia, fix lai chi can 2 nhip vay canh va dong canh thoi, no nhieu thanh ra xau
+        // voi nang"): mac dinh 2 nhip - khung 0 (canh mo) / khung 3 (canh khep) ; quan tri dat 6 = vo du 6 khung nhu cu (Cai dat game)
+        if (OAnh.nhipCanh == 2) {
+            return k < CN / 2 ? 0 : 3;
+        }
+        return k;
     }
 
     /** ma anh game goc dinh ve -> ma anh khung muot (hoac giu nguyen) */
@@ -359,7 +367,7 @@ public final class ThuMuot {
     // tam yen thu di dat (do tu phan yen toi khung dung): 0 Hon Don +1, 1 Bach Long +2, 2 Ngan Ha +2, 3 Anh Dao -2 (duong: ve phia dau).
     static final byte[] YEN_DAT = { 1, 2, 2, -2 };
     /** ban 57: dy chuan (khung dau) cua tung thu di dat / cua moi thu bay - dy tu may chu lech bao nhieu thi nguoi cuoi nhich bay nhieu */
-    static final byte[] DY_DAT = { -69, -75, -75, -82 };
+    static final byte[] DY_DAT = { -69, -75, -75, -82, -83, -83 };    // ban 62: them con 4 / 5 (bo Tet) - truoc thieu nen doi co / dich thu khong keo nguoi cuoi theo
     static final int DY_BAY = -83;
     // canh nguoi dang cuoi kieu nhin ngang (HdUi.veCanhNghieng, quan tri gui anh mau "Da chinh lai"): goc canh lui CANH_LUI ve sau lung;
     // canh xa nhich CANH_XA_X ve phia dau, CANH_XA_Y len cao
@@ -616,10 +624,13 @@ public final class ThuMuot {
             try {
                 int chuan = bay ? DY_BAY : (con >= 0 && con < DY_DAT.length ? DY_DAT[con] : f.e[0]);
                 lechYen = f.e[0] - chuan;
-                if (lechYen < -24) {
-                    lechYen = -24;
-                } else if (lechYen > 24) {
-                    lechYen = 24;
+                // ban 62 (quan tri 13/12 20:58 "chinh nho di thi no bi ngoi tren khong trung, add vo vi tri nguoi ngoi"): cho ngoi rieng tung
+                // thu cuoi do quan tri dat (S_O_CO, duong = len) cong them, khong dich hinh con thu
+                lechYen += OAnh.ngoi(f.g);
+                if (lechYen < -48) {
+                    lechYen = -48;
+                } else if (lechYen > 48) {
+                    lechYen = 48;
                 }
             } catch (Throwable e3) {
                 lechYen = 0;
