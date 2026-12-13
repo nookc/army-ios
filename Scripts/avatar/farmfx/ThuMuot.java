@@ -40,6 +40,104 @@ public final class ThuMuot {
     static final int F0 = -26600, F1 = -26000;
     private static final boolean[] duF = new boolean[(F1 - F0) / CN];
     private static final long[] xemF = new long[(F1 - F0) / CN];
+    // Ban 60 (quan tri 13/12 gui "bo Tet ban 14"): dai thu tu - 11 canh Tet 22120..22130, ma anh -24460 .. -24395 (may chu lan 218+).
+    static final int H0 = -24460, H1 = -24394;
+    private static final boolean[] duH = new boolean[(H1 - H0) / CN];
+    private static final long[] xemH = new long[(H1 - H0) / CN];
+    // Ban 60: thu cuoi di dat tu con thu 5 tro di (con >= E_MOI): 48 khung muot MUOT2B + (con - E_MOI) * 48 (dai MUOT2 cu dung dai thu bay).
+    static final int E_MOI = 4, MUOT2B = 31600;
+    // Ban 60: HAO QUANG DUOI CHAN 12 khung 2 lop (bo Tet): moi mon QN ma anh tu Q0: +0..11 lop SAU (ve sau nguoi), +12..23 lop TRUOC (ve de
+    // len chan nguoi), +24 / +25 = 2 anh gop ma mon khai bao (app cu ve 2 anh nay), +26 bieu tuong. 1 vong HQ_MS.
+    static final int Q0 = 32100, QN = 28, Q_SO = 11, Q1 = Q0 + QN * Q_SO, HQ_MS = 1250;
+    private static final boolean[] duQ = new boolean[Q_SO];
+    private static final long[] xemQ = new long[Q_SO];
+    private static int hqLop;                                   // 0 = dang ve lop sau, 1 = lop truoc
+    private static ld hqP;                                      // hao quang Tet cua nguoi dang ve (cho ve lop truoc o cuoiSau)
+    private static int hqA, hqX, hqY, hqD;
+
+    /** canh 3D ve "nguyen ban" (100 canh 3D + 11 canh Tet) */
+    public static boolean laCanh3d(int c0) {
+        return (c0 >= F0 && c0 < F1) || (c0 >= H0 && c0 < H1);
+    }
+
+    /** mon hao quang duoi chan 12 khung 2 lop (bo Tet) */
+    public static boolean laHqTet(ld p) {
+        try {
+            if (p == null || p.j != 3 || !(p instanceof fa)) {
+                return false;
+            }
+            short[] c = ((fa) p).c;
+            return c != null && c.length > 0 && c[0] >= Q0 && c[0] < Q1;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** ma anh gop (+24 / +25) -> khung theo thoi gian cua lop dang ve ; chua tai du 24 khung: giu anh gop (lop truoc: -1 = khong ve) */
+    private static short hq(short id) {
+        int h = (id - Q0) / QN;
+        int goc = Q0 + h * QN;
+        if (id - goc < 24 || id - goc > 25) {
+            return id;
+        }
+        long nay = System.currentTimeMillis();
+        if (!duQ[h]) {
+            if (nay - xemQ[h] < 500 && nay >= xemQ[h]) {
+                return id;
+            }
+            xemQ[h] = nay;
+            boolean ok = true;
+            for (int i = 0; i < 24; i++) {
+                f a = fx.b((short) (goc + i));
+                if (a == null || a.d == -1 || a.a == null) {
+                    ok = false;
+                }
+            }
+            if (!ok) {
+                return id;
+            }
+            duQ[h] = true;
+        }
+        int x = TocDo.x < 1 ? 1 : TocDo.x;
+        int k = (int) (((nay * x + h * 137L) % HQ_MS) * N / HQ_MS);
+        short moi = (short) (goc + (hqLop == 1 ? 12 : 0) + k);
+        f a = fx.b(moi);
+        if (a == null || a.d == -1 || a.a == null) {
+            duQ[h] = false;
+            xemQ[h] = 0;
+            return id;
+        }
+        return moi;
+    }
+
+    /** HdUi.vePhan: vua ve lop sau cua hao quang Tet -> nho lai de ve lop truoc sau khi ve xong nguoi */
+    public static void hqNho(ld p, int a, int x, int y, int d) {
+        hqP = p;
+        hqA = a;
+        hqX = x;
+        hqY = y;
+        hqD = d;
+    }
+
+    /** cuoi hn.a(Graphics): lop truoc cua hao quang Tet (phan vong gan nguoi xem) ve de len chan nguoi / chan thu, o mat dat */
+    private static void hqTruoc(Graphics g) {
+        ld p = hqP;
+        hqP = null;
+        if (p == null) {
+            return;
+        }
+        try {
+            int h = (((fa) p).c[0] - Q0) / QN;
+            if (h < 0 || h >= Q_SO || !duQ[h]) {
+                return;                                         // chua tai du khung: app dang ve anh gop (1 lop)
+            }
+            hqLop = 1;
+            HdUi.vePhan0(p, g, hqA, hqX, hqY, hqD);
+        } catch (Throwable e) {
+        } finally {
+            hqLop = 0;
+        }
+    }
 
     // Ban 36: thu cuoi 3D canh lua (Creature Kit, quan tri 06/12: "canh thay bang lua dang chay ruc ro khi vay"): anh goc
     // 30900..30959 (4 anh / con, toi da 15 con) -> khung muot 31180 + con * 12 + khung (may chu lan 106+). Cung cach doi khung theo
@@ -106,7 +204,16 @@ public final class ThuMuot {
             if (id >= F0 && id < F1) {
                 return canh(id, F0, duF, xemF);
             }
+            if (id >= H0 && id < H1) {
+                return canh(id, H0, duH, xemH);
+            }
+            if (id >= Q0 && id < Q1) {
+                return hq(id);
+            }
             if (id >= E0 && id < E1) {
+                if (((id - E0) >> 2) >= E_MOI) {
+                    return id;                                  // ban 60: thu moi chi co bo 48 khung o MUOT2B (dung khi cuoi) - o day giu anh goc
+                }
                 return muot(id, p, E0, MUOT2, duE, xemE);
             }
             if (id < ANH0 || id >= ANH1) {
@@ -437,6 +544,8 @@ public final class ThuMuot {
 
     /** dau hn.a(Graphics) */
     public static void cuoiTruoc(hn p, Graphics g) {
+        hqP = null;
+        hqLop = 0;
         dangCuoi = null;
         anNguoi = false;
         sauCho = false;
@@ -454,7 +563,7 @@ public final class ThuMuot {
             boolean bay = f.c[0] >= B0;
             int con = bay ? (f.c[0] - B0) >> 2 : (f.c[0] - E0) >> 2;
             int idx = bay ? NE + con : con;
-            int m0 = (bay ? MUOT3 : MUOT2) + con * M2;
+            int m0 = bay ? MUOT3 + con * M2 : con >= E_MOI ? MUOT2B + (con - E_MOI) * M2 : MUOT2 + con * M2;      // ban 60: dai moi cho thu di dat con >= 4
             boolean di = p.H == 1;
             int k = khungCuoi(p, System.currentTimeMillis(), di, con, bay);
             short sau, truoc = -1;
@@ -492,7 +601,7 @@ public final class ThuMuot {
             if (!bay && con < YEN_DAT.length) {
                 ox = YEN_DAT[con] * s;                          // ban 40: tam yen rieng tung thu
             }
-            if (muot && di && !bay) {
+            if (muot && di && !bay && con < E_MOI) {              // ban 60: thu moi (con >= 4) ve yen dung yen 1 cho ca luc di -> nguoi khong nhun theo bang cu
                 ox += yen(YEN_X, con < YEN_X.length ? con : 0, k, s);       // thu 2, 3 cung bo khung di voi thu 0
                 oy = yen(YEN_Y, con < YEN_Y.length ? con : 0, k, s);
             }
@@ -570,6 +679,9 @@ public final class ThuMuot {
                 return false;
             }
             fa f = (fa) p;
+            if (laHqTet(p)) {
+                return true;                                    // ban 60: hao quang duoi chan (khung cao 90, dy -75) luon nam o mat dat
+            }
             return f.e != null && a >= 0 && a < f.e.length && f.e[a] >= -31;       // ban 57: -26 -> -31 (hao quang bo suu tap lui 5 diem o may chu lan 200)
         } catch (Throwable e) {
             return false;
@@ -609,7 +721,13 @@ public final class ThuMuot {
         }
         sauCho = false;
         kCuoi = -1;
+        boolean an = anNguoi;
         anNguoi = false;
+        if (!an) {
+            hqTruoc(g);                             // ban 60: lop truoc cua hao quang Tet
+        } else {
+            hqP = null;
+        }
         VaoKhu.sau(p, g);                           // ban 38: tra vung cat (sau lop truoc cua thu cuoi), hat sang
     }
 

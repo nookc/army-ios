@@ -2103,6 +2103,9 @@ public final class HdUi {
         if (p == null) {
             return;                             // game goc: mat bieu cam tro vao mon khong co -> null -> ca khung hong
         }
+        if (p.j == 3 && ThuMuot.laHqTet(p)) {
+            ThuMuot.hqNho(p, a, x, y, d);       // ban 60: lop truoc cua hao quang Tet ve sau khi ve xong nguoi (ThuMuot.cuoiSau)
+        }
         if (ThuMuot.dangVeCuoi()) {
             if (ThuMuot.anNguoi()) {
                 return;                         // ban 42: hinh thu chua tai xong -> chua ve nguoi cuoi (ca canh, hao quang)
@@ -2240,8 +2243,12 @@ public final class HdUi {
         }
     }
 
-    private static void vePhan0(ld p, Graphics g, int a, int x, int y, int d) {
+    static void vePhan0(ld p, Graphics g, int a, int x, int y, int d) {
         boolean hq = HaoQuang.la(p);                // ban 38: hao quang co khung cung chuyen dong + sao lap lanh
+        boolean hqTet = ThuMuot.laHqTet(p);         // ban 60: hao quang duoi chan 12 khung (bo Tet) da du hieu ung -> ve nguyen ban, khong them sao / phap phong
+        if (hqTet) {
+            hq = false;
+        }
         if (!hd()) {
             try {
                 p.a(g, a, x, y, d);
@@ -2258,7 +2265,7 @@ public final class HdUi {
         try {
             if (p instanceof fa && p.j == 5) {
                 short c0 = ((fa) p).c[0];
-                canh3d = c0 >= ThuMuot.F0 && c0 < ThuMuot.F1;
+                canh3d = ThuMuot.laCanh3d(c0);
             }
         } catch (Throwable e) {
         }
@@ -2275,7 +2282,7 @@ public final class HdUi {
             if (kieu != 0) {
                 g.setStrokeStyle(0x4880 + kieu);
             }
-            if (canh3d && !canhNoi) {
+            if ((canh3d && !canhNoi) || hqTet) {
                 g.setStrokeStyle(0x4855);       // ban 42: canh 3D da co san khoi / vien / sang -> ve nguyen ban (khong chong them khoi noi)
             }
         } catch (Throwable e) {
@@ -2302,7 +2309,7 @@ public final class HdUi {
         try {
             g.setStrokeStyle(0x4880);
             g.setStrokeStyle(0x4854);
-            if (canh3d) {
+            if (canh3d || hqTet) {
                 g.setStrokeStyle(0x4850);       // tra lai che do vat the dong
             }
         } catch (Throwable e) {
