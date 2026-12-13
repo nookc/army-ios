@@ -27,8 +27,6 @@ public final class OAnh {
     /** ma mon (Integer) -> co rieng (Integer: 0 = co goc, 20..100 % o) */
     private static final Hashtable CO = new Hashtable();
     static int coCanh = 100, coThu = 100, coKhac = 0;
-    /** canh 6 khung (1000 canh, VIP, 3D, Tet): 2 = 2 nhip mo / khep (mac dinh, ban 62), 6 = du 6 khung */
-    public static int nhipCanh = 2;
     /** ma thu cuoi (Integer) -> cho ngoi nguoi cuoi (Integer, diem, duong = len) */
     private static Hashtable NGOI = new Hashtable();
 
@@ -70,10 +68,6 @@ public final class OAnh {
                 ng.put(new Integer(id), new Integer(d.readByte()));
             }
             NGOI = ng;
-            if (d.available() > 0) {
-                int nc = d.readByte();
-                nhipCanh = nc == 6 ? 6 : 2;
-            }
         } catch (Throwable e) {
         }
     }

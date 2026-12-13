@@ -160,7 +160,7 @@ public final class ThuMuot {
             }
             xemC[cap] = nay;
             boolean ok = true;
-            for (int i = 0; i < CN; i += OAnh.nhipCanh == 2 ? 3 : 1) {      // ban 62: 2 nhip chi can khung 0 (mo) va 3 (dong)
+            for (int i = 0; i < CN; i++) {
                 f a = fx.b((short) (goc + i));
                 if (a == null || a.d == -1 || a.a == null) {
                     ok = false;
@@ -186,18 +186,10 @@ public final class ThuMuot {
      * -> canh vo cung nhip voi thu (1 lan vo / 1 vong buoc chan / vong bay cua thu, theo toc do game); khong cuoi -> theo thoi gian.
      */
     private static int khungCanh(long nay, int cap) {
-        int k;
         if (dangCuoi != null && kCuoi >= 0 && kCuoi < N) {
-            k = kCuoi * CN / N;
-        } else {
-            k = (int) (((nay + cap * 137L) % CANH) * CN / CANH);
+            return kCuoi * CN / N;
         }
-        // ban 62 (quan tri 14/12 03:05: "nhieu cai canh moi kia, fix lai chi can 2 nhip vay canh va dong canh thoi, no nhieu thanh ra xau
-        // voi nang"): mac dinh 2 nhip - khung 0 (canh mo) / khung 3 (canh khep) ; quan tri dat 6 = vo du 6 khung nhu cu (Cai dat game)
-        if (OAnh.nhipCanh == 2) {
-            return k < CN / 2 ? 0 : 3;
-        }
-        return k;
+        return (int) (((nay + cap * 137L) % CANH) * CN / CANH);
     }
 
     /** ma anh game goc dinh ve -> ma anh khung muot (hoac giu nguyen) */

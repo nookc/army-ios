@@ -1426,7 +1426,11 @@ static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im
     const uint32_t *nguon = AD(im->f_argb__5b, uint32_t);
     int stride = im->f_w_I, kind0;
     hd_ent *pin = 0;
-    if (s < k && gfx_hdk > 1) {
+    /* ban 62 (quan tri 14/12 03:26 "game phai muot k lag"): chi lay ban phong to (hd_get) khi o dich CAN nhieu diem anh hon anh goc.
+     * Hinh to (canh 3D 494 x 350, thu cuoi) thu vao o ruong chi can diem anh goc -> khong bat may dung ban x4 (~2,8 MB / khung, xBRZ
+     * ton CPU) chi de thu nho lai: mo ruong nhieu canh / thu khong con giat. */
+    int can_w = (int)(((int64_t)w * q * k + 128) / 256), can_h = (int)(((int64_t)h * q * k + 128) / 256);
+    if (s < k && gfx_hdk > 1 && (can_w > w * s || can_h > h * s)) {
         int s2;
         const uint32_t *p2 = img_px(t, im, k, &stride, &s2, &kind0, &pin);
         if (p2 && s2 > s) {
