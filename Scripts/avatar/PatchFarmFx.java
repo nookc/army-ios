@@ -75,6 +75,7 @@ public class PatchFarmFx {
                 case "dm.class": data = va(data, PatchFarmFx::tocDoCaiDat, can, name); break;
                 case "kc.class": data = va(data, PatchFarmFx::cayRong, can, name); break;
                 case "cd.class": data = va(data, PatchFarmFx::menuCuoi, can, name); break;
+                case "eh.class": data = va(data, PatchFarmFx::boMatRuong, can, name); break;
                 case "ir.class": data = va(va(va(data, PatchFarmFx::oDat, can, name), PatchFarmFx::chamVat, can, name), PatchFarmFx::hdVeVat, can, name); data = va(data, PatchFarmFx::chuongGa, can, name); data = va(data, PatchFarmFx::dauChon, can, name);
                     if (System.getProperty("goloi") != null) {
                         data = va(data, PatchFarmFx::goLoiIr, can, name);       // CHI ban thu (-Dgoloi=1): chen diem theo doi
@@ -241,7 +242,8 @@ public class PatchFarmFx {
                 && can.getOrDefault("bc_luot_lai", 0) == 1 && can.getOrDefault("bb_sau", 0) == 1 && can.getOrDefault("khung_dong", 0) == 1 && can.getOrDefault("bc_that", 0) == 1 && can.getOrDefault("bc_bong_tren", 0) >= 1 && can.getOrDefault("bong_kep", 0) == 1 && can.getOrDefault("ban_dac_biet", 0) == 1 && can.getOrDefault("np_ve", 0) >= 1 && can.getOrDefault("np_cham", 0) == 1
                 && can.getOrDefault("ga_dat", 0) >= 1 && can.getOrDefault("ga_cham", 0) == 1 && can.getOrDefault("ga_goi_ir", 0) == 1 && can.getOrDefault("ga_goi_go", 0) == 2
                 && can.getOrDefault("cuoi_truoc", 0) == 1 && can.getOrDefault("cuoi_sau", 0) >= 2 && can.getOrDefault("cuoi_bong", 0) == 1 && can.getOrDefault("cuoi_bo_qua", 0) == 1
-                && can.getOrDefault("dau_chon", 0) == 1 && can.getOrDefault("menu_cuoi", 0) == 1;
+                && can.getOrDefault("dau_chon", 0) == 1 && can.getOrDefault("menu_cuoi", 0) == 1
+                && can.getOrDefault("bo_mat_ruong", 0) == 2;
         if (!ok) {
             System.out.println("PatchFarmFx: SO CHO SUA KHONG KHOP -> dung");
             new File(a[1]).delete();
@@ -1763,6 +1765,33 @@ public class PatchFarmFx {
                     mn.instructions.insert(n, new InsnNode(Opcodes.ICONST_0));
                     mn.instructions.set(n, new InsnNode(Opcodes.POP));
                     dem(can, "menu_chon");
+                }
+            }
+        }
+    }
+
+    /**
+     * Ban 59 (quan tri 13/12: "cho bo mat trong ruong luon"): eh.a() = nut "Bo" o man Do dang mac / Ruong do. Ban goc tinh mon can bo theo o
+     * dang chon trong danh sach DA LOC mat (lop 30) + mat (lop 40). Danh sach Do dang mac cung loc 2 lop nay (dung), nhung Ruong do thi hien
+     * DU ca mat / mat -> bam Bo len mat / mat trong ruong khong co gi xay ra (phai ra NPC). Sua: chi loc khi la Do dang mac (eh.c == 0) ;
+     * o Ruong do (eh.c == 1) so sanh voi 30 - 1000 / 40 - 1000 (khong lop nao bang) = khong loc -> o chon khop dung mon, bo duoc mat / mat.
+     */
+    static void boMatRuong(ClassNode cn, Map<String, Integer> can) {
+        for (MethodNode mn : cn.methods) {
+            if (mn.instructions == null || !mn.name.equals("a") || !mn.desc.equals("()V")) {
+                continue;
+            }
+            for (AbstractInsnNode n : mn.instructions.toArray()) {
+                if (n.getOpcode() == Opcodes.BIPUSH && (((IntInsnNode) n).operand == 30 || ((IntInsnNode) n).operand == 40)
+                        && n.getNext() != null && (n.getNext().getOpcode() == Opcodes.IF_ICMPEQ || n.getNext().getOpcode() == Opcodes.IF_ICMPNE)) {
+                    InsnList l = new InsnList();
+                    l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    l.add(new FieldInsnNode(Opcodes.GETFIELD, "eh", "c", "I"));
+                    l.add(new IntInsnNode(Opcodes.SIPUSH, 1000));
+                    l.add(new InsnNode(Opcodes.IMUL));
+                    l.add(new InsnNode(Opcodes.ISUB));
+                    mn.instructions.insert(n, l);
+                    dem(can, "bo_mat_ruong");
                 }
             }
         }
