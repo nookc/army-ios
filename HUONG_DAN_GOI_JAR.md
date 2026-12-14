@@ -14,7 +14,7 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
 
 - **＋**: thêm tab — nhập file `.jar` mới, mở game trong thư viện (game vừa nhập nằm trên cùng), hoặc mở lại tab đang treo ngầm. Game đang mở thì chạm để **mở thêm bản mới**: dữ liệu lưu riêng, đăng nhập được tài khoản khác, chạy song song.
 - **⚙ Cài đặt** (biểu tượng thanh trượt): tùy chỉnh bàn phím ảo — Di chuyển phím (kéo từng phím tới chỗ muốn, bấm Xong), Đổi kích thước nhóm phím, Nút hiển thị (ẩn bớt phím), Chọn bố cục, Hiện / ẩn bàn phím ảo, Đặt lại bàn phím. Vị trí lưu riêng cho từng game.
-- **x1**: tốc độ game x1 / x2 / x5 / x10 / x20 (đồng hồ, sleep, timer của game chạy nhanh gấp N; áp dụng cho mọi tab). Giới hạn khung hình cũng tăng theo tốc độ, nên game chạy theo khung hình cũng nhanh lên. Game nặng có thể không đạt hết tốc độ vì giới hạn máy.
+- **x1**: tốc độ game x1 / x2 / x3 / x5 (đồng hồ, sleep, timer của game chạy nhanh gấp N; áp dụng cho mọi tab). Giới hạn khung hình cũng tăng theo tốc độ, nên game chạy theo khung hình cũng nhanh lên. Game nặng có thể không đạt hết tốc độ vì giới hạn máy.
 - Chạm tab để chuyển. Tab đang mở có nút **✕**: **Ẩn tab (vẫn treo)** — game vẫn chạy, giữ kết nối, mở lại bằng ＋ (mục "Đang treo ngầm"); hoặc **Thoát game**.
 - **⏺**: ghi thao tác / auto click (chỉ chạy cho tab đang mở; đổi tab thì tự dừng):
   - **Ghi thao tác** → chơi bình thường → bấm nút đỏ để dừng & lưu. Bản ghi lưu theo từng game, phát lại 1 lần / 5 / 10 / 50 lần / lặp mãi.
@@ -29,6 +29,32 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
 - Bàn phím mặc định phủ kín phần dưới màn game: hàng trên **L | abc | R**, dưới là 8 hướng + F; **ẩn phím số**.
 - **abc**: ẩn phím ảo, mở bàn phím iPhone để gõ chữ / số thẳng vào game (gõ số = phím số). Chạm vào màn game (hoặc bấm Xong) là bàn phím iPhone đóng, phím ảo hiện lại.
 - Đổi lại bàn phím đủ số: menu trong game → Bàn phím → Chọn bố cục.
+
+## Game có sẵn (tải về là chơi)
+
+- Thư viện có mục **Game có sẵn**: bấm **Tải** → app tự tải `.jar`, tự nhập và vào game. Đã tải thì nút thành **Chơi**.
+- Danh sách lấy từ file JSON trên mạng. Mặc định: `catalog/games.json` trong nhánh `chay-jar-tu-them` (sửa file là app thấy, không cần build lại). Muốn đặt trên web riêng: Cài đặt → **Game có sẵn** → dán link file JSON.
+- Mẫu file:
+
+```json
+{
+  "title": "Game có sẵn",
+  "games": [
+    {
+      "id": "avatar250",
+      "name": "Avatar 250",
+      "vendor": "TeaMobi",
+      "version": "1",
+      "description": "Avatar 250 · Ngôi Nhà Hạnh Phúc",
+      "jar": "https://avatar250new.com/Avatar250.jar",
+      "icon": "https://.../icon.png"
+    }
+  ]
+}
+```
+
+- `id` cố định, không đổi (app dùng để nhớ game đã tải). `icon`, `description`, `vendor` không bắt buộc.
+- Có jar mới: thay file jar trên server rồi **tăng `version`** (vd "1" → "2") → người chơi thấy nút **Cập nhật**, bấm là tải bản mới, giữ nguyên dữ liệu / đăng nhập.
 
 ## Treo game (chạy ngầm khi tắt màn hình)
 

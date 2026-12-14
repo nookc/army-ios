@@ -1,0 +1,22 @@
+{
+  "title": "Game có sẵn",
+  "games": [
+    {
+      "id": "avatar250",
+      "name": "Avatar 250",
+      "vendor": "TeaMobi",
+      "version": "1",
+      "description": "Avatar 250 · Ngôi Nhà Hạnh Phúc",
+      "jar": "https://avatar250new.com/Avatar250.jar"
+    },
+    {
+      "id": "army250",
+      "name": "Army2.5.0",
+      "vendor": "Army250",
+      "version": "1",
+      "description": "Mobi Army 2 · bắn súng tọa độ · 21 MB",
+      "jar": "https://raw.githubusercontent.com/nookc/army-ios/main/Bundled/Army250.jar",
+      "icon": "https://raw.githubusercontent.com/nookc/army-ios/main/Bundled/AppIcon.png"
+    }
+  ]
+}

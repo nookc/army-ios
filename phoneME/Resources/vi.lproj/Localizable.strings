@@ -451,3 +451,14 @@
 "Reset keyboard" = "Đặt lại bàn phím";
 "Show / hide virtual keyboard" = "Hiện / ẩn bàn phím ảo";
 "Setup" = "Cài đặt";
+"Available games" = "Game có sẵn";
+"Download" = "Tải";
+"Play" = "Chơi";
+"Update" = "Cập nhật";
+"The game list link is invalid." = "Link danh sách game không hợp lệ.";
+"The server answered with error %d." = "Server báo lỗi %d.";
+"Could not load the game list: %@" = "Không tải được danh sách game: %@";
+"Exit %@ before updating it." = "Thoát %@ trước khi cập nhật.";
+"Reload game list" = "Tải lại danh sách game";
+"Use default link" = "Dùng link mặc định";
+"Link to the game list (JSON) on your server. Leave empty to use the default list." = "Link file danh sách game (JSON) trên server của bạn. Để trống thì dùng danh sách mặc định.";

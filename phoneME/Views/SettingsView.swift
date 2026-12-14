@@ -49,6 +49,7 @@ struct SettingsView: View {
     @AppStorage("enableActionBar") private var enableActionBar = true
     @AppStorage("enableStatusBar") private var enableStatusBar = false
     @AppStorage("keepScreenOn") private var keepScreenOn = false
+    @AppStorage(GameCatalogStore.urlKey) private var catalogLink = ""
     @State private var storageErrorMessage: String?
 
     var body: some View {
@@ -95,6 +96,29 @@ struct SettingsView: View {
                 }
             } header: {
                 Text("JIT")
+            }
+
+            Section {
+                TextField(GameCatalogStore.defaultURL, text: $catalogLink)
+#if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.URL)
+#endif
+                    .autocorrectionDisabled()
+                    .font(.footnote)
+                Button("Reload game list") {
+                    Task { await GameCatalogStore.shared.refresh() }
+                }
+                if !catalogLink.isEmpty {
+                    Button("Use default link") {
+                        catalogLink = ""
+                        Task { await GameCatalogStore.shared.refresh() }
+                    }
+                }
+            } header: {
+                Text("Available games")
+            } footer: {
+                Text("Link to the game list (JSON) on your server. Leave empty to use the default list.")
             }
 
             Section("Player") {

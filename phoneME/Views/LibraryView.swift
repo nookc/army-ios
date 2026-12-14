@@ -57,6 +57,7 @@ struct LibraryView: View {
     @EnvironmentObject private var profileTemplates: ProfileTemplateStore
     @EnvironmentObject private var session: EmulatorSession
     @EnvironmentObject private var backgroundExecution: BackgroundExecutionController
+    @ObservedObject private var catalog = GameCatalogStore.shared
 
     @AppStorage("keepScreenOn") private var keepScreenOn = false
     @AppStorage("librarySort") private var sortRawValue = LibrarySort.name.rawValue
@@ -309,7 +310,7 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var librarySurface: some View {
-        if library.games.isEmpty {
+        if library.games.isEmpty && catalog.entries.isEmpty {
             PhoneMEEmptyStateView(
                 title: "No Apps",
                 message: "Import a J2ME JAR file to add it to your library.",
@@ -317,9 +318,25 @@ struct LibraryView: View {
                 actionTitle: "Import JAR",
                 action: { isImporting = true }
             )
+            .task { await catalog.refreshIfNeeded() }
         } else {
             List {
-                if librarySections.isEmpty {
+                if !catalog.entries.isEmpty, searchText.isEmpty, !showRunningOnly {
+                    GameCatalogSection(
+                        catalog: catalog,
+                        onPlay: { game in prepareProfileAndLaunch(game) }
+                    )
+                }
+
+                if library.games.isEmpty {
+                    Section {
+                        Button {
+                            isImporting = true
+                        } label: {
+                            Label("Import JAR", systemImage: "doc.badge.plus")
+                        }
+                    }
+                } else if librarySections.isEmpty {
                     Section {
                         EmptyView()
                     } header: {
@@ -366,7 +383,9 @@ struct LibraryView: View {
             )
             .refreshable {
                 library.reloadFromStorage()
+                await catalog.refresh()
             }
+            .task { await catalog.refreshIfNeeded() }
         }
     }
 
@@ -1693,6 +1712,7 @@ private struct AddTabSheet: View {
 
     @State private var isImporting = false
     @State private var errorMessage: String?
+    @ObservedObject private var catalog = GameCatalogStore.shared
 
     private var jarType: UTType {
         UTType(filenameExtension: "jar") ?? .data
@@ -1729,6 +1749,10 @@ private struct AddTabSheet: View {
                     } label: {
                         Label("Add JAR file…", systemImage: "doc.badge.plus")
                     }
+                }
+
+                if !catalog.entries.isEmpty {
+                    GameCatalogSection(catalog: catalog, onPlay: onPick)
                 }
 
                 if !parkedGames.isEmpty {
@@ -1961,5 +1985,383 @@ private extension Color {
 #else
         Color(uiColor: .secondarySystemBackground)
 #endif
+    }
+}
+
+// MARK: - Game co san tren server (tai ve la choi)
+
+/// 1 game trong danh sach tren server.
+struct GameCatalogEntry: Codable, Identifiable, Equatable {
+    let id: String
+    let name: String
+    var vendor: String?
+    var version: String?
+    var description: String?
+    /// Link tai file .jar (http hoac https).
+    let jar: String
+    /// Link anh icon (khong bat buoc).
+    var icon: String?
+    /// Dung luong de hien thi, vd "21 MB" (khong bat buoc).
+    var size: String?
+}
+
+private struct GameCatalogDocument: Codable {
+    var title: String?
+    var games: [GameCatalogEntry]
+}
+
+/// Doc danh sach game (file JSON) tu server, tai jar ve de nhap vao thu vien.
+@MainActor
+final class GameCatalogStore: ObservableObject {
+    static let shared = GameCatalogStore()
+    static let urlKey = "gameCatalogURL"
+    static let defaultURL =
+        "https://raw.githubusercontent.com/nookc/army-ios/chay-jar-tu-them/catalog/games.json"
+    private static let installedKey = "gameCatalogInstalled"
+    private static let versionKey = "gameCatalogInstalledVersion"
+
+    @Published private(set) var entries: [GameCatalogEntry] = []
+    @Published private(set) var title: String?
+    @Published private(set) var isLoading = false
+    @Published private(set) var lastError: String?
+    /// Tien do tai (0...1) theo id game dang tai.
+    @Published private(set) var progress: [String: Double] = [:]
+
+    private var lastLoaded: Date?
+    private var observations: [String: NSKeyValueObservation] = [:]
+
+    enum CatalogError: LocalizedError {
+        case badLink
+        case http(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .badLink: return L10n.string("The game list link is invalid.")
+            case let .http(code): return L10n.format("The server answered with error %d.", code)
+            }
+        }
+    }
+
+    private init() {
+        if let data = try? Data(contentsOf: Self.cacheURL),
+           let document = try? JSONDecoder().decode(GameCatalogDocument.self, from: data) {
+            apply(document)
+        }
+    }
+
+    var catalogLink: String {
+        let stored = UserDefaults.standard.string(forKey: Self.urlKey)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return stored.isEmpty ? Self.defaultURL : stored
+    }
+
+    func refreshIfNeeded() async {
+        if let lastLoaded, Date().timeIntervalSince(lastLoaded) < 300 { return }
+        await refresh()
+    }
+
+    func refresh() async {
+        guard !isLoading else { return }
+        guard let url = URL(string: catalogLink) else {
+            lastError = CatalogError.badLink.errorDescription
+            return
+        }
+        isLoading = true
+        defer {
+            isLoading = false
+            lastLoaded = Date()
+        }
+        do {
+            let request = URLRequest(
+                url: url,
+                cachePolicy: .reloadIgnoringLocalCacheData,
+                timeoutInterval: 20
+            )
+            let (data, response) = try await URLSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw CatalogError.http(http.statusCode)
+            }
+            let document = try JSONDecoder().decode(GameCatalogDocument.self, from: data)
+            apply(document)
+            try? data.write(to: Self.cacheURL, options: .atomic)
+            lastError = nil
+        } catch {
+            lastError = L10n.format("Could not load the game list: %@", error.localizedDescription)
+        }
+    }
+
+    private func apply(_ document: GameCatalogDocument) {
+        title = document.title
+        entries = document.games.filter {
+            !$0.id.isEmpty && !$0.name.isEmpty && URL(string: $0.jar) != nil
+        }
+    }
+
+    // MARK: Game da tai
+
+    func installedGameID(for entry: GameCatalogEntry) -> UUID? {
+        let map = UserDefaults.standard.dictionary(forKey: Self.installedKey) as? [String: String]
+        return map?[entry.id].flatMap(UUID.init(uuidString:))
+    }
+
+    func markInstalled(_ entry: GameCatalogEntry, gameID: UUID) {
+        var map = UserDefaults.standard.dictionary(forKey: Self.installedKey) as? [String: String] ?? [:]
+        map[entry.id] = gameID.uuidString
+        UserDefaults.standard.set(map, forKey: Self.installedKey)
+        var versions = UserDefaults.standard.dictionary(forKey: Self.versionKey) as? [String: String] ?? [:]
+        versions[entry.id] = entry.version ?? ""
+        UserDefaults.standard.set(versions, forKey: Self.versionKey)
+    }
+
+    /// Phien ban (theo danh sach tren server) luc nguoi choi tai game ve.
+    func installedVersion(for entry: GameCatalogEntry) -> String? {
+        let versions = UserDefaults.standard.dictionary(forKey: Self.versionKey) as? [String: String]
+        return versions?[entry.id]
+    }
+
+    // MARK: Tai jar
+
+    /// Tai file .jar ve thu muc tam, tra ve duong dan file (ten ket thuc .jar).
+    func download(_ entry: GameCatalogEntry) async throws -> URL {
+        guard let url = URL(string: entry.jar) else { throw CatalogError.badLink }
+        progress[entry.id] = 0
+        defer {
+            progress[entry.id] = nil
+            observations[entry.id] = nil
+        }
+
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("catalog-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let safeName = entry.name
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+        let destination = folder.appendingPathComponent(
+            (safeName.isEmpty ? "game" : safeName) + ".jar"
+        )
+
+        return try await withCheckedThrowingContinuation { continuation in
+            let task = URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                if let http = response as? HTTPURLResponse,
+                   !(200..<300).contains(http.statusCode) {
+                    continuation.resume(throwing: CatalogError.http(http.statusCode))
+                    return
+                }
+                guard let temporaryURL else {
+                    continuation.resume(throwing: CatalogError.badLink)
+                    return
+                }
+                do {
+                    try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                    continuation.resume(returning: destination)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+            let entryID = entry.id
+            observations[entryID] = task.progress.observe(\.fractionCompleted) { [weak self] value, _ in
+                let fraction = value.fractionCompleted
+                Task { @MainActor [weak self] in
+                    guard let self, self.progress[entryID] != nil else { return }
+                    self.progress[entryID] = fraction
+                }
+            }
+            task.resume()
+        }
+    }
+
+    private static var cacheURL: URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("game-catalog.json")
+    }
+}
+
+/// Muc "Game co san": bam Tai -> tu tai jar, nhap vao thu vien, vao choi.
+private struct GameCatalogSection: View {
+    @EnvironmentObject private var library: GameLibrary
+    @EnvironmentObject private var profiles: GameProfileStore
+    @EnvironmentObject private var profileTemplates: ProfileTemplateStore
+    @EnvironmentObject private var session: EmulatorSession
+    @ObservedObject var catalog: GameCatalogStore
+
+    let onPlay: (Game) -> Void
+
+    @State private var errorMessage: String?
+
+    var body: some View {
+        Section {
+            ForEach(catalog.entries) { entry in
+                row(entry)
+            }
+        } header: {
+            HStack {
+                Text(catalog.title ?? L10n.string("Available games"))
+                if catalog.isLoading {
+                    ProgressView()
+                        .controlSize(.mini)
+                }
+            }
+        } footer: {
+            if let error = catalog.lastError {
+                Text(error)
+            }
+        }
+        .alert("Error", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private func installedGame(for entry: GameCatalogEntry) -> Game? {
+        guard let id = catalog.installedGameID(for: entry) else { return nil }
+        return library.games.first { $0.id == id }
+    }
+
+    /// Server tang so "version" cua game -> hien nut Cap nhat.
+    private func needsUpdate(_ entry: GameCatalogEntry, _ game: Game) -> Bool {
+        guard let version = entry.version?.trimmingCharacters(in: .whitespaces),
+              !version.isEmpty else { return false }
+        return version != (catalog.installedVersion(for: entry) ?? version)
+    }
+
+    private func row(_ entry: GameCatalogEntry) -> some View {
+        let installed = installedGame(for: entry)
+        return HStack(spacing: 12) {
+            catalogIcon(entry, installed: installed)
+                .frame(width: 36, height: 36)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(subtitle(entry))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 8)
+
+            if let fraction = catalog.progress[entry.id] {
+                VStack(spacing: 3) {
+                    ProgressView(value: fraction)
+                        .frame(width: 64)
+                    Text("\(Int(fraction * 100))%")
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            } else if let installed {
+                if needsUpdate(entry, installed) {
+                    actionButton("Update", prominent: true) {
+                        update(entry, game: installed)
+                    }
+                } else {
+                    actionButton("Play", prominent: false) {
+                        onPlay(installed)
+                    }
+                }
+            } else {
+                actionButton("Download", prominent: true) {
+                    install(entry)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func subtitle(_ entry: GameCatalogEntry) -> String {
+        if let description = entry.description, !description.isEmpty {
+            return description
+        }
+        return [entry.vendor, entry.version, entry.size]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private func catalogIcon(_ entry: GameCatalogEntry, installed: Game?) -> some View {
+        if let installed, let local = library.iconURL(for: installed) {
+            GameIconView(iconURL: local)
+        } else if let link = entry.icon, let url = URL(string: link) {
+            AsyncImage(url: url) { image in
+                image.resizable().interpolation(.none).scaledToFit()
+            } placeholder: {
+                Image(systemName: "gamecontroller.fill")
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Image(systemName: "gamecontroller.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func actionButton(
+        _ title: LocalizedStringKey,
+        prominent: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        if prominent {
+            Button(title, action: action)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+        } else {
+            Button(title, action: action)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+    }
+
+    private func install(_ entry: GameCatalogEntry) {
+        Task { @MainActor in
+            do {
+                let file = try await catalog.download(entry)
+                defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+                let game = try library.importJar(from: file)
+                catalog.markInstalled(entry, gameID: game.id)
+                GameProfileDefaults.ensureProfile(
+                    for: game,
+                    profiles: profiles,
+                    templates: profileTemplates
+                )
+                onPlay(game)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func update(_ entry: GameCatalogEntry, game: Game) {
+        guard !session.isRunning(game.id) else {
+            errorMessage = L10n.format("Exit %@ before updating it.", game.title)
+            return
+        }
+        Task { @MainActor in
+            do {
+                let file = try await catalog.download(entry)
+                defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+                try library.reinstall(game, from: file)
+                catalog.markInstalled(entry, gameID: game.id)
+                if let updated = library.games.first(where: { $0.id == game.id }) {
+                    onPlay(updated)
+                }
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 }

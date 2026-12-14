@@ -193,7 +193,8 @@ final class EmulatorSession: ObservableObject {
 
     /// Toc do game (x1, x2, x5, x10, x20). Ap dung cho moi tab.
     @Published private(set) var speedFactor: Double = 1
-    static let speedChoices: [Double] = [1, 2, 5, 10, 20]
+    // Tam thoi toi da x5 (loi ho tro toi x50, mo them sau).
+    static let speedChoices: [Double] = [1, 2, 3, 5]
 
     func setSpeed(_ factor: Double) {
         let clamped = min(max(factor, 1), 50)

@@ -12,6 +12,7 @@ on:
     branches: [chay-jar-tu-them]
     paths-ignore:
       - 'native/**'
+      - 'catalog/**'
       - '.github/workflows/build-native.yml'
 
 permissions:
