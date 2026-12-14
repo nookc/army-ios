@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <array>
 #include <functional>
 #include <memory>
@@ -202,6 +203,8 @@ public:
     [[nodiscard]] bool is_suspended() const noexcept;
     [[nodiscard]] i32 last_exit_code() const noexcept;
 
+    /// Cho phep nhan phim / cham khi app dang chay nen (auto click khi tat man hinh).
+    void set_background_input(bool enabled) noexcept;
     void send_key(i32 key_code, bool pressed);
     void send_pointer(i32 x, i32 y, i32 action);
     void pump_events();
@@ -284,6 +287,7 @@ private:
     bool configured_ {false};
     bool running_ {false};
     bool suspended_ {false};
+    std::atomic<bool> background_input_ {false};
     i32 last_exit_code_ {0};
     std::string last_error_message_;
     AppId foreground_app_id_ {};

@@ -735,6 +735,11 @@ final class EmulatorSession: ObservableObject {
         engine.sendPointer(x: x, y: y, action: action)
     }
 
+    /// Bat khi auto click / phat lai dang chay: van gui thao tac duoc khi tat man hinh.
+    func setBackgroundInputEnabled(_ enabled: Bool) {
+        engine.setBackgroundInputEnabled(enabled)
+    }
+
     /// Gui thao tac tu bo phat lai / auto click (khong bi ghi lai).
     func injectKeyCode(_ code: Int32, pressed: Bool) {
         engine.sendKeyCode(code, pressed: pressed)
@@ -903,7 +908,20 @@ final class InputMacroController: ObservableObject {
     static let intervalChoices: [Double] = [0.1, 0.2, 0.5, 1, 2, 5, 10]
     private static let maxEvents = 30_000
 
-    @Published private(set) var mode: Mode = .idle
+    @Published private(set) var mode: Mode = .idle {
+        didSet {
+            let automated: Bool
+            switch mode {
+            case .playing, .autoClicking: automated = true
+            default: automated = false
+            }
+            if automated != backgroundInputActive {
+                backgroundInputActive = automated
+                session?.setBackgroundInputEnabled(automated)
+            }
+        }
+    }
+    private var backgroundInputActive = false
     @Published private(set) var macros: [InputMacro] = []
     @Published var lastStopMessage: String?
 

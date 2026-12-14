@@ -1129,6 +1129,7 @@ struct GameTabsHostView: View {
     @State private var showAddTab = false
     @State private var blackScreen = false
     @State private var closingTab: Game?
+    @State private var setupRequest: GameSetupRequest?
 
     init(initialGame: Game, session: EmulatorSession, closeAll: @escaping () -> Void) {
         self.session = session
@@ -1147,12 +1148,14 @@ struct GameTabsHostView: View {
                     onAdd: { showAddTab = true },
                     onClose: { closingTab = $0 },
                     onLibrary: closeAll,
-                    onBlackScreen: { blackScreen = true }
+                    onBlackScreen: { blackScreen = true },
+                    onSetup: { setupRequest = GameSetupRequest(command: $0) }
                 )
 
                 EmulatorView(
                     game: current,
                     profile: profiles.profile(for: current),
+                    setupRequest: $setupRequest,
                     closeAction: { [current] in handleClosed(current) }
                 )
                 .id(current.id)
@@ -1296,6 +1299,7 @@ private struct GameTabBar: View {
     let onClose: (Game) -> Void
     let onLibrary: () -> Void
     let onBlackScreen: () -> Void
+    let onSetup: (GameSetupRequest.Command) -> Void
 
     private var tabs: [Game] {
         var result: [Game] = []
@@ -1356,6 +1360,8 @@ private struct GameTabBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Black screen idle mode")
+
+            setupMenu
 
             Button(action: onLibrary) {
                 Image(systemName: "square.grid.2x2")
@@ -1430,6 +1436,48 @@ private struct GameTabBar: View {
                 Label("Close tab", systemImage: "xmark")
             }
         }
+    }
+
+    private var setupMenu: some View {
+        Menu {
+            Section("Virtual keyboard") {
+                Button {
+                    onSetup(.moveKeys)
+                } label: {
+                    Label("Move keys", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                }
+                Button {
+                    onSetup(.resizeKeys)
+                } label: {
+                    Label("Resize key groups", systemImage: "arrow.up.left.and.arrow.down.right")
+                }
+                Button {
+                    onSetup(.hideKeys)
+                } label: {
+                    Label("Visible buttons", systemImage: "eye")
+                }
+                Button {
+                    onSetup(.chooseLayout)
+                } label: {
+                    Label("Choose layout", systemImage: "keyboard")
+                }
+                Button {
+                    onSetup(.toggleKeyboard)
+                } label: {
+                    Label("Show / hide virtual keyboard", systemImage: "keyboard.chevron.compact.down")
+                }
+                Button(role: .destructive) {
+                    onSetup(.resetKeyboard)
+                } label: {
+                    Label("Reset keyboard", systemImage: "arrow.counterclockwise")
+                }
+            }
+        } label: {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 30, height: 30)
+        }
+        .accessibilityLabel("Setup")
     }
 
     private var speedButton: some View {

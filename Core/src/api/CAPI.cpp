@@ -860,6 +860,12 @@ double phoneme_speed_factor(void) {
     return phoneme::vm::speed::factor();
 }
 
+void phoneme_set_background_input(PhoneMERuntimeRef runtime, int32_t enabled) {
+    if (Runtime* instance = cast_runtime(runtime); instance != nullptr) {
+        instance->set_background_input(enabled != 0);
+    }
+}
+
 void phoneme_send_key(PhoneMERuntimeRef runtime,
                       int32_t key_code,
                       int32_t pressed) {

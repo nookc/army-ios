@@ -1958,11 +1958,40 @@ final class EmbeddedPhoneMEEngine: NSObject {
         inputQueue.async {
             api.sendKeyCode(runtime, code: code, pressed: pressed)
         }
+        pumpAfterBackgroundInput()
+    }
+
+    /// Auto click / phat lai khi tat man hinh: cho runtime nhan thao tac ca khi
+    /// app dang chay nen (binh thuong runtime bo qua thao tac luc tam dung).
+    private(set) var backgroundInputEnabled = false
+
+    func setBackgroundInputEnabled(_ enabled: Bool) {
+        backgroundInputEnabled = enabled
+        guard let api, let runtime else { return }
+        api.setBackgroundInput(runtime, enabled: enabled)
+    }
+
+    /// Luc chay nen, vong lap ve khung hinh dung lai nen khong ai "bom" su kien
+    /// cho game. Sau moi thao tac tu dong, bom 1 lan de game xu ly ngay.
+    private func pumpAfterBackgroundInput() {
+        guard backgroundInputEnabled,
+              runtimeSuspensionRequested,
+              runtimeIsSuspended,
+              let api,
+              let runtime else {
+            return
+        }
+        // pollQueue ranh luc chay nen (vong ve khung hinh da dung). runtimeQueue
+        // co the bi game giu mai trong startApp nen khong dung o day.
+        pollQueue.asyncAfter(deadline: .now() + .milliseconds(12)) {
+            api.pumpEvents(runtime)
+        }
     }
 
     func sendPointer(x: Int32, y: Int32, action: Int32) {
         guard foregroundAppID != nil, let api, let runtime else { return }
         wakeCanvasPollingForHostActivity()
+        defer { pumpAfterBackgroundInput() }
 
         // Drag motion is a latest-value signal. Queueing every intermediate
         // coordinate can delay the eventual pointer-up and all LCDUI actions

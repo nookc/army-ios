@@ -448,3 +448,6 @@
 "Game speed" = "Tốc độ game";
 "Open: tap to open another copy (separate account)" = "Đang mở · chạm để mở thêm bản mới (tài khoản khác)";
 "Every tab is a separate game that keeps running. A copy has its own saved data, so you can log in with another account. Many tabs use more memory; if iOS runs short it may close the app." = "Mỗi tab là một game riêng, luôn chạy. Bản mới có dữ liệu lưu riêng nên đăng nhập được tài khoản khác. Mở nhiều tab tốn RAM; thiếu RAM thì iOS có thể tắt app.";
+"Reset keyboard" = "Đặt lại bàn phím";
+"Show / hide virtual keyboard" = "Hiện / ẩn bàn phím ảo";
+"Setup" = "Cài đặt";

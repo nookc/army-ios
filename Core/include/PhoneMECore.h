@@ -396,6 +396,10 @@ int32_t phoneme_ios_media_has_active_playback(void);
 void phoneme_set_speed_factor(double factor);
 double phoneme_speed_factor(void);
 
+/* 1 = van nhan phim / cham khi runtime dang tam dung (app chay nen),
+   dung cho auto click / phat lai thao tac khi tat man hinh. */
+void phoneme_set_background_input(PhoneMERuntimeRef runtime, int32_t enabled);
+
 void phoneme_send_key(PhoneMERuntimeRef runtime,
                       int32_t key_code,
                       int32_t pressed);

@@ -7,6 +7,21 @@ import MetalKit
 import AppKit
 #endif
 
+/// Lenh tu muc Cai dat tren thanh tab gui vao man choi dang mo.
+struct GameSetupRequest: Equatable {
+    enum Command: Equatable {
+        case toggleKeyboard
+        case chooseLayout
+        case moveKeys
+        case resizeKeys
+        case hideKeys
+        case resetKeyboard
+    }
+
+    let id = UUID()
+    let command: Command
+}
+
 private struct KeyboardAdjustmentSnapshot {
     let profile: GameProfile
     let showKeypad: Bool
@@ -25,6 +40,7 @@ struct EmulatorView: View {
 
     let game: Game
     private let closeAction: (() -> Void)?
+    @Binding private var setupRequest: GameSetupRequest?
 
     @State private var runtimeProfile: GameProfile
     @State private var persistedProfile: GameProfile
@@ -53,11 +69,13 @@ struct EmulatorView: View {
     init(
         game: Game,
         profile: GameProfile,
+        setupRequest: Binding<GameSetupRequest?> = .constant(nil),
         closeAction: (() -> Void)? = nil
     ) {
         let profile = profile.normalized()
         self.game = game
         self.closeAction = closeAction
+        _setupRequest = setupRequest
         _runtimeProfile = State(initialValue: profile)
         _persistedProfile = State(initialValue: profile)
         _showKeypad = State(initialValue: profile.showVirtualKeyboard)
@@ -331,6 +349,11 @@ struct EmulatorView: View {
         .onChange(of: keepScreenOn) { _ in
             configureScreenAwake(true)
         }
+        .onChange(of: setupRequest) { request in
+            guard let request else { return }
+            setupRequest = nil
+            handleSetup(request.command)
+        }
         .onChange(of: showTextKeyboard) { active in
             // Dang go chu: cham vao man game thi dong ban phim iPhone, hien lai phim ao.
             session.onUserPointerDown = active ? {
@@ -565,6 +588,24 @@ struct EmulatorView: View {
             withAnimation(.easeInOut(duration: 0.18)) {
                 isAppBarTemporarilyVisible = false
             }
+        }
+    }
+
+    private func handleSetup(_ command: GameSetupRequest.Command) {
+        showTextKeyboard = false
+        switch command {
+        case .toggleKeyboard:
+            toggleKeyboard()
+        case .chooseLayout:
+            showKeyboardLayoutPicker = true
+        case .moveKeys:
+            beginKeyboardAdjustment(.position)
+        case .resizeKeys:
+            beginKeyboardAdjustment(.size)
+        case .hideKeys:
+            openHiddenKeysEditor()
+        case .resetKeyboard:
+            resetKeyboardLayout()
         }
     }
 
@@ -2000,40 +2041,8 @@ private final class TextKeyboardHostView: UIView, UIKeyInput {
         onKeyCode?(-8)
     }
 
-    private lazy var accessoryBar: UIToolbar = {
-        let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
-        bar.items = [
-            UIBarButtonItem(
-                title: L10n.string("Left soft key"),
-                primaryAction: UIAction { [weak self] _ in
-                    self?.onKeyCode?(J2MEKey.softLeft.rawValue)
-                }
-            ),
-            UIBarButtonItem(
-                title: "OK",
-                primaryAction: UIAction { [weak self] _ in
-                    self?.onKeyCode?(J2MEKey.fire.rawValue)
-                }
-            ),
-            UIBarButtonItem(
-                title: L10n.string("Right soft key"),
-                primaryAction: UIAction { [weak self] _ in
-                    self?.onKeyCode?(J2MEKey.softRight.rawValue)
-                }
-            ),
-            UIBarButtonItem(systemItem: .flexibleSpace),
-            UIBarButtonItem(
-                systemItem: .done,
-                primaryAction: UIAction { [weak self] _ in
-                    self?.onDismiss?()
-                }
-            )
-        ]
-        bar.sizeToFit()
-        return bar
-    }()
-
-    override var inputAccessoryView: UIView? { accessoryBar }
+    // Khong co thanh phim phu tren ban phim iPhone: cham vao man game de dong.
+    override var inputAccessoryView: UIView? { nil }
 
     func setActive(_ active: Bool) {
         wantsActive = active

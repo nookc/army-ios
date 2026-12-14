@@ -1,4 +1,5 @@
 #include "phoneme/vm/Scheduler.hpp"
+#include "phoneme/vm/SpeedClock.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -105,7 +106,7 @@ constexpr auto kMinimumRecentFrameGrace = std::chrono::milliseconds(100);
 constexpr i64 kSeriousThermalFrameIntervalNanoseconds = 33'333'333LL;
 constexpr i64 kCriticalThermalFrameIntervalNanoseconds = 50'000'000LL;
 
-[[nodiscard]] i64 effective_frame_interval_nanoseconds(
+[[nodiscard]] i64 unscaled_frame_interval_nanoseconds(
     i64 configured_interval_nanoseconds,
     runtime::ThermalPressure pressure) noexcept {
     const i64 configured = std::max<i64>(configured_interval_nanoseconds, 1);
@@ -171,13 +172,26 @@ constexpr i64 kCriticalThermalFrameIntervalNanoseconds = 50'000'000LL;
     return std::chrono::microseconds(100);
 }
 #else
-[[nodiscard]] i64 effective_frame_interval_nanoseconds(
+[[nodiscard]] i64 unscaled_frame_interval_nanoseconds(
     i64 configured_interval_nanoseconds,
     runtime::ThermalPressure pressure) noexcept {
     (void)pressure;
     return std::max<i64>(configured_interval_nanoseconds, 1);
 }
 #endif
+
+// Tang toc game (SpeedClock): cho phep ra khung hinh nhanh gap N lan, vi nhieu
+// game chay logic theo tung khung hinh (moi khung 1 buoc), khong theo dong ho.
+[[nodiscard]] i64 effective_frame_interval_nanoseconds(
+    i64 configured_interval_nanoseconds,
+    runtime::ThermalPressure pressure) noexcept {
+    const i64 base = unscaled_frame_interval_nanoseconds(
+        configured_interval_nanoseconds, pressure);
+    const double factor = speed::factor();
+    if (factor <= 1.0) return base;
+    return std::max<i64>(
+        static_cast<i64>(static_cast<double>(base) / factor), 1);
+}
 // Hidden MIDlets share one execution gate per VM. This caps aggregate CPU even
 // when a game has several Java threads that would otherwise take turns while
 // each individual thread is sleeping. A blocked socket/timer callback still

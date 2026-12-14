@@ -1218,6 +1218,10 @@ final class PhoneMECAPI: @unchecked Sendable {
         phoneme_send_key(runtime?.rawValue, key.rawValue, pressed ? 1 : 0)
     }
 
+    func setBackgroundInput(_ runtime: RuntimeHandle?, enabled: Bool) {
+        phoneme_set_background_input(runtime?.rawValue, enabled ? 1 : 0)
+    }
+
     /// Gui ma phim bat ky (vd ma ky tu ASCII tu ban phim iPhone).
     func sendKeyCode(_ runtime: RuntimeHandle?, code: Int32, pressed: Bool) {
         phoneme_send_key(runtime?.rawValue, code, pressed ? 1 : 0)

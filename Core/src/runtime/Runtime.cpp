@@ -3105,10 +3105,14 @@ i32 Runtime::last_exit_code() const noexcept {
     return last_exit_code_;
 }
 
+void Runtime::set_background_input(bool enabled) noexcept {
+    background_input_.store(enabled, std::memory_order_release);
+}
+
 void Runtime::send_key(i32 key_code, bool pressed) {
     {
         std::unique_lock lock(mutex_);
-        if (!running_ || suspended_) return;
+        if (!running_ || (suspended_ && !background_input_.load(std::memory_order_acquire))) return;
         App* app = find_app_unlocked(foreground_app_id_);
         if (app == nullptr || app->vm == nullptr ||
             app->state != AppState::active) {
@@ -3129,7 +3133,7 @@ void Runtime::send_key(i32 key_code, bool pressed) {
 void Runtime::send_pointer(i32 x, i32 y, i32 action) {
     {
         std::unique_lock lock(mutex_);
-        if (!running_ || suspended_) return;
+        if (!running_ || (suspended_ && !background_input_.load(std::memory_order_acquire))) return;
         App* app = find_app_unlocked(foreground_app_id_);
         if (app == nullptr || app->vm == nullptr ||
             app->state != AppState::active) {
@@ -3154,7 +3158,7 @@ void Runtime::pump_events() {
     u64 generation = 0;
     {
         std::unique_lock lock(mutex_);
-        if (running_ && !suspended_) {
+        if (running_ && (!suspended_ || background_input_.load(std::memory_order_acquire))) {
             app_id = foreground_app_id_;
             const App* app = find_app_unlocked(app_id);
             if (app != nullptr && app->vm != nullptr &&
@@ -3421,7 +3425,7 @@ void Runtime::dispatch_input() {
         std::shared_ptr<ApplicationVM> vm;
         {
             std::unique_lock lock(mutex_);
-            if (!running_ || suspended_) return;
+            if (!running_ || (suspended_ && !background_input_.load(std::memory_order_acquire))) return;
             const App* app = find_app_unlocked(event->app_id);
             if (app == nullptr || app->vm == nullptr ||
                 app->generation != event->app_generation ||

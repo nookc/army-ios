@@ -13,7 +13,8 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
 ## Thanh tab trên cùng
 
 - **＋**: thêm tab — nhập file `.jar` mới, mở game trong thư viện (game vừa nhập nằm trên cùng), hoặc mở lại tab đang treo ngầm. Game đang mở thì chạm để **mở thêm bản mới**: dữ liệu lưu riêng, đăng nhập được tài khoản khác, chạy song song.
-- **x1**: tốc độ game x1 / x2 / x5 / x10 / x20 (đồng hồ, sleep, timer của game chạy nhanh gấp N; áp dụng cho mọi tab). Game nặng có thể không đạt hết tốc độ vì giới hạn máy.
+- **⚙ Cài đặt** (biểu tượng thanh trượt): tùy chỉnh bàn phím ảo — Di chuyển phím (kéo từng phím tới chỗ muốn, bấm Xong), Đổi kích thước nhóm phím, Nút hiển thị (ẩn bớt phím), Chọn bố cục, Hiện / ẩn bàn phím ảo, Đặt lại bàn phím. Vị trí lưu riêng cho từng game.
+- **x1**: tốc độ game x1 / x2 / x5 / x10 / x20 (đồng hồ, sleep, timer của game chạy nhanh gấp N; áp dụng cho mọi tab). Giới hạn khung hình cũng tăng theo tốc độ, nên game chạy theo khung hình cũng nhanh lên. Game nặng có thể không đạt hết tốc độ vì giới hạn máy.
 - Chạm tab để chuyển. Tab đang mở có nút **✕**: **Ẩn tab (vẫn treo)** — game vẫn chạy, giữ kết nối, mở lại bằng ＋ (mục "Đang treo ngầm"); hoặc **Thoát game**.
 - **⏺**: ghi thao tác / auto click (chỉ chạy cho tab đang mở; đổi tab thì tự dừng):
   - **Ghi thao tác** → chơi bình thường → bấm nút đỏ để dừng & lưu. Bản ghi lưu theo từng game, phát lại 1 lần / 5 / 10 / 50 lần / lặp mãi.
@@ -21,7 +22,7 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
 - **🌙 Treo màn đen**: màn hình đen, độ sáng thấp nhất (tiết kiệm pin), máy không tự khóa; game, auto click, phát lại vẫn chạy. Chạm 2 lần để mở lại.
 - **⊞**: về thư viện (game vẫn chạy).
 
-> Bấm nút nguồn khóa máy thật: game vẫn chạy và giữ kết nối, nhưng iOS không cho gửi thao tác → auto click / phát lại tạm ngưng. Muốn vừa treo vừa auto thì dùng **Treo màn đen**.
+> Khóa máy (nút nguồn) hoặc ra màn hình chính khi đang auto click / phát lại: game vẫn chạy và vẫn nhận auto click / phát lại. Chỉ **vuốt tắt app** trong đa nhiệm mới dừng hẳn mọi thứ.
 
 ## Bàn phím ảo gọn
 
