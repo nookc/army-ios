@@ -151,6 +151,55 @@ final class GameLibrary: ObservableObject {
         return game
     }
 
+    /// Tao ban sao cua game (id moi => du lieu luu / dang nhap rieng) de mo
+    /// them 1 tab cung game, vd choi tai khoan thu 2 song song.
+    func duplicate(_ game: Game) throws -> Game {
+        let sourceURL = fileURL(for: game)
+        let id = UUID()
+        var baseName = (game.fileName as NSString).deletingPathExtension
+        let oldPrefix = game.id.uuidString + "-"
+        if baseName.hasPrefix(oldPrefix) {
+            baseName.removeFirst(oldPrefix.count)
+        }
+        if baseName.isEmpty { baseName = "game" }
+        let storedName = "\(id.uuidString)-\(baseName).jar"
+        let destinationURL = gamesURL.appendingPathComponent(storedName)
+        try fileManager.copyItem(at: sourceURL, to: destinationURL)
+
+        var iconFileName: String?
+        if let sourceIcon = game.iconFileName {
+            let ext = (sourceIcon as NSString).pathExtension
+            let name = "\(id.uuidString).\(ext.isEmpty ? "png" : ext)"
+            if (try? fileManager.copyItem(
+                at: iconsURL.appendingPathComponent(sourceIcon),
+                to: iconsURL.appendingPathComponent(name)
+            )) != nil {
+                iconFileName = name
+            }
+        }
+
+        let copy = Game(
+            id: id,
+            title: uniqueImportedTitle(for: game.title),
+            vendor: game.vendor,
+            version: game.version,
+            mainClass: game.mainClass,
+            fileName: storedName,
+            iconFileName: iconFileName
+        )
+        games.append(copy)
+        sortGames()
+        do {
+            try save()
+        } catch {
+            games.removeAll { $0.id == copy.id }
+            try? fileManager.removeItem(at: destinationURL)
+            removeIcon(for: copy)
+            throw error
+        }
+        return copy
+    }
+
     func reinstall(_ game: Game, from sourceURL: URL) throws {
         let hasSecurityScope = sourceURL.startAccessingSecurityScopedResource()
         defer {

@@ -1,4 +1,5 @@
 #include "ConsoleNatives.hpp"
+#include "phoneme/vm/SpeedClock.hpp"
 
 #include <algorithm>
 #include <array>
@@ -854,13 +855,8 @@ void register_console_natives(NativeMethodRegistry& registry) {
                 return fail(ErrorCode::invalid_argument,
                             "System.nanoTime expects no arguments");
             }
-            const auto now = std::chrono::steady_clock::now()
-                                 .time_since_epoch();
-            const auto nanoseconds =
-                std::chrono::duration_cast<std::chrono::nanoseconds>(now)
-                    .count();
             return std::optional<Value>(Value::from_long(
-                static_cast<i64>(nanoseconds)));
+                static_cast<i64>(speed::nano_time())));
         });
     const auto get_property = [&registry](bool with_default) {
         add(registry, "java/lang/System", "getProperty",

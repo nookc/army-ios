@@ -188,6 +188,19 @@ final class EmulatorSession: ObservableObject {
     /// Nghe moi thao tac nguoi choi gui vao game (de ghi lai / chon diem auto click).
     var inputObserver: ((InputKind, Int32, Int32, Int32) -> Void)?
 
+    /// Goi khi nguoi choi cham xuong man game (dung de dong ban phim iPhone).
+    var onUserPointerDown: (() -> Void)?
+
+    /// Toc do game (x1, x2, x5, x10, x20). Ap dung cho moi tab.
+    @Published private(set) var speedFactor: Double = 1
+    static let speedChoices: [Double] = [1, 2, 5, 10, 20]
+
+    func setSpeed(_ factor: Double) {
+        let clamped = min(max(factor, 1), 50)
+        phoneme_set_speed_factor(clamped)
+        speedFactor = clamped
+    }
+
     private let engine: EmbeddedPhoneMEEngine
     private var presentationSnapshots: [UUID: EmulatorPresentationSnapshot] = [:]
 
@@ -715,6 +728,9 @@ final class EmulatorSession: ObservableObject {
     }
 
     func sendPointer(x: Int32, y: Int32, action: Int32) {
+        if action == 1 {
+            onUserPointerDown?()
+        }
         inputObserver?(.pointer, x, y, action)
         engine.sendPointer(x: x, y: y, action: action)
     }

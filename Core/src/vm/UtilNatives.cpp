@@ -1,4 +1,5 @@
 #include "UtilNatives.hpp"
+#include "phoneme/vm/SpeedClock.hpp"
 
 #include <algorithm>
 #include <array>
@@ -113,9 +114,7 @@ void add(NativeMethodRegistry& registry,
 }
 
 [[nodiscard]] i64 current_time_millis() noexcept {
-    return static_cast<i64>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::system_clock::now().time_since_epoch()).count());
+    return static_cast<i64>(speed::current_time_millis());
 }
 
 [[nodiscard]] Result<i64> delayed_time(i64 delay) {

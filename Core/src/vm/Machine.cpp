@@ -1,4 +1,5 @@
 #include "phoneme/vm/Machine.hpp"
+#include "phoneme/vm/SpeedClock.hpp"
 
 #include <algorithm>
 #include <array>
@@ -9881,9 +9882,8 @@ namespace phoneme::vm
           reference->descriptor == "()J" &&
           operands->arguments.empty())
       {
-        const auto now = std::chrono::system_clock::now().time_since_epoch();
-        const i64 milliseconds = static_cast<i64>(
-            std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
+        const i64 milliseconds =
+            static_cast<i64>(speed::current_time_millis());
         *result_bits = static_cast<u64>(milliseconds);
         return static_cast<u32>(JitRuntimeStatus::success);
       }
@@ -16727,9 +16727,8 @@ namespace phoneme::vm
             reference->descriptor == "()J" &&
             arguments->empty())
         {
-          const auto now = std::chrono::system_clock::now().time_since_epoch();
-          const i64 milliseconds = static_cast<i64>(
-              std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
+          const i64 milliseconds =
+              static_cast<i64>(speed::current_time_millis());
           auto pushed = frame.push(Value::from_long(milliseconds));
           if (!pushed)
             return std::unexpected(pushed.error());

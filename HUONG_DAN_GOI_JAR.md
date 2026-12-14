@@ -12,7 +12,8 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
 
 ## Thanh tab trên cùng
 
-- **＋**: thêm tab — mở thêm game từ thư viện, thêm file `.jar` mới, hoặc mở lại tab đang treo ngầm. Mỗi tab là một game riêng, chạy cùng lúc.
+- **＋**: thêm tab — nhập file `.jar` mới, mở game trong thư viện (game vừa nhập nằm trên cùng), hoặc mở lại tab đang treo ngầm. Game đang mở thì chạm để **mở thêm bản mới**: dữ liệu lưu riêng, đăng nhập được tài khoản khác, chạy song song.
+- **x1**: tốc độ game x1 / x2 / x5 / x10 / x20 (đồng hồ, sleep, timer của game chạy nhanh gấp N; áp dụng cho mọi tab). Game nặng có thể không đạt hết tốc độ vì giới hạn máy.
 - Chạm tab để chuyển. Tab đang mở có nút **✕**: **Ẩn tab (vẫn treo)** — game vẫn chạy, giữ kết nối, mở lại bằng ＋ (mục "Đang treo ngầm"); hoặc **Thoát game**.
 - **⏺**: ghi thao tác / auto click (chỉ chạy cho tab đang mở; đổi tab thì tự dừng):
   - **Ghi thao tác** → chơi bình thường → bấm nút đỏ để dừng & lưu. Bản ghi lưu theo từng game, phát lại 1 lần / 5 / 10 / 50 lần / lặp mãi.
@@ -24,8 +25,8 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
 
 ## Bàn phím ảo gọn
 
-- Bàn phím mặc định: phím mềm L / R + 8 hướng + F, **ẩn phím số**.
-- Nút **abc** (góc phải dưới): mở bàn phím iPhone để gõ chữ / số thẳng vào game (gõ số = phím số). Thanh trên bàn phím có Phím mềm trái / OK / Phím mềm phải / Xong.
+- Bàn phím mặc định phủ kín phần dưới màn game: hàng trên **L | abc | R**, dưới là 8 hướng + F; **ẩn phím số**.
+- **abc**: ẩn phím ảo, mở bàn phím iPhone để gõ chữ / số thẳng vào game (gõ số = phím số). Chạm vào màn game (hoặc bấm Xong) là bàn phím iPhone đóng, phím ảo hiện lại.
 - Đổi lại bàn phím đủ số: menu trong game → Bàn phím → Chọn bố cục.
 
 ## Treo game (chạy ngầm khi tắt màn hình)

@@ -1,4 +1,5 @@
 #include "phoneme/vm/TimerService.hpp"
+#include "phoneme/vm/SpeedClock.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -13,8 +14,7 @@ TimerService::TimerService(Machine& machine) noexcept : machine_(machine) {}
 TimerService::~TimerService() { shutdown(); }
 
 i64 TimerService::current_time_millis() noexcept {
-    const auto value = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count();
+    const auto value = speed::current_time_millis();
     if (value > std::numeric_limits<i64>::max()) {
         return std::numeric_limits<i64>::max();
     }
@@ -293,7 +293,8 @@ TimerService::time_until_next_event() const noexcept {
     const i64 now = current_time_millis();
     if (earliest_due <= now) return std::chrono::milliseconds::zero();
     const i64 delta = earliest_due - now;
-    return std::chrono::milliseconds(delta);
+    return std::chrono::milliseconds(
+        static_cast<i64>(speed::to_real_millis(delta)));
 }
 
 void TimerService::append_reference_roots(

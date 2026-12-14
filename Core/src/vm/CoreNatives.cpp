@@ -1,4 +1,5 @@
 #include "phoneme/vm/NativeMethodRegistry.hpp"
+#include "phoneme/vm/SpeedClock.hpp"
 #include "phoneme/vm/Machine.hpp"
 
 #include <algorithm>
@@ -2614,7 +2615,8 @@ void register_core_natives(NativeMethodRegistry& registry) {
                 return fail(ErrorCode::invalid_argument,
                             "Object.wait(long) arguments are invalid");
             }
-            auto waited = machine.wait_on_object(*receiver, *timeout);
+            auto waited = machine.wait_on_object(
+                *receiver, static_cast<i64>(speed::to_real_millis(*timeout)));
             if (!waited) {
                 return std::unexpected(waited.error());
             }
@@ -2654,7 +2656,9 @@ void register_core_natives(NativeMethodRegistry& registry) {
                 }
                 ++rounded_timeout;
             }
-            auto waited = machine.wait_on_object(*receiver, rounded_timeout);
+            auto waited = machine.wait_on_object(
+                *receiver,
+                static_cast<i64>(speed::to_real_millis(rounded_timeout)));
             if (!waited) {
                 return std::unexpected(waited.error());
             }
@@ -3152,13 +3156,8 @@ void register_core_natives(NativeMethodRegistry& registry) {
                 return fail(ErrorCode::invalid_argument,
                             "currentTimeMillis expects no arguments");
             }
-            const auto now = std::chrono::system_clock::now()
-                                 .time_since_epoch();
-            const auto milliseconds =
-                std::chrono::duration_cast<std::chrono::milliseconds>(now)
-                    .count();
-            return std::optional<Value>(
-                Value::from_long(static_cast<i64>(milliseconds)));
+            return std::optional<Value>(Value::from_long(
+                static_cast<i64>(speed::current_time_millis())));
         });
 
     add(registry,
@@ -3562,7 +3561,8 @@ void register_core_natives(NativeMethodRegistry& registry) {
             if (!timeout) {
                 return std::unexpected(timeout.error());
             }
-            auto slept = machine.sleep_current_thread(*timeout);
+            auto slept = machine.sleep_current_thread(
+                static_cast<i64>(speed::to_real_millis(*timeout)));
             if (!slept) {
                 return std::unexpected(slept.error());
             }

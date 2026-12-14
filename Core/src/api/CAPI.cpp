@@ -1,4 +1,5 @@
 #include "PhoneMECore.h"
+#include "phoneme/vm/SpeedClock.hpp"
 #include "JarArchive.h"
 
 #include <algorithm>
@@ -849,6 +850,14 @@ int32_t phoneme_copy_midlet_error_message(PhoneMERuntimeRef runtime,
         instance->app_error_message(phoneme::AppId {app_id}),
         destination,
         capacity);
+}
+
+void phoneme_set_speed_factor(double factor) {
+    phoneme::vm::speed::set_factor(factor);
+}
+
+double phoneme_speed_factor(void) {
+    return phoneme::vm::speed::factor();
 }
 
 void phoneme_send_key(PhoneMERuntimeRef runtime,

@@ -391,6 +391,11 @@ void phoneme_ios_media_set_application_metadata(const char* title,
                                                 const char* artwork_path);
 int32_t phoneme_ios_media_has_active_playback(void);
 
+/* Tang toc game: 1.0 = binh thuong, 2 / 5 / 10 / 20 ... (toi da 50).
+   Ap dung cho moi MIDlet dang chay trong tien trinh. */
+void phoneme_set_speed_factor(double factor);
+double phoneme_speed_factor(void);
+
 void phoneme_send_key(PhoneMERuntimeRef runtime,
                       int32_t key_code,
                       int32_t pressed);

@@ -200,12 +200,13 @@ struct EmulatorView: View {
                                     .allowsHitTesting(false)
 #endif
 
-                                    if showKeypad {
+                                    if showKeypad, !showTextKeyboard {
                                         KeypadView(
                                             profile: $runtimeProfile,
                                             editMode: keyboardAdjustmentMode,
                                             layoutRect: keyboardFrame(
-                                                in: canvasGeometry.size
+                                                in: canvasGeometry.size,
+                                                below: displayRect
                                             ),
                                             displayRect: displayRect,
                                             onKeyActivity: { active in
@@ -317,6 +318,7 @@ struct EmulatorView: View {
             }
             persistRuntimeProfile()
             showTextKeyboard = false
+            session.onUserPointerDown = nil
             // Doi tab: game moi co the da len truoc khi man hinh cu bien mat.
             // Khi do khong duoc an game moi / tat giu sang man hinh cua no.
             let anotherGameIsOpen = session.currentGame.map { $0.id != game.id } ?? false
@@ -328,6 +330,12 @@ struct EmulatorView: View {
         }
         .onChange(of: keepScreenOn) { _ in
             configureScreenAwake(true)
+        }
+        .onChange(of: showTextKeyboard) { active in
+            // Dang go chu: cham vao man game thi dong ban phim iPhone, hien lai phim ao.
+            session.onUserPointerDown = active ? {
+                showTextKeyboard = false
+            } : nil
         }
         .onChange(of: showKeypad) { visible in
             if visible {
@@ -403,14 +411,31 @@ struct EmulatorView: View {
         size.width > size.height ? min(size.height * 0.50, 280) : min(size.height * 0.42, 320)
     }
 
-    private func keyboardFrame(in size: CGSize) -> CGRect {
+    private func keyboardFrame(in size: CGSize, below displayRect: CGRect? = nil) -> CGRect {
         let width = controlsMaxWidth(for: size)
         let height = controlsHeight(for: size)
-        return CGRect(
+        let standard = CGRect(
             x: (size.width - width) / 2,
             y: size.height - height - 8,
             width: width,
             height: height
+        )
+        // Ban phim gon: phu kin phan trong duoi man game (ca chieu ngang lan chieu doc).
+        guard runtimeProfile.resolvedKeyboardBaseType == .compact,
+              let displayRect,
+              displayRect.height > 0,
+              size.width <= size.height else {
+            return standard
+        }
+        let top = displayRect.maxY + 6
+        let freeHeight = size.height - 8 - top
+        guard freeHeight >= 150 else { return standard }
+        let fillHeight = min(freeHeight, size.height * 0.55)
+        return CGRect(
+            x: (size.width - width) / 2,
+            y: size.height - 8 - fillHeight,
+            width: width,
+            height: fillHeight
         )
     }
 

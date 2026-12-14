@@ -300,14 +300,14 @@ enum KeyboardLayoutCatalog {
     /// Id cua nut "abc" (mo ban phim iPhone de go chu / so vao game).
     static let textKeyboardControlID = "abc"
 
-    /// Ban phim gon: phim mem + 8 huong + F ben trai, an phim so;
-    /// goc phai duoi la nut "abc" goi ban phim iPhone.
+    /// Ban phim gon, phu kin vung duoi man game: hang tren L | abc | R,
+    /// ben duoi 8 huong + F. An phim so; "abc" goi ban phim iPhone.
     private static func compact() -> KeyboardLayoutDefinition {
         KeyboardLayoutDefinition(
-            metricColumns: 6,
-            contentColumns: 6,
+            metricColumns: 3,
+            contentColumns: 3,
             rows: 4,
-            keyHeightFactor: 0.75,
+            keyHeightFactor: 0.62,
             controls: directionControls(startColumn: 0) + [
                 descriptor(
                     id: textKeyboardControlID,
@@ -315,9 +315,9 @@ enum KeyboardLayoutCatalog {
                     keys: [],
                     accessibilityLabel: L10n.string("iPhone keyboard"),
                     emphasized: false,
-                    groupID: "text",
-                    column: 5,
-                    row: 3
+                    groupID: "soft-keys",
+                    column: 1,
+                    row: 0
                 )
             ]
         )

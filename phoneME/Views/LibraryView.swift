@@ -1345,6 +1345,8 @@ private struct GameTabBar: View {
                 }
             }
 
+            speedButton
+
             macroButton
 
             Button(action: onBlackScreen) {
@@ -1428,6 +1430,40 @@ private struct GameTabBar: View {
                 Label("Close tab", systemImage: "xmark")
             }
         }
+    }
+
+    private var speedButton: some View {
+        let factor = session.speedFactor
+        let fast = factor > 1
+        return Menu {
+            ForEach(EmulatorSession.speedChoices, id: \.self) { choice in
+                Button {
+                    session.setSpeed(choice)
+                } label: {
+                    if choice == factor {
+                        Label(speedTitle(choice), systemImage: "checkmark")
+                    } else {
+                        Text(speedTitle(choice))
+                    }
+                }
+            }
+        } label: {
+            Text(speedTitle(factor))
+                .font(.system(size: 13, weight: .bold))
+                .monospacedDigit()
+                .foregroundColor(fast ? .white : .primary)
+                .padding(.horizontal, 7)
+                .frame(height: 26)
+                .background(
+                    Capsule().fill(fast ? Color.orange : Color.secondary.opacity(0.14))
+                )
+                .frame(height: 30)
+        }
+        .accessibilityLabel("Game speed")
+    }
+
+    private func speedTitle(_ factor: Double) -> String {
+        "x\(Int(factor.rounded()))"
     }
 
     @ViewBuilder
@@ -1629,11 +1665,11 @@ private struct AddTabSheet: View {
         return ids
     }
 
+    /// Moi game trong thu vien, game vua nhap len dau.
     private var libraryGames: [Game] {
-        let open = openTabIDs
-        return library.games
-            .filter { !open.contains($0.id) && !session.parkedTabIDs.contains($0.id) }
-            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        library.games
+            .filter { !session.parkedTabIDs.contains($0.id) }
+            .sorted { $0.importedAt > $1.importedAt }
     }
 
     var body: some View {
@@ -1658,18 +1694,17 @@ private struct AddTabSheet: View {
                 }
 
                 Section {
-                    if libraryGames.isEmpty {
-                        Text("All games are already open in tabs.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(libraryGames) { game in
+                    ForEach(libraryGames) { game in
+                        if openTabIDs.contains(game.id) {
+                            duplicateRow(game)
+                        } else {
                             row(game, running: session.isRunning(game.id))
                         }
                     }
                 } header: {
                     Text("Library")
                 } footer: {
-                    Text("Every tab is a separate game that keeps running. Many tabs use more memory; if iOS runs short it may close the app.")
+                    Text("Every tab is a separate game that keeps running. A copy has its own saved data, so you can log in with another account. Many tabs use more memory; if iOS runs short it may close the app.")
                 }
             }
             .navigationTitle("New tab")
@@ -1705,6 +1740,45 @@ private struct AddTabSheet: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(errorMessage ?? "")
+            }
+        }
+    }
+
+    /// Game dang mo trong tab: tao ban sao (du lieu rieng) roi mo tab moi.
+    private func duplicateRow(_ game: Game) -> some View {
+        Button {
+            do {
+                let copy = try library.duplicate(game)
+                if profiles.hasProfile(for: game) {
+                    // Ban sao dung y cau hinh (ban phim, man hinh) cua game goc.
+                    profiles.save(profiles.profile(for: game), for: copy)
+                }
+                GameProfileDefaults.ensureProfile(
+                    for: copy,
+                    profiles: profiles,
+                    templates: profileTemplates
+                )
+                onPick(copy)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        } label: {
+            HStack(spacing: 12) {
+                GameIconView(iconURL: library.iconURL(for: game))
+                    .frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(game.title)
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                    Text("Open: tap to open another copy (separate account)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer()
+                Image(systemName: "plus.square.on.square")
+                    .foregroundColor(.accentColor)
             }
         }
     }
