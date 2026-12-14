@@ -1,4 +1,4 @@
-name: Build iOS chay jar (them jar bang nut +)
+name: Build J2ME 250 iOS
 
 on:
   workflow_dispatch:
@@ -45,14 +45,14 @@ jobs:
           test -n "$APP"
           test ! -f "$APP/Army250.jar"
           rm -rf out && mkdir -p out/Payload && cp -R "$APP" out/Payload/
-          (cd out && zip -qry ../ChayJar.ipa Payload)
-          ls -la ChayJar.ipa
+          (cd out && zip -qry ../J2ME250.ipa Payload)
+          ls -la J2ME250.ipa
 
       - name: Build TrollStore (.tipa)
         if: ${{ github.event_name == 'push' || inputs.loai == 'trollstore' || inputs.loai == 'ca-hai' }}
         run: |
           brew install ldid
-          bash Scripts/build-trollstore-tipa.sh --output "$PWD/ChayJar-TrollStore.tipa" \
+          bash Scripts/build-trollstore-tipa.sh --output "$PWD/J2ME250-TrollStore.tipa" \
             --derived-data "$PWD/.build/trollstore" 2>&1 | tail -40
 
       - name: Day IPA va log len nhanh ban-build-chay-jar
@@ -61,7 +61,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -rf /tmp/pub && mkdir -p /tmp/pub
-          for f in ChayJar.ipa ChayJar-TrollStore.tipa; do [ -f "$f" ] && cp "$f" /tmp/pub/; done
+          for f in J2ME250.ipa J2ME250-TrollStore.tipa; do [ -f "$f" ] && cp "$f" /tmp/pub/; done
           for f in build-thuong.log Artifacts/*.log; do
             [ -f "$f" ] || continue
             grep -E "error:|warning: unable|BUILD (SUCCEEDED|FAILED)|\*\* " "$f" | tail -200 > "/tmp/pub/$(basename "$f" .log)-loi.txt" || true
@@ -82,17 +82,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           FILES=""
-          for f in ChayJar.ipa ChayJar-TrollStore.tipa; do [ -f "$f" ] && FILES="$FILES $f"; done
+          for f in J2ME250.ipa J2ME250-TrollStore.tipa; do [ -f "$f" ] && FILES="$FILES $f"; done
           gh release delete ios-chay-jar-moi-nhat -y --cleanup-tag || true
-          gh release create ios-chay-jar-moi-nhat $FILES --title "iOS chay jar - build ${GITHUB_RUN_NUMBER}" \
+          gh release create ios-chay-jar-moi-nhat $FILES --title "J2ME 250 iOS - build ${GITHUB_RUN_NUMBER}" \
             --notes "IPA chua ky: ky bang eSign, Scarlet, AltStore hoac Sideloadly. File .tipa (neu co): cai bang TrollStore." --prerelease --latest=false
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ChayJar-iOS
+          name: J2ME250-iOS
           path: |
-            ChayJar.ipa
-            ChayJar-TrollStore.tipa
+            J2ME250.ipa
+            J2ME250-TrollStore.tipa
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4

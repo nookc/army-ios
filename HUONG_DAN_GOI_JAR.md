@@ -1,4 +1,4 @@
-# App iOS chạy game Java (.jar) – tự thêm jar
+# J2ME 250 – app iOS chạy game Java (.jar)
 
 App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạy file `.jar` J2ME trên iPhone. Dựng trên phoneME iOS (GPL-3.0, Duy Pham: https://github.com/phd051199/phoneME-iOS).
 
@@ -41,8 +41,8 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
 ## Build ra file cài
 
 GitHub Actions (`.github/workflows/build-ipa.yml`) chạy trên máy macOS của GitHub, mỗi lần push lên nhánh `chay-jar-tu-them` hoặc bấm **Run workflow**:
-- `ChayJar.ipa`: IPA chưa ký, ký bằng eSign, Scarlet, AltStore hoặc Sideloadly;
-- `ChayJar-TrollStore.tipa`: cài bằng TrollStore (có JIT, mượt hơn).
+- `J2ME250.ipa`: IPA chưa ký, ký bằng eSign, Scarlet, AltStore hoặc Sideloadly;
+- `J2ME250-TrollStore.tipa`: cài bằng TrollStore (có JIT, mượt hơn).
 
 Kết quả ở Release `ios-chay-jar-moi-nhat` và nhánh `ban-build-chay-jar`.
 
