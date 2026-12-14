@@ -462,3 +462,4 @@
 "Reload game list" = "Tải lại danh sách game";
 "Use default link" = "Dùng link mặc định";
 "Link to the game list (JSON) on your server. Leave empty to use the default list." = "Link file danh sách game (JSON) trên server của bạn. Để trống thì dùng danh sách mặc định.";
+"Lock / unlock rotation" = "Khóa / mở xoay màn hình";

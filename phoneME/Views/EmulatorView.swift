@@ -16,6 +16,8 @@ struct GameSetupRequest: Equatable {
         case resizeKeys
         case hideKeys
         case resetKeyboard
+        case screenshot
+        case toggleRotationLock
     }
 
     let id = UUID()
@@ -81,17 +83,15 @@ struct EmulatorView: View {
         _showKeypad = State(initialValue: profile.showVirtualKeyboard)
     }
 
-    private var isAppBarVisible: Bool {
-        runtimeProfile.showAppBar ?? enableActionBar
-    }
+    /// J2ME 250: khong con thanh cong cu rieng cua man choi (ten game, ban phim,
+    /// chup man hinh, ...). Moi nut nam tren thanh tab o tren cung.
+    private var isAppBarVisible: Bool { false }
 
     private var isStatusBarVisible: Bool {
         runtimeProfile.showStatusBar ?? enableStatusBar
     }
 
-    private var shouldPresentAppBar: Bool {
-        isAppBarVisible || isAppBarTemporarilyVisible || keyboardAdjustmentMode != .none
-    }
+    private var shouldPresentAppBar: Bool { false }
 
     private var navigationTitle: String {
         guard session.isPresentingNativeLCDUI,
@@ -290,12 +290,16 @@ struct EmulatorView: View {
             // vuot cuon duoc. Chi gan cu vuot mo thanh cong cu vao dai mong o
             // mep tren, va chi khi thanh cong cu dang an.
             .overlay(alignment: .top) {
-                if !isAppBarVisible, keyboardAdjustmentMode == .none {
-                    Color.clear
-                        .frame(height: 22)
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                        .gesture(appBarRevealGesture)
+                // Dang chinh vi tri / kich thuoc phim: nut Huy + Xong noi o tren.
+                if keyboardAdjustmentMode != .none {
+                    HStack(spacing: 10) {
+                        Button("Cancel", action: discardKeyboardAdjustment)
+                            .buttonStyle(.bordered)
+                        Button("Done", action: finishKeyboardAdjustment)
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .font(.body.weight(.semibold))
+                    .padding(.top, 8)
                 }
             }
 #if os(iOS)
@@ -606,6 +610,10 @@ struct EmulatorView: View {
             openHiddenKeysEditor()
         case .resetKeyboard:
             resetKeyboardLayout()
+        case .screenshot:
+            saveScreenshot()
+        case .toggleRotationLock:
+            toggleRotationLock()
         }
     }
 

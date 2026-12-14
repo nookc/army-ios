@@ -1491,6 +1491,18 @@ private struct GameTabBar: View {
                     Label("Reset keyboard", systemImage: "arrow.counterclockwise")
                 }
             }
+            Section {
+                Button {
+                    onSetup(.screenshot)
+                } label: {
+                    Label("Take screenshot", systemImage: "camera")
+                }
+                Button {
+                    onSetup(.toggleRotationLock)
+                } label: {
+                    Label("Lock / unlock rotation", systemImage: "lock.rotation")
+                }
+            }
         } label: {
             Image(systemName: "slider.horizontal.3")
                 .font(.system(size: 15, weight: .semibold))
