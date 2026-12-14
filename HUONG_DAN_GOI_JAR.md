@@ -10,6 +10,24 @@ App iOS (SwiftUI, iOS 15+) có bộ máy J2ME viết bằng C++ (`Core/`), chạ
    - Jar khác: bàn phím J2ME thường. Giữ / chạm vào game trong thư viện → Cài đặt để chỉnh.
 3. Lần sau mở app: bấm vào game trong thư viện để chơi tiếp.
 
+## Thanh tab trên cùng
+
+- **＋**: thêm tab — mở thêm game từ thư viện, thêm file `.jar` mới, hoặc mở lại tab đang treo ngầm. Mỗi tab là một game riêng, chạy cùng lúc.
+- Chạm tab để chuyển. Tab đang mở có nút **✕**: **Ẩn tab (vẫn treo)** — game vẫn chạy, giữ kết nối, mở lại bằng ＋ (mục "Đang treo ngầm"); hoặc **Thoát game**.
+- **⏺**: ghi thao tác / auto click (chỉ chạy cho tab đang mở; đổi tab thì tự dừng):
+  - **Ghi thao tác** → chơi bình thường → bấm nút đỏ để dừng & lưu. Bản ghi lưu theo từng game, phát lại 1 lần / 5 / 10 / 50 lần / lặp mãi.
+  - **Auto click** → chọn nhịp (0,1 – 10 giây) → chạm vào chỗ cần bấm (hoặc bấm 1 phím) → app bấm lặp lại chỗ đó. Bấm nút cam để dừng.
+- **🌙 Treo màn đen**: màn hình đen, độ sáng thấp nhất (tiết kiệm pin), máy không tự khóa; game, auto click, phát lại vẫn chạy. Chạm 2 lần để mở lại.
+- **⊞**: về thư viện (game vẫn chạy).
+
+> Bấm nút nguồn khóa máy thật: game vẫn chạy và giữ kết nối, nhưng iOS không cho gửi thao tác → auto click / phát lại tạm ngưng. Muốn vừa treo vừa auto thì dùng **Treo màn đen**.
+
+## Bàn phím ảo gọn
+
+- Bàn phím mặc định: phím mềm L / R + 8 hướng + F, **ẩn phím số**.
+- Nút **abc** (góc phải dưới): mở bàn phím iPhone để gõ chữ / số thẳng vào game (gõ số = phím số). Thanh trên bàn phím có Phím mềm trái / OK / Phím mềm phải / Xong.
+- Đổi lại bàn phím đủ số: menu trong game → Bàn phím → Chọn bố cục.
+
 ## Treo game (chạy ngầm khi tắt màn hình)
 
 - **Chạy nền** bật sẵn: khóa màn hình hoặc mở app khác, game vẫn chạy và giữ kết nối.

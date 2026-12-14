@@ -276,6 +276,8 @@ struct GameProfile: Codable, Equatable {
 
     enum VirtualKeyboardType: String, Codable, CaseIterable, Identifiable {
         case custom
+        /// Gon: phim mem + phim huong, an phim so; nut "abc" mo ban phim iPhone.
+        case compact
         case phone
         case phoneArrows
         case numbersArrows
@@ -287,6 +289,7 @@ struct GameProfile: Codable, Equatable {
         var title: String {
             switch self {
             case .custom: return L10n.string("Custom")
+            case .compact: return L10n.string("Compact (abc)")
             case .phone: return L10n.string("Phone")
             case .phoneArrows: return L10n.string("Phone (arrows)")
             case .numbersArrows: return L10n.string("Numbers & arrows")
@@ -298,6 +301,7 @@ struct GameProfile: Codable, Equatable {
         var systemImage: String {
             switch self {
             case .custom: return "slider.horizontal.3"
+            case .compact: return "keyboard"
             case .phone, .phoneArrows: return "phone"
             case .numbersArrows, .numbers: return "number"
             case .arrowsNumbers, .arrows:
@@ -412,7 +416,7 @@ struct GameProfile: Codable, Equatable {
     var touchInput = true
     var keyLayout: KeyLayout = .nokiaSE
     var customKeyMappings: [String: Int32]?
-    var virtualKeyboardType: VirtualKeyboardType = .arrowsNumbers
+    var virtualKeyboardType: VirtualKeyboardType = .compact
     var showVirtualKeyboard = true
     var buttonShape: ButtonShape = .roundedRectangle
     var hapticFeedback = false

@@ -112,6 +112,20 @@ final class GameProfileStore: ObservableObject {
             }
         }
 
+        // Ban phim gon (an phim so, nut abc goi ban phim iPhone) thay cho
+        // "Huong & so" mac dinh cu. Chi doi 1 lan, khong dung toi ban da tuy chinh.
+        if !defaults.bool(forKey: "compactKeyboardMigration") {
+            var changed = false
+            for id in profiles.keys where profiles[id]?.virtualKeyboardType == .arrowsNumbers {
+                profiles[id]?.virtualKeyboardType = .compact
+                changed = true
+            }
+            defaults.set(true, forKey: "compactKeyboardMigration")
+            if changed {
+                persist()
+            }
+        }
+
         if !defaults.bool(forKey: keyboardPaletteMigrationKey) {
             var changed = false
             for id in profiles.keys {

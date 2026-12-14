@@ -1,5 +1,12 @@
 import CoreGraphics
 import Foundation
+import QuartzCore
+
+/// Loai thao tac gui vao game (phim / cham).
+enum J2MEInputKind: Int, Codable, Sendable {
+    case key = 0
+    case pointer = 1
+}
 
 @MainActor
 final class EmulatorFrameStore: ObservableObject {
@@ -171,6 +178,15 @@ final class EmulatorSession: ObservableObject {
     var isPresentingNativeLCDUI: Bool {
         presentationMode == .nativeLCDUI && lcdUI.hasNativeScreen
     }
+
+    /// Thu tu cac tab game (theo luc mo). Tab "an" (parked) van chay ngam.
+    @Published private(set) var tabOrder: [UUID] = []
+    @Published private(set) var parkedTabIDs: Set<UUID> = []
+
+    typealias InputKind = J2MEInputKind
+
+    /// Nghe moi thao tac nguoi choi gui vao game (de ghi lai / chon diem auto click).
+    var inputObserver: ((InputKind, Int32, Int32, Int32) -> Void)?
 
     private let engine: EmbeddedPhoneMEEngine
     private var presentationSnapshots: [UUID: EmulatorPresentationSnapshot] = [:]
@@ -425,6 +441,10 @@ final class EmulatorSession: ObservableObject {
         }
 
         currentGame = game
+        if !tabOrder.contains(game.id) {
+            tabOrder.append(game.id)
+        }
+        parkedTabIDs.remove(game.id)
         runningApplications[game.id] = RunningJ2MEApplication(
             game: game,
             state: .starting
@@ -574,6 +594,8 @@ final class EmulatorSession: ObservableObject {
         engine.terminateApplication(gameID: gameID)
         presentationSnapshots.removeValue(forKey: gameID)
         runningApplications.removeValue(forKey: gameID)
+        tabOrder.removeAll { $0 == gameID }
+        parkedTabIDs.remove(gameID)
         if currentGame?.id == gameID {
             resetSessionResources(clearCurrentGame: true)
             state = .stopped
@@ -590,8 +612,23 @@ final class EmulatorSession: ObservableObject {
         engine.stop(completion: completion)
         presentationSnapshots.removeAll(keepingCapacity: false)
         runningApplications.removeAll(keepingCapacity: false)
+        tabOrder.removeAll()
+        parkedTabIDs.removeAll()
         resetSessionResources(clearCurrentGame: true)
         state = .stopped
+    }
+
+    /// An tab: game van chay ngam (giu ket noi), chi khong hien tren thanh tab.
+    func parkTab(_ gameID: UUID) {
+        guard runningApplications[gameID] != nil else { return }
+        parkedTabIDs.insert(gameID)
+    }
+
+    func unparkTab(_ gameID: UUID) {
+        parkedTabIDs.remove(gameID)
+        if !tabOrder.contains(gameID) {
+            tabOrder.append(gameID)
+        }
     }
 
     func resetRuntimeForStorageChange() {
@@ -667,10 +704,27 @@ final class EmulatorSession: ObservableObject {
     }
 
     func send(_ key: J2MEKey, pressed: Bool) {
+        inputObserver?(.key, key.rawValue, pressed ? 1 : 0, 0)
         engine.sendKey(key, pressed: pressed)
     }
 
+    /// Ma phim bat ky (ky tu go tu ban phim iPhone, phim xoa -8...).
+    func sendKeyCode(_ code: Int32, pressed: Bool) {
+        inputObserver?(.key, code, pressed ? 1 : 0, 0)
+        engine.sendKeyCode(code, pressed: pressed)
+    }
+
     func sendPointer(x: Int32, y: Int32, action: Int32) {
+        inputObserver?(.pointer, x, y, action)
+        engine.sendPointer(x: x, y: y, action: action)
+    }
+
+    /// Gui thao tac tu bo phat lai / auto click (khong bi ghi lai).
+    func injectKeyCode(_ code: Int32, pressed: Bool) {
+        engine.sendKeyCode(code, pressed: pressed)
+    }
+
+    func injectPointer(x: Int32, y: Int32, action: Int32) {
         engine.sendPointer(x: x, y: y, action: action)
     }
 
@@ -792,5 +846,320 @@ final class EmulatorSession: ObservableObject {
 
     func setLCDUIScrollPosition(_ position: Int) {
         engine.setLCDUIScrollPosition(position)
+    }
+}
+
+// MARK: - Ghi thao tac / phat lai / auto click
+
+struct MacroInputEvent: Codable, Equatable {
+    /// Thoi diem (giay) tinh tu luc bat dau ghi.
+    var t: Double
+    var kind: J2MEInputKind
+    var a: Int32
+    var b: Int32
+    var c: Int32
+}
+
+struct InputMacro: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var createdAt = Date()
+    var duration: Double
+    var events: [MacroInputEvent]
+}
+
+@MainActor
+final class InputMacroController: ObservableObject {
+    enum AutoTarget: Equatable {
+        case pointer(x: Int32, y: Int32)
+        case key(Int32)
+    }
+
+    enum Mode: Equatable {
+        case idle
+        case recording(gameID: UUID, startedAt: Date)
+        case playing(gameID: UUID, macroID: UUID, loop: Int, totalLoops: Int?)
+        case capturingAutoTarget(gameID: UUID, interval: Double)
+        case autoClicking(gameID: UUID, target: AutoTarget, interval: Double, count: Int)
+    }
+
+    static let repeatChoices: [Int?] = [1, 5, 10, 50, nil]
+    static let intervalChoices: [Double] = [0.1, 0.2, 0.5, 1, 2, 5, 10]
+    private static let maxEvents = 30_000
+
+    @Published private(set) var mode: Mode = .idle
+    @Published private(set) var macros: [InputMacro] = []
+    @Published var lastStopMessage: String?
+
+    private weak var session: EmulatorSession?
+    private var gameID: UUID?
+    private var recordedEvents: [MacroInputEvent] = []
+    private var recordingStart: CFTimeInterval = 0
+    private var runner: Task<Void, Never>?
+    private var heldKeys = Set<Int32>()
+    private var pointerHeld: (Int32, Int32)?
+
+    var isBusy: Bool { mode != .idle }
+
+    func attach(session: EmulatorSession) {
+        self.session = session
+        session.inputObserver = { [weak self] kind, a, b, c in
+            self?.observe(kind: kind, a: a, b: b, c: c)
+        }
+    }
+
+    /// Doi sang game khac (doi tab): dung moi viec dang chay cua game cu.
+    func bind(gameID: UUID) {
+        guard self.gameID != gameID else { return }
+        if mode != .idle {
+            stop(message: L10n.string("Stopped because the tab changed"))
+        }
+        self.gameID = gameID
+        macros = Self.load(gameID: gameID)
+    }
+
+    // MARK: Ghi
+
+    func startRecording() {
+        guard let gameID, mode == .idle else { return }
+        recordedEvents.removeAll(keepingCapacity: true)
+        recordingStart = CACurrentMediaTime()
+        mode = .recording(gameID: gameID, startedAt: Date())
+    }
+
+    func stopRecording() {
+        guard case let .recording(gameID, _) = mode else { return }
+        let duration = CACurrentMediaTime() - recordingStart
+        mode = .idle
+        guard !recordedEvents.isEmpty else {
+            lastStopMessage = L10n.string("Nothing was recorded")
+            return
+        }
+        // Nha moi phim / cham con dang giu luc dung ghi, de phat lai khong bi ket phim.
+        var held = Set<Int32>()
+        var pointer: (Int32, Int32)?
+        for event in recordedEvents {
+            switch event.kind {
+            case .key:
+                if event.b != 0 { held.insert(event.a) } else { held.remove(event.a) }
+            case .pointer:
+                if event.c == 1 || event.c == 3 { pointer = (event.a, event.b) }
+                if event.c == 2 { pointer = nil }
+            }
+        }
+        for code in held {
+            recordedEvents.append(MacroInputEvent(t: duration, kind: .key, a: code, b: 0, c: 0))
+        }
+        if let pointer {
+            recordedEvents.append(MacroInputEvent(t: duration, kind: .pointer, a: pointer.0, b: pointer.1, c: 2))
+        }
+        let macro = InputMacro(
+            name: L10n.format("Recording %d", macros.count + 1),
+            duration: max(duration, recordedEvents.last?.t ?? 0),
+            events: recordedEvents
+        )
+        recordedEvents.removeAll()
+        macros.insert(macro, at: 0)
+        Self.save(macros, gameID: gameID)
+    }
+
+    func delete(_ macro: InputMacro) {
+        guard let gameID else { return }
+        macros.removeAll { $0.id == macro.id }
+        Self.save(macros, gameID: gameID)
+    }
+
+    func rename(_ macro: InputMacro, to name: String) {
+        guard let gameID, let index = macros.firstIndex(where: { $0.id == macro.id }) else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        macros[index].name = trimmed
+        Self.save(macros, gameID: gameID)
+    }
+
+    // MARK: Phat lai
+
+    func play(_ macro: InputMacro, loops: Int?) {
+        guard let gameID, mode == .idle, !macro.events.isEmpty else { return }
+        mode = .playing(gameID: gameID, macroID: macro.id, loop: 1, totalLoops: loops)
+        let events = macro.events
+        let duration = max(macro.duration, events.last?.t ?? 0)
+        runner = Task { @MainActor [weak self] in
+            var loop = 1
+            while !Task.isCancelled {
+                if let loops, loop > loops { break }
+                guard let self else { return }
+                self.mode = .playing(gameID: gameID, macroID: macro.id, loop: loop, totalLoops: loops)
+                let start = CACurrentMediaTime()
+                for event in events {
+                    let wait = start + event.t - CACurrentMediaTime()
+                    if wait > 0.0005 {
+                        try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                    }
+                    if Task.isCancelled { return }
+                    guard self.canSend(to: gameID) else {
+                        self.stop(message: L10n.string("Stopped because the game is no longer open"))
+                        return
+                    }
+                    self.inject(event)
+                }
+                // Giu dung nhip ca phan cuoi ban ghi roi moi lap lai.
+                let tail = start + duration + 0.25 - CACurrentMediaTime()
+                if tail > 0 {
+                    try? await Task.sleep(nanoseconds: UInt64(tail * 1_000_000_000))
+                }
+                loop += 1
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.releaseHeld()
+            self.mode = .idle
+            self.runner = nil
+        }
+    }
+
+    // MARK: Auto click
+
+    /// Bat dau auto click: lan cham (hoac phim) tiep theo trong game la diem duoc bam lap lai.
+    func beginAutoClick(interval: Double) {
+        guard let gameID, mode == .idle else { return }
+        mode = .capturingAutoTarget(gameID: gameID, interval: interval)
+    }
+
+    private func startAutoClick(target: AutoTarget, interval: Double) {
+        guard let gameID else { return }
+        mode = .autoClicking(gameID: gameID, target: target, interval: interval, count: 0)
+        runner = Task { @MainActor [weak self] in
+            // Doi nguoi choi nha tay o lan cham chon diem.
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            var count = 0
+            while !Task.isCancelled {
+                guard let self else { return }
+                guard self.canSend(to: gameID) else {
+                    self.stop(message: L10n.string("Stopped because the game is no longer open"))
+                    return
+                }
+                switch target {
+                case let .pointer(x, y):
+                    self.session?.injectPointer(x: x, y: y, action: 1)
+                    try? await Task.sleep(nanoseconds: 45_000_000)
+                    if Task.isCancelled { self.session?.injectPointer(x: x, y: y, action: 2); return }
+                    self.session?.injectPointer(x: x, y: y, action: 2)
+                case let .key(code):
+                    self.session?.injectKeyCode(code, pressed: true)
+                    try? await Task.sleep(nanoseconds: 45_000_000)
+                    self.session?.injectKeyCode(code, pressed: false)
+                    if Task.isCancelled { return }
+                }
+                count += 1
+                self.mode = .autoClicking(gameID: gameID, target: target, interval: interval, count: count)
+                let rest = max(interval - 0.045, 0.01)
+                try? await Task.sleep(nanoseconds: UInt64(rest * 1_000_000_000))
+            }
+        }
+    }
+
+    // MARK: Dung
+
+    func stop(message: String? = nil) {
+        runner?.cancel()
+        runner = nil
+        if case .recording = mode {
+            stopRecording()
+        }
+        releaseHeld()
+        mode = .idle
+        if let message {
+            lastStopMessage = message
+        }
+    }
+
+    // MARK: Noi bo
+
+    private func canSend(to gameID: UUID) -> Bool {
+        guard let session else { return false }
+        return session.currentGame?.id == gameID && session.isRunning(gameID)
+    }
+
+    private func inject(_ event: MacroInputEvent) {
+        guard let session else { return }
+        switch event.kind {
+        case .key:
+            let pressed = event.b != 0
+            if pressed { heldKeys.insert(event.a) } else { heldKeys.remove(event.a) }
+            session.injectKeyCode(event.a, pressed: pressed)
+        case .pointer:
+            if event.c == 2 { pointerHeld = nil } else { pointerHeld = (event.a, event.b) }
+            session.injectPointer(x: event.a, y: event.b, action: event.c)
+        }
+    }
+
+    private func releaseHeld() {
+        guard let session else { return }
+        for code in heldKeys {
+            session.injectKeyCode(code, pressed: false)
+        }
+        heldKeys.removeAll()
+        if let held = pointerHeld {
+            session.injectPointer(x: held.0, y: held.1, action: 2)
+            pointerHeld = nil
+        }
+    }
+
+    private func observe(kind: J2MEInputKind, a: Int32, b: Int32, c: Int32) {
+        switch mode {
+        case .recording:
+            guard recordedEvents.count < Self.maxEvents else {
+                stopRecording()
+                lastStopMessage = L10n.string("Recording stopped: it is too long")
+                return
+            }
+            recordedEvents.append(MacroInputEvent(
+                t: CACurrentMediaTime() - recordingStart,
+                kind: kind, a: a, b: b, c: c
+            ))
+        case let .capturingAutoTarget(_, interval):
+            if kind == .pointer, c == 1 {
+                startAutoClick(target: .pointer(x: a, y: b), interval: interval)
+            } else if kind == .key, b != 0 {
+                startAutoClick(target: .key(a), interval: interval)
+            }
+        case .autoClicking, .playing:
+            // Nguoi choi tu thao tac khi dang chay: van cho qua, khong dung.
+            break
+        case .idle:
+            break
+        }
+    }
+
+    // MARK: Luu tru (Application Support/macros/<gameID>.json)
+
+    private static func fileURL(gameID: UUID) -> URL? {
+        guard let base = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else { return nil }
+        let folder = base.appendingPathComponent("macros", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appendingPathComponent("\(gameID.uuidString).json")
+    }
+
+    private static func load(gameID: UUID) -> [InputMacro] {
+        guard let url = fileURL(gameID: gameID),
+              let data = try? Data(contentsOf: url),
+              let macros = try? JSONDecoder().decode([InputMacro].self, from: data) else {
+            return []
+        }
+        return macros
+    }
+
+    private static func save(_ macros: [InputMacro], gameID: UUID) {
+        guard let url = fileURL(gameID: gameID) else { return }
+        if macros.isEmpty {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        if let data = try? JSONEncoder().encode(macros) {
+            try? data.write(to: url, options: .atomic)
+        }
     }
 }

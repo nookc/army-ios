@@ -256,6 +256,8 @@ enum KeyboardLayoutCatalog {
         for type: GameProfile.VirtualKeyboardType
     ) -> KeyboardLayoutDefinition {
         switch type == .custom ? .arrowsNumbers : type {
+        case .compact:
+            return compact()
         case .numbersArrows:
             return split(numbersFirst: true)
         case .arrowsNumbers:
@@ -277,6 +279,7 @@ enum KeyboardLayoutCatalog {
         hasCustomLayout: Bool
     ) -> [GameProfile.VirtualKeyboardType] {
         var layouts: [GameProfile.VirtualKeyboardType] = [
+            .compact,
             .phone,
             .phoneArrows,
             .numbersArrows,
@@ -292,6 +295,32 @@ enum KeyboardLayoutCatalog {
 
     static func controlChoices(for profile: GameProfile) -> [KeyboardControlDescriptor] {
         definition(for: profile).controls
+    }
+
+    /// Id cua nut "abc" (mo ban phim iPhone de go chu / so vao game).
+    static let textKeyboardControlID = "abc"
+
+    /// Ban phim gon: phim mem + 8 huong + F ben trai, an phim so;
+    /// goc phai duoi la nut "abc" goi ban phim iPhone.
+    private static func compact() -> KeyboardLayoutDefinition {
+        KeyboardLayoutDefinition(
+            metricColumns: 6,
+            contentColumns: 6,
+            rows: 4,
+            keyHeightFactor: 0.75,
+            controls: directionControls(startColumn: 0) + [
+                descriptor(
+                    id: textKeyboardControlID,
+                    label: "abc",
+                    keys: [],
+                    accessibilityLabel: L10n.string("iPhone keyboard"),
+                    emphasized: false,
+                    groupID: "text",
+                    column: 5,
+                    row: 3
+                )
+            ]
+        )
     }
 
     private static func split(numbersFirst: Bool) -> KeyboardLayoutDefinition {
@@ -555,6 +584,8 @@ struct KeypadView: View {
     let displayRect: CGRect
     let onKeyActivity: (Bool) -> Void
     let onObscuresDisplayChange: (Bool) -> Void
+    /// Nut "abc": bat / tat ban phim iPhone.
+    var onTextKeyboardRequest: (() -> Void)? = nil
 
     // Keep live drag data outside the parent layout state. On iOS 16,
     // rebuilding the moving key hierarchy for every touch event can cancel
@@ -688,6 +719,15 @@ struct KeypadView: View {
     }
 
     private func pressVirtualControl(_ control: KeyboardControlDescriptor) {
+        if control.id == KeyboardLayoutCatalog.textKeyboardControlID {
+#if canImport(UIKit)
+            if profile.hapticFeedback {
+                inputCoordinator.performHaptic(emphasized: false)
+            }
+#endif
+            onTextKeyboardRequest?()
+            return
+        }
         guard inputCoordinator.press(
             controlID: control.id,
             keys: control.keys,

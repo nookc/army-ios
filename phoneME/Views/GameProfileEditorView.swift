@@ -69,7 +69,7 @@ struct GameProfileEditorView: View {
                     Button {
                         profile.keyLayout = .nokiaSE
                         profile.resetCustomKeyMappings()
-                        profile.virtualKeyboardType = .arrowsNumbers
+                        profile.virtualKeyboardType = .compact
                         profile.resetKeyboardLayoutCustomization()
                     } label: {
                         Text("Reset Key Layout")

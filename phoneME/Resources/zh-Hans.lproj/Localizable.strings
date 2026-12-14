@@ -408,3 +408,22 @@
 "Status" = "状态";
 "Unable to start silent audio" = "无法启动静音音频";
 "Keeps the game connected while the screen is locked or another app is open. Silent audio needs no permission and does not stop music from other apps." = "锁屏或切换到其他应用时，游戏保持运行和连接。静音音频无需权限，也不会停止其他应用的音乐。";
+
+/* Tab, ghi thao tac, auto click, treo man den */
+"Hide tab (keeps running)" = "隐藏标签（继续运行）";
+"Exit game" = "退出游戏";
+"New tab" = "新标签";
+"Black screen idle mode" = "黑屏挂机";
+"Close tab" = "关闭标签";
+"Record actions" = "录制操作";
+"Auto click" = "自动点击";
+"Recorded actions" = "已录制的操作";
+"Play once" = "播放一次";
+"Repeat forever" = "无限循环";
+"Repeat %d times" = "重复 %d 次";
+"Every %@ s" = "每 %@ 秒";
+"Compact (abc)" = "简洁（abc）";
+"iPhone keyboard" = "iPhone 键盘";
+"Add JAR file…" = "添加 JAR 文件…";
+"Idling with screen off" = "黑屏挂机中";
+"Double-tap to wake" = "双击唤醒";

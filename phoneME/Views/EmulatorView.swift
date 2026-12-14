@@ -47,6 +47,8 @@ struct EmulatorView: View {
     @State private var frameRateChangeIdentifier = UUID()
     @State private var hasStarted = false
     @State private var isClosing = false
+    /// Nut "abc": ban phim iPhone dang mo de go chu / so vao game.
+    @State private var showTextKeyboard = false
 
     init(
         game: Game,
@@ -181,10 +183,22 @@ struct EmulatorView: View {
                                 ZStack {
                                     FrameSurface(
                                         frameStore: session.frameStore,
-                                        profile: runtimeProfile
+                                        profile: runtimeProfile,
+                                        capturesHardwareKeyboard: !showTextKeyboard
                                     )
                                         .environmentObject(session)
                                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+#if canImport(UIKit)
+                                    TextKeyboardBridge(
+                                        isActive: showTextKeyboard,
+                                        onText: typeText,
+                                        onKeyCode: tapKeyCode,
+                                        onDismiss: { showTextKeyboard = false }
+                                    )
+                                    .frame(width: 1, height: 1)
+                                    .allowsHitTesting(false)
+#endif
 
                                     if showKeypad {
                                         KeypadView(
@@ -200,7 +214,10 @@ struct EmulatorView: View {
                                                     obscuresDisplay: keyboardObscuresDisplay
                                                 )
                                             },
-                                            onObscuresDisplayChange: updateKeyboardOverlap
+                                            onObscuresDisplayChange: updateKeyboardOverlap,
+                                            onTextKeyboardRequest: {
+                                                showTextKeyboard.toggle()
+                                            }
                                         )
                                         .environmentObject(session)
                                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -299,9 +316,15 @@ struct EmulatorView: View {
                 keyboardAdjustmentMode = .none
             }
             persistRuntimeProfile()
-            configureScreenAwake(false)
-            resetPreferredOrientation()
-            session.hideCurrent()
+            showTextKeyboard = false
+            // Doi tab: game moi co the da len truoc khi man hinh cu bien mat.
+            // Khi do khong duoc an game moi / tat giu sang man hinh cua no.
+            let anotherGameIsOpen = session.currentGame.map { $0.id != game.id } ?? false
+            if !anotherGameIsOpen {
+                configureScreenAwake(false)
+                resetPreferredOrientation()
+                session.hideCurrent()
+            }
         }
         .onChange(of: keepScreenOn) { _ in
             configureScreenAwake(true)
@@ -657,7 +680,7 @@ struct EmulatorView: View {
         keyboardHideTask?.cancel()
         keyboardAdjustmentMode = .none
         runtimeProfile.resetKeyboardLayoutCustomization()
-        runtimeProfile.virtualKeyboardType = .arrowsNumbers
+        runtimeProfile.virtualKeyboardType = .compact
         runtimeProfile.showVirtualKeyboard = true
         showKeypad = true
         persistRuntimeProfile()
@@ -865,6 +888,32 @@ struct EmulatorView: View {
 #else
         return .portrait
 #endif
+    }
+
+    /// Go chu tu ban phim iPhone: moi ky tu gui thanh 1 lan nhan + nha phim
+    /// (ma ky tu, vd 'a' = 97, '5' = 53). Xuong dong = phim chon (fire).
+    private func typeText(_ text: String) {
+        var codes: [Int32] = []
+        for scalar in text.unicodeScalars {
+            if scalar == "\n" || scalar == "\r" {
+                codes.append(J2MEKey.fire.rawValue)
+            } else {
+                codes.append(Int32(clamping: scalar.value))
+            }
+        }
+        for (index, code) in codes.enumerated() {
+            let delay = Double(index) * 0.05
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                tapKeyCode(code)
+            }
+        }
+    }
+
+    private func tapKeyCode(_ code: Int32) {
+        session.sendKeyCode(code, pressed: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
+            session.sendKeyCode(code, pressed: false)
+        }
     }
 
     private func configureScreenAwake(_ active: Bool) {
@@ -1866,6 +1915,132 @@ private final class PhoneMECanvasTouchHostView: UIView {
         let x = min(max(Int(normalizedX * CGFloat(pixelWidth)), 0), pixelWidth - 1)
         let y = min(max(Int(normalizedY * CGFloat(pixelHeight)), 0), pixelHeight - 1)
         onPointer?(Int32(x), Int32(y), action)
+    }
+}
+
+/// Ban phim iPhone cho nut "abc": go chu, so, xoa vao game J2ME.
+private struct TextKeyboardBridge: UIViewRepresentable {
+    let isActive: Bool
+    let onText: (String) -> Void
+    let onKeyCode: (Int32) -> Void
+    let onDismiss: () -> Void
+
+    func makeUIView(context: Context) -> TextKeyboardHostView {
+        let view = TextKeyboardHostView()
+        view.onText = onText
+        view.onKeyCode = onKeyCode
+        view.onDismiss = onDismiss
+        return view
+    }
+
+    func updateUIView(_ uiView: TextKeyboardHostView, context: Context) {
+        uiView.onText = onText
+        uiView.onKeyCode = onKeyCode
+        uiView.onDismiss = onDismiss
+        uiView.setActive(isActive)
+    }
+
+    static func dismantleUIView(_ uiView: TextKeyboardHostView, coordinator: Void) {
+        uiView.setActive(false)
+    }
+}
+
+private final class TextKeyboardHostView: UIView, UIKeyInput {
+    var onText: ((String) -> Void)?
+    var onKeyCode: ((Int32) -> Void)?
+    var onDismiss: (() -> Void)?
+    private var wantsActive = false
+
+    // Go dung tung ky tu, khong tu sua / viet hoa.
+    var autocorrectionType: UITextAutocorrectionType = .no
+    var autocapitalizationType: UITextAutocapitalizationType = .none
+    var spellCheckingType: UITextSpellCheckingType = .no
+    var smartQuotesType: UITextSmartQuotesType = .no
+    var smartDashesType: UITextSmartDashesType = .no
+    var smartInsertDeleteType: UITextSmartInsertDeleteType = .no
+    var keyboardType: UIKeyboardType = .default
+    var returnKeyType: UIReturnKeyType = .default
+
+    override var canBecomeFirstResponder: Bool { true }
+    var hasText: Bool { true }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
+
+    func insertText(_ text: String) {
+        onText?(text)
+    }
+
+    func deleteBackward() {
+        // Phim xoa (Clear) cua may Nokia / Sony Ericsson.
+        onKeyCode?(-8)
+    }
+
+    private lazy var accessoryBar: UIToolbar = {
+        let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
+        bar.items = [
+            UIBarButtonItem(
+                title: L10n.string("Left soft key"),
+                primaryAction: UIAction { [weak self] _ in
+                    self?.onKeyCode?(J2MEKey.softLeft.rawValue)
+                }
+            ),
+            UIBarButtonItem(
+                title: "OK",
+                primaryAction: UIAction { [weak self] _ in
+                    self?.onKeyCode?(J2MEKey.fire.rawValue)
+                }
+            ),
+            UIBarButtonItem(
+                title: L10n.string("Right soft key"),
+                primaryAction: UIAction { [weak self] _ in
+                    self?.onKeyCode?(J2MEKey.softRight.rawValue)
+                }
+            ),
+            UIBarButtonItem(systemItem: .flexibleSpace),
+            UIBarButtonItem(
+                systemItem: .done,
+                primaryAction: UIAction { [weak self] _ in
+                    self?.onDismiss?()
+                }
+            )
+        ]
+        bar.sizeToFit()
+        return bar
+    }()
+
+    override var inputAccessoryView: UIView? { accessoryBar }
+
+    func setActive(_ active: Bool) {
+        wantsActive = active
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if self.wantsActive {
+                if self.window != nil, !self.isFirstResponder {
+                    _ = self.becomeFirstResponder()
+                }
+            } else if self.isFirstResponder {
+                _ = self.resignFirstResponder()
+            }
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, wantsActive {
+            setActive(true)
+        }
+    }
+
+    // Nguoi choi vuot tat ban phim: bao lai de nut "abc" lan sau mo lai duoc.
+    override func resignFirstResponder() -> Bool {
+        let resigned = super.resignFirstResponder()
+        if resigned, wantsActive {
+            wantsActive = false
+            DispatchQueue.main.async { [weak self] in
+                self?.onDismiss?()
+            }
+        }
+        return resigned
     }
 }
 

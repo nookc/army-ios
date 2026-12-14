@@ -150,10 +150,10 @@ struct LibraryView: View {
         .gamePresentation(item: $activeGame, onDismiss: {
             session.hideCurrent()
         }) { game in
-            EmulatorView(
-                game: game,
-                profile: profiles.profile(for: game),
-                closeAction: {
+            GameTabsHostView(
+                initialGame: game,
+                session: session,
+                closeAll: {
                     activeGame = nil
                 }
             )
@@ -669,78 +669,20 @@ struct LibraryView: View {
         return String(baseName.prefix(80)) + "-RMS"
     }
 
-    /// Phien ban cau hinh Army2.5.0. Tang so nay de app ghi de cau hinh cu 1 lan khi cap nhat.
-    /// 1: man ngang (ban dau). 2: man doc + ban phim 4x2 duoi man hinh.
-    static let army250ProfileVersion = 2
-    static let army250ProfileVersionKey = "army250.profileVersion"
-
-    /// Cau hinh mac dinh cho Army2.5.0: man doc, rong 320, cao vua phan tren ban phim 4x2
-    /// (o vuong, chiem nua be rong man hinh), dung cam ung + vuot cuon.
-    private func army250Profile() -> GameProfile {
-        var profile = GameProfile()
-        let width = 320
-        var height = 460
-#if os(iOS)
-        let bounds = UIScreen.main.bounds
-        let shortSide = Double(max(min(bounds.width, bounds.height), 1))
-        let longSide = Double(max(bounds.width, bounds.height))
-        var insets = UIEdgeInsets.zero
-        if let window = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow) {
-            insets = window.safeAreaInsets
-        }
-        // may co tai tho / Dynamic Island: le tren (man doc) ~47-59, le duoi 34; may co nut Home: 20 / 0
-        let largest = Double(max(insets.top, insets.bottom, insets.left, insets.right))
-        let hasHomeIndicator = largest > 24
-        let topInset = hasHomeIndicator ? max(largest, 47) : 20
-        let bottomInset = hasHomeIndicator ? 34.0 : 0
-        let keypadHeight = shortSide / 2      // 4 cot x 2 hang o vuong
-        let canvasPoints = longSide - topInset - bottomInset - keypadHeight
-        var computed = Int((Double(width) * canvasPoints / shortSide).rounded())
-        computed -= computed % 2
-        height = min(max(computed, 360), 600)
-#endif
-        profile.screenWidth = width
-        profile.screenHeight = height
-        profile.orientation = .portrait
-        profile.screenGravity = .top
-        profile.scaleType = .fit
-        profile.touchInput = true
-        profile.showVirtualKeyboard = false
-        profile.army2Keypad = true
-        profile.showAppBar = false
-        profile.showStatusBar = true
-        return profile
-    }
-
     /// Them jar xong la vao game ngay, khong hien man hinh cau hinh.
     /// - Jar Army (Army2.5.0 / Mobi Army): dung cau hinh man doc + ban phim 4x2.
     /// - Jar khac: dung mau cau hinh mac dinh (neu co) hoac cau hinh chuan.
     /// Game da co cau hinh tu truoc (nhap lai cung jar) thi giu nguyen.
     private func prepareProfileAndLaunch(_ game: Game) {
-        if !profiles.hasProfile(for: game) {
-            if Self.isArmyJar(game) {
-                profiles.save(army250Profile(), for: game)
-            } else if let defaultID = profileTemplates.defaultTemplateID,
-                      let template = profileTemplates.templates.first(where: { $0.id == defaultID }) {
-                profiles.save(template.profile, for: game)
-            } else {
-                profiles.save(GameProfile(), for: game)
-            }
-        }
+        GameProfileDefaults.ensureProfile(
+            for: game,
+            profiles: profiles,
+            templates: profileTemplates
+        )
         // Doi bang chon file dong han roi moi mo game (tranh 2 man hinh trinh bay cung luc).
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
             configuringGame = nil
             activeGame = game
-        }
-    }
-
-    private static func isArmyJar(_ game: Game) -> Bool {
-        if game.mainClass == "coreLG.TerrainMidlet" { return true }
-        return [game.title, game.vendor, game.fileName].contains {
-            $0.localizedCaseInsensitiveContains("army")
         }
     }
 
@@ -1091,6 +1033,809 @@ private extension Color {
     static var phoneMEIconBackground: Color {
 #if os(macOS)
         Color(nsColor: .controlBackgroundColor)
+#else
+        Color(uiColor: .secondarySystemBackground)
+#endif
+    }
+}
+
+// MARK: - Cau hinh mac dinh khi them game
+
+@MainActor
+enum GameProfileDefaults {
+    /// Chieu cao thanh tab tren cung (dung de tinh vua man hinh cho Army).
+    static let tabBarHeight: CGFloat = 40
+
+    static func isArmyJar(_ game: Game) -> Bool {
+        if game.mainClass == "coreLG.TerrainMidlet" { return true }
+        return [game.title, game.vendor, game.fileName].contains {
+            $0.localizedCaseInsensitiveContains("army")
+        }
+    }
+
+    /// Game chua co cau hinh thi tao cau hinh phu hop de vao choi ngay.
+    static func ensureProfile(
+        for game: Game,
+        profiles: GameProfileStore,
+        templates: ProfileTemplateStore
+    ) {
+        guard !profiles.hasProfile(for: game) else { return }
+        if isArmyJar(game) {
+            profiles.save(army250(), for: game)
+        } else if let defaultID = templates.defaultTemplateID,
+                  let template = templates.templates.first(where: { $0.id == defaultID }) {
+            profiles.save(template.profile, for: game)
+        } else {
+            profiles.save(GameProfile(), for: game)
+        }
+    }
+
+    /// Cau hinh mac dinh cho Army2.5.0: man doc, rong 320, cao vua phan tren ban phim 4x2
+    /// (o vuong, chiem nua be rong man hinh), tru thanh tab tren cung.
+    static func army250() -> GameProfile {
+        var profile = GameProfile()
+        let width = 320
+        var height = 460
+#if os(iOS)
+        let bounds = UIScreen.main.bounds
+        let shortSide = Double(max(min(bounds.width, bounds.height), 1))
+        let longSide = Double(max(bounds.width, bounds.height))
+        var insets = UIEdgeInsets.zero
+        if let window = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow) {
+            insets = window.safeAreaInsets
+        }
+        let largest = Double(max(insets.top, insets.bottom, insets.left, insets.right))
+        let hasHomeIndicator = largest > 24
+        let topInset = hasHomeIndicator ? max(largest, 47) : 20
+        let bottomInset = hasHomeIndicator ? 34.0 : 0
+        let keypadHeight = shortSide / 2
+        let canvasPoints = longSide - topInset - bottomInset - keypadHeight - Double(tabBarHeight)
+        var computed = Int((Double(width) * canvasPoints / shortSide).rounded())
+        computed -= computed % 2
+        height = min(max(computed, 360), 600)
+#endif
+        profile.screenWidth = width
+        profile.screenHeight = height
+        profile.orientation = .portrait
+        profile.screenGravity = .top
+        profile.scaleType = .fit
+        profile.touchInput = true
+        profile.showVirtualKeyboard = false
+        profile.army2Keypad = true
+        profile.showAppBar = false
+        profile.showStatusBar = true
+        return profile
+    }
+}
+
+// MARK: - Nhieu tab game
+
+/// Man choi co thanh tab tren cung: nhieu game chay cung luc, chuyen tab,
+/// an tab (game van treo), ghi / phat lai thao tac, auto click, treo man den.
+struct GameTabsHostView: View {
+    @EnvironmentObject private var library: GameLibrary
+    @EnvironmentObject private var profiles: GameProfileStore
+    @EnvironmentObject private var profileTemplates: ProfileTemplateStore
+
+    /// Khong theo doi session o day: man hinh tab khong ve lai moi khi game doi trang thai.
+    let session: EmulatorSession
+    let closeAll: () -> Void
+
+    @StateObject private var macro = InputMacroController()
+    @State private var current: Game
+    @State private var showAddTab = false
+    @State private var blackScreen = false
+    @State private var closingTab: Game?
+
+    init(initialGame: Game, session: EmulatorSession, closeAll: @escaping () -> Void) {
+        self.session = session
+        self.closeAll = closeAll
+        _current = State(initialValue: initialGame)
+    }
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                GameTabBar(
+                    session: session,
+                    macro: macro,
+                    current: current,
+                    onSelect: switchTo,
+                    onAdd: { showAddTab = true },
+                    onClose: { closingTab = $0 },
+                    onLibrary: closeAll,
+                    onBlackScreen: { blackScreen = true }
+                )
+
+                EmulatorView(
+                    game: current,
+                    profile: profiles.profile(for: current),
+                    closeAction: { [current] in handleClosed(current) }
+                )
+                .id(current.id)
+                .overlay(alignment: .top) {
+                    MacroStatusBanner(macro: macro)
+                }
+            }
+
+            if blackScreen {
+                BlackScreenOverlay(macro: macro) {
+                    blackScreen = false
+                }
+                .transition(.opacity)
+                .zIndex(10)
+            }
+        }
+        .onAppear {
+            macro.attach(session: session)
+            macro.bind(gameID: current.id)
+        }
+        .onDisappear {
+            macro.stop()
+        }
+        .onChange(of: current.id) { id in
+            macro.bind(gameID: id)
+        }
+        .sheet(isPresented: $showAddTab) {
+            AddTabSheet(
+                session: session,
+                currentID: current.id,
+                onPick: { game in
+                    showAddTab = false
+                    // Doi sheet dong roi moi doi tab cho muot.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        switchTo(game)
+                    }
+                }
+            )
+        }
+        .confirmationDialog(
+            closingTab?.title ?? "",
+            isPresented: Binding(
+                get: { closingTab != nil },
+                set: { if !$0 { closingTab = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let game = closingTab {
+                Button("Hide tab (keeps running)") {
+                    closingTab = nil
+                    parkTab(game)
+                }
+                Button("Exit game", role: .destructive) {
+                    closingTab = nil
+                    exitTab(game)
+                }
+            }
+            Button("Cancel", role: .cancel) { closingTab = nil }
+        } message: {
+            Text("A hidden tab keeps the game running and connected. Open it again with the + button.")
+        }
+    }
+
+    private func visibleTabIDs(excluding excluded: UUID? = nil) -> [UUID] {
+        session.tabOrder.filter { id in
+            id != excluded
+                && session.runningApplications[id] != nil
+                && !session.parkedTabIDs.contains(id)
+        }
+    }
+
+    private func switchTo(_ game: Game) {
+        guard game.id != current.id else { return }
+        session.hideCurrent()
+        GameProfileDefaults.ensureProfile(
+            for: game,
+            profiles: profiles,
+            templates: profileTemplates
+        )
+        session.unparkTab(game.id)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            current = game
+        }
+    }
+
+    private func game(for id: UUID) -> Game? {
+        session.runningApplications[id]?.game ?? library.games.first { $0.id == id }
+    }
+
+    /// An tab: game van chay ngam. Dang o tab do thi chuyen sang tab khac (hoac ve thu vien).
+    private func parkTab(_ game: Game) {
+        guard session.isRunning(game.id) else { return }
+        if game.id == current.id {
+            if let nextID = visibleTabIDs(excluding: game.id).first,
+               let next = self.game(for: nextID) {
+                switchTo(next)
+                session.parkTab(game.id)
+            } else {
+                session.hideCurrent()
+                session.parkTab(game.id)
+                closeAll()
+            }
+        } else {
+            session.parkTab(game.id)
+        }
+    }
+
+    /// Thoat game. Neu la tab dang mo, EmulatorView tu dong khi game dung
+    /// roi goi handleClosed de chuyen sang tab khac.
+    private func exitTab(_ game: Game) {
+        session.terminate(gameID: game.id)
+    }
+
+    /// Man choi cua `game` vua dong (thoat game, game tu dong, hoac "An ung dung").
+    private func handleClosed(_ game: Game) {
+        guard game.id == current.id else { return }
+        if session.isRunning(game.id) {
+            // "An ung dung": ve thu vien, game van chay.
+            closeAll()
+            return
+        }
+        if let nextID = visibleTabIDs(excluding: game.id).first,
+           let next = self.game(for: nextID) {
+            switchTo(next)
+        } else {
+            closeAll()
+        }
+    }
+}
+
+private struct GameTabBar: View {
+    @EnvironmentObject private var library: GameLibrary
+    @ObservedObject var session: EmulatorSession
+    @ObservedObject var macro: InputMacroController
+
+    let current: Game
+    let onSelect: (Game) -> Void
+    let onAdd: () -> Void
+    let onClose: (Game) -> Void
+    let onLibrary: () -> Void
+    let onBlackScreen: () -> Void
+
+    private var tabs: [Game] {
+        var result: [Game] = []
+        for id in session.tabOrder {
+            if id == current.id {
+                result.append(current)
+            } else if let app = session.runningApplications[id],
+                      !session.parkedTabIDs.contains(id) {
+                result.append(app.game)
+            }
+        }
+        if !result.contains(where: { $0.id == current.id }) {
+            result.append(current)
+        }
+        return result
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(tabs) { game in
+                            tabChip(game)
+                                .id(game.id)
+                        }
+
+                        Button(action: onAdd) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 15, weight: .bold))
+                                .frame(width: 30, height: 28)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(Color.secondary.opacity(0.14))
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("New tab")
+                        .id("add")
+                    }
+                    .padding(.horizontal, 8)
+                }
+                .onChange(of: current.id) { id in
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        proxy.scrollTo(id, anchor: .center)
+                    }
+                }
+            }
+
+            macroButton
+
+            Button(action: onBlackScreen) {
+                Image(systemName: "moon.zzz")
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 32, height: 30)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Black screen idle mode")
+
+            Button(action: onLibrary) {
+                Image(systemName: "square.grid.2x2")
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 32, height: 30)
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 6)
+            .accessibilityLabel("Library")
+        }
+        .frame(height: GameProfileDefaults.tabBarHeight)
+        .frame(maxWidth: .infinity)
+        .background(Color.tabBarBackground.ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.secondary.opacity(0.2))
+                .frame(height: 0.5)
+        }
+    }
+
+    @ViewBuilder
+    private func tabChip(_ game: Game) -> some View {
+        let selected = game.id == current.id
+        let state = session.runningApplications[game.id]?.state
+        HStack(spacing: 5) {
+            GameIconView(iconURL: library.iconURL(for: game))
+                .frame(width: 18, height: 18)
+            Text(game.title)
+                .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                .lineLimit(1)
+                .frame(maxWidth: 110, alignment: .leading)
+            if state == .starting {
+                ProgressView()
+                    .controlSize(.mini)
+            } else if !selected, state != nil {
+                Circle()
+                    .fill(state == .paused ? Color.orange : Color.green)
+                    .frame(width: 6, height: 6)
+            }
+            if selected {
+                Button {
+                    onClose(game)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .frame(width: 18, height: 18)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close tab")
+            }
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, selected ? 3 : 8)
+        .frame(height: 28)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(selected ? Color.accentColor.opacity(0.2) : Color.secondary.opacity(0.12))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(selected ? Color.accentColor.opacity(0.55) : Color.clear, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onSelect(game)
+        }
+        .contextMenu {
+            Button {
+                onClose(game)
+            } label: {
+                Label("Close tab", systemImage: "xmark")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var macroButton: some View {
+        switch macro.mode {
+        case .idle:
+            Menu {
+                Button {
+                    macro.startRecording()
+                } label: {
+                    Label("Record actions", systemImage: "record.circle")
+                }
+
+                Menu {
+                    ForEach(InputMacroController.intervalChoices, id: \.self) { interval in
+                        Button(intervalTitle(interval)) {
+                            macro.beginAutoClick(interval: interval)
+                        }
+                    }
+                } label: {
+                    Label("Auto click", systemImage: "hand.tap")
+                }
+
+                if !macro.macros.isEmpty {
+                    Section("Recorded actions") {
+                        ForEach(macro.macros) { recorded in
+                            Menu {
+                                ForEach(InputMacroController.repeatChoices, id: \.self) { loops in
+                                    Button(repeatTitle(loops)) {
+                                        macro.play(recorded, loops: loops)
+                                    }
+                                }
+                                Divider()
+                                Button(role: .destructive) {
+                                    macro.delete(recorded)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            } label: {
+                                Label(
+                                    "\(recorded.name) · \(durationTitle(recorded.duration))",
+                                    systemImage: "play.circle"
+                                )
+                            }
+                        }
+                    }
+                }
+            } label: {
+                Image(systemName: "record.circle")
+                    .font(.system(size: 16, weight: .semibold))
+                    .frame(width: 32, height: 30)
+            }
+            .accessibilityLabel("Record and auto click")
+
+        case let .recording(_, startedAt):
+            Button {
+                macro.stopRecording()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "stop.circle.fill")
+                    TimelineView(.periodic(from: startedAt, by: 1)) { context in
+                        Text(durationTitle(context.date.timeIntervalSince(startedAt)))
+                            .monospacedDigit()
+                    }
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.red)
+                .padding(.horizontal, 6)
+                .frame(height: 28)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop recording")
+
+        case let .playing(_, _, loop, total):
+            stopButton(
+                icon: "play.fill",
+                text: total.map { "\(loop)/\($0)" } ?? "\(loop)/∞"
+            )
+
+        case .capturingAutoTarget:
+            stopButton(icon: "hand.tap.fill", text: "…")
+
+        case let .autoClicking(_, _, _, count):
+            stopButton(icon: "hand.tap.fill", text: "\(count)")
+        }
+    }
+
+    private func stopButton(icon: String, text: String) -> some View {
+        Button {
+            macro.stop()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                Text(text)
+                    .monospacedDigit()
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 10, weight: .bold))
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(.white)
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .background(Capsule().fill(Color.orange))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Stop")
+    }
+
+    private func intervalTitle(_ interval: Double) -> String {
+        let seconds = interval < 1
+            ? String(format: "%.1f", interval).replacingOccurrences(of: ".", with: ",")
+            : String(Int(interval))
+        return L10n.format("Every %@ s", seconds)
+    }
+
+    private func repeatTitle(_ loops: Int?) -> String {
+        guard let loops else { return L10n.string("Repeat forever") }
+        return loops == 1 ? L10n.string("Play once") : L10n.format("Repeat %d times", loops)
+    }
+
+    private func durationTitle(_ seconds: Double) -> String {
+        let total = max(Int(seconds.rounded(.down)), 0)
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Goi y / thong bao nho duoi thanh tab (chon diem auto click, ly do dung...).
+private struct MacroStatusBanner: View {
+    @ObservedObject var macro: InputMacroController
+    @State private var hideTask: Task<Void, Never>?
+
+    var body: some View {
+        Group {
+            if case .capturingAutoTarget = macro.mode {
+                banner(L10n.string("Tap the spot (or press the key) to auto click"))
+            } else if let message = macro.lastStopMessage {
+                banner(message)
+            }
+        }
+        .onChange(of: macro.lastStopMessage) { message in
+            if message != nil { scheduleHide() }
+        }
+        .animation(.easeOut(duration: 0.2), value: macro.mode)
+        .allowsHitTesting(false)
+    }
+
+    private func banner(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote.weight(.semibold))
+            .foregroundColor(.white)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Color.black.opacity(0.72)))
+            .padding(.top, 8)
+            .transition(.opacity)
+    }
+
+    private func scheduleHide() {
+        hideTask?.cancel()
+        hideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_800_000_000)
+            guard !Task.isCancelled else { return }
+            macro.lastStopMessage = nil
+        }
+    }
+}
+
+/// Them tab: mo game tu thu vien, mo lai tab dang treo ngam, hoac them file .jar moi.
+private struct AddTabSheet: View {
+    @EnvironmentObject private var library: GameLibrary
+    @EnvironmentObject private var profiles: GameProfileStore
+    @EnvironmentObject private var profileTemplates: ProfileTemplateStore
+    @ObservedObject var session: EmulatorSession
+    @Environment(\.dismiss) private var dismiss
+
+    let currentID: UUID
+    let onPick: (Game) -> Void
+
+    @State private var isImporting = false
+    @State private var errorMessage: String?
+
+    private var jarType: UTType {
+        UTType(filenameExtension: "jar") ?? .data
+    }
+
+    private var parkedGames: [Game] {
+        session.tabOrder.compactMap { id in
+            guard session.parkedTabIDs.contains(id) else { return nil }
+            return session.runningApplications[id]?.game
+        }
+    }
+
+    private var openTabIDs: Set<UUID> {
+        var ids = Set(session.tabOrder.filter {
+            session.runningApplications[$0] != nil && !session.parkedTabIDs.contains($0)
+        })
+        ids.insert(currentID)
+        return ids
+    }
+
+    private var libraryGames: [Game] {
+        let open = openTabIDs
+        return library.games
+            .filter { !open.contains($0.id) && !session.parkedTabIDs.contains($0.id) }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    var body: some View {
+        PhoneMENavigationStack {
+            List {
+                Section {
+                    Button {
+                        isImporting = true
+                    } label: {
+                        Label("Add JAR file…", systemImage: "doc.badge.plus")
+                    }
+                }
+
+                if !parkedGames.isEmpty {
+                    Section {
+                        ForEach(parkedGames) { game in
+                            row(game, running: true)
+                        }
+                    } header: {
+                        Text("Running in background")
+                    }
+                }
+
+                Section {
+                    if libraryGames.isEmpty {
+                        Text("All games are already open in tabs.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(libraryGames) { game in
+                            row(game, running: session.isRunning(game.id))
+                        }
+                    }
+                } header: {
+                    Text("Library")
+                } footer: {
+                    Text("Every tab is a separate game that keeps running. Many tabs use more memory; if iOS runs short it may close the app.")
+                }
+            }
+            .navigationTitle("New tab")
+#if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+#endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .jarFileImporter(
+                isPresented: $isImporting,
+                contentTypes: [jarType]
+            ) { result in
+                do {
+                    guard let url = try result.get().first else { return }
+                    let game = try library.importJar(from: url)
+                    GameProfileDefaults.ensureProfile(
+                        for: game,
+                        profiles: profiles,
+                        templates: profileTemplates
+                    )
+                    onPick(game)
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            }
+            .alert("Error", isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "")
+            }
+        }
+    }
+
+    private func row(_ game: Game, running: Bool) -> some View {
+        Button {
+            onPick(game)
+        } label: {
+            HStack(spacing: 12) {
+                GameIconView(iconURL: library.iconURL(for: game))
+                    .frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(game.title)
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                    if running {
+                        Text("Running")
+                            .font(.caption)
+                            .foregroundColor(.green)
+                    } else if !game.vendor.isEmpty {
+                        Text(game.vendor)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer()
+                Image(systemName: "plus.circle.fill")
+                    .foregroundColor(.accentColor)
+            }
+        }
+    }
+}
+
+/// Treo man den: man hinh toi han (do sang thap nhat) de tiet kiem pin,
+/// game van chay va auto click / phat lai van hoat dong. Cham 2 lan de mo lai.
+private struct BlackScreenOverlay: View {
+    @ObservedObject var macro: InputMacroController
+    let onExit: () -> Void
+
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("keepScreenOn") private var keepScreenOn = false
+    @State private var savedBrightness: CGFloat?
+    @State private var hintOffset = CGSize.zero
+    private let mover = Timer.publish(every: 25, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        ZStack {
+            Color.black
+                .ignoresSafeArea()
+
+            VStack(spacing: 6) {
+                Image(systemName: "moon.zzz.fill")
+                    .font(.system(size: 22))
+                Text("Idling with screen off")
+                    .font(.footnote.weight(.semibold))
+                Text(statusText)
+                    .font(.caption2)
+                Text("Double-tap to wake")
+                    .font(.caption2)
+            }
+            .foregroundColor(.white.opacity(0.22))
+            .multilineTextAlignment(.center)
+            .offset(hintOffset)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) {
+            onExit()
+        }
+#if os(iOS)
+        .statusBarHidden(true)
+        .onAppear { dimScreen() }
+        .onDisappear { restoreScreen() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { dimScreen() } else { restoreBrightnessOnly() }
+        }
+#endif
+        .onReceive(mover) { _ in
+            // Doi cho chu de man OLED khong bi luu anh.
+            withAnimation(.easeInOut(duration: 1.5)) {
+                hintOffset = CGSize(
+                    width: CGFloat.random(in: -90...90),
+                    height: CGFloat.random(in: -220...220)
+                )
+            }
+        }
+    }
+
+    private var statusText: String {
+        switch macro.mode {
+        case .idle:
+            return L10n.string("The game keeps running")
+        case .recording:
+            return L10n.string("Recording actions")
+        case let .playing(_, _, loop, total):
+            return L10n.format("Replaying: round %@", total.map { "\(loop)/\($0)" } ?? "\(loop)")
+        case .capturingAutoTarget:
+            return L10n.string("Auto click: waiting for a tap")
+        case let .autoClicking(_, _, _, count):
+            return L10n.format("Auto click: %d taps", count)
+        }
+    }
+
+#if os(iOS)
+    private func dimScreen() {
+        if savedBrightness == nil {
+            savedBrightness = UIScreen.main.brightness
+        }
+        UIScreen.main.brightness = 0
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    private func restoreBrightnessOnly() {
+        if let savedBrightness {
+            UIScreen.main.brightness = savedBrightness
+        }
+    }
+
+    private func restoreScreen() {
+        restoreBrightnessOnly()
+        savedBrightness = nil
+        UIApplication.shared.isIdleTimerDisabled = keepScreenOn
+    }
+#endif
+}
+
+private extension Color {
+    static var tabBarBackground: Color {
+#if os(macOS)
+        Color(nsColor: .windowBackgroundColor)
 #else
         Color(uiColor: .secondarySystemBackground)
 #endif

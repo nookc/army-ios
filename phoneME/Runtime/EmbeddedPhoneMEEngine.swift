@@ -1952,6 +1952,14 @@ final class EmbeddedPhoneMEEngine: NSObject {
         }
     }
 
+    func sendKeyCode(_ code: Int32, pressed: Bool) {
+        guard foregroundAppID != nil, let api, let runtime else { return }
+        wakeCanvasPollingForHostActivity()
+        inputQueue.async {
+            api.sendKeyCode(runtime, code: code, pressed: pressed)
+        }
+    }
+
     func sendPointer(x: Int32, y: Int32, action: Int32) {
         guard foregroundAppID != nil, let api, let runtime else { return }
         wakeCanvasPollingForHostActivity()
