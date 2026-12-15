@@ -46,6 +46,27 @@ final class Native {
         MainActivity.requestTextBox(title, text, max, cons);
     }
 
+    // v8h-87 thoai nhom (Bau Cua)
+    static native void micPush(short[] b, int n);
+
+    static native int pcmPull(short[] b, int n);
+
+    static int micStart(int rate) {
+        return Thoai.micStart(rate);
+    }
+
+    static void micStop() {
+        Thoai.micStop();
+    }
+
+    static int pcmStart(int rate) {
+        return Thoai.pcmStart(rate);
+    }
+
+    static void pcmStop() {
+        Thoai.pcmStop();
+    }
+
     static int soundCreate(byte[] data, String type) {
         return Sound.create(data, type);
     }

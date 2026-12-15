@@ -57,6 +57,62 @@ void plat_sound_stop(int h) { (void)h; }
 void plat_sound_close(int h) { (void)h; }
 void plat_sound_volume(int h, int l) { (void)h; (void)l; }
 
+/* v8h-87 thoai (kiem thu): J2N_MIC_GIA=1 -> micro gia phat tieng 440 Hz ngat quang; loa dem mau co tieng, ghi log */
+static volatile int g_mic_chay, g_loa_chay;
+static void *mic_gia(void *a) {
+    int rate = (int)(intptr_t)a, k = 0;
+    int16_t b[160];
+    while (g_mic_chay) {
+        for (int i = 0; i < 160; i++, k++) {
+            int pha = (k / (rate / 2)) % 2; /* 0,5 giay noi / 0,5 giay im */
+            b[i] = pha ? 0 : (int16_t)(((k * 440 * 2 / rate) % 2) ? 6000 : -6000);
+        }
+        j2n_mic_push(b, 160);
+        usleep(20000);
+    }
+    return 0;
+}
+static void *loa_gia(void *a) {
+    (void)a;
+    int16_t b[160];
+    long co = 0, tong = 0;
+    time_t t0 = time(0);
+    while (g_loa_chay) {
+        int n = j2n_pcm_pull(b, 160);
+        for (int i = 0; i < n; i++) if (b[i] > 500 || b[i] < -500) co++;
+        tong += n;
+        if (time(0) - t0 >= 2) {
+            fprintf(stderr, "[loa] 2 giay: %ld mau, %ld mau co tieng\n", tong, co);
+            t0 = time(0);
+            co = tong = 0;
+        }
+        usleep(20000);
+    }
+    return 0;
+}
+int plat_mic_start(int rate) {
+    if (!getenv("J2N_MIC_GIA")) return 0;
+    if (g_mic_chay) return 1;
+    g_mic_chay = 1;
+    pthread_t th;
+    pthread_create(&th, 0, mic_gia, (void *)(intptr_t)rate);
+    pthread_detach(th);
+    fprintf(stderr, "[mic] mo %d Hz (gia)\n", rate);
+    return 1;
+}
+void plat_mic_stop(void) { g_mic_chay = 0; fprintf(stderr, "[mic] dong\n"); }
+int plat_pcm_start(int rate) {
+    if (g_loa_chay) return 1;
+    g_loa_chay = 1;
+    pthread_t th;
+    pthread_create(&th, 0, loa_gia, 0);
+    pthread_detach(th);
+    fprintf(stderr, "[loa] mo %d Hz\n", rate);
+    return 1;
+}
+void plat_pcm_stop(void) { g_loa_chay = 0; fprintf(stderr, "[loa] dong\n"); }
+
+
 const uint8_t *plat_jar_mem(size_t *len) {
     (void)len;
     return NULL;

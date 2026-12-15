@@ -38,6 +38,7 @@ int tkill(int tid, int sig) { return (int)syscall(__NR_tkill, tid, sig); }
 
 static JavaVM *gVm;
 static jclass gBridge;                 /* vn/army250/thuan/Native */
+static jmethodID mMicStart, mMicStop, mPcmStart, mPcmStop;
 static jmethodID mShowText, mSndCreate, mSndStart, mSndStop, mSndClose, mSndVolume, mOpenUrl, mSms, mVibrate, mExit;
 static pthread_key_t gEnvKey;
 static AAsset *gJarAsset;
@@ -124,6 +125,10 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     mSms = (*e)->GetStaticMethodID(e, c, "sms", "(Ljava/lang/String;Ljava/lang/String;)Z");
     mVibrate = (*e)->GetStaticMethodID(e, c, "vibrate", "(I)V");
     mExit = (*e)->GetStaticMethodID(e, c, "exitApp", "()V");
+    mMicStart = (*e)->GetStaticMethodID(e, c, "micStart", "(I)I");
+    mMicStop = (*e)->GetStaticMethodID(e, c, "micStop", "()V");
+    mPcmStart = (*e)->GetStaticMethodID(e, c, "pcmStart", "(I)I");
+    mPcmStop = (*e)->GetStaticMethodID(e, c, "pcmStop", "()V");
     clear_exc(e);
     return JNI_VERSION_1_6;
 }
@@ -290,6 +295,56 @@ void plat_sound_volume(int h, int level) {
     if (!e) return;
     (*e)->CallStaticVoidMethod(e, gBridge, mSndVolume, (jint)h, (jint)level);
     clear_exc(e);
+}
+
+/* ============================================================ v8h-87 thoai nhom: micro / loa luong (Thoai.java) */
+int plat_mic_start(int rate) {
+    JNIEnv *e = env();
+    if (!e || !mMicStart) return 0;
+    jint r = (*e)->CallStaticIntMethod(e, gBridge, mMicStart, (jint)rate);
+    clear_exc(e);
+    return r;
+}
+
+void plat_mic_stop(void) {
+    JNIEnv *e = env();
+    if (!e || !mMicStop) return;
+    (*e)->CallStaticVoidMethod(e, gBridge, mMicStop);
+    clear_exc(e);
+}
+
+int plat_pcm_start(int rate) {
+    JNIEnv *e = env();
+    if (!e || !mPcmStart) return 0;
+    jint r = (*e)->CallStaticIntMethod(e, gBridge, mPcmStart, (jint)rate);
+    clear_exc(e);
+    return r;
+}
+
+void plat_pcm_stop(void) {
+    JNIEnv *e = env();
+    if (!e || !mPcmStop) return;
+    (*e)->CallStaticVoidMethod(e, gBridge, mPcmStop);
+    clear_exc(e);
+}
+
+JNIEXPORT void JNICALL Java_vn_army250_thuan_Native_micPush(JNIEnv *e, jclass cls, jshortArray b, jint n) {
+    (void)cls;
+    int16_t buf[1024];
+    if (!b || n <= 0) return;
+    if (n > 1024) n = 1024;
+    (*e)->GetShortArrayRegion(e, b, 0, n, (jshort *)buf);
+    j2n_mic_push(buf, n);
+}
+
+JNIEXPORT jint JNICALL Java_vn_army250_thuan_Native_pcmPull(JNIEnv *e, jclass cls, jshortArray b, jint n) {
+    (void)cls;
+    int16_t buf[2048];
+    if (!b || n <= 0) return 0;
+    if (n > 2048) n = 2048;
+    int k = j2n_pcm_pull(buf, n);
+    (*e)->SetShortArrayRegion(e, b, 0, n, (const jshort *)buf);
+    return k;
 }
 
 int plat_open_url(const char *url) {

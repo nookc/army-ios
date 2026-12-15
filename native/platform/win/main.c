@@ -601,6 +601,37 @@ static int16_t *wav_decode(const uint8_t *d, int n, int *outn) {
     return out;
 }
 
+/* v8h-87 thoai nhom: loa = keo PCM 8 kHz tu runtime, noi suy len 22050 Hz, cong vao mix() (chi luong am thanh goi) */
+static volatile int gVoiceOn, gVoiceRate = 8000;
+static int16_t gVoiceBuf[8192];
+static int gVoiceN;
+static uint32_t gVoicePos; /* 16.16, tinh tu gVoiceBuf[0] */
+static void voice_mix(int16_t *o, int n) {
+    if (!gVoiceOn) return;
+    uint32_t step = (uint32_t)(((uint64_t)gVoiceRate << 16) / SR);
+    uint32_t het = gVoicePos + step * (uint32_t)n;
+    int can = (int)(het >> 16) + 2;
+    if (can > 8192) can = 8192;
+    if (can > gVoiceN) {
+        j2n_pcm_pull(gVoiceBuf + gVoiceN, can - gVoiceN);
+        gVoiceN = can;
+    }
+    for (int i = 0; i < n; i++) {
+        int i0 = (int)(gVoicePos >> 16), fr = (int)((gVoicePos >> 8) & 255);
+        if (i0 + 1 >= gVoiceN) i0 = gVoiceN - 2;
+        if (i0 < 0) break;
+        int v = (gVoiceBuf[i0] * (256 - fr) + gVoiceBuf[i0 + 1] * fr) >> 8;
+        int a = o[i] + v;
+        o[i] = (int16_t)(a > 32767 ? 32767 : a < -32768 ? -32768 : a);
+        gVoicePos += step;
+    }
+    int bo = (int)(gVoicePos >> 16);
+    if (bo > gVoiceN) bo = gVoiceN;
+    memmove(gVoiceBuf, gVoiceBuf + bo, sizeof(int16_t) * (size_t)(gVoiceN - bo));
+    gVoiceN -= bo;
+    gVoicePos -= (uint32_t)bo << 16;
+}
+
 static void mix(int16_t *o, int n) {
     EnterCriticalSection(&gSndCs);
     for (int i = 0; i < n; i++) {
@@ -617,6 +648,7 @@ static void mix(int16_t *o, int n) {
         o[i] = (int16_t)(acc > 32767 ? 32767 : acc < -32768 ? -32768 : acc);
     }
     LeaveCriticalSection(&gSndCs);
+    voice_mix(o, n);
 }
 
 static DWORD WINAPI audio_thread(LPVOID a) {
@@ -668,6 +700,89 @@ static void audio_init(void) {
     if (logged) plat_log("[am thanh] da mo waveOut");
     CloseHandle(CreateThread(0, 0, audio_thread, 0, 0, 0));
 }
+
+/* ============================================================ v8h-87 thoai nhom: micro (waveIn) + loa (tron vao waveOut) */
+#define MIC_NBUF 6
+#define MIC_BUFN 320
+static HWAVEIN gWi;
+static WAVEHDR gWiHdr[MIC_NBUF];
+static int16_t gWiBuf[MIC_NBUF][MIC_BUFN];
+static HANDLE gWiEv, gWiTh;
+static volatile int gWiOn;
+
+static DWORD WINAPI mic_thread(LPVOID a) {
+    (void)a;
+    while (gWiOn) {
+        WaitForSingleObject(gWiEv, 200);
+        for (int i = 0; i < MIC_NBUF && gWiOn; i++) {
+            if (gWiHdr[i].dwFlags & WHDR_DONE) {
+                gWiHdr[i].dwFlags &= ~WHDR_DONE;
+                if (gWiHdr[i].dwBytesRecorded >= 2) j2n_mic_push(gWiBuf[i], (int)(gWiHdr[i].dwBytesRecorded / 2));
+                waveInAddBuffer(gWi, &gWiHdr[i], sizeof gWiHdr[i]);
+            }
+        }
+    }
+    return 0;
+}
+
+int plat_mic_start(int rate) {
+    if (gWiOn) return 1;
+    WAVEFORMATEX f;
+    memset(&f, 0, sizeof f);
+    f.wFormatTag = WAVE_FORMAT_PCM;
+    f.nChannels = 1;
+    f.nSamplesPerSec = rate;
+    f.wBitsPerSample = 16;
+    f.nBlockAlign = 2;
+    f.nAvgBytesPerSec = rate * 2;
+    if (!gWiEv) gWiEv = CreateEventW(0, FALSE, FALSE, 0);
+    if (waveInOpen(&gWi, WAVE_MAPPER, &f, (DWORD_PTR)gWiEv, 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) {
+        plat_log("[mic] khong mo duoc waveIn");
+        return 0;
+    }
+    for (int i = 0; i < MIC_NBUF; i++) {
+        memset(&gWiHdr[i], 0, sizeof gWiHdr[i]);
+        gWiHdr[i].lpData = (LPSTR)gWiBuf[i];
+        gWiHdr[i].dwBufferLength = sizeof gWiBuf[i];
+        waveInPrepareHeader(gWi, &gWiHdr[i], sizeof gWiHdr[i]);
+        waveInAddBuffer(gWi, &gWiHdr[i], sizeof gWiHdr[i]);
+    }
+    gWiOn = 1;
+    gWiTh = CreateThread(0, 0, mic_thread, 0, 0, 0);
+    waveInStart(gWi);
+    plat_log("[mic] da mo waveIn");
+    return 1;
+}
+
+void plat_mic_stop(void) {
+    if (!gWiOn) return;
+    gWiOn = 0;
+    SetEvent(gWiEv);
+    if (gWiTh) {
+        WaitForSingleObject(gWiTh, 1000);
+        CloseHandle(gWiTh);
+        gWiTh = 0;
+    }
+    waveInStop(gWi);
+    waveInReset(gWi);
+    for (int i = 0; i < MIC_NBUF; i++) waveInUnprepareHeader(gWi, &gWiHdr[i], sizeof gWiHdr[i]);
+    waveInClose(gWi);
+    gWi = 0;
+}
+
+int plat_pcm_start(int rate) {
+    if (!gAudioOk) audio_init();
+    if (!gAudioOk) return 0;
+    gVoiceRate = rate > 0 ? rate : 8000;
+    if (!gVoiceOn) {
+        gVoiceN = 0;
+        gVoicePos = 0;
+    }
+    gVoiceOn = 1;
+    return 1;
+}
+
+void plat_pcm_stop(void) { gVoiceOn = 0; }
 
 int plat_sound_create(const uint8_t *data, int len, const char *type) {
     int n = 0;

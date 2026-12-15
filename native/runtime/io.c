@@ -836,3 +836,128 @@ void N_j2n_SoundPlayer_start0(jctx *t, int32_t h, int32_t loops) { (void)t; plat
 void N_j2n_SoundPlayer_stop0(jctx *t, int32_t h) { (void)t; plat_sound_stop(h); }
 void N_j2n_SoundPlayer_close0(jctx *t, int32_t h) { (void)t; plat_sound_close(h); }
 void N_j2n_SoundPlayer_volume0(jctx *t, int32_t h, int32_t l) { (void)t; plat_sound_volume(h, l); }
+
+/* ============================================================ v8h-87 thoai nhom (Bau Cua): micro + loa luong PCM 16-bit mono
+ * Nen tang: plat_mic_start/stop day mau vao j2n_mic_push; plat_pcm_start/stop lay mau bang j2n_pcm_pull (tu luong am thanh). */
+#define THOAI_VONG 16000
+typedef struct thoai_vong {
+    int16_t d[THOAI_VONG];
+    int dau, so;
+} thoai_vong;
+static thoai_vong g_mic, g_loa;
+static pthread_mutex_t g_thoai_mu = PTHREAD_MUTEX_INITIALIZER;
+static int g_mic_mo, g_loa_mo;
+
+static void vong_day(thoai_vong *v, const int16_t *s, int n, int toi_da) {
+    for (int i = 0; i < n; i++) {
+        if (v->so >= toi_da) {
+            v->dau = (v->dau + 1) % THOAI_VONG;
+            v->so--;
+        }
+        v->d[(v->dau + v->so) % THOAI_VONG] = s[i];
+        v->so++;
+    }
+}
+
+static int vong_lay(thoai_vong *v, int16_t *s, int n) {
+    int k = n < v->so ? n : v->so;
+    for (int i = 0; i < k; i++) s[i] = v->d[(v->dau + i) % THOAI_VONG];
+    v->dau = (v->dau + k) % THOAI_VONG;
+    v->so -= k;
+    return k;
+}
+
+void j2n_mic_push(const int16_t *s, int n) {
+    if (!s || n <= 0) return;
+    pthread_mutex_lock(&g_thoai_mu);
+    if (g_mic_mo) vong_day(&g_mic, s, n, THOAI_VONG);
+    pthread_mutex_unlock(&g_thoai_mu);
+}
+
+int j2n_pcm_pull(int16_t *s, int n) {
+    if (!s || n <= 0) return 0;
+    pthread_mutex_lock(&g_thoai_mu);
+    int k = vong_lay(&g_loa, s, n);
+    pthread_mutex_unlock(&g_thoai_mu);
+    if (k < n) memset(s + k, 0, sizeof(int16_t) * (size_t)(n - k));
+    return k;
+}
+
+int32_t N_j2n_Thoai_micMo(jctx *t, int32_t rate) {
+    (void)t;
+    pthread_mutex_lock(&g_thoai_mu);
+    int da = g_mic_mo;
+    g_mic.so = 0;
+    g_mic_mo = 1;
+    pthread_mutex_unlock(&g_thoai_mu);
+    if (da) return 1;
+    int r = plat_mic_start(rate);
+    if (r != 1) {
+        pthread_mutex_lock(&g_thoai_mu);
+        g_mic_mo = 0;
+        pthread_mutex_unlock(&g_thoai_mu);
+    }
+    return r;
+}
+
+int32_t N_j2n_Thoai_micDoc(jctx *t, jobj b) {
+    (void)t;
+    if (!b) return 0;
+    pthread_mutex_lock(&g_thoai_mu);
+    int k = vong_lay(&g_mic, AD(b, int16_t), ALEN(b));
+    pthread_mutex_unlock(&g_thoai_mu);
+    return k;
+}
+
+void N_j2n_Thoai_micDong(jctx *t) {
+    (void)t;
+    pthread_mutex_lock(&g_thoai_mu);
+    int da = g_mic_mo;
+    g_mic_mo = 0;
+    g_mic.so = 0;
+    pthread_mutex_unlock(&g_thoai_mu);
+    if (da) plat_mic_stop();
+}
+
+int32_t N_j2n_Thoai_loaMo(jctx *t, int32_t rate) {
+    (void)t;
+    pthread_mutex_lock(&g_thoai_mu);
+    int da = g_loa_mo;
+    g_loa.so = 0;
+    pthread_mutex_unlock(&g_thoai_mu);
+    if (da) return 1;
+    int r = plat_pcm_start(rate);
+    if (r == 1) {
+        pthread_mutex_lock(&g_thoai_mu);
+        g_loa_mo = 1;
+        pthread_mutex_unlock(&g_thoai_mu);
+    }
+    return r;
+}
+
+void N_j2n_Thoai_loaGhi(jctx *t, jobj b, int32_t n) {
+    (void)t;
+    if (!b || n <= 0) return;
+    if (n > (int32_t)ALEN(b)) n = ALEN(b);
+    pthread_mutex_lock(&g_thoai_mu);
+    if (g_loa_mo) vong_day(&g_loa, AD(b, int16_t), n, 8000); /* giu toi da 1 giay */
+    pthread_mutex_unlock(&g_thoai_mu);
+}
+
+int32_t N_j2n_Thoai_loaCon(jctx *t) {
+    (void)t;
+    pthread_mutex_lock(&g_thoai_mu);
+    int k = g_loa.so;
+    pthread_mutex_unlock(&g_thoai_mu);
+    return k;
+}
+
+void N_j2n_Thoai_loaDong(jctx *t) {
+    (void)t;
+    pthread_mutex_lock(&g_thoai_mu);
+    int da = g_loa_mo;
+    g_loa_mo = 0;
+    g_loa.so = 0;
+    pthread_mutex_unlock(&g_thoai_mu);
+    if (da) plat_pcm_stop();
+}

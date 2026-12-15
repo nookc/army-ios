@@ -33,6 +33,13 @@ void plat_sound_stop(int h);
 void plat_sound_close(int h);
 void plat_sound_volume(int h, int level);
 void plat_log(const char *s);
+/* v8h-87 thoai nhom (Bau Cua): PCM 16-bit mono tai tan so rate (8000).
+   plat_mic_start: 1 = dang thu (day mau bang j2n_mic_push tu luong bat ky), 0 = khong co micro, -1 = dang xin quyen (nguoi choi bam lai sau)
+   plat_pcm_start: 1 = loa mo, nen tang tu keo mau bang j2n_pcm_pull (thieu thi tu dien 0) */
+int plat_mic_start(int rate);
+void plat_mic_stop(void);
+int plat_pcm_start(int rate);
+void plat_pcm_stop(void);
 /* ghi log khan cap: chi write(), khong khoa/khong cap phat (dung trong GC, tin hieu loi) */
 void plat_log_raw(const char *s);
 
@@ -53,6 +60,9 @@ int j2n_start(const char *midlet_class, int w, int h);
 int j2n_run(const char *midlet_class, int w, int h);
 void j2n_post(int type, int a, int b);
 void j2n_text_done(int ok, const char *utf8);
+/* v8h-87 thoai: nen tang day mau micro vao / keo mau ra loa (an toan da luong) */
+void j2n_mic_push(const int16_t *s, int n);
+int j2n_pcm_pull(int16_t *s, int n);
 /* v8h-31: 1 nhip quet man hinh (t_ns dong ho don dieu, vd Choreographer frameTimeNanos) - vong lap game ve khung theo nhip nay
    (khong goi = ngu theo dong ho nhu cu). j2n_vsync_mode: 0 tat, 1 khoa 30 khung/giay (mac dinh), 2 trung binh 30 ms khop nhip */
 void j2n_vsync(int64_t t_ns);

@@ -441,6 +441,159 @@ void plat_sound_volume(int h, int level) {
     @autoreleasepool { snd(h).volume = MAX(0, MIN(100, level)) / 100.0f;     }
 }
 
+/* ============================================================ v8h-87 thoai nhom (Bau Cua): AudioQueue vao / ra, PCM 16-bit mono */
+static AudioQueueRef gAqIn, gAqOut;
+static pthread_mutex_t gAqMu = PTHREAD_MUTEX_INITIALIZER;
+
+static AudioStreamBasicDescription pcm_fmt(int rate) {
+    AudioStreamBasicDescription f;
+    memset(&f, 0, sizeof f);
+    f.mSampleRate = rate;
+    f.mFormatID = kAudioFormatLinearPCM;
+    f.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked;
+    f.mBitsPerChannel = 16;
+    f.mChannelsPerFrame = 1;
+    f.mBytesPerFrame = 2;
+    f.mFramesPerPacket = 1;
+    f.mBytesPerPacket = 2;
+    return f;
+}
+
+static void aq_in_cb(void *ud, AudioQueueRef q, AudioQueueBufferRef b, const AudioTimeStamp *ts, UInt32 np,
+                     const AudioStreamPacketDescription *pd) {
+    (void)ud; (void)ts; (void)np; (void)pd;
+    if (b->mAudioDataByteSize >= 2) j2n_mic_push((const int16_t *)b->mAudioData, (int)(b->mAudioDataByteSize / 2));
+    if (gAqIn == q) AudioQueueEnqueueBuffer(q, b, 0, NULL);
+}
+
+static void aq_out_cb(void *ud, AudioQueueRef q, AudioQueueBufferRef b) {
+    (void)ud;
+    int n = (int)(b->mAudioDataBytesCapacity / 2);
+    j2n_pcm_pull((int16_t *)b->mAudioData, n);
+    b->mAudioDataByteSize = (UInt32)(n * 2);
+    if (gAqOut == q) AudioQueueEnqueueBuffer(q, b, 0, NULL);
+}
+
+/* mic dang mo -> PlayAndRecord (loa ngoai), khong thi Ambient nhu cu */
+static void aq_session(void) {
+    @autoreleasepool {
+    AVAudioSession *s = AVAudioSession.sharedInstance;
+    NSError *err = nil;
+    if (gAqIn) {
+        [s setCategory:AVAudioSessionCategoryPlayAndRecord
+           withOptions:AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionMixWithOthers |
+                       AVAudioSessionCategoryOptionAllowBluetooth
+                 error:&err];
+    } else {
+        [s setCategory:AVAudioSessionCategoryAmbient error:&err];
+    }
+    [s setActive:YES error:nil];
+    if (err) NSLog(@"[thoai] session loi %@", err.localizedDescription);
+    }
+}
+
+int plat_mic_start(int rate) {
+    @autoreleasepool {
+    AVAudioSession *s = AVAudioSession.sharedInstance;
+    AVAudioSessionRecordPermission p = s.recordPermission;
+    if (p == AVAudioSessionRecordPermissionUndetermined) {
+        [s requestRecordPermission:^(BOOL ok) { NSLog(@"[mic] quyen micro: %d", ok); }];
+        return -1;
+    }
+    if (p != AVAudioSessionRecordPermissionGranted) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSURL *u = [NSURL URLWithString:UIApplicationOpenSettingsURLString];
+            if (u) [UIApplication.sharedApplication openURL:u options:@{} completionHandler:nil];
+        });
+        return -1;
+    }
+    pthread_mutex_lock(&gAqMu);
+    if (gAqIn) {
+        pthread_mutex_unlock(&gAqMu);
+        return 1;
+    }
+    AudioStreamBasicDescription f = pcm_fmt(rate);
+    AudioQueueRef q = NULL;
+    gAqIn = (AudioQueueRef)1; /* de aq_session chon PlayAndRecord */
+    aq_session();
+    OSStatus st = AudioQueueNewInput(&f, aq_in_cb, NULL, NULL, kCFRunLoopCommonModes, 0, &q);
+    if (st != noErr || !q) {
+        gAqIn = NULL;
+        aq_session();
+        pthread_mutex_unlock(&gAqMu);
+        NSLog(@"[mic] AudioQueueNewInput loi %d", (int)st);
+        return 0;
+    }
+    gAqIn = q;
+    for (int i = 0; i < 4; i++) {
+        AudioQueueBufferRef b = NULL;
+        if (AudioQueueAllocateBuffer(q, (UInt32)(rate / 25 * 2), &b) == noErr) AudioQueueEnqueueBuffer(q, b, 0, NULL);
+    }
+    st = AudioQueueStart(q, NULL);
+    pthread_mutex_unlock(&gAqMu);
+    if (st != noErr) {
+        NSLog(@"[mic] AudioQueueStart loi %d", (int)st);
+        plat_mic_stop();
+        return 0;
+    }
+    NSLog(@"[mic] mo %d Hz", rate);
+    return 1;
+    }
+}
+
+void plat_mic_stop(void) {
+    pthread_mutex_lock(&gAqMu);
+    AudioQueueRef q = gAqIn;
+    gAqIn = NULL;
+    pthread_mutex_unlock(&gAqMu);
+    if (q) {
+        AudioQueueStop(q, true);
+        AudioQueueDispose(q, true);
+        aq_session();
+    }
+}
+
+int plat_pcm_start(int rate) {
+    pthread_mutex_lock(&gAqMu);
+    if (gAqOut) {
+        pthread_mutex_unlock(&gAqMu);
+        return 1;
+    }
+    AudioStreamBasicDescription f = pcm_fmt(rate);
+    AudioQueueRef q = NULL;
+    OSStatus st = AudioQueueNewOutput(&f, aq_out_cb, NULL, NULL, kCFRunLoopCommonModes, 0, &q);
+    if (st != noErr || !q) {
+        pthread_mutex_unlock(&gAqMu);
+        NSLog(@"[loa] AudioQueueNewOutput loi %d", (int)st);
+        return 0;
+    }
+    gAqOut = q;
+    for (int i = 0; i < 3; i++) {
+        AudioQueueBufferRef b = NULL;
+        if (AudioQueueAllocateBuffer(q, (UInt32)(rate / 25 * 2), &b) == noErr) aq_out_cb(NULL, q, b);
+    }
+    st = AudioQueueStart(q, NULL);
+    pthread_mutex_unlock(&gAqMu);
+    if (st != noErr) {
+        NSLog(@"[loa] AudioQueueStart loi %d", (int)st);
+        plat_pcm_stop();
+        return 0;
+    }
+    NSLog(@"[loa] mo %d Hz", rate);
+    return 1;
+}
+
+void plat_pcm_stop(void) {
+    pthread_mutex_lock(&gAqMu);
+    AudioQueueRef q = gAqOut;
+    gAqOut = NULL;
+    pthread_mutex_unlock(&gAqMu);
+    if (q) {
+        AudioQueueStop(q, true);
+        AudioQueueDispose(q, true);
+    }
+}
+
 /* ============================================================ tu kiem thu (CI) */
 static void save_png(NSString *name) {
     uint32_t *buf = (uint32_t *)malloc((size_t)gW * gH * 4);
