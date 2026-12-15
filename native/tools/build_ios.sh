@@ -56,7 +56,7 @@ CC1
   done
   echo "== lien ket"
   $CC -o "$OUT/Army250" "$OUT"/obj/*.o -framework UIKit -framework Foundation -framework CoreGraphics \
-    -framework QuartzCore -framework AVFoundation -framework AudioToolbox -lz -dead_strip
+    -framework QuartzCore -framework AVFoundation -framework AudioToolbox -framework WebKit -lz -dead_strip
   local APP="$OUT/Army250.app"
   mkdir -p "$APP"
   cp "$OUT/Army250" "$APP/"
@@ -96,6 +96,8 @@ CC1
   plutil -lint "$N/platform/ios/PrivacyInfo.xcprivacy"
   cp "$N/platform/ios/PrivacyInfo.xcprivacy" "$APP/"
   cp "$JAR" "$APP/Army250.jar"
+  # v8h-88: The gioi 3D (Three.js trong WKWebView)
+  rm -rf "$APP/web3d" && mkdir -p "$APP/web3d" && cp "$N/web3d/dist/"* "$APP/web3d/"
   cp "$N/platform/ios/res/AppIcon60x60@2x.png" "$N/platform/ios/res/AppIcon60x60@3x.png" "$APP/"
   # bieu tuong: Assets.car bang actool nhu Xcode (Info.plist co CFBundleIconName=AppIcon); loi thi van con PNG o tren
   local XA="$OUT/Assets.xcassets"

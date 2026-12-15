@@ -39,6 +39,7 @@ int tkill(int tid, int sig) { return (int)syscall(__NR_tkill, tid, sig); }
 static JavaVM *gVm;
 static jclass gBridge;                 /* vn/army250/thuan/Native */
 static jmethodID mMicStart, mMicStop, mPcmStart, mPcmStop;
+static jmethodID mWebCo, mWebMo, mWebDong, mWebGui;
 static jmethodID mShowText, mSndCreate, mSndStart, mSndStop, mSndClose, mSndVolume, mOpenUrl, mSms, mVibrate, mExit;
 static pthread_key_t gEnvKey;
 static AAsset *gJarAsset;
@@ -129,6 +130,10 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     mMicStop = (*e)->GetStaticMethodID(e, c, "micStop", "()V");
     mPcmStart = (*e)->GetStaticMethodID(e, c, "pcmStart", "(I)I");
     mPcmStop = (*e)->GetStaticMethodID(e, c, "pcmStop", "()V");
+    mWebCo = (*e)->GetStaticMethodID(e, c, "webCo", "()Z");
+    mWebMo = (*e)->GetStaticMethodID(e, c, "webMo", "(Ljava/lang/String;)Z");
+    mWebDong = (*e)->GetStaticMethodID(e, c, "webDong", "()V");
+    mWebGui = (*e)->GetStaticMethodID(e, c, "webGui", "(Ljava/lang/String;)V");
     clear_exc(e);
     return JNI_VERSION_1_6;
 }
@@ -326,6 +331,51 @@ void plat_pcm_stop(void) {
     if (!e || !mPcmStop) return;
     (*e)->CallStaticVoidMethod(e, gBridge, mPcmStop);
     clear_exc(e);
+}
+
+/* ============================================================ v8h-88 The gioi 3D: WebView (MainActivity) */
+int plat_web_co(void) {
+    JNIEnv *e = env();
+    if (!e || !mWebCo) return 0;
+    jboolean r = (*e)->CallStaticBooleanMethod(e, gBridge, mWebCo);
+    clear_exc(e);
+    return r ? 1 : 0;
+}
+
+int plat_web_mo(const char *trang) {
+    JNIEnv *e = env();
+    if (!e || !mWebMo) return 0;
+    jstring s = jstr(e, trang);
+    jboolean r = (*e)->CallStaticBooleanMethod(e, gBridge, mWebMo, s);
+    clear_exc(e);
+    (*e)->DeleteLocalRef(e, s);
+    return r ? 1 : 0;
+}
+
+void plat_web_dong(void) {
+    JNIEnv *e = env();
+    if (!e || !mWebDong) return;
+    (*e)->CallStaticVoidMethod(e, gBridge, mWebDong);
+    clear_exc(e);
+}
+
+void plat_web_gui(const char *json) {
+    JNIEnv *e = env();
+    if (!e || !mWebGui) return;
+    jstring s = jstr(e, json);
+    (*e)->CallStaticVoidMethod(e, gBridge, mWebGui, s);
+    clear_exc(e);
+    (*e)->DeleteLocalRef(e, s);
+}
+
+JNIEXPORT void JNICALL Java_vn_army250_thuan_Native_webDay(JNIEnv *e, jclass cls, jstring s) {
+    (void)cls;
+    if (!s) return;
+    const char *c = (*e)->GetStringUTFChars(e, s, 0);
+    if (c) {
+        j2n_web_day(c);
+        (*e)->ReleaseStringUTFChars(e, s, c);
+    }
 }
 
 JNIEXPORT void JNICALL Java_vn_army250_thuan_Native_micPush(JNIEnv *e, jclass cls, jshortArray b, jint n) {

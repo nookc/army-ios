@@ -112,6 +112,61 @@ int plat_pcm_start(int rate) {
 }
 void plat_pcm_stop(void) { g_loa_chay = 0; fprintf(stderr, "[loa] dong\n"); }
 
+/* v8h-88 The gioi 3D (thu): J2N_WEB_THU=<thu muc> -> co lop 3D gia: tin gui di ghi <dir>/web_ra.jsonl,
+   tin trang gui len doc tu <dir>/web_vao.jsonl (moi dong 1 tin, doc dan) */
+static long g_web_doc;
+static void *web_vao_gia(void *arg) {
+    (void)arg;
+    const char *d = getenv("J2N_WEB_THU");
+    char p[600];
+    snprintf(p, sizeof p, "%s/web_vao.jsonl", d);
+    for (;;) {
+        FILE *f = fopen(p, "r");
+        if (f) {
+            fseek(f, g_web_doc, SEEK_SET);
+            char *line = 0;
+            size_t cap = 0;
+            ssize_t n;
+            while ((n = getline(&line, &cap, f)) > 0) {
+                if (line[n - 1] != '\n') break;
+                g_web_doc += n;
+                line[n - 1] = 0;
+                if (line[0]) j2n_web_day(line);
+            }
+            free(line);
+            fclose(f);
+        }
+        usleep(100000);
+    }
+    return 0;
+}
+int plat_web_co(void) { return getenv("J2N_WEB_THU") ? 1 : 0; }
+int plat_web_mo(const char *trang) {
+    if (!getenv("J2N_WEB_THU")) return 0;
+    static int chay;
+    fprintf(stderr, "[web] mo %s\n", trang);
+    if (!chay) {
+        chay = 1;
+        pthread_t th;
+        pthread_create(&th, 0, web_vao_gia, 0);
+        pthread_detach(th);
+    }
+    return 1;
+}
+void plat_web_dong(void) { fprintf(stderr, "[web] dong\n"); }
+void plat_web_gui(const char *json) {
+    const char *d = getenv("J2N_WEB_THU");
+    if (!d) return;
+    char p[600];
+    snprintf(p, sizeof p, "%s/web_ra.jsonl", d);
+    FILE *f = fopen(p, "a");
+    if (f) {
+        fputs(json, f);
+        fputc('\n', f);
+        fclose(f);
+    }
+}
+
 
 const uint8_t *plat_jar_mem(size_t *len) {
     (void)len;

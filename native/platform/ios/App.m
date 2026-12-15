@@ -9,6 +9,7 @@
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
+#import <WebKit/WebKit.h>
 #include <pthread.h>
 #include <unistd.h>
 #include <execinfo.h>
@@ -97,14 +98,64 @@ static CGImageRef make_image(const uint32_t *px, int w, int h) {
 }
 
 /* ============================================================ view controller */
-@interface GameVC : UIViewController
+@interface GameVC : UIViewController <WKScriptMessageHandler>
 - (void)showTextBox:(NSString *)title text:(NSString *)text max:(int)max cons:(int)cons;
+- (void)webMo:(NSString *)trang;
+- (void)webDong;
+- (void)webGui:(NSString *)json;
 @end
+
+/* v8h-88 The gioi 3D: WKWebView (Three.js) de len khung game; ban phim ao ben duoi van dung */
+static volatile int gWebMo;
 
 @implementation GameVC {
     ScreenView *_screen;
     PadView *_pad;
     CADisplayLink *_link;
+    WKWebView *_web;
+}
+
+- (void)userContentController:(WKUserContentController *)uc didReceiveScriptMessage:(WKScriptMessage *)m {
+    if ([m.body isKindOfClass:NSString.class]) j2n_web_day([(NSString *)m.body UTF8String]);
+}
+
+- (void)webMo:(NSString *)trang {
+    if (!_web) {
+        WKWebViewConfiguration *c = [WKWebViewConfiguration new];
+        c.allowsInlineMediaPlayback = YES;
+        c.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
+        [c.userContentController addScriptMessageHandler:self name:@"tg"];
+        _web = [[WKWebView alloc] initWithFrame:_screen.frame configuration:c];
+        _web.opaque = YES;
+        _web.backgroundColor = [UIColor colorWithRed:0.04 green:0.16 blue:0.11 alpha:1];
+        _web.scrollView.scrollEnabled = NO;
+        _web.scrollView.bounces = NO;
+        if (@available(iOS 11.0, *)) _web.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+        [self.view addSubview:_web];
+    }
+    _web.frame = _screen.frame;
+    _web.hidden = NO;
+    NSString *ten = [trang.lastPathComponent stringByDeletingPathExtension];
+    NSString *thu = [trang stringByDeletingLastPathComponent];
+    NSURL *u = [NSBundle.mainBundle URLForResource:ten withExtension:trang.pathExtension subdirectory:thu];
+    if (u) {
+        [_web loadFileURL:u allowingReadAccessToURL:u.URLByDeletingLastPathComponent];
+    } else {
+        NSLog(@"[web3d] khong thay %@", trang);
+    }
+}
+
+- (void)webDong {
+    if (_web) {
+        _web.hidden = YES;
+        [_web loadHTMLString:@"" baseURL:nil];
+    }
+}
+
+- (void)webGui:(NSString *)json {
+    if (_web && gWebMo) {
+        [_web evaluateJavaScript:[NSString stringWithFormat:@"window.TG&&TG.nhan(%@)", json] completionHandler:nil];
+    }
 }
 
 - (BOOL)prefersStatusBarHidden { return NO; }
@@ -143,6 +194,7 @@ static CGImageRef make_image(const uint32_t *px, int w, int h) {
     CGFloat sh = MIN(avail, w * gH / (CGFloat)gW);
     CGFloat sw = sh * gW / (CGFloat)gH;
     _screen.frame = CGRectMake(round((w - sw) / 2), top + round((avail - sh) / 2), round(sw), round(sh));
+    if (_web) _web.frame = _screen.frame;
 }
 
 - (void)tick {
@@ -215,6 +267,35 @@ void plat_show_textbox(const char *title, const char *text, int max, int cons) {
         else j2n_text_done(0, NULL);
     });
     }
+}
+
+int plat_web_co(void) { return 1; }
+
+int plat_web_mo(const char *trang) {
+    NSString *t = [NSString stringWithUTF8String:trang ?: "web3d/index.html"];
+    gWebMo = 1;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        GameVC *v = gVC;
+        if (v) [v webMo:t];
+    });
+    return 1;
+}
+
+void plat_web_dong(void) {
+    gWebMo = 0;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        GameVC *v = gVC;
+        if (v) [v webDong];
+    });
+}
+
+void plat_web_gui(const char *json) {
+    NSString *s = [NSString stringWithUTF8String:json ?: "{}"];
+    if (!s) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        GameVC *v = gVC;
+        if (v) [v webGui:s];
+    });
 }
 
 int plat_open_url(const char *url) {

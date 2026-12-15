@@ -961,3 +961,72 @@ void N_j2n_Thoai_loaDong(jctx *t) {
     pthread_mutex_unlock(&g_thoai_mu);
     if (da) plat_pcm_stop();
 }
+
+/* ============================================================ v8h-88 The gioi 3D: cau noi WebView (j2n.Web) */
+typedef struct web_tin {
+    struct web_tin *sau;
+    char s[1];
+} web_tin;
+static web_tin *g_web_dau, *g_web_cuoi;
+static int g_web_so;
+static pthread_mutex_t g_web_mu = PTHREAD_MUTEX_INITIALIZER;
+
+void j2n_web_day(const char *s) {
+    if (!s) return;
+    size_t n = strlen(s);
+    web_tin *w = (web_tin *)malloc(sizeof(web_tin) + n);
+    if (!w) return;
+    memcpy(w->s, s, n + 1);
+    w->sau = 0;
+    pthread_mutex_lock(&g_web_mu);
+    if (g_web_so > 2000) {
+        /* qua nhieu (game khong doc): bo tin cu nhat */
+        web_tin *c = g_web_dau;
+        g_web_dau = c->sau;
+        if (!g_web_dau) g_web_cuoi = 0;
+        free(c);
+        g_web_so--;
+    }
+    if (g_web_cuoi) g_web_cuoi->sau = w; else g_web_dau = w;
+    g_web_cuoi = w;
+    g_web_so++;
+    pthread_mutex_unlock(&g_web_mu);
+}
+
+int32_t N_j2n_Web_co(jctx *t) { (void)t; return plat_web_co() ? 1 : 0; }
+
+int32_t N_j2n_Web_mo(jctx *t, jobj trang) {
+    (void)t;
+    pthread_mutex_lock(&g_web_mu);
+    while (g_web_dau) {
+        web_tin *c = g_web_dau;
+        g_web_dau = c->sau;
+        free(c);
+    }
+    g_web_cuoi = 0;
+    g_web_so = 0;
+    pthread_mutex_unlock(&g_web_mu);
+    return plat_web_mo(trang ? rt_str_cstr(trang) : "web3d/index.html") ? 1 : 0;
+}
+
+void N_j2n_Web_dong(jctx *t) { (void)t; plat_web_dong(); }
+
+void N_j2n_Web_gui(jctx *t, jobj s) {
+    (void)t;
+    if (s) plat_web_gui(rt_str_cstr(s));
+}
+
+jobj N_j2n_Web_nhan(jctx *t) {
+    pthread_mutex_lock(&g_web_mu);
+    web_tin *c = g_web_dau;
+    if (c) {
+        g_web_dau = c->sau;
+        if (!g_web_dau) g_web_cuoi = 0;
+        g_web_so--;
+    }
+    pthread_mutex_unlock(&g_web_mu);
+    if (!c) return 0;
+    jobj r = rt_str_utf8(t, c->s);
+    free(c);
+    return r;
+}

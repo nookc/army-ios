@@ -89,6 +89,8 @@ cp "$B/dex/classes.dex" "$B/stage/"
 echo "== apk"
 mkdir -p "$B/assets"
 cp "$JAR" "$B/assets/Army250.jar"
+# v8h-88: The gioi 3D (Three.js, ve bang GPU trong WebView)
+rm -rf "$B/assets/web3d" && mkdir -p "$B/assets/web3d" && cp "$N/web3d/dist/"* "$B/assets/web3d/"
 "$BT/aapt2" compile --dir "$A/res" -o "$B/res.zip"
 "$BT/aapt2" link -o "$B/base.apk" -I "$PLAT/android.jar" --manifest "$A/AndroidManifest.xml" \
   --min-sdk-version $API --target-sdk-version 34 --version-code "$VCODE" --version-name "2.5.0" \

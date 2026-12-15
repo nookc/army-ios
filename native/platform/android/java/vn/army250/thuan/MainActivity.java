@@ -32,7 +32,13 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import java.io.File;
@@ -48,6 +54,10 @@ public final class MainActivity extends Activity {
     static int created;
 
     GameView view;
+    FrameLayout goc;
+    WebView web;
+    static volatile boolean webDangMo;
+    static volatile String webTrang = "web3d/index.html";
     AlertDialog dialog;
     EditText dialogEdit;
     TextReq dialogReq;
@@ -64,7 +74,19 @@ public final class MainActivity extends Activity {
         }
         anDieuHuong();   // dat truoc lan bo cuc dau: khung game tinh chieu cao tron toi mep duoi
         view = new GameView(this);
-        setContentView(view);
+        // v8h-88: goc FrameLayout: khung game + lop WebView 3D (The gioi 3D) de len dung o khung game
+        goc = new FrameLayout(this);
+        goc.addView(view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(goc);
+        web = null;
+        if (webDangMo) {
+            final String tr = webTrang;
+            view.post(new Runnable() {
+                public void run() {
+                    hienWeb(tr);
+                }
+            });
+        }
         created++;
         Log.i(TAG, "[app] activity tao (lan " + created + ", game " + (started ? "dang chay" : "chua chay") + ")");
         if (pending != null) {
@@ -355,6 +377,101 @@ public final class MainActivity extends Activity {
     }
 
     // ================================================================== man hinh + ban phim ao
+    // ================================================================== v8h-88 The gioi 3D (WebView + Three.js)
+    static boolean webCo() {
+        return Build.VERSION.SDK_INT >= 21;
+    }
+
+    static boolean webMo(final String trang) {
+        final MainActivity a = Native.act;
+        if (a == null || !webCo()) {
+            return false;
+        }
+        webDangMo = true;
+        webTrang = trang;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                a.hienWeb(trang);
+            }
+        });
+        return true;
+    }
+
+    static void webDong() {
+        webDangMo = false;
+        final MainActivity a = Native.act;
+        if (a == null) {
+            return;
+        }
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                if (a.web != null) {
+                    a.web.setVisibility(View.GONE);
+                    a.web.loadUrl("about:blank");   // giai phong GPU
+                    a.view.requestFocus();
+                }
+            }
+        });
+    }
+
+    static void webGui(final String json) {
+        final MainActivity a = Native.act;
+        if (a == null) {
+            return;
+        }
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                if (a.web != null && webDangMo) {
+                    a.web.evaluateJavascript("window.TG&&TG.nhan(" + json + ")", null);
+                }
+            }
+        });
+    }
+
+    /** cau noi JS -> game */
+    static final class CauNoi {
+        @JavascriptInterface
+        public void post(String s) {
+            Native.webDay(s);
+        }
+    }
+
+    void hienWeb(String trang) {
+        if (web == null) {
+            web = new WebView(this);
+            WebSettings ws = web.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(true);
+            ws.setAllowFileAccess(true);
+            ws.setMediaPlaybackRequiresUserGesture(false);
+            if (Build.VERSION.SDK_INT >= 16) {
+                ws.setAllowFileAccessFromFileURLs(true);
+            }
+            web.setBackgroundColor(0xFF0B2A1C);
+            web.setWebViewClient(new WebViewClient());
+            web.setWebChromeClient(new WebChromeClient());
+            web.addJavascriptInterface(new CauNoi(), "TgNat");
+            web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            goc.addView(web, new FrameLayout.LayoutParams(1, 1));
+        }
+        datViTriWeb();
+        web.setVisibility(View.VISIBLE);
+        web.loadUrl("file:///android_asset/" + trang);
+        web.requestFocus();
+    }
+
+    /** WebView phu dung o khung game (ban phim ao ben duoi van bam duoc) */
+    void datViTriWeb() {
+        if (web == null) {
+            return;
+        }
+        Rect r = view.canvasR;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, r.width()), Math.max(1, r.height()));
+        lp.leftMargin = r.left;
+        lp.topMargin = r.top;
+        web.setLayoutParams(lp);
+    }
+
     static final class GameView extends View implements Choreographer.FrameCallback {
         static final int[] CODES = {-6, -1, -40, -7, -3, -2, -4, -5};
         static final boolean[] DIR = {false, true, false, false, true, true, true, false};
@@ -508,6 +625,9 @@ public final class MainActivity extends Activity {
             int x = (w - cw) / 2, y = t + (ah - ch) / 2;
             canvasR.set(x, y, x + cw, y + ch);
             arrow.setStrokeWidth(Math.max(2f, w / 160f));
+            if (act.web != null) {
+                act.datViTriWeb();
+            }
             post(new Runnable() {
                 public void run() {
                     logLayout();

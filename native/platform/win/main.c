@@ -725,6 +725,12 @@ static DWORD WINAPI mic_thread(LPVOID a) {
     return 0;
 }
 
+/* v8h-88 The gioi 3D: chua co lop WebView tren Windows -> app ve ban khoi don gian */
+int plat_web_co(void) { return 0; }
+int plat_web_mo(const char *trang) { (void)trang; return 0; }
+void plat_web_dong(void) {}
+void plat_web_gui(const char *json) { (void)json; }
+
 int plat_mic_start(int rate) {
     if (gWiOn) return 1;
     WAVEFORMATEX f;

@@ -40,6 +40,12 @@ int plat_mic_start(int rate);
 void plat_mic_stop(void);
 int plat_pcm_start(int rate);
 void plat_pcm_stop(void);
+/* v8h-88 The gioi 3D: lop WebView ve 3D (Three.js) de len khung game. co = 1 neu nen tang ho tro.
+   plat_web_mo: tai trang (duong dan trong goi app); trang gui tin len bang j2n_web_day (tu luong bat ky) */
+int plat_web_co(void);
+int plat_web_mo(const char *trang);
+void plat_web_dong(void);
+void plat_web_gui(const char *json);
 /* ghi log khan cap: chi write(), khong khoa/khong cap phat (dung trong GC, tin hieu loi) */
 void plat_log_raw(const char *s);
 
@@ -62,6 +68,8 @@ void j2n_post(int type, int a, int b);
 void j2n_text_done(int ok, const char *utf8);
 /* v8h-87 thoai: nen tang day mau micro vao / keo mau ra loa (an toan da luong) */
 void j2n_mic_push(const int16_t *s, int n);
+/* v8h-88: tin tu trang 3D (JSON utf-8) */
+void j2n_web_day(const char *s);
 int j2n_pcm_pull(int16_t *s, int n);
 /* v8h-31: 1 nhip quet man hinh (t_ns dong ho don dieu, vd Choreographer frameTimeNanos) - vong lap game ve khung theo nhip nay
    (khong goi = ngu theo dong ho nhu cu). j2n_vsync_mode: 0 tat, 1 khoa 30 khung/giay (mac dinh), 2 trung binh 30 ms khop nhip */

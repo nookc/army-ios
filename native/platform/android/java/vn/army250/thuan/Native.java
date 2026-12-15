@@ -51,6 +51,25 @@ final class Native {
 
     static native int pcmPull(short[] b, int n);
 
+    // v8h-88 The gioi 3D (WebView 3D de len khung game)
+    static native void webDay(String s);
+
+    static boolean webCo() {
+        return MainActivity.webCo();
+    }
+
+    static boolean webMo(String trang) {
+        return MainActivity.webMo(trang);
+    }
+
+    static void webDong() {
+        MainActivity.webDong();
+    }
+
+    static void webGui(String s) {
+        MainActivity.webGui(s);
+    }
+
     static int micStart(int rate) {
         return Thoai.micStart(rate);
     }

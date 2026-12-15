@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Thế giới 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a1c; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #khung { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #lop { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .ten { position: absolute; left: 0; top: 0; padding: 2px 7px; border-radius: 8px; background: rgba(6, 40, 24, .72); color: #fff; font-size: 12px;
+    font-weight: 600; white-space: nowrap; display: none; text-shadow: 0 1px 1px #000; }
+  .ten.minh { background: rgba(122, 90, 16, .85); }
+  .bongchat { position: absolute; left: 0; top: 0; max-width: 170px; padding: 5px 9px; border-radius: 12px; background: #fff; color: #222; font-size: 12px;
+    line-height: 1.3; display: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); word-wrap: break-word; }
+  .bongchat::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0;
+    border-top-color: #fff; }
+  .nhanvat { position: absolute; left: 0; top: 0; padding: 3px 10px; border-radius: 10px; background: rgba(138, 30, 30, .85); color: #ffe7a8;
+    font-weight: 700; font-size: 13px; white-space: nowrap; display: none; border: 1px solid rgba(255, 220, 120, .6); }
+  .nhanvat.cong { background: rgba(60, 34, 120, .85); }
+  .ui { position: fixed; pointer-events: auto; }
+  #dau { left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 6px; align-items: center; }
+  .nut { border: 0; border-radius: 14px; background: rgba(6, 40, 24, .78); color: #fff; font: 600 14px/1 inherit; padding: 10px 13px; min-width: 44px;
+    min-height: 40px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+  .nut:active { transform: scale(.94); }
+  #khu { color: #fff; font-weight: 700; font-size: 14px; background: rgba(6, 40, 24, .72); padding: 9px 12px; border-radius: 12px; }
+  #phai { right: max(10px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px;
+    align-items: flex-end; }
+  #nhay { width: 72px; height: 72px; border-radius: 50%; font-size: 15px; background: rgba(255, 201, 60, .9); color: #3a2400; }
+  #dung { display: none; background: rgba(176, 40, 40, .92); color: #ffe7a8; border: 1px solid #ffd27a; }
+  #hangnut { right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 6px; }
+  #loa.tat { background: rgba(70, 70, 70, .85); }
+  #loa.tat::after { content: " ✕"; }
+  #mic { position: relative; overflow: hidden; }
+  #mic.bat { background: rgba(210, 64, 46, .95); }
+  #mic.khoa { opacity: .45; }
+  #mic::before { content: ""; position: absolute; left: 0; bottom: 0; width: 4px; height: var(--muc, 0%); background: #ff9a80; }
+  #can { left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 128px; height: 128px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .18), rgba(255, 255, 255, .06)); border: 2px solid rgba(255, 255, 255, .35); touch-action: none; }
+  #nuocan { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255, 255, 255, .55);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .35); pointer-events: none; }
+  #dschat { left: max(10px, env(safe-area-inset-left)); bottom: 162px; max-width: 62%; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+  #dschat div { background: rgba(6, 40, 24, .66); color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 8px; align-self: flex-start; }
+  #tb { left: 50%; top: 64px; transform: translateX(-50%); max-width: 82%; background: rgba(20, 20, 20, .85); color: #ffe7a8; padding: 9px 14px;
+    border-radius: 12px; font-size: 13px; text-align: center; display: none; border: 1px solid rgba(255, 201, 60, .6); pointer-events: none; }
+  #tai { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: #ffe7a8;
+    background: radial-gradient(circle at 50% 40%, #1d5a3c, #071d13); font-weight: 700; z-index: 9; }
+  #tai .vong { width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(255, 201, 60, .25); border-top-color: #ffc93c; animation: xoay 1s linear infinite; }
+  @keyframes xoay { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<canvas id="khung"></canvas>
+<div id="lop"></div>
+<div class="ui" id="dau"><button class="nut" id="roi">✕ Rời</button><span id="khu">Thế giới 3D</span></div>
+<div class="ui" id="hangnut"><button class="nut" id="chat">💬 Chat</button><button class="nut" id="loa">🔊</button><button class="nut" id="mic">🎤</button></div>
+<div class="ui" id="dschat"></div>
+<div class="ui" id="can"><div id="nuocan"></div></div>
+<div class="ui" id="phai"><button class="nut" id="dung">Dùng</button><button class="nut" id="nhay">Nhảy</button></div>
+<div class="ui" id="tb"></div>
+<div id="tai"><div class="vong"></div><div>Đang dựng Thế giới 3D...</div></div>
+<script src="the_gioi.js"></script>
+</body>
+</html>
