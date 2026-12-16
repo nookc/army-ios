@@ -10,7 +10,10 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as V from './vanxu.js';
 import {taoNhaVao, NHA_W, NHA_D, NEN} from './nha.js';
 import {xbr4x} from 'xbr-js';
-import {taoRobot, HieuUng} from './chien.js';
+import {taoRobot, HieuUng, TOC_DAN, napDan} from './chien.js';
+import {DAN} from './dan_goc.js';
+import {QUAI, LOAI_QUAI} from './quai_goc.js';
+import {MoiTruong} from './moitruong.js';
 
 const MAX = 40; // 0..29 nguoi choi, 30..39 robot
 const O_NUOC = 0, O_CAT = 1, O_CO = 2, O_DUONG = 3, O_DA = 4, O_NUI = 5;
@@ -969,6 +972,40 @@ const lop = document.getElementById('lop');
 let bongTex = null;
 
 const HU = new HieuUng(scene);
+HU.cam = camera;
+const MT = new MoiTruong(scene, HU.hat);
+
+// ---- v8h-88g: quai = boss goc cua game (Linh Mieu / Hac Long / Hon Don), sprite sheet hoat hinh, di tren mat dat
+const quaiTex = [], quaiCho = [];
+function taoQuai(lq) {
+  const q = QUAI[lq];
+  if (!quaiTex[lq]) {
+    quaiCho[lq] = [];
+    quaiTex[lq] = new THREE.TextureLoader().load(q.a, () => { for (const c of quaiCho[lq]) c.needsUpdate = true; quaiCho[lq] = null; });
+    quaiTex[lq].colorSpace = THREE.SRGBColorSpace;
+  }
+  const tex = quaiTex[lq].clone();   // dung chung anh, rieng offset khung
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.repeat.set(q.cw / q.W, q.ch / q.H);
+  if (quaiCho[lq]) quaiCho[lq].push(tex); else tex.needsUpdate = true;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, alphaTest: 0.04, fog: true}));
+  sp.center.set(q.ax / q.cw, 1 - q.ay / q.ch);
+  const h = q.cao, w = h * q.cw / q.ch;
+  sp.scale.set(w, h, 1);
+  const g = new THREE.Group();
+  g.add(sp);
+  // hao quang mau duoi chan
+  const hq = new THREE.Sprite(new THREE.SpriteMaterial({map: HU.hat, color: q.mau, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false}));
+  hq.scale.set(w * 0.9, h * 0.5, 1);
+  hq.position.y = h * 0.3;
+  g.add(hq);
+  return {g, sp, hq, tex, q, w, h};
+}
+function khungQuai(qq, k) {
+  const q = qq.q;
+  qq.tex.offset.set((k % q.cols) * q.cw / q.W, 1 - (Math.floor(k / q.cols) + 1) * q.ch / q.H);
+}
 
 function taoNguoi(id, laBot = false) {
   if (!bongTex) bongTex = taoVan().bong;
@@ -979,7 +1016,8 @@ function taoNguoi(id, laBot = false) {
   n.goc = new THREE.Group();
   NHAN.add(n.goc);
   if (laBot) {
-    n.robot = taoRobot(taoVan());
+    const lq = LOAI_QUAI[id];
+    if (lq !== undefined) { n.quai = taoQuai(lq); n.robot = n.quai.g; } else n.robot = taoRobot(taoVan());
     n.goc.add(n.robot);
   } else {
     const sm = new THREE.SpriteMaterial({transparent: true, alphaTest: 0.06, fog: true, opacity: 0});
@@ -1371,7 +1409,37 @@ function veNguoi(t) {
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     n.gocY += dh * Math.min(1, dtKhung * 12);
     n.goc.rotation.y = n.gocY;
-    if (n.robot) {
+    if (n.quai) {
+      // boss goc: di tren dat, hoat hinh di / tan cong / trung don / chet tu sprite sheet
+      const qq = n.quai, q = qq.q;
+      n.goc.rotation.y = 0;
+      n.goc.position.set(n.x, dat, n.z);
+      let k;
+      if (n.chet) {
+        const f = (t - n.chetLuc) * 8;
+        k = q.chet[Math.min(q.chet.length - 1, Math.floor(f))];
+        qq.sp.material.opacity = Math.max(0, 1 - Math.max(0, t - n.chetLuc - 1.4) * 1.5);
+        qq.hq.material.opacity = 0;
+      } else {
+        qq.sp.material.opacity = 1;
+        const tb = t - n.banLuc, td = t - n.dauLuc;
+        if (tb >= 0 && tb < q.ban.length / 10) k = q.ban[Math.floor(tb * 10)];
+        else if (td >= 0 && td < 0.25) k = q.dau[Math.floor(td * 8) % q.dau.length];
+        else k = q.di[Math.floor(t * 9 + n.id * 3) % q.di.length];
+        qq.hq.material.opacity = 0.28 + Math.sin(t * 3 + n.id) * 0.08;
+      }
+      if (qq.k !== k) { qq.k = k; khungQuai(qq, k); }
+      const trung = t - n.dauLuc < 0.12;
+      qq.sp.material.color.setRGB(1, trung ? 0.55 : 1, trung ? 0.55 : 1);
+      // quay mat theo huong (anh goc nhin sang phai): lat khi huong chi sang trai man hinh
+      const x1 = -Math.sin(n.gocY) * Math.cos(cam.yaw) + Math.cos(n.gocY) * Math.sin(cam.yaw);
+      if (n.latQ === undefined) n.latQ = x1 < 0;
+      if (x1 < -0.2) n.latQ = true; else if (x1 > 0.2) n.latQ = false;
+      qq.sp.scale.x = (n.latQ ? -1 : 1) * qq.w;
+      n.bong.position.set(n.x, dat + 0.03, n.z);
+      n.bong.scale.setScalar(2.4);
+      n.bong.visible = !n.chet;
+    } else if (n.robot) {
       // robot bay: nhun len xuong, nghieng, chet = an (da no)
       const r = n.robot, u = r.userData;
       n.goc.visible = !n.chet;
@@ -1451,7 +1519,7 @@ function veNguoi(t) {
       }
     }
     // nhan ten + thanh mau + bong chat (DOM)
-    const dinh = n.robot ? n.goc.position.y + 0.85 : n.y + (n.chet ? 0.5 : (n.caoThat || 1.6) + 0.12);
+    const dinh = n.quai ? n.goc.position.y + n.quai.h + 0.15 : n.robot ? n.goc.position.y + 0.85 : n.y + (n.chet ? 0.5 : (n.caoThat || 1.6) + 0.12);
     vTam.set(n.x, dinh, n.z).project(camera);
     const hien = vTam.z < 1 && vTam.x > -1.2 && vTam.x < 1.2 && vTam.y > -1.2 && vTam.y < 1.2;
     const sx = (vTam.x * 0.5 + 0.5) * W, sy = (-vTam.y * 0.5 + 0.5) * H;
@@ -1487,6 +1555,7 @@ function veNguoi(t) {
 
 // ============================================================ loan chien: ngam, ban, mau, chet
 const nutBan = document.getElementById('ban');
+const nutChieu2 = document.getElementById('chieu2');
 const vongNgam = document.getElementById('vongngam');
 const mauToi = document.getElementById('mautoi');
 const mauToiTrong = document.getElementById('mautoitrong');
@@ -1497,6 +1566,7 @@ const soBay = [];
 
 function viTriBan(n) {
   // dau nong sung / tam ban cua 1 nguoi / robot (toa do the gioi)
+  if (n.quai) return new THREE.Vector3(n.x, n.goc.position.y + n.quai.h * 0.45, n.z);
   if (n.robot) return new THREE.Vector3(n.x, n.goc.position.y, n.z);
   return new THREE.Vector3(n.x, n.y + (n.chet ? 0.3 : (n.caoThat || 1.6) * 0.45), n.z);
 }
@@ -1528,11 +1598,18 @@ function timNgam() {
   return tot;
 }
 
-function ban() {
+// chieu 1 = dan chinh cua nhan vat (0,32 s), chieu 2 = dan thu 2 (bay vong cung, no to, hoi 1,1 s)
+function ban(chieu = 1) {
   const n = st.ng[st.toi];
   if (!n || n.chet || st.kieu !== 1) return;
   const t = performance.now() / 1000;
-  if (t - st.banLuc < 0.32) return;
+  if (chieu === 2) {
+    if (t - (st.banLuc2 ?? -9) < 1.1) return;
+    // vua ban chieu 1: doi cho du 0,2 s roi tu ban chieu 2 (khong nuot phim)
+    if (t - st.banLuc < 0.2) { if (!st.choC2) { st.choC2 = true; setTimeout(() => { st.choC2 = false; ban(2); }, (0.21 - (t - st.banLuc)) * 1000); } return; }
+    st.banLuc2 = t;
+    nutChieu2.classList.remove('hoi'); void nutChieu2.offsetWidth; nutChieu2.classList.add('hoi');
+  } else if (t - st.banLuc < 0.32) return;
   st.banLuc = t;
   n.banLuc = t;
   let dx, dz, dy, muc = st.ngam;
@@ -1556,9 +1633,10 @@ function ban() {
   if (n.lat !== lat) { n.lat = lat; n.latLuc = t; }
   const a = dauNong(n, lat, new THREE.Vector3());
   const b = o && !o.chet ? viTriBan(o) : new THREE.Vector3(a.x + dx * 26, a.y + dy * 26, a.z + dz * 26);
-  st.danToi = {luc: t, het: Math.max(0.05, a.distanceTo(b) / 34)};
-  HU.ban(a, b, false, null, n.nv >= 0 && n.nv < 10 ? n.nv : -1);
-  dang({t: 'ban', dx: Math.round(dx * 1000), dz: Math.round(dz * 1000), dy: Math.round(dy * 1000), muc});
+  st.danToi = {luc: t, het: Math.max(0.05, a.distanceTo(b) / TOC_DAN[chieu === 2 ? 1 : 0])};
+  HU.ban(a, b, false, null, n.nv >= 0 && n.nv < 10 ? n.nv : -1, chieu);
+  // chieu 2: cong 4000 vao dy (server v8h-88g tach ra)
+  dang({t: 'ban', dx: Math.round(dx * 1000), dz: Math.round(dz * 1000), dy: Math.round(dy * 1000) + (chieu === 2 ? 4000 : 0), muc});
 }
 
 function soBayLen(p, s, mau) {
@@ -1659,6 +1737,7 @@ function khungHinh() {
   const n = st.ng[st.toi];
   if (n) {
     capNhatNha(dt, bay, n);
+    MT.capNhat(bay, dt, n.x, n.y, n.z);
     const kcMuc = nhaTrong ? Math.min(cam.kc, 5.4) : cam.kc;
     cam.kcHien = (cam.kcHien || kcMuc) + (kcMuc - (cam.kcHien || kcMuc)) * Math.min(1, dt * 4);
     // quan tinh xoay camera sau khi tha tay
@@ -1939,9 +2018,11 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') st.nhay = true;
   if (e.code === 'KeyE') { const g = vatGan(); if (g >= 0) dang({t: 'bam', i: g}); }
   if (e.code === 'KeyF') st.banGiu = true;
+  if (e.code === 'KeyG' || e.code === 'KeyQ') ban(2);
 });
 window.addEventListener('keyup', (e) => { phimGo[e.code] = false; if (e.code === 'KeyF') st.banGiu = false; });
 // nut Ban: giu de ban lien
+nutChieu2.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); ban(2); });
 nutBan.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); st.banGiu = true; ban(); nutBan.classList.add('giu'); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) nutBan.addEventListener(ev, () => { st.banGiu = false; nutBan.classList.remove('giu'); });
 
@@ -1974,6 +2055,7 @@ function nhan(o) {
       st.micBat = o.mic !== 0;
       st.kieu = o.kieu || 0;
       nutBan.style.display = st.kieu === 1 ? 'flex' : 'none';
+      nutChieu2.style.display = st.kieu === 1 ? 'flex' : 'none';
       dsHa.textContent = '';
       document.getElementById('khu').textContent = o.ten;
       for (let i = 0; i < MAX; i++) xoaNguoi(i);
@@ -1981,6 +2063,7 @@ function nhan(o) {
       if (nuocMat) { scene.remove(nuocMat); }
       taoDiaHinh(o);
       taoDoVat(o);
+      MT.datMap(o.w, o.h);
       const n = st.ng[o.toi] = taoNguoi(o.toi);
       hienMauToi();
       n.x = n.tx = o.sx / 16;
@@ -2004,7 +2087,14 @@ function nhan(o) {
       n.tx = o.x / 16; n.tz = o.z / 16; n.ty = o.y / 16;
       if (moi && o.id !== st.toi) { n.x = n.tx; n.z = n.tz; n.y = n.ty; }
       if (o.id !== st.toi) n.h = o.h;
-      if (o.nv !== undefined) n.nv = o.nv;
+      if (o.nv !== undefined) {
+        n.nv = o.nv;
+        napDan(o.nv);
+        if (o.id === st.toi && o.nv >= 0 && o.nv < 10) {
+          nutBan.style.setProperty('--anh', 'url(' + DAN[o.nv][0].a + ')');
+          nutChieu2.style.setProperty('--anh', 'url(' + DAN[o.nv][1].a + ')');
+        }
+      }
       if (!n.robot && o.anh) datAnh(n, o.anh);
       break;
     }
@@ -2087,7 +2177,7 @@ function nhan(o) {
         const con = Math.max(0, st.danToi.luc + st.danToi.het - tn);
         st.danToi = null;
         setTimeout(trungMuc, con * 1000);
-      } else HU.ban(a, b, laBot, trungMuc, k && !laBot && k.nv >= 0 && k.nv < 10 ? k.nv : -1);
+      } else HU.ban(a, b, laBot, trungMuc, k && !laBot && k.nv >= 0 && k.nv < 10 ? k.nv : -1, !laBot && o.sat % 2 === 1 ? 2 : 1, k && k.quai ? k.quai.q.mau : 0);
       break;
     }
     case 'hp': {
@@ -2101,7 +2191,8 @@ function nhan(o) {
       const t = performance.now() / 1000;
       if (n) {
         n.chet = true; n.hp = 0; n.chetLuc = t;
-        if (n.robot) HU.noLon(n.robot.position.clone());
+        if (n.quai) { HU.chop(viTriBan(n), n.quai.q.mau, 1.2, 40); HU.chop(viTriBan(n), 0xffffff, 0.6, 16); }
+        else if (n.robot) HU.noLon(viTriBan(n));
         else HU.chop(viTriBan(n), 0xff4a3a, 0.8, 22);
       }
       ghiHa(o.s, o.boi === st.toi || o.id === st.toi);

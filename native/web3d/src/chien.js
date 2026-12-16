@@ -1,5 +1,7 @@
 // v8h-88b: Loan chien - robot bay 3D, dan (vet sang), no, so sat thuong.
 import * as THREE from 'three';
+import {xbr4x} from 'xbr-js';
+import {DAN} from './dan_goc.js';
 
 export function taoRobot(vx) {
   const g = new THREE.Group();
@@ -46,6 +48,45 @@ export function taoRobot(vx) {
 }
 
 // ---------------------------------------------------------------- hieu ung
+
+// mau hao quang / vet bay theo nhan vat (0 Gunner .. 9 Magenta)
+const MAU_DAN = [0xffa040, 0xffd070, 0x40d8ff, 0xffe050, 0xff7a3a, 0xff5050, 0xffd060, 0xffb070, 0xd0d0d0, 0xff60e0];
+// toc do bay (o/giay): chieu 1 bay thang nhanh, chieu 2 bay vong cung cham hon (server tinh trung theo dung toc do nay)
+export const TOC_DAN = [34, 22];
+const anhDan = new Map();
+// anh dan goc -> phong to xBR 4x -> texture min (tai 1 lan, dung chung)
+function texDan(nv, c) {
+  const khoa = nv * 2 + c;
+  let o = anhDan.get(khoa);
+  if (o) return o.tex ? o : null;
+  o = {tex: null, k: DAN[nv][c].k, g: DAN[nv][c].g};
+  anhDan.set(khoa, o);
+  const im = new Image();
+  im.onload = () => {
+    try {
+      const w = im.width, h = im.height;
+      const c1 = document.createElement('canvas');
+      c1.width = w; c1.height = h;
+      const g1 = c1.getContext('2d');
+      g1.drawImage(im, 0, 0);
+      const d = g1.getImageData(0, 0, w, h);
+      const ra = xbr4x(new Uint32Array(d.data.buffer.slice(0)), w, h, {blendColors: true, scaleAlpha: true});
+      const c2 = document.createElement('canvas');
+      c2.width = w * 4; c2.height = h * 4;
+      const kq = new ImageData(new Uint8ClampedArray(ra.buffer), w * 4, h * 4);
+      for (let i = 3; i < kq.data.length; i += 4) if (kq.data[i] < 24) kq.data[i] = 0;
+      c2.getContext('2d').putImageData(kq, 0, 0);
+      const t = new THREE.CanvasTexture(c2);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      o.tex = t; o.w = w; o.h = h;
+    } catch (e) { /* bo qua: dung dan ve bang khoi */ }
+  };
+  im.src = DAN[nv][c].a;
+  return null;
+}
+export function napDan(nv) { if (nv >= 0 && nv < 10) { texDan(nv, 0); texDan(nv, 1); } }
+
 export class HieuUng {
   constructor(scene) {
     this.scene = scene;
@@ -76,12 +117,18 @@ export class HieuUng {
   // dan theo tung nhan vat (dung vu khi cua nhan vat Army): hinh dan + vet khoi / tia
   // 0 Gunner dan phao, 1 Miss 6 tia laser hong, 2 Electrician cau dien, 3 King Kong tang da, 4 Rocketer ten lua,
   // 5 Granos luu dan, 6 Chicky qua trung, 7 Tarzan giao go, 8 Apache ten lua xam, 9 Magenta cau phep; robot: tia do
-  hinhDan(kieu, laBot) {
+  hinhDan(kieu, laBot, mauBot = 0) {
     const g = new THREE.Group();
     const S = (c, e = 0, r = 0.5, m = 0.2) => new THREE.MeshStandardMaterial({color: c, emissive: e, emissiveIntensity: e ? 1.2 : 0, roughness: r, metalness: m});
     const quang = (c, k) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: this.hat, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false})); sp.scale.set(k, k, 1); g.add(sp); return sp; };
     let vet = {mau: 0xfff0b0, co: 0.22, cong: true, nhip: 0.025, xoay: 0};
-    if (laBot) {
+    if (laBot && mauBot) {
+      // dan cua boss: cau nang luong mau rieng, to, vet day
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), new THREE.MeshBasicMaterial({color: 0xffffff})));
+      quang(mauBot, 1.3);
+      quang(0xffffff, 0.55);
+      vet = {mau: mauBot, co: 0.42, cong: true, nhip: 0.012, tia: true};
+    } else if (laBot) {
       const m = new THREE.Mesh(this.gDan, this.mDanDo); g.add(m); quang(0xff7a60, 0.42);
       vet = {mau: 0xff5a40, co: 0.2, cong: true, nhip: 0.03};
     } else if (kieu === 0) {
@@ -128,15 +175,36 @@ export class HieuUng {
     return {g, vet};
   }
 
-  ban(a, b, laBot, xong, kieu = -1) {
-    const {g, vet} = this.hinhDan(kieu, laBot);
+  // dan GOC cua game (sprite) - chieu 1 / chieu 2
+  hinhDanGoc(kieu, chieu) {
+    const o = texDan(kieu, chieu - 1);
+    if (!o) return null;
+    const g = new THREE.Group();
+    const mau = MAU_DAN[kieu];
+    const q = new THREE.Sprite(new THREE.SpriteMaterial({map: this.hat, color: mau, transparent: true, opacity: chieu === 2 ? 0.75 : 0.55, blending: THREE.AdditiveBlending, depthWrite: false}));
+    const co = chieu === 2 ? 1.1 : 0.8;
+    q.scale.set(co * 1.5, co * 1.5, 1);
+    g.add(q);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: o.tex, transparent: true, alphaTest: 0.08, depthWrite: false}));
+    const tl = co / Math.max(o.w, o.h) * 20;
+    sp.scale.set(o.w / 20 * tl, o.h / 20 * tl, 1);
+    sp.renderOrder = 3;
+    g.add(sp);
+    return {g, sp, o, vet: {mau, co: chieu === 2 ? 0.3 : 0.2, cong: true, nhip: chieu === 2 ? 0.02 : 0.03}};
+  }
+
+  ban(a, b, laBot, xong, kieu = -1, chieu = 1, mauBot = 0) {
+    const goc = !laBot && kieu >= 0 ? this.hinhDanGoc(kieu, chieu) : null;
+    const {g, vet} = goc || this.hinhDan(kieu, laBot, mauBot);
     g.position.copy(a);
-    g.lookAt(b);
+    if (!goc) g.lookAt(b);
     this.scene.add(g);
     const kc = a.distanceTo(b);
-    this.dan.push({m: g, a: a.clone(), b: b.clone(), t: 0, het: Math.max(0.05, kc / 34), xong, vet, vetLuc: 0, rieng: kieu >= 0 && !laBot});
+    const toc = TOC_DAN[chieu === 2 ? 1 : 0];
+    this.dan.push({m: g, a: a.clone(), b: b.clone(), t: 0, het: Math.max(0.05, kc / toc), xong, vet, vetLuc: 0, rieng: (kieu >= 0 && !laBot) || !!mauBot,
+      goc, chieu, cung: chieu === 2 ? Math.min(3.2, 0.6 + kc * 0.16) : 0, xoay: 0, kieu});
     // loe nong
-    this.chop(a, laBot ? 0xff6a40 : 0xfff0a0, 0.35, 8);
+    this.chop(a, laBot ? 0xff6a40 : (kieu >= 0 ? MAU_DAN[kieu] : 0xfff0a0), chieu === 2 ? 0.55 : 0.35, chieu === 2 ? 14 : 8);
   }
 
   // vet bay sau dan: hat don, dung chung 1 kho (khong tao lien tuc)
@@ -194,6 +262,20 @@ export class HieuUng {
       d.t += dt;
       const f = Math.min(1, d.t / d.het);
       d.m.position.lerpVectors(d.a, d.b, f);
+      if (d.cung) d.m.position.y += 4 * d.cung * f * (1 - f);
+      if (d.goc && this.cam) {
+        // huong bay tren man hinh -> quay / lat anh dan goc cho dung chieu
+        const sp = d.goc.sp, o = d.goc.o;
+        const f2 = Math.min(1, f + 0.04);
+        const p2 = new THREE.Vector3().lerpVectors(d.a, d.b, f2);
+        if (d.cung) p2.y += 4 * d.cung * f2 * (1 - f2);
+        const s1 = d.m.position.clone().project(this.cam), s2 = p2.project(this.cam);
+        const dx = s2.x - s1.x, dy = s2.y - s1.y;
+        if (o.k === 'h') { if (Math.abs(dx) + Math.abs(dy) > 1e-5) sp.material.rotation = Math.atan2(dy, dx) - o.g; }
+        else if (o.k === 'x') { d.xoay += dt * (d.kieu === 7 ? 22 : 12) * (dx < 0 ? 1 : -1); sp.material.rotation = d.xoay; }
+        else if (o.k === 'l') { const sx = Math.abs(sp.scale.x); sp.scale.x = dx < 0 ? -sx : sx; sp.material.rotation = Math.atan2(dy, Math.abs(dx)) * (dx < 0 ? -0.5 : 0.5); }
+        else sp.material.rotation = Math.sin(d.t * 9) * 0.15;
+      }
       const v = d.vet;
       if (v) {
         if (v.xoay) d.m.rotateX(v.xoay * dt);
@@ -209,6 +291,9 @@ export class HieuUng {
         this.scene.remove(d.m);
         if (d.rieng || d.vet) d.m.traverse((o) => { if (o.isMesh && o.geometry !== this.gDan) o.geometry.dispose(); if (o.material && o.material !== this.mDanVang && o.material !== this.mDanDo) o.material.dispose(); });
         this.dan.splice(i, 1);
+        if (d.goc) { d.m.traverse((o) => { if (o.material) o.material.dispose(); }); }
+        // chieu 2: no to hon (khoi + tia lua)
+        if (d.chieu === 2) { this.chop(d.b, MAU_DAN[d.kieu] ?? 0xffb040, 1.1, 34); this.chop(d.b, 0x6a6a6a, 0.6, 16); }
         if (d.xong) d.xong();
       }
     }

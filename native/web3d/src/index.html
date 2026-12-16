@@ -63,6 +63,15 @@
   #ban::before { content: ""; width: 26px; height: 26px; margin-bottom: 3px; border-radius: 50%; border: 3px solid #fff;
     background: radial-gradient(circle, #fff 0 3px, transparent 4px); }
   #ban.giu { transform: scale(.93); background: radial-gradient(circle at 50% 40%, #ff8a6a, #d0301f); }
+  /* v8h-88g: icon = dan goc cua nhan vat; chieu 2 co vong hoi chieu */
+  #ban.co-anh::before, #ban[style*="--anh"]::before { border: 0; width: 34px; height: 34px; border-radius: 0; background: var(--anh) center / contain no-repeat; image-rendering: pixelated; }
+  #chieu2 { display: none; position: relative; overflow: hidden; width: 66px; height: 66px; border-radius: 50%; align-items: center; justify-content: center; flex-direction: column;
+    background: radial-gradient(circle at 50% 40%, #6a8cff, #2a3fb8); color: #fff; font-size: 12px; border: 2px solid rgba(200, 215, 255, .85);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .45); touch-action: none; align-self: flex-end; margin-right: 10px; }
+  #chieu2::before { content: ""; width: 30px; height: 30px; margin-bottom: 1px; background: var(--anh, none) center / contain no-repeat; image-rendering: pixelated; }
+  #chieu2::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); transform-origin: 50% 100%; transform: scaleY(0); }
+  #chieu2.hoi::after { animation: hoiChieu 1.1s linear forwards; }
+  @keyframes hoiChieu { from { transform: scaleY(1); } to { transform: scaleY(0); } }
   #vongngam { position: fixed; pointer-events: none; left: 0; top: 0; width: 46px; height: 46px; border-radius: 50%; border: 2px dashed #ff5a4a; display: none;
     box-shadow: 0 0 8px rgba(255, 90, 74, .7); }
   #mautoi { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 50px); transform: translateX(-50%); width: min(44vw, 260px); display: none; pointer-events: none;
@@ -89,7 +98,7 @@
 <div class="ui" id="hangnut"><button class="nut" id="chat">💬 Chat</button><button class="nut" id="loa">🔊</button><button class="nut" id="mic">🎤</button></div>
 <div class="ui" id="dschat"></div>
 <div class="ui" id="can"><div id="nuocan"></div></div>
-<div class="ui" id="phai"><button class="nut" id="dung">Dùng</button><button class="nut" id="ban">Bắn</button><button class="nut" id="nhay">Nhảy</button></div>
+<div class="ui" id="phai"><button class="nut" id="dung">Dùng</button><button class="nut" id="chieu2">Chiêu 2</button><button class="nut" id="ban">Bắn</button><button class="nut" id="nhay">Nhảy</button></div>
 <div id="vongngam"></div>
 <div class="ui" id="mautoi"><div class="day"><div id="mautoitrong"></div></div><div id="mautoiso"></div></div>
 <div class="ui" id="dsha"></div>
