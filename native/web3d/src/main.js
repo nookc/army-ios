@@ -432,7 +432,8 @@ function moGan(mat) {
     if (cu) cu(sh, r);
     sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + MO_GAN);
   };
-  mat.customProgramCacheKey = () => 'moGan' + (cu ? cu.toString().length : 0);
+  const khoaCu = mat.customProgramCacheKey.bind(mat);
+  mat.customProgramCacheKey = () => 'moGan|' + khoaCu();
   return mat;
 }
 
@@ -453,6 +454,8 @@ function gioCho(mat, manh = 0.08, xa = false) {
         transformed.z += cos(uGio * 1.3 + pha * 1.3) * ${(manh * 0.7).toFixed(3)} * hs;
         ${xa ? 'vec4 wq = modelMatrix * gocI; transformed *= smoothstep(34.0, 22.0, distance(wq.xz, cameraPosition.xz));' : ''}`);
   };
+  // moi muc gio rieng 1 chuong trinh (khong dung chung shader sai bien do)
+  mat.customProgramCacheKey = () => 'gio|' + manh.toFixed(3) + '|' + (xa ? 1 : 0);
   return mat;
 }
 
@@ -535,8 +538,8 @@ function mauVat() {
     MAU.co = mergeGeometries(geos);
     const n = MAU.co.attributes.normal;
     for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
-    MAU.matCo = gioCho(vatLieu({map: vx.coLa, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9}), 0.22, true);
-    MAU.matHoa = gioCho(vatLieu({map: vx.hoa, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8}), 0.18, true);
+    MAU.matCo = moGan(gioCho(vatLieu({map: vx.coLa, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9}), 0.22, true));
+    MAU.matHoa = moGan(gioCho(vatLieu({map: vx.hoa, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8}), 0.18, true));
   }
   // noi that + do trang tri
   MAU.matSan = vatLieu({map: vx.san.map, normalMap: vx.san.normal, roughness: 0.7});
