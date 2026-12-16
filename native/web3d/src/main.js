@@ -2,15 +2,17 @@
 // Du lieu (ban do, nguoi choi, vi tri, chat) do game gui qua cau noi TG.nhan(json); di chuyen gui nguoc lai bang dang().
 import * as THREE from 'three';
 import {Sky} from 'three/examples/jsm/objects/Sky.js';
-import {Water} from 'three/examples/jsm/objects/Water.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as V from './vanxu.js';
+import {taoNhaVao, NHA_W, NHA_D, NEN} from './nha.js';
+import {taoRobot, HieuUng} from './chien.js';
+import {taoLinh} from './linh.js';
 
-const MAX = 30;
+const MAX = 40; // 0..29 nguoi choi, 30..39 robot
 const O_NUOC = 0, O_CAT = 1, O_CO = 2, O_DUONG = 3, O_DA = 4, O_NUI = 5;
 
 // ============================================================ cau noi voi game
@@ -27,13 +29,14 @@ function dang(o) {
 const st = {
   map: null, toi: -1, tenKhu: '', mic: false, loa: true, micBat: true, mucMic: 0,
   ng: [], phim: 0, chat: [], ganVat: -1,
+  kieu: 0, banGiu: false, banLuc: -9, ngam: -1, chetLuc: -1,
 };
 for (let i = 0; i < MAX; i++) st.ng.push(null);
 
 // ============================================================ renderer, canh
 const khung = document.getElementById('khung');
 const renderer = new THREE.WebGLRenderer({canvas: khung, antialias: true, powerPreference: 'high-performance'});
-const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 renderer.setPixelRatio(DPR);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -78,17 +81,62 @@ const nang = new THREE.DirectionalLight(0xfff1d6, 3.2);
 nang.position.copy(sun).multiplyScalar(60);
 nang.castShadow = true;
 nang.shadow.mapSize.set(2048, 2048);
-const SC = 26;
+const SC = 20;
 Object.assign(nang.shadow.camera, {left: -SC, right: SC, top: SC, bottom: -SC, near: 1, far: 160});
 nang.shadow.bias = -0.0004;
 nang.shadow.normalBias = 0.03;
 scene.add(nang);
 scene.add(nang.target);
+// 1 den am duy nhat: dat vao nha nguoi choi dang o (de khong nang may)
+const denNha = new THREE.PointLight(0xffb060, 0, 7, 1.6);
+scene.add(denNha);
+
+// may tren troi (2 lop troi cham) + dao xa
+let mayLop = [];
+function taoMay() {
+  const vx = taoVan();
+  for (let i = 0; i < 2; i++) {
+    const t = vx.may.clone();
+    t.needsUpdate = true;
+    t.repeat.set(2.5 + i, 2.5 + i);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshBasicMaterial({map: t, transparent: true, opacity: i ? 0.55 : 0.8, depthWrite: false, fog: false, side: THREE.DoubleSide}));
+    m.rotation.x = Math.PI / 2;
+    m.position.set(32, 95 + i * 25, 32);
+    m.renderOrder = -1;
+    scene.add(m);
+    mayLop.push(m);
+  }
+  const rd = V.rng(9);
+  for (let i = 0; i < 7; i++) {
+    const g = new THREE.IcosahedronGeometry(1, 4);
+    const p = g.attributes.position;
+    const col = new Float32Array(p.count * 3);
+    for (let k = 0; k < p.count; k++) {
+      const v = new THREE.Vector3(p.getX(k), p.getY(k), p.getZ(k));
+      const n = 1 + Math.sin(v.x * 4 + i) * 0.12 + Math.cos(v.z * 5 + i * 2) * 0.1;
+      v.multiplyScalar(n);
+      if (v.y < 0) v.y *= 0.1;
+      p.setXYZ(k, v.x, v.y, v.z);
+      const cao = v.y;
+      const c = cao > 0.55 ? [0.55, 0.55, 0.5] : (cao > 0.08 ? [0.28, 0.42, 0.22] : [0.72, 0.66, 0.48]);
+      col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95}));
+    const a = i / 7 * Math.PI * 2 + rd() * 0.5, r = 170 + rd() * 110;
+    m.position.set(32 + Math.cos(a) * r, -0.5, 32 + Math.sin(a) * r);
+    m.scale.set(30 + rd() * 40, 12 + rd() * 22, 25 + rd() * 35);
+    scene.add(m);
+  }
+}
 
 // hau ky: bloom nhe
-const composer = new EffectComposer(renderer);
+// khung ve co khu rang cua (MSAA) cho hau ky
+const rtMsaa = new THREE.WebGLRenderTarget(window.innerWidth * DPR, window.innerHeight * DPR, {type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0});
+const composer = new EffectComposer(renderer, rtMsaa);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.32, 0.55, 0.92);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.28, 0.5, 0.9);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -104,6 +152,21 @@ function taoVan() {
     la: V.vanLa(256, [[40, 88, 28], [96, 150, 54]], 91), la2: V.vanLa(256, [[58, 98, 26], [150, 170, 60]], 93),
     kim: V.vanLa(256, [[24, 64, 34], [58, 112, 60]], 95, true), ngoi: V.vanNgoi(), tuong: V.vanTuong(), go: V.vanGo(),
     nuoc: V.vanNuocPhapTuyen(), coLa: V.vanCoLa(), bong: V.vanBong(), tham: V.vanTham(), daCot: V.vanDa(256, 67, 1.15),
+    san: V.vanSan(), giay: V.vanGiay(), thamTrai: V.vanThamTrai(), hoa: V.vanHoa(), may: V.vanMay(), kimLoai: V.vanKimLoai(),
+    lua: (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d');
+      const grd = g.createRadialGradient(32, 40, 2, 32, 40, 30);
+      grd.addColorStop(0, 'rgba(255,240,180,1)');
+      grd.addColorStop(0.4, 'rgba(255,150,40,0.9)');
+      grd.addColorStop(1, 'rgba(255,60,0,0)');
+      g.fillStyle = grd;
+      g.fillRect(0, 0, 64, 64);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })(),
   };
   return VX;
 }
@@ -200,6 +263,20 @@ function taoDiaHinh(m) {
       w1[k * 4 + 2] += tCat;
     }
   }
+  // bong ram (AO) quanh chan nha, cay, da, dai phun nuoc - nuong san vao dinh
+  const ao = new Float32Array(LW * LH).fill(1);
+  for (const v of m.vat) {
+    const [l, x16, z16, , to] = v;
+    const vx0 = x16 / 16, vz0 = z16 / 16, s0 = to / 10;
+    let r, manh;
+    if (l === 3) { r = 3.4 * s0; manh = 0.45; } else if (l === 1 || l === 2) { r = 1.6 * s0; manh = 0.42; } else if (l === 4) { r = 0.9 * s0; manh = 0.35; } else if (l === 8) { r = 2.6; manh = 0.3; } else if (l === 6) { r = 1.8; manh = 0.35; } else continue;
+    const i0 = Math.max(0, Math.floor((vx0 - r) * CHIA)), i1 = Math.min(LW - 1, Math.ceil((vx0 + r) * CHIA));
+    const j0 = Math.max(0, Math.floor((vz0 - r) * CHIA)), j1 = Math.min(LH - 1, Math.ceil((vz0 + r) * CHIA));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const d = Math.hypot(i / CHIA - vx0, j / CHIA - vz0) / r;
+      if (d < 1) ao[j * LW + i] *= 1 - manh * (1 - d) * (1 - d);
+    }
+  }
   const idx = [];
   for (let j = 0; j < LH - 1; j++) for (let i = 0; i < LW - 1; i++) {
     const a = j * LW + i, b = a + 1, c = a + LW, d = c + 1;
@@ -210,6 +287,7 @@ function taoDiaHinh(m) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setAttribute('aW1', new THREE.BufferAttribute(w1, 4));
   geo.setAttribute('aW2', new THREE.BufferAttribute(w2, 1));
+  geo.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({roughness: 0.95, metalness: 0, map: vx.co.map, normalMap: vx.co.normal});
@@ -223,10 +301,10 @@ function taoDiaHinh(m) {
     sh.uniforms.nLat = {value: vx.daLat.normal};
     sh.uniforms.nDa = {value: vx.da.normal};
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aW1; attribute float aW2; varying vec4 vW1; varying float vW2; varying vec2 vXZ;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvW1 = aW1; vW2 = aW2; vXZ = position.xz;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aW1; attribute float aW2; attribute float aAO; varying vec4 vW1; varying float vW2; varying vec2 vXZ; varying float vAO;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvW1 = aW1; vW2 = aW2; vXZ = position.xz; vAO = aAO;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tDat, tCat, tDa, tLat, nDat, nLat, nDa; varying vec4 vW1; varying float vW2; varying vec2 vXZ;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tDat, tCat, tDa, tLat, nDat, nLat, nDa; varying vec4 vW1; varying float vW2; varying vec2 vXZ; varying float vAO;')
       .replace('#include <map_fragment>', `
         vec2 uvA = vXZ * 0.45; vec2 uvB = vXZ * 0.13;
         vec3 cCo = mix(texture2D(map, uvA).rgb, texture2D(map, uvB).rgb, 0.45);
@@ -236,7 +314,10 @@ function taoDiaHinh(m) {
         vec3 cLat = texture2D(tLat, vXZ * 0.33).rgb;
         float tong = vW1.x + vW1.y + vW1.z + vW1.w + vW2 + 1e-4;
         vec3 mau = (cCo * vW1.x + cDat * vW1.y + cCat * vW1.z + cDa * vW1.w + cLat * vW2) / tong;
-        diffuseColor.rgb *= mau;
+        // bien mau theo vung lon cho tu nhien
+        float bienM = texture2D(tDa, vXZ * 0.021).r;
+        mau *= mix(0.86, 1.12, bienM);
+        diffuseColor.rgb *= mau * vAO;
       `)
       .replace('#include <normal_fragment_maps>', `
         vec3 nCo = texture2D(normalMap, vXZ * 0.45).xyz * 2.0 - 1.0;
@@ -253,16 +334,52 @@ function taoDiaHinh(m) {
   diaHinh.receiveShadow = true;
   scene.add(diaHinh);
 
-  // nuoc bien / ho
-  const wg = new THREE.PlaneGeometry(500, 500);
-  nuocMat = new Water(wg, {
-    textureWidth: 512, textureHeight: 512, waterNormals: vx.nuoc,
-    sunDirection: sun.clone().normalize(), sunColor: 0xfff4e0, waterColor: 0x1b5f78, distortionScale: 2.2, fog: true,
-  });
-  nuocMat.material.uniforms.size.value = 6;
+  // nuoc: phan chieu troi (moi truong), song 2 lop, nong o bo -> trong + bot trang (khong ve lai canh -> nhe may)
+  const D8 = new Uint8Array(LW * LH * 4);
+  for (let k = 0; k < LW * LH; k++) {
+    const v = Math.max(0, Math.min(255, Math.round((caoLuoi[k] + 5) / 40 * 255)));
+    D8[k * 4] = v; D8[k * 4 + 1] = v; D8[k * 4 + 2] = v; D8[k * 4 + 3] = 255;
+  }
+  const caoTex = new THREE.DataTexture(D8, LW, LH, THREE.RGBAFormat);
+  caoTex.magFilter = THREE.LinearFilter;
+  caoTex.minFilter = THREE.LinearFilter;
+  caoTex.needsUpdate = true;
+  const mn = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.04, metalness: 0.0, transparent: true, normalMap: vx.nuoc, envMapIntensity: 1.25});
+  mn.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = GIO.thoi;
+    sh.uniforms.tCao = {value: caoTex};
+    sh.uniforms.uMuc = {value: nuoc};
+    sh.uniforms.uMap = {value: new THREE.Vector2(m.w, m.h)};
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uT; uniform sampler2D tCao; uniform float uMuc; uniform vec2 uMap; varying vec3 vWp;
+        float caoDat(vec2 xz) { vec2 q = xz / uMap; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return -5.0; return texture2D(tCao, q).r * 40.0 - 5.0; }`)
+      .replace('#include <map_fragment>', `
+        float sau = uMuc - caoDat(vWp.xz);
+        vec3 cNong = vec3(0.30, 0.66, 0.64), cSau = vec3(0.02, 0.17, 0.27);
+        vec3 cn = mix(cNong, cSau, smoothstep(0.0, 3.0, sau));
+        float bot = smoothstep(0.42, 0.0, sau) * (0.6 + 0.4 * sin(sau * 34.0 - uT * 2.6 + vWp.x * 0.9 + vWp.z * 0.6));
+        cn = mix(cn, vec3(0.96), clamp(bot, 0.0, 1.0) * 0.85);
+        diffuseColor.rgb = cn;
+        diffuseColor.a = clamp(smoothstep(0.0, 1.1, sau) * 0.72 + 0.26 + bot * 0.4, 0.0, 0.96);
+      `)
+      .replace('#include <normal_fragment_maps>', `
+        vec3 n1 = texture2D(normalMap, vWp.xz * 0.06 + vec2(uT * 0.011, uT * 0.007)).xyz * 2.0 - 1.0;
+        vec3 n2 = texture2D(normalMap, vWp.xz * 0.13 - vec2(uT * 0.008, -uT * 0.012)).xyz * 2.0 - 1.0;
+        vec3 mapN = normalize(vec3(n1.xy + n2.xy, n1.z * n2.z));
+        mapN.xy *= 0.55;
+        normal = normalize(tbn * mapN);
+      `);
+  };
+  nuocMat = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), mn);
   nuocMat.rotation.x = -Math.PI / 2;
   nuocMat.position.set(m.w / 2, nuoc, m.h / 2);
+  nuocMat.renderOrder = 1;
   scene.add(nuocMat);
+  if (!mayLop.length) taoMay();
 }
 
 // ============================================================ do vat 3D
@@ -270,14 +387,34 @@ const NHOM = new THREE.Group();
 scene.add(NHOM);
 const nhan3d = []; // {pos, ten, loai, i}
 const dongVat = []; // vat co hoat canh
-const vaCham = []; // {x, z, r} hoac {x, z, hx, hz, cs, sn}
+const vaCham = []; // {x, z, r} | {x, z, hx, hz, cs, sn} | {x, z, nha}
+const nhaDs = []; // nha vao duoc
 
 function vatLieu(o) {
   return new THREE.MeshStandardMaterial(Object.assign({roughness: 0.85, metalness: 0}, o));
 }
 
 // la cay dung dua theo gio
-function gioCho(mat, manh = 0.08) {
+// vat sat camera (tan la, than cay, bui) mo dan bang cham ro -> khong che mat nhan vat
+const MO_GAN = `
+  float dCamG = length(vViewPosition);
+  if (dCamG < 5.0) {
+    float kG = clamp((dCamG - 1.0) / 4.0, 0.0, 1.0);
+    vec2 qG = floor(gl_FragCoord.xy);
+    float rG = fract(sin(dot(qG, vec2(12.9898, 78.233))) * 43758.5453);
+    if (rG > kG * kG + 0.05) discard;
+  }`;
+function moGan(mat) {
+  const cu = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (cu) cu(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + MO_GAN);
+  };
+  mat.customProgramCacheKey = () => 'moGan' + (cu ? cu.toString().length : 0);
+  return mat;
+}
+
+function gioCho(mat, manh = 0.08, xa = false) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uGio = GIO.thoi;
     sh.vertexShader = sh.vertexShader
@@ -291,7 +428,8 @@ function gioCho(mat, manh = 0.08) {
         float hs = max(0.0, position.y);
         float pha = gocI.x * 0.7 + gocI.z * 0.9;
         transformed.x += sin(uGio * 1.6 + pha + position.y * 0.8) * ${manh.toFixed(3)} * hs;
-        transformed.z += cos(uGio * 1.3 + pha * 1.3) * ${(manh * 0.7).toFixed(3)} * hs;`);
+        transformed.z += cos(uGio * 1.3 + pha * 1.3) * ${(manh * 0.7).toFixed(3)} * hs;
+        ${xa ? 'vec4 wq = modelMatrix * gocI; transformed *= smoothstep(34.0, 22.0, distance(wq.xz, cameraPosition.xz));' : ''}`);
   };
   return mat;
 }
@@ -331,9 +469,9 @@ function mauVat() {
     const la = mergeGeometries([tanLa(0, 2.2 + k * 0.3, 0, 1.05 + k * 0.1, 46, 11 + k), tanLa(0.35, 2.8 + k * 0.3, 0.2, 0.7, 26, 21 + k), tanLa(-0.4, 2.5 + k * 0.3, -0.25, 0.75, 26, 31 + k)]);
     return {vo, la};
   });
-  MAU.matVo = vatLieu({map: vx.vo.map, normalMap: vx.vo.normal, roughness: 0.95});
-  MAU.matLa = gioCho(vatLieu({map: vx.la, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8}), 0.05);
-  MAU.matLa2 = gioCho(vatLieu({map: vx.la2, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8}), 0.05);
+  MAU.matVo = moGan(vatLieu({map: vx.vo.map, normalMap: vx.vo.normal, roughness: 0.95}));
+  MAU.matLa = moGan(gioCho(vatLieu({map: vx.la, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8}), 0.05));
+  MAU.matLa2 = moGan(gioCho(vatLieu({map: vx.la2, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8}), 0.05));
   // thong: tang la hinh non
   {
     const vo = geoVo(2.4, 0.14, 0.06);
@@ -343,7 +481,7 @@ function mauVat() {
       geos.push(tanLa(0, y, 0, r, 22 - t * 2, 41 + t, 0.75));
     }
     MAU.thong = {vo, la: mergeGeometries(geos)};
-    MAU.matKim = gioCho(vatLieu({map: vx.kim, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85}), 0.035);
+    MAU.matKim = moGan(gioCho(vatLieu({map: vx.kim, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85}), 0.035));
   }
   // da
   MAU.da = [0, 1, 2].map((k) => {
@@ -375,8 +513,22 @@ function mauVat() {
     MAU.co = mergeGeometries(geos);
     const n = MAU.co.attributes.normal;
     for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
-    MAU.matCo = gioCho(vatLieu({map: vx.coLa, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9}), 0.22);
+    MAU.matCo = gioCho(vatLieu({map: vx.coLa, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9}), 0.22, true);
+    MAU.matHoa = gioCho(vatLieu({map: vx.hoa, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8}), 0.18, true);
   }
+  // noi that + do trang tri
+  MAU.matSan = vatLieu({map: vx.san.map, normalMap: vx.san.normal, roughness: 0.7});
+  MAU.matTham = vatLieu({map: vx.thamTrai, roughness: 0.95});
+  MAU.matGiay = vatLieu({map: vx.giay, roughness: 0.9});
+  MAU.matVang = vatLieu({color: 0xd9a441, roughness: 0.3, metalness: 0.9});
+  MAU.matNem = vatLieu({color: 0xeeeae0, roughness: 0.95});
+  MAU.matChan = vatLieu({color: 0xa83232, roughness: 0.9});
+  MAU.matSach1 = vatLieu({color: 0x7a2a2a, roughness: 0.8});
+  MAU.matSach2 = vatLieu({color: 0x2a4a7a, roughness: 0.8});
+  MAU.matSach3 = vatLieu({color: 0x2f6a3a, roughness: 0.8});
+  MAU.matDen0 = vatLieu({color: 0x140c08, roughness: 1});
+  MAU.matLua = new THREE.MeshBasicMaterial({map: vx.lua, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide});
+  MAU.matSatTo = vatLieu({color: 0x3a3a3a, roughness: 0.5, metalness: 0.7});
   MAU.matTuong = vatLieu({map: vx.tuong.map, normalMap: vx.tuong.normal, roughness: 0.92});
   MAU.matNgoi = vatLieu({map: vx.ngoi.map, normalMap: vx.ngoi.normal, roughness: 0.8});
   MAU.matGo = vatLieu({map: vx.go.map, normalMap: vx.go.normal, roughness: 0.8});
@@ -385,6 +537,10 @@ function mauVat() {
   MAU.matKinh = vatLieu({color: 0x9fd0ef, roughness: 0.08, metalness: 0.2, emissive: 0x1a2a38, emissiveIntensity: 0.4});
   MAU.matSat = vatLieu({color: 0x2a2a2c, roughness: 0.45, metalness: 0.8});
   MAU.matDen = vatLieu({color: 0xfff0b0, emissive: 0xffd27a, emissiveIntensity: 2.2});
+  MAU.matNgoi2 = MAU.matNgoi.clone();
+  MAU.matNgoi2.side = THREE.DoubleSide;
+  MAU.matTuong2 = MAU.matTuong.clone();
+  MAU.matTuong2.side = THREE.DoubleSide;
   return MAU;
 }
 
@@ -551,9 +707,6 @@ function taoCong(mau) {
   mat2.scale.set(0.95, 1.25, 1);
   mat2.position.y = 1.65;
   g.add(mat2);
-  const den = new THREE.PointLight(mau, 6, 7, 1.8);
-  den.position.set(0, 1.7, 0.6);
-  g.add(den);
   // hat sang
   const N = 40;
   const p = new Float32Array(N * 3);
@@ -627,7 +780,8 @@ function taoDoVat(m) {
   nhan3d.length = 0;
   dongVat.length = 0;
   vaCham.length = 0;
-  const buc = {cay: [[], [], []], thong: [], da: [[], [], []], bui: []};
+  nhaDs.length = 0;
+  const buc = {cay: [[], [], []], thong: [], da: [[], [], []], bui: [], thung: [], hom: [], ghe: []};
   const MAU_CONG = {'Loạn chiến': 0xff5a3a, 'Giành cờ': 0x3aa0ff, 'Săn boss': 0xb04aff, 'Bầu Cua': 0xffc23a};
   m.vat.forEach((v, i) => {
     const [l, x16, z16, xoay, to, nhan] = v;
@@ -647,11 +801,40 @@ function taoDoVat(m) {
       if (l === 3 || l === 6 || l === 7 || l === 8) {
         yy = Math.min(caoMin(x - 1, z - 1), caoMin(x + 1, z + 1), caoMin(x + 1, z - 1), caoMin(x - 1, z + 1), y);
       }
-      if (l === 3) { o = taoNha(); vaCham.push({x, z, hx: 1.65 * s, hz: 1.45 * s, cs: Math.cos(goc), sn: Math.sin(goc)}); }
+      if (l === 3) {
+        const sn = s * 0.95;
+        const nh = taoNhaVao(M, i);
+        o = nh.g;
+        const rec = {nh, x, z, y: yy, s: sn, cs: Math.cos(goc), sn: Math.sin(goc), trong: false};
+        nhaDs.push(rec);
+        vaCham.push({x, z, nha: rec});
+        // thung go + hom ben ngoai nha
+        const ra = (lx, lz) => [x + (lx * rec.cs - lz * rec.sn) * sn, z + (lx * rec.sn + lz * rec.cs) * sn];
+        const [bx, bz] = ra(NHA_W / 2 + 0.55, NHA_D / 2 - 0.2);
+        buc.thung.push(new THREE.Matrix4().compose(new THREE.Vector3(bx, caoMin(bx, bz), bz), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)));
+        vaCham.push({x: bx, z: bz, r: 0.36});
+        const [hx, hz] = ra(-NHA_W / 2 - 0.55, NHA_D / 2 - 0.4);
+        buc.hom.push(new THREE.Matrix4().compose(new THREE.Vector3(hx, caoMin(hx, hz), hz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), goc + 0.3), new THREE.Vector3(1, 1, 1)));
+        vaCham.push({x: hx, z: hz, r: 0.42});
+        o.position.set(x, yy, z);
+        o.rotation.y = -goc;
+        o.scale.setScalar(sn);
+        NHOM.add(o);
+        o = null;
+      }
       else if (l === 5) { o = taoDen(); vaCham.push({x, z, r: 0.15}); }
       else if (l === 6) { o = taoBan(); vaCham.push({x, z, r: 1.1}); }
       else if (l === 7) { o = taoCong(MAU_CONG[nhan] || 0x8a5cf5); vaCham.push({x, z, hx: 1.45, hz: 0.35, cs: Math.cos(goc), sn: Math.sin(goc), cong: 1}); }
-      else if (l === 8) { o = taoDai(); vaCham.push({x, z, r: 1.95}); }
+      else if (l === 8) {
+        o = taoDai();
+        vaCham.push({x, z, r: 1.95});
+        // ghe da quanh dai phun nuoc
+        for (let k = 0; k < 4; k++) {
+          const a = Math.PI / 4 + k * Math.PI / 2, gx = x + Math.cos(a) * 3.6, gz = z + Math.sin(a) * 3.6;
+          buc.ghe.push(new THREE.Matrix4().compose(new THREE.Vector3(gx, caoMin(gx, gz), gz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a + Math.PI / 2), new THREE.Vector3(1, 1, 1)));
+          vaCham.push({x: gx, z: gz, r: 0.55});
+        }
+      }
       if (o) {
         o.position.set(x, yy, z);
         o.rotation.y = -goc;
@@ -677,6 +860,31 @@ function taoDoVat(m) {
   datInst(M.thong.vo, M.matVo, buc.thong);
   datInst(M.thong.la, M.matKim, buc.thong);
   datInst(M.bui, M.matLa2, buc.bui);
+  // thung go, hom, ghe da
+  {
+    const vo = new THREE.CylinderGeometry(0.3, 0.3, 0.82, 16, 1);
+    vo.translate(0, 0.41, 0);
+    const dai = mergeGeometries([0.12, 0.41, 0.7].map((yy) => { const t = new THREE.TorusGeometry(0.305, 0.025, 6, 20); t.rotateX(Math.PI / 2); t.translate(0, yy, 0); return t; }));
+    datInst(vo, M.matGo, buc.thung);
+    datInst(dai, M.matSatTo, buc.thung);
+    const hom = new THREE.BoxGeometry(0.66, 0.6, 0.66);
+    hom.translate(0, 0.3, 0);
+    datInst(hom, M.matGo, buc.hom);
+    const ghe = mergeGeometries([(() => { const g = new THREE.BoxGeometry(1.4, 0.12, 0.45); g.translate(0, 0.45, 0); return g; })(),
+      (() => { const g = new THREE.BoxGeometry(0.16, 0.45, 0.4); g.translate(-0.55, 0.22, 0); return g; })(),
+      (() => { const g = new THREE.BoxGeometry(0.16, 0.45, 0.4); g.translate(0.55, 0.22, 0); return g; })()]);
+    datInst(ghe, M.matDaCot, buc.ghe);
+  }
+  // khong moc co / hoa trong nha (va sat tuong ngoai)
+  const trongNha = (x, z, le) => {
+    for (const h of nhaDs) {
+      const dx = x - h.x, dz = z - h.z;
+      if (dx * dx + dz * dz > 30) continue;
+      const lx = (dx * h.cs + dz * h.sn) / h.s, lz = (-dx * h.sn + dz * h.cs) / h.s;
+      if (Math.abs(lx) < NHA_W / 2 + le && Math.abs(lz) < NHA_D / 2 + le) return true;
+    }
+    return false;
+  };
   // co moc tren o co
   const rd = V.rng(77);
   const coMt = [];
@@ -689,7 +897,7 @@ function taoDoVat(m) {
     if (y < m.nuoc / 4 + 0.3) continue;
     let gan = false;
     for (const c of vaCham) if (c.hx && Math.abs(x - c.x) < 2.2 && Math.abs(z - c.z) < 2.2) { gan = true; break; }
-    if (gan) continue;
+    if (gan || trongNha(x, z, 0.35)) continue;
     tam.set(x, y - 0.02, z);
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rd() * Math.PI);
     const s = 0.7 + rd() * 0.8;
@@ -697,30 +905,56 @@ function taoDoVat(m) {
     coMt.push(new THREE.Matrix4().compose(tam, q, sc));
   }
   datInst(M.co, M.matCo, coMt, false);
+  // hoa dai thanh tung khom
+  const hoaMt = [];
+  for (let k = 0; k < 90; k++) {
+    const cx = 2 + rd() * (m.w - 4), cz = 2 + rd() * (m.h - 4);
+    if (loaiO(m, Math.floor(cx), Math.floor(cz)) !== O_CO) continue;
+    for (let j = 0; j < 9; j++) {
+      const x = cx + (rd() - 0.5) * 2.2, z = cz + (rd() - 0.5) * 2.2;
+      if (loaiO(m, Math.floor(x), Math.floor(z)) !== O_CO || trongNha(x, z, 0.35)) continue;
+      tam.set(x, caoMin(x, z) - 0.02, z);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rd() * Math.PI);
+      const s = 0.55 + rd() * 0.4;
+      sc.set(s, s, s);
+      hoaMt.push(new THREE.Matrix4().compose(tam, q, sc));
+    }
+  }
+  datInst(M.co, M.matHoa, hoaMt, false);
 }
 
-// ============================================================ nhan vat (sprite Army 2D trong canh 3D)
+// ============================================================ nhan vat: mo hinh 3D dung bang code (linh.js), robot (chien.js)
 const NHAN = new THREE.Group();
 scene.add(NHAN);
 const lop = document.getElementById('lop');
 let bongTex = null;
 
-function taoNguoi(id) {
+const HU = new HieuUng(scene);
+
+function taoNguoi(id, laBot = false) {
   if (!bongTex) bongTex = taoVan().bong;
   const n = {
-    id, ten: '', x: 0, z: 0, y: 0, tx: 0, tz: 0, ty: 0, h: 128, an: 0, di: 0, diLuc: 0,
-    sprite: null, tex: null, khung: 6, fw: 1, bong: null, nhan: null, chat: null, chatLuc: 0, noiLuc: 0,
+    id, ten: '', x: 0, z: 0, y: 0, tx: 0, tz: 0, ty: 0, h: 128, an: 0, di: 0, diLuc: 0, bot: laBot, hp: 100, max: 100, chet: false,
+    goc: null, linh: null, nv: -1, robot: null, bong: null, nhan: null, chat: null, chatLuc: 0, noiLuc: 0, banLuc: -9, dauLuc: -9, gocY: 0, tocDo: 0,
   };
-  const sm = new THREE.SpriteMaterial({transparent: true, alphaTest: 0.08, fog: true});
-  n.sprite = new THREE.Sprite(sm);
-  n.sprite.center.set(0.5, 0.02);
-  n.sprite.scale.set(1.25, 1.45, 1);
-  NHAN.add(n.sprite);
+  n.goc = new THREE.Group();
+  NHAN.add(n.goc);
+  if (laBot) {
+    n.robot = taoRobot(taoVan());
+    n.goc.add(n.robot);
+  } else datLinh(n, 0, null);
   n.bong = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.7), new THREE.MeshBasicMaterial({map: bongTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2}));
   n.bong.rotation.x = -Math.PI / 2;
   NHAN.add(n.bong);
   n.nhan = document.createElement('div');
-  n.nhan.className = 'ten';
+  n.nhan.className = 'ten' + (laBot ? ' bot' : '');
+  n.nhanChu = document.createElement('span');
+  n.nhan.appendChild(n.nhanChu);
+  n.thanh = document.createElement('i');
+  n.thanh.className = 'mau';
+  n.thanhTrong = document.createElement('b');
+  n.thanh.appendChild(n.thanhTrong);
+  n.nhan.appendChild(n.thanh);
   lop.appendChild(n.nhan);
   n.chat = document.createElement('div');
   n.chat.className = 'bongchat';
@@ -728,51 +962,30 @@ function taoNguoi(id) {
   return n;
 }
 
+function boVatLieu(g) {
+  g.traverse((o) => { if (o.isMesh) { if (o.material && o.material.dispose) o.material.dispose(); if (o.geometry) o.geometry.dispose(); } });
+}
+
+// dung (lai) mo hinh linh theo nhan vat + trang bi
+function datLinh(n, nv, eq) {
+  const khoa = nv + ':' + (eq ? eq.join(',') : '');
+  if (n.linh && n.khoaLinh === khoa) return;
+  if (n.linh) { n.goc.remove(n.linh.g); boVatLieu(n.linh.g); }
+  n.linh = taoLinh(nv, eq, taoVan());
+  n.khoaLinh = khoa;
+  n.nv = nv;
+  n.goc.add(n.linh.g);
+}
+
 function xoaNguoi(id) {
   const n = st.ng[id];
   if (!n) return;
-  NHAN.remove(n.sprite);
+  NHAN.remove(n.goc);
+  if (n.linh) boVatLieu(n.linh.g);
   NHAN.remove(n.bong);
   n.nhan.remove();
   n.chat.remove();
-  if (n.tex) n.tex.dispose();
   st.ng[id] = null;
-}
-
-// tam anh khung (RGBA base64 hoac data URL) -> texture
-function datAnh(n, o) {
-  const c = document.createElement('canvas');
-  c.width = o.w;
-  c.height = o.h;
-  const g = c.getContext('2d');
-  if (o.rgba) {
-    const bin = atob(o.rgba);
-    const img = g.createImageData(o.w, o.h);
-    for (let i = 0; i < bin.length && i < img.data.length; i++) img.data[i] = bin.charCodeAt(i);
-    g.putImageData(img, 0, 0);
-    apply();
-  } else if (o.url) {
-    const im = new Image();
-    im.onload = () => { g.drawImage(im, 0, 0); apply(); };
-    im.src = o.url;
-  }
-  function apply() {
-    if (n.tex) n.tex.dispose();
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.magFilter = THREE.NearestFilter;
-    t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.repeat.set(1 / o.k, 1);
-    n.tex = t;
-    n.khung = o.k;
-    n.fw = o.w / o.k;
-    n.sprite.material.map = t;
-    n.sprite.center.set(0.5, (o.cy || 20) / 1000);
-    n.sprite.material.needsUpdate = true;
-    // kich thuoc that theo anh (1 diem anh ~ 0.04 o)
-    const cao = o.h * 0.036, rong = n.fw * 0.036;
-    n.sprite.scale.set(rong, cao, 1);
-  }
 }
 
 // ============================================================ camera dieu khien
@@ -789,6 +1002,20 @@ function diDuoc(x, z) {
   if (caoMin(x, z) < m.nuoc / 4 + 0.15) return false;
   for (const c of vaCham) {
     const dx = x - c.x, dz = z - c.z;
+    if (c.nha) {
+      const h = c.nha;
+      if (dx * dx + dz * dz > 30) continue;
+      const lx = (dx * h.cs + dz * h.sn) / h.s, lz = (-dx * h.sn + dz * h.cs) / h.s;
+      const r = 0.3 / h.s;
+      for (const [x1, z1, x2, z2] of h.nh.doan) {
+        const vx = x2 - x1, vz = z2 - z1, l2 = vx * vx + vz * vz;
+        const t = Math.max(0, Math.min(1, ((lx - x1) * vx + (lz - z1) * vz) / l2));
+        const qx = x1 + vx * t - lx, qz = z1 + vz * t - lz;
+        if (qx * qx + qz * qz < r * r) return false;
+      }
+      for (const [cx2, cz2, hx2, hz2] of h.nh.hopNT) if (Math.abs(lx - cx2) < hx2 + r * 0.5 && Math.abs(lz - cz2) < hz2 + r * 0.5) return false;
+      continue;
+    }
     if (dx * dx + dz * dz > 16) continue;
     if (c.hx) {
       const lx = dx * c.cs + dz * c.sn, lz = -dx * c.sn + dz * c.cs;
@@ -811,6 +1038,36 @@ function vatGan() {
     if (d < bd) { bd = d; tot = v.i; }
   }
   return tot;
+}
+
+// cua tu mo khi lai gan; vao trong: an mai, ha tuong, bat den lo suoi
+let nhaTrong = null;
+function capNhatNha(dt, t, n) {
+  nhaTrong = null;
+  for (const h of nhaDs) {
+    const dx = n.x - h.x, dz = n.z - h.z;
+    const lx = (dx * h.cs + dz * h.sn) / h.s, lz = (-dx * h.sn + dz * h.cs) / h.s;
+    const trong = Math.abs(lx) < NHA_W / 2 - 0.05 && Math.abs(lz) < NHA_D / 2 - 0.05;
+    const ganCua = Math.hypot(lx, lz - NHA_D / 2) < 2.0;
+    h.trong = trong;
+    if (trong) nhaTrong = h;
+    const muc = trong || ganCua ? 1.7 : 0;
+    h.nh.mo += (muc - h.nh.mo) * Math.min(1, dt * 5);
+    h.nh.cuaTruc.rotation.y = h.nh.mo;
+    const caoT = trong ? 0.3 : 1;
+    const sy = h.nh.tuongNhom.scale.y;
+    if (Math.abs(sy - caoT) > 0.002) h.nh.tuongNhom.scale.y = sy + (caoT - sy) * Math.min(1, dt * 7);
+    h.nh.maiNhom.visible = !trong;
+    if (trong || Math.hypot(dx, dz) < 12) {
+      const k = 0.85 + Math.sin(t * 13 + h.x) * 0.08 + Math.sin(t * 7.3) * 0.07;
+      h.nh.lua.scale.set(k, k * 1.1, 1);
+    }
+  }
+  if (nhaTrong) {
+    const h = nhaTrong, p = h.nh.denViTri;
+    denNha.position.set(h.x + (p.x * h.cs - p.z * h.sn) * h.s, h.y + p.y * h.s, h.z + (p.x * h.sn + p.z * h.cs) * h.s);
+    denNha.intensity = 9 + Math.sin(t * 11) * 1.2 + Math.sin(t * 5.7) * 0.8;
+  } else denNha.intensity = Math.max(0, denNha.intensity - dt * 30);
 }
 
 function capNhat(dt, t) {
@@ -883,47 +1140,200 @@ const vTam = new THREE.Vector3();
 let truoc = performance.now() / 1000;
 let fpsDem = 0, fpsLuc = 0, fps = 60;
 
+const vDau = new THREE.Vector3();
+let dtKhung = 1 / 60;
 function veNguoi(t) {
   const W = window.innerWidth, H = window.innerHeight;
+  const chien = st.kieu === 1;
   for (const n of st.ng) {
     if (!n) continue;
-    // khung: dung 4/5 cham, di 4/5 nhanh + nhun
-    const nhanh = n.di ? 0.11 : 0.45;
-    const fr = Math.floor(t / nhanh) % 2 === 0 ? 4 : 5;
-    const bob = n.di ? Math.abs(Math.sin(t * 13)) * 0.08 : 0;
-    n.sprite.position.set(n.x, n.y + bob, n.z);
-    n.bong.position.set(n.x, caoMin(n.x, n.z) + 0.03, n.z);
-    if (n.tex) {
-      // huong: tren man nhin trai / phai
-      const a = n.h / 256 * Math.PI * 2;
-      const hx = Math.sin(a), hz = Math.cos(a);
-      const x1 = -hx * Math.cos(cam.yaw) + hz * Math.sin(cam.yaw);
-      const lat = x1 < 0;
-      const k = n.khung >= 6 ? fr : (fr === 4 ? 0 : Math.min(1, n.khung - 1));
-      n.tex.repeat.x = (lat ? -1 : 1) / n.khung;
-      n.tex.offset.x = lat ? (k + 1) / n.khung : k / n.khung;
+    const dat = caoMin(n.x, n.z);
+    // huong: xoay muot ve phia dang nhin
+    const huong = n.h / 256 * Math.PI * 2;
+    let dh = huong - n.gocY;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    n.gocY += dh * Math.min(1, dtKhung * 12);
+    n.goc.rotation.y = n.gocY;
+    if (n.robot) {
+      // robot bay: nhun len xuong, nghieng, chet = an (da no)
+      const r = n.robot, u = r.userData;
+      n.goc.visible = !n.chet;
+      const nhun = Math.sin(t * 2.6 + n.id) * 0.12;
+      n.goc.position.set(n.x, Math.max(n.y, dat + 1.0) + nhun, n.z);
+      r.rotation.z = Math.sin(t * 1.7 + n.id) * 0.06;
+      u.lua.scale.set(1, 0.8 + Math.random() * 0.4, 1);
+      const trung = t - n.dauLuc < 0.12;
+      u.mat.emissiveIntensity = trung ? 6 : 2.4 + Math.sin(t * 6) * 0.4;
+      u.than.material.emissive.setHex(trung ? 0x662200 : 0x000000);
+      n.bong.position.set(n.x, dat + 0.03, n.z);
+      n.bong.visible = !n.chet;
+    } else {
+      n.goc.position.set(n.x, n.y, n.z);
+      n.bong.position.set(n.x, dat + 0.03, n.z);
+      n.bong.scale.setScalar(Math.max(0.4, 1 - (n.y - dat) * 0.25));
+      // toc do that (tu vi tri) -> nhip buoc chan
+      const v = n.id === st.toi ? (toi.dangDi ? 1 : 0) : Math.min(1, Math.hypot(n.x - (n.px ?? n.x), n.z - (n.pz ?? n.z)) / Math.max(0.001, dtKhung) / 4.6);
+      n.px = n.x; n.pz = n.z;
+      n.tocDo += (v - n.tocDo) * Math.min(1, dtKhung * 10);
+      if (n.linh) n.linh.capNhat(dtKhung, {di: n.chet ? 0 : n.tocDo, bay: n.y - dat > 0.25, ngam: t - n.banLuc < 0.7 && !n.chet, chet: n.chet});
     }
-    // nhan ten + bong chat (DOM)
-    vTam.set(n.x, n.y + n.sprite.scale.y + 0.15, n.z).project(camera);
+    // nhan ten + thanh mau + bong chat (DOM)
+    const dinh = n.robot ? n.goc.position.y + 0.85 : n.y + (n.chet ? 0.6 : 1.72);
+    vTam.set(n.x, dinh, n.z).project(camera);
     const hien = vTam.z < 1 && vTam.x > -1.2 && vTam.x < 1.2 && vTam.y > -1.2 && vTam.y < 1.2;
     const sx = (vTam.x * 0.5 + 0.5) * W, sy = (-vTam.y * 0.5 + 0.5) * H;
-    const xa = camera.position.distanceTo(n.sprite.position);
-    if (hien && xa < 45) {
+    const xa = camera.position.distanceTo(n.goc.position);
+    if (hien && xa < 45 && !(n.robot && n.chet)) {
       n.nhan.style.display = 'block';
       n.nhan.style.transform = `translate(${sx | 0}px, ${sy | 0}px) translate(-50%, -100%)`;
       const noi = t - n.noiLuc < 0.5;
       const txt = (noi ? '🎤 ' : '') + n.ten;
-      if (n.nhan.textContent !== txt) n.nhan.textContent = txt;
+      if (n.nhanChu.textContent !== txt) n.nhanChu.textContent = txt;
       n.nhan.classList.toggle('minh', n.id === st.toi);
+      n.nhan.classList.toggle('ngam', n.id === st.ngam);
+      const coMau = chien && n.id !== st.toi;
+      n.thanh.style.display = coMau ? 'block' : 'none';
+      if (coMau) {
+        const pt = Math.max(0, Math.min(100, n.hp * 100 / (n.max || 1)));
+        const w = pt.toFixed(0) + '%';
+        if (n.thanhTrong.style.width !== w) {
+          n.thanhTrong.style.width = w;
+          n.thanhTrong.className = pt < 30 ? 'thap' : '';
+        }
+      }
       if (n.chatTxt && t - n.chatLuc < 5) {
         n.chat.style.display = 'block';
-        n.chat.style.transform = `translate(${sx | 0}px, ${(sy - 22) | 0}px) translate(-50%, -100%)`;
+        n.chat.style.transform = `translate(${sx | 0}px, ${(sy - 30) | 0}px) translate(-50%, -100%)`;
       } else n.chat.style.display = 'none';
     } else {
       n.nhan.style.display = 'none';
       n.chat.style.display = 'none';
     }
   }
+}
+
+// ============================================================ loan chien: ngam, ban, mau, chet
+const nutBan = document.getElementById('ban');
+const vongNgam = document.getElementById('vongngam');
+const mauToi = document.getElementById('mautoi');
+const mauToiTrong = document.getElementById('mautoitrong');
+const mauToiSo = document.getElementById('mautoiso');
+const dsHa = document.getElementById('dsha');
+const manChet = document.getElementById('manchet');
+const soBay = [];
+
+function viTriBan(n) {
+  // dau nong sung / tam ban cua 1 nguoi / robot (toa do the gioi)
+  if (n.robot) return new THREE.Vector3(n.x, n.goc.position.y, n.z);
+  return new THREE.Vector3(n.x, n.y + (n.chet ? 0.3 : 1.05), n.z);
+}
+
+function timNgam() {
+  const n = st.ng[st.toi];
+  if (!n || n.chet) return -1;
+  const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  let tot = -1, diem = 1e9;
+  for (const o of st.ng) {
+    if (!o || o === n || o.chet) continue;
+    const dx = o.x - n.x, dz = o.z - n.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 26 || d < 0.01) continue;
+    const cos = (dx * fx + dz * fz) / d;
+    // uu tien: truoc mat (goc <= 45 do) va gan; sat ben canh (< 9) thi lay luon
+    let s;
+    if (cos >= 0.7) s = d * (1.6 - cos);
+    else if (d < 9) s = d * 2.2 + 6;
+    else continue;
+    if (s < diem) { diem = s; tot = o.id; }
+  }
+  return tot;
+}
+
+function ban() {
+  const n = st.ng[st.toi];
+  if (!n || n.chet || st.kieu !== 1) return;
+  const t = performance.now() / 1000;
+  if (t - st.banLuc < 0.32) return;
+  st.banLuc = t;
+  n.banLuc = t;
+  let dx, dz, dy, muc = st.ngam;
+  const o = muc >= 0 ? st.ng[muc] : null;
+  if (o && !o.chet) {
+    const a = viTriBan(n), b = viTriBan(o);
+    dx = b.x - a.x; dz = b.z - a.z; dy = b.y - a.y;
+  } else {
+    muc = -1;
+    dx = Math.sin(cam.yaw); dz = Math.cos(cam.yaw); dy = 0;
+  }
+  const l = Math.hypot(dx, dz, dy) || 1;
+  dx /= l; dz /= l; dy /= l;
+  // quay mat ve huong ban
+  n.h = (Math.round(Math.atan2(dx, dz) / (Math.PI * 2) * 256) % 256 + 256) % 256;
+  dang({t: 'ban', dx: Math.round(dx * 1000), dz: Math.round(dz * 1000), dy: Math.round(dy * 1000), muc});
+}
+
+function soBayLen(p, s, mau) {
+  const d = document.createElement('div');
+  d.className = 'sobay';
+  d.textContent = s;
+  d.style.color = mau;
+  lop.appendChild(d);
+  soBay.push({d, p: p.clone(), t: performance.now() / 1000});
+}
+
+function veChien(t, dt) {
+  HU.capNhat(dt);
+  const W = window.innerWidth, H = window.innerHeight;
+  for (let i = soBay.length - 1; i >= 0; i--) {
+    const s = soBay[i];
+    const f = (t - s.t) / 0.9;
+    if (f >= 1) { s.d.remove(); soBay.splice(i, 1); continue; }
+    vTam.set(s.p.x, s.p.y + f * 1.1, s.p.z).project(camera);
+    if (vTam.z >= 1) { s.d.style.display = 'none'; continue; }
+    s.d.style.display = 'block';
+    s.d.style.opacity = String(1 - f * f);
+    s.d.style.transform = `translate(${((vTam.x * 0.5 + 0.5) * W) | 0}px, ${((-vTam.y * 0.5 + 0.5) * H) | 0}px) translate(-50%, -50%) scale(${1.25 - f * 0.35})`;
+  }
+  if (st.kieu !== 1) { vongNgam.style.display = 'none'; return; }
+  st.ngam = timNgam();
+  const o = st.ngam >= 0 ? st.ng[st.ngam] : null;
+  if (o) {
+    vDau.copy(viTriBan(o)).project(camera);
+    if (vDau.z < 1) {
+      vongNgam.style.display = 'block';
+      vongNgam.style.transform = `translate(${((vDau.x * 0.5 + 0.5) * W) | 0}px, ${((-vDau.y * 0.5 + 0.5) * H) | 0}px) translate(-50%, -50%) rotate(${(t * 90) % 360}deg)`;
+    } else vongNgam.style.display = 'none';
+  } else vongNgam.style.display = 'none';
+  if (st.banGiu || (st.phim & 16)) ban();
+  // man chet
+  const n = st.ng[st.toi];
+  if (n && n.chet) {
+    const con = Math.max(0, Math.ceil(4 - (t - n.chetLuc)));
+    manChet.style.display = 'flex';
+    const s = con > 0 ? 'Hồi sinh sau ' + con + ' giây' : 'Đang hồi sinh...';
+    const el = manChet.lastElementChild;
+    if (el.textContent !== s) el.textContent = s;
+  } else manChet.style.display = 'none';
+}
+
+function hienMauToi() {
+  const n = st.ng[st.toi];
+  if (!n || st.kieu !== 1) { mauToi.style.display = 'none'; return; }
+  mauToi.style.display = 'block';
+  const pt = Math.max(0, Math.min(100, n.hp * 100 / (n.max || 1)));
+  mauToiTrong.style.width = pt + '%';
+  mauToiTrong.className = pt < 30 ? 'thap' : '';
+  mauToiSo.textContent = Math.max(0, n.hp) + ' / ' + n.max;
+}
+
+function ghiHa(s, cuaToi) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  if (cuaToi) d.className = 'toi';
+  dsHa.prepend(d);
+  while (dsHa.children.length > 4) dsHa.lastChild.remove();
+  setTimeout(() => d.classList.add('mo'), 4200);
+  setTimeout(() => d.remove(), 5000);
 }
 
 const nhanVatEl = [];
@@ -955,31 +1365,40 @@ function khungHinh() {
   truoc = bay;
   GIO.thoi.value = bay;
   if (!st.map) { return; }
+  dtKhung = dt;
   capNhat(dt, bay);
   const n = st.ng[st.toi];
   if (n) {
+    capNhatNha(dt, bay, n);
+    const kcMuc = nhaTrong ? Math.min(cam.kc, 7.5) : cam.kc;
+    cam.kcHien = (cam.kcHien || kcMuc) + (kcMuc - (cam.kcHien || kcMuc)) * Math.min(1, dt * 4);
     cam.muc.set(n.x, n.y + 0.9, n.z);
     const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    tamCam.set(cam.muc.x - Math.sin(cam.yaw) * cp * cam.kc, cam.muc.y + sp * cam.kc, cam.muc.z - Math.cos(cam.yaw) * cp * cam.kc);
+    const pitchH = nhaTrong ? Math.max(cam.pitch, 0.85) : cam.pitch;
+    const cp2 = Math.cos(pitchH), sp2 = Math.sin(pitchH);
+    tamCam.set(cam.muc.x - Math.sin(cam.yaw) * cp2 * cam.kcHien, cam.muc.y + sp2 * cam.kcHien, cam.muc.z - Math.cos(cam.yaw) * cp2 * cam.kcHien);
     const dat = caoMin(tamCam.x, tamCam.z) + 0.6;
     if (tamCam.y < dat) tamCam.y = dat;
-    // camera khong chui vao nha: dò tu nguoi choi ra, gap nha thi dung truoc
-    for (let k = 1; k <= 12; k++) {
-      const f = k / 12;
+    // camera khong chui vao nha / sau nha: do tu nguoi choi ra, gap nha thi keo camera lai gan (truoc vat can);
+    // gan qua (< 2.2) thi nang len tren mai
+    let fTot = 1;
+    for (let k = 1; k <= 16; k++) {
+      const f = k / 16;
       const px = cam.muc.x + (tamCam.x - cam.muc.x) * f, py = cam.muc.y + (tamCam.y - cam.muc.y) * f, pz = cam.muc.z + (tamCam.z - cam.muc.z) * f;
       let chan = false;
-      for (const c of vaCham) {
-        if (!c.hx || c.cong) continue;
-        const dx = px - c.x, dz = pz - c.z;
-        if (dx * dx + dz * dz > 25) continue;
-        const lx = dx * c.cs + dz * c.sn, lz = -dx * c.sn + dz * c.cs;
-        if (Math.abs(lx) < c.hx + 0.3 && Math.abs(lz) < c.hz + 0.3 && py < caoMin(c.x, c.z) + 4.2) { chan = true; break; }
+      for (const h of nhaDs) {
+        if (h.trong) continue;
+        const dx = px - h.x, dz = pz - h.z;
+        if (dx * dx + dz * dz > 60) continue;
+        const lx = (dx * h.cs + dz * h.sn) / h.s, lz = (-dx * h.sn + dz * h.cs) / h.s;
+        if (Math.abs(lx) < NHA_W / 2 + 0.45 && Math.abs(lz) < NHA_D / 2 + 0.55 && py < h.y + 4.6 * h.s) { chan = true; break; }
       }
-      if (chan) {
-        // bi nha che: nang camera len tren mai (giu khoang cach)
-        tamCam.y = Math.max(tamCam.y, cam.muc.y + 4.8);
-        break;
-      }
+      if (chan) { fTot = (k - 1) / 16; break; }
+    }
+    if (fTot < 1) {
+      const kcCon = cam.kcHien * fTot;
+      if (kcCon >= 2.2) tamCam.lerpVectors(cam.muc, tamCam, fTot);
+      else tamCam.y = Math.max(tamCam.y, cam.muc.y + 5.2);
     }
     camera.position.lerp(tamCam, Math.min(1, dt * 10));
     camera.lookAt(cam.muc);
@@ -987,9 +1406,10 @@ function khungHinh() {
     nang.target.position.set(n.x, n.y, n.z);
     nang.position.set(n.x + sun.x * 60, n.y + sun.y * 60, n.z + sun.z * 60);
   }
-  if (nuocMat) nuocMat.material.uniforms.time.value = bay * 0.6;
+  for (const mm of mayLop) mm.material.map.offset.set(bay * 0.0018, bay * 0.0011);
   for (const f of dongVat) f(bay);
   veNguoi(bay);
+  veChien(bay, dt);
   veNhanVat();
   // nut dung do vat
   const g = vatGan();
@@ -1165,8 +1585,12 @@ window.addEventListener('keydown', (e) => {
   phimGo[e.code] = true;
   if (e.code === 'Space') st.nhay = true;
   if (e.code === 'KeyE') { const g = vatGan(); if (g >= 0) dang({t: 'bam', i: g}); }
+  if (e.code === 'KeyF') st.banGiu = true;
 });
-window.addEventListener('keyup', (e) => { phimGo[e.code] = false; });
+window.addEventListener('keyup', (e) => { phimGo[e.code] = false; if (e.code === 'KeyF') st.banGiu = false; });
+// nut Ban: giu de ban lien
+nutBan.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); st.banGiu = true; ban(); nutBan.classList.add('giu'); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) nutBan.addEventListener(ev, () => { st.banGiu = false; nutBan.classList.remove('giu'); });
 
 function hienNut() {
   nutLoa.classList.toggle('tat', !st.loa);
@@ -1195,6 +1619,9 @@ function nhan(o) {
       st.toi = o.toi;
       st.tenKhu = o.ten;
       st.micBat = o.mic !== 0;
+      st.kieu = o.kieu || 0;
+      nutBan.style.display = st.kieu === 1 ? 'flex' : 'none';
+      dsHa.textContent = '';
       document.getElementById('khu').textContent = o.ten;
       for (let i = 0; i < MAX; i++) xoaNguoi(i);
       if (diaHinh) { scene.remove(diaHinh); diaHinh.geometry.dispose(); }
@@ -1202,29 +1629,29 @@ function nhan(o) {
       taoDiaHinh(o);
       taoDoVat(o);
       const n = st.ng[o.toi] = taoNguoi(o.toi);
+      hienMauToi();
       n.x = n.tx = o.sx / 16;
       n.z = n.tz = o.sz / 16;
       n.y = n.ty = caoMin(n.x, n.z);
       cam.yaw = Math.PI;
       camera.position.set(n.x, n.y + 6, n.z + 9);
       document.getElementById('tai').style.display = 'none';
-      bao('Kéo màn hình để xoay camera, chạm đất để đi tới, cần trái để chạy. Hai ngón để phóng to / thu nhỏ.', 6);
+      if (st.kieu === 1) bao('Loạn chiến: giữ nút Bắn để bắn (tự ngắm robot / người gần nhất). Hết máu sẽ hồi sinh sau 4 giây.', 6);
+      else bao('Kéo màn hình để xoay camera, chạm đất để đi tới, cần trái để chạy. Đi vào nhà thì cửa tự mở.', 6);
       break;
     }
     case 'nguoi': {
       let n = st.ng[o.id];
       const moi = !n;
-      if (!n) n = st.ng[o.id] = taoNguoi(o.id);
+      if (n && !!n.robot !== !!o.bot) { xoaNguoi(o.id); n = null; }
+      if (!n) n = st.ng[o.id] = taoNguoi(o.id, !!o.bot);
       n.ten = o.ten;
+      if (o.max) { n.hp = o.hp; n.max = o.max; n.chet = o.hp <= 0; if (n.chet) n.chetLuc = performance.now() / 1000 - 1; }
+      if (o.id === st.toi) hienMauToi();
       n.tx = o.x / 16; n.tz = o.z / 16; n.ty = o.y / 16;
       if (moi && o.id !== st.toi) { n.x = n.tx; n.z = n.tz; n.y = n.ty; }
       if (o.id !== st.toi) n.h = o.h;
-      if (o.anh) datAnh(n, o.anh);
-      break;
-    }
-    case 'anh': {
-      const n = st.ng[o.id];
-      if (n) datAnh(n, o);
+      if (!n.robot && o.nv !== undefined) datLinh(n, o.nv, o.eq);
       break;
     }
     case 'roi':
@@ -1263,17 +1690,75 @@ function nhan(o) {
       break;
     case 'phim':
       st.phim = o.k;
-      if (o.dung || o.nhay) { const g = vatGan(); if (g >= 0) dang({t: 'bam', i: g}); else st.nhay = true; }
+      if (o.dung || o.nhay) {
+        const g = vatGan();
+        if (g >= 0) dang({t: 'bam', i: g});
+        else if (st.kieu === 1) ban();
+        else st.nhay = true;
+      }
       break;
     case 'bao':
       bao(o.s);
       break;
+    case 'ban': {
+      // k = nguoi ban, muc = trung ai (-1 truot), sat = sat thuong
+      const k = st.ng[o.k];
+      if (k && k.linh) k.linh.ban();
+      const a = k && k.linh && !k.chet ? k.linh.dauSung(new THREE.Vector3()) : (k ? viTriBan(k) : new THREE.Vector3(o.x / 16, o.y / 16 + 0.8, o.z / 16));
+      const m = o.muc >= 0 ? st.ng[o.muc] : null;
+      const b = m ? viTriBan(m) : new THREE.Vector3(o.tx / 16, o.ty / 16 + (k && k.robot ? 0 : 0.8), o.tz / 16);
+      if (k) {
+        k.banLuc = performance.now() / 1000;
+        if (o.k !== st.toi || !k.robot) {
+          const dx = b.x - a.x, dz = b.z - a.z;
+          if (o.k !== st.toi) k.h = (Math.round(Math.atan2(dx, dz) / (Math.PI * 2) * 256) % 256 + 256) % 256;
+        }
+      }
+      const laBot = !!(k && k.robot);
+      HU.ban(a, b, laBot, () => {
+        if (m) {
+          m.dauLuc = performance.now() / 1000;
+          if (m.linh) m.linh.trung();
+          HU.chop(b, laBot ? 0xff7040 : 0xffe080, 0.5, 14);
+          if (o.sat > 0) soBayLen(b, '-' + o.sat, o.muc === st.toi ? '#ff5a4a' : (o.k === st.toi ? '#ffe27a' : '#ffffff'));
+        } else HU.chop(b, 0xc8b89a, 0.3, 8);
+      });
+      break;
+    }
+    case 'hp': {
+      const n = st.ng[o.id];
+      if (n) { n.hp = o.hp; n.max = o.max; }
+      if (o.id === st.toi) hienMauToi();
+      break;
+    }
+    case 'chet': {
+      const n = st.ng[o.id];
+      const t = performance.now() / 1000;
+      if (n) {
+        n.chet = true; n.hp = 0; n.chetLuc = t;
+        if (n.robot) HU.noLon(n.robot.position.clone());
+        else HU.chop(viTriBan(n), 0xff4a3a, 0.8, 22);
+      }
+      ghiHa(o.s, o.boi === st.toi || o.id === st.toi);
+      if (o.id === st.toi) hienMauToi();
+      break;
+    }
+    case 'song': {
+      const n = st.ng[o.id];
+      if (n) {
+        n.chet = false; n.hp = o.hp;
+        n.x = n.tx = o.x / 16; n.z = n.tz = o.z / 16; n.y = n.ty = o.y / 16;
+        if (n.robot) HU.chop(viTriBan(n), 0x66e0ff, 0.6, 18);
+        if (o.id === st.toi) { toi.vy = 0; toi.dichX = -1; toi.gx = -99; hienMauToi(); bao('Đã hồi sinh!', 2); }
+      }
+      break;
+    }
     default:
       break;
   }
 }
 
-window.TG = {nhan, cam, st};
+window.TG = {nhan, cam, st, toi, nhaDs};
 hienNut();
 khungHinh();
 dang({t: 'san'});

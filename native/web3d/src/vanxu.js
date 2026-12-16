@@ -367,3 +367,97 @@ export function vanTham(S = 512) {
   }
   return tex(c, false);
 }
+
+// ---------------------------------------------------------------- v8h-88b: noi that, hoa, may
+export function vanSan(S = 256) {
+  // san go van dai
+  const n = fbmTile(S, 151, 4, 4), n2 = fbmTile(S, 153, 3, 32);
+  const h = new Float32Array(S * S);
+  const r = rng(155);
+  const ton = [];
+  for (let i = 0; i < 8; i++) ton.push([r(), r() * 0.3]);
+  const c = veMau(S, (x, y) => {
+    const tam = Math.floor(y / (S / 8));
+    const [lech, mau] = ton[tam];
+    const xx = (x + lech * S) % S;
+    const noi = xx % (S / 2) < 2 || y % (S / 8) < 2;
+    const v = Math.sin((xx + n[y * S + x] * 40) * 0.09) * 0.5 + 0.5;
+    h[y * S + x] = noi ? 0 : 0.6 + v * 0.2;
+    const m = tron([122, 82, 48], [176, 126, 78], v * 0.5 + mau + n2[y * S + x] * 0.3);
+    const k = noi ? 0.45 : 1;
+    return [m[0] * k, m[1] * k, m[2] * k];
+  });
+  return {map: tex(c), normal: phapTuyen(h, S, 3)};
+}
+
+export function vanGiay(S = 256) {
+  // giay dan tuong trong nha (soc nhat + hoa van)
+  const n = fbmTile(S, 161, 3, 8);
+  const c = veMau(S, (x, y) => {
+    const soc = (x % 32) < 16 ? 1 : 0.94;
+    const m = tron([214, 196, 160], [236, 222, 190], n[y * S + x]);
+    return [m[0] * soc, m[1] * soc, m[2] * soc];
+  });
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(150,110,70,0.18)';
+  for (let y = 8; y < S; y += 32) for (let x = 8; x < S; x += 32) { g.beginPath(); g.arc(x + ((y / 32) % 2) * 16, y, 3, 0, 7); g.fill(); }
+  return tex(c);
+}
+
+export function vanThamTrai(S = 256) {
+  const c = canvas(S);
+  const g = c.getContext('2d');
+  g.fillStyle = '#7a1f22';
+  g.fillRect(0, 0, S, S);
+  g.strokeStyle = '#d9a441';
+  g.lineWidth = 6;
+  g.strokeRect(14, 14, S - 28, S - 28);
+  g.lineWidth = 2;
+  g.strokeRect(26, 26, S - 52, S - 52);
+  g.fillStyle = '#2f4f7a';
+  g.beginPath();
+  g.moveTo(S / 2, 50); g.lineTo(S - 50, S / 2); g.lineTo(S / 2, S - 50); g.lineTo(50, S / 2); g.closePath(); g.fill();
+  g.fillStyle = '#d9a441';
+  g.beginPath(); g.arc(S / 2, S / 2, 22, 0, 7); g.fill();
+  return tex(c, false);
+}
+
+export function vanHoa(S = 128) {
+  const c = canvas(S);
+  const g = c.getContext('2d');
+  const r = rng(171);
+  for (let i = 0; i < 9; i++) {
+    const x = 14 + r() * (S - 28), h = S * (0.45 + r() * 0.4);
+    g.strokeStyle = '#3f7a2a';
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x, S); g.lineTo(x + (r() - 0.5) * 10, S - h); g.stroke();
+    const mau = ['#f4e04d', '#ffffff', '#e8577e', '#b07be0', '#ff8c3a'][Math.floor(r() * 5)];
+    g.fillStyle = mau;
+    for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.256) * 5, S - h + Math.sin(k * 1.256) * 5, 4, 0, 7); g.fill(); }
+    g.fillStyle = '#7a4a10';
+    g.beginPath(); g.arc(x, S - h, 3, 0, 7); g.fill();
+  }
+  return tex(c, false);
+}
+
+export function vanMay(S = 512) {
+  // may: nhieu fbm, kenh alpha
+  const n = fbmTile(S, 181, 6, 3);
+  const c = veMau(S, (x, y) => {
+    const v = Math.max(0, (n[y * S + x] - 0.47) * 3.2);
+    const a = Math.min(1, v) * 255;
+    const s = 235 + Math.min(20, v * 20);
+    return [s, s, s + 5, a];
+  });
+  const t = tex(c, true);
+  return t;
+}
+
+export function vanKimLoai(S = 128) {
+  const n = fbmTile(S, 191, 4, 8);
+  const c = veMau(S, (x, y) => {
+    const v = 0.7 + n[y * S + x] * 0.3;
+    return [86 * v, 92 * v, 104 * v];
+  });
+  return tex(c);
+}

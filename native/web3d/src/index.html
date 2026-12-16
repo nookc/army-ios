@@ -48,6 +48,36 @@
     background: radial-gradient(circle at 50% 40%, #1d5a3c, #071d13); font-weight: 700; z-index: 9; }
   #tai .vong { width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(255, 201, 60, .25); border-top-color: #ffc93c; animation: xoay 1s linear infinite; }
   @keyframes xoay { to { transform: rotate(360deg); } }
+  /* v8h-88b loan chien */
+  .ten span { display: block; text-align: center; }
+  .ten.bot { background: rgba(90, 20, 20, .8); color: #ffd2c8; }
+  .ten.ngam { box-shadow: 0 0 0 2px #ff5a4a; }
+  .ten i.mau { display: none; height: 4px; margin: 2px 0 1px; border-radius: 2px; background: rgba(0, 0, 0, .55); overflow: hidden; min-width: 48px; }
+  .ten i.mau b { display: block; height: 100%; width: 100%; background: linear-gradient(#7dff8a, #2fbf47); transition: width .2s; }
+  .ten i.mau b.thap { background: linear-gradient(#ff9a7a, #e0402e); }
+  #ban { display: none; width: 86px; height: 86px; border-radius: 50%; align-items: center; justify-content: center; flex-direction: column;
+    background: radial-gradient(circle at 50% 40%, #ff6a50, #b8231a); color: #fff; font-size: 14px; border: 2px solid rgba(255, 220, 190, .8);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .45); touch-action: none; }
+  #ban::before { content: ""; width: 26px; height: 26px; margin-bottom: 3px; border-radius: 50%; border: 3px solid #fff;
+    background: radial-gradient(circle, #fff 0 3px, transparent 4px); }
+  #ban.giu { transform: scale(.93); background: radial-gradient(circle at 50% 40%, #ff8a6a, #d0301f); }
+  #vongngam { position: fixed; pointer-events: none; left: 0; top: 0; width: 46px; height: 46px; border-radius: 50%; border: 2px dashed #ff5a4a; display: none;
+    box-shadow: 0 0 8px rgba(255, 90, 74, .7); }
+  #mautoi { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 50px); transform: translateX(-50%); width: min(44vw, 260px); display: none; pointer-events: none;
+    background: rgba(10, 10, 10, .6); border-radius: 10px; padding: 4px 6px; }
+  #mautoi .day { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+  #mautoitrong { height: 100%; width: 100%; background: linear-gradient(#7dff8a, #2fbf47); transition: width .25s; }
+  #mautoitrong.thap { background: linear-gradient(#ff9a7a, #e0402e); }
+  #mautoiso { color: #fff; font-size: 11px; font-weight: 700; text-align: center; margin-top: 2px; }
+  #dsha { right: max(10px, env(safe-area-inset-right)); top: 108px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
+  #dsha div { background: rgba(20, 20, 20, .72); color: #fff; font-size: 12px; padding: 4px 9px; border-radius: 8px; transition: opacity .8s; }
+  #dsha div.toi { background: rgba(160, 40, 30, .85); color: #ffe7a8; }
+  #dsha div.mo { opacity: 0; }
+  #manchet { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 8px; pointer-events: none;
+    background: radial-gradient(circle, rgba(80, 0, 0, .15), rgba(80, 0, 0, .55)); color: #fff; text-shadow: 0 2px 4px #000; }
+  #manchet b { font-size: 26px; color: #ff9a80; }
+  #manchet span { font-size: 15px; }
+  .sobay { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 17px; text-shadow: 0 1px 2px #000, 0 0 4px #000; display: none; }
 </style>
 </head>
 <body>
@@ -57,7 +87,11 @@
 <div class="ui" id="hangnut"><button class="nut" id="chat">💬 Chat</button><button class="nut" id="loa">🔊</button><button class="nut" id="mic">🎤</button></div>
 <div class="ui" id="dschat"></div>
 <div class="ui" id="can"><div id="nuocan"></div></div>
-<div class="ui" id="phai"><button class="nut" id="dung">Dùng</button><button class="nut" id="nhay">Nhảy</button></div>
+<div class="ui" id="phai"><button class="nut" id="dung">Dùng</button><button class="nut" id="ban">Bắn</button><button class="nut" id="nhay">Nhảy</button></div>
+<div id="vongngam"></div>
+<div class="ui" id="mautoi"><div class="day"><div id="mautoitrong"></div></div><div id="mautoiso"></div></div>
+<div class="ui" id="dsha"></div>
+<div id="manchet"><b>Bạn đã bị hạ!</b><span></span></div>
 <div class="ui" id="tb"></div>
 <div id="tai"><div class="vong"></div><div>Đang dựng Thế giới 3D...</div></div>
 <script src="the_gioi.js"></script>
