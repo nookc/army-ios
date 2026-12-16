@@ -12,7 +12,7 @@ import {taoNhaVao, NHA_W, NHA_D, NHA_H, CUA_R, CUA_C, NEN} from './nha.js';
 import {xbr4x} from 'xbr-js';
 import {taoRobot, HieuUng, TOC_DAN, napDan, cungDan} from './chien.js';
 import {DAN} from './dan_goc.js';
-import {QUAI, LOAI_QUAI} from './quai_goc.js';
+import {QUAI, LOAI_QUAI, MAU_QUAI} from './quai_goc.js';
 import {MoiTruong} from './moitruong.js';
 
 const MAX = 40; // 0..29 nguoi choi, 30..39 robot
@@ -1019,7 +1019,7 @@ function taoNguoi(id, laBot = false) {
   NHAN.add(n.goc);
   if (laBot) {
     const lq = LOAI_QUAI[id];
-    if (lq !== undefined) { n.quai = taoQuai(lq); n.robot = n.quai.g; } else n.robot = taoRobot(taoVan());
+    if (lq !== undefined) { n.quai = taoQuai(lq); n.quai.mauGoc = new THREE.Color(MAU_QUAI[id] ?? 0xffffff); n.robot = n.quai.g; } else n.robot = taoRobot(taoVan());
     n.goc.add(n.robot);
   } else {
     const sm = new THREE.SpriteMaterial({transparent: true, alphaTest: 0.06, fog: true, opacity: 0});
@@ -1432,7 +1432,8 @@ function veNguoi(t) {
       }
       if (qq.k !== k) { qq.k = k; khungQuai(qq, k); }
       const trung = t - n.dauLuc < 0.12;
-      qq.sp.material.color.setRGB(1, trung ? 0.55 : 1, trung ? 0.55 : 1);
+      qq.sp.material.color.copy(qq.mauGoc);
+      if (trung) qq.sp.material.color.multiplyScalar(0.6).add(new THREE.Color(0.45, 0, 0));
       // quay mat theo huong (anh goc nhin sang phai): lat khi huong chi sang trai man hinh
       const x1 = -Math.sin(n.gocY) * Math.cos(cam.yaw) + Math.cos(n.gocY) * Math.sin(cam.yaw);
       if (n.latQ === undefined) n.latQ = x1 < 0;
