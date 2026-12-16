@@ -1576,23 +1576,20 @@ function timNgam() {
   if (!n || n.chet) return -1;
   const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
   const cu = st.ngam >= 0 ? st.ng[st.ngam] : null;
+  // v8h-88g: ban THANG theo huong camera (tam ngam giua man hinh); chi tu ngam muc tieu nam trong non hep +-18 do phia truoc
   if (cu && !cu.chet && cu !== n) {
     const dx = cu.x - n.x, dz = cu.z - n.z, d = Math.hypot(dx, dz);
-    // muc cu con trong tam (khong lot ra sau lung) -> giu
-    if (d < 24 && (d < 10 || (dx * fx + dz * fz) / d > 0.35)) return cu.id;
+    if (d < 28 && d > 0.01 && (dx * fx + dz * fz) / d > 0.92) return cu.id;   // muc cu con trong non -> giu
   }
   let tot = -1, diem = 1e9;
   for (const o of st.ng) {
     if (!o || o === n || o.chet) continue;
     const dx = o.x - n.x, dz = o.z - n.z;
     const d = Math.hypot(dx, dz);
-    if (d > 26 || d < 0.01) continue;
+    if (d > 28 || d < 0.01) continue;
     const cos = (dx * fx + dz * fz) / d;
-    // uu tien: truoc mat (goc <= 45 do) va gan; sat ben canh (< 9) thi lay luon
-    let s;
-    if (cos >= 0.7) s = d * (1.6 - cos);
-    else if (d < 9) s = d * 2.2 + 6;
-    else continue;
+    if (cos < 0.95) continue;
+    const s = d * (1 + (1 - cos) * 20);
     if (s < diem) { diem = s; tot = o.id; }
   }
   return tot;
@@ -1629,7 +1626,10 @@ function ban(chieu = 1) {
   n.gocY = gocBan;
   st.banGoc = gocBan;
   // ve dan ngay tu dau nong (server chi bao trung / truot)
-  const lat = latTheo(gocBan);
+  // ban gan nhu thang vao man hinh -> giu mat cu (khong lat qua lat lai moi phat)
+  const x1b = -Math.sin(gocBan) * Math.cos(cam.yaw) + Math.cos(gocBan) * Math.sin(cam.yaw);
+  let lat = n.lat;
+  if (lat === undefined || Math.abs(x1b) > 0.3) lat = x1b < 0;
   if (n.lat !== lat) { n.lat = lat; n.latLuc = t; }
   const a = dauNong(n, lat, new THREE.Vector3());
   const b = o && !o.chet ? viTriBan(o) : new THREE.Vector3(a.x + dx * 26, a.y + dy * 26, a.z + dz * 26);
@@ -2160,7 +2160,9 @@ function nhan(o) {
         // nguoi ban quay mat ngay ve muc tieu, dan ra tu dau nong sung
         const goc = Math.atan2(b.x - k.x, b.z - k.z);
         if (o.k !== st.toi) { k.h = (Math.round(goc / (Math.PI * 2) * 256) % 256 + 256) % 256; k.gocY = goc; k.banLuc = tn; }
-        const latK = latTheo(o.k === st.toi ? (st.banGoc ?? goc) : goc);
+        const gL = o.k === st.toi ? (st.banGoc ?? goc) : goc;
+        const x1L = -Math.sin(gL) * Math.cos(cam.yaw) + Math.cos(gL) * Math.sin(cam.yaw);
+        const latK = k.lat !== undefined && Math.abs(x1L) <= 0.3 ? k.lat : x1L < 0;
         if (o.k !== st.toi && k.lat !== latK) { k.lat = latK; k.latLuc = tn; }
         a = dauNong(k, latK, new THREE.Vector3());
       } else a = k ? viTriBan(k) : new THREE.Vector3(o.x / 16, o.y / 16 + 0.8, o.z / 16);

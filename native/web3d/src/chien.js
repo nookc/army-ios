@@ -202,7 +202,7 @@ export class HieuUng {
     const kc = a.distanceTo(b);
     const toc = TOC_DAN[chieu === 2 ? 1 : 0];
     this.dan.push({m: g, a: a.clone(), b: b.clone(), t: 0, het: Math.max(0.05, kc / toc), xong, vet, vetLuc: 0, rieng: (kieu >= 0 && !laBot) || !!mauBot,
-      goc, chieu, cung: chieu === 2 ? Math.min(3.2, 0.6 + kc * 0.16) : 0, xoay: 0, kieu});
+      goc, chieu, cung: chieu === 2 ? Math.min(1.4, 0.35 + kc * 0.06) : 0, xoay: 0, kieu});
     // loe nong
     this.chop(a, laBot ? 0xff6a40 : (kieu >= 0 ? MAU_DAN[kieu] : 0xfff0a0), chieu === 2 ? 0.55 : 0.35, chieu === 2 ? 14 : 8);
   }
@@ -273,8 +273,8 @@ export class HieuUng {
         const dx = s2.x - s1.x, dy = s2.y - s1.y;
         if (o.k === 'h') { if (Math.abs(dx) + Math.abs(dy) > 1e-5) sp.material.rotation = Math.atan2(dy, dx) - o.g; }
         else if (o.k === 'x') { d.xoay += dt * (d.kieu === 7 ? 22 : 12) * (dx < 0 ? 1 : -1); sp.material.rotation = d.xoay; }
-        else if (o.k === 'l') { const sx = Math.abs(sp.scale.x); sp.scale.x = dx < 0 ? -sx : sx; sp.material.rotation = Math.atan2(dy, Math.abs(dx)) * (dx < 0 ? -0.5 : 0.5); }
-        else sp.material.rotation = Math.sin(d.t * 9) * 0.15;
+        else if (o.k === 'l') { const sx = Math.abs(sp.scale.x); if (Math.abs(dx) > 1e-4) d.latDan = dx < 0; sp.scale.x = d.latDan ? -sx : sx; sp.material.rotation = 0; }
+        else sp.material.rotation = 0;
       }
       const v = d.vet;
       if (v) {
