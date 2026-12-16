@@ -1,5 +1,5 @@
 // v8h-88b: nha vao duoc - tuong co lo cua, cua mo dong, san go, giay dan tuong, ban ghe, giuong, ke sach, lo suoi.
-// Khi nguoi choi o trong: an mai + tran, ha thap tuong (nhin cat ngang tu tren), bat den am trong nha.
+// Khi nguoi choi o trong: an mai + tran, chi ha cac buc tuong phia camera (kieu nha bup be), tuong phia xa giu nguyen.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -31,13 +31,17 @@ function gop(ds) {
 export function taoNhaVao(M, seed) {
   const W = NHA_W, D = NHA_D, H = NHA_H, T = NHA_T, y0 = NEN, yT = NEN + H;
   const g = new THREE.Group();
-  const tuongNhom = new THREE.Group(); // ha thap khi o trong
+  const tuongNhom = new THREE.Group();
   const maiNhom = new THREE.Group(); // an khi o trong
   g.add(tuongNhom, maiNhom);
-  // nen da + bac cua
+  // 4 buc tuong rieng -> ha rieng buc nao chan camera
+  const TG = {sau: new THREE.Group(), truoc: new THREE.Group(), trai: new THREE.Group(), phai: new THREE.Group()};
+  for (const k in TG) tuongNhom.add(TG[k]);
+  // nen da (keo sau xuong dat, nha dat tren doc khong ho chan) + 2 bac cua
   const nen = [];
-  nen.push([hop(-W / 2 - 0.2, 0, -D / 2 - 0.2, W / 2 + 0.2, y0, D / 2 + 0.2), M.matDaCot]);
-  nen.push([hop(-0.75, 0, D / 2 + 0.2, 0.75, y0 * 0.55, D / 2 + 0.65), M.matDaCot]);
+  nen.push([hop(-W / 2 - 0.2, -2.5, -D / 2 - 0.2, W / 2 + 0.2, y0, D / 2 + 0.2), M.matDaCot]);
+  nen.push([hop(-0.75, -2.5, D / 2 + 0.2, 0.75, y0 * 0.6, D / 2 + 0.6), M.matDaCot]);
+  nen.push([hop(-0.75, -2.5, D / 2 + 0.6, 0.75, y0 * 0.2, D / 2 + 0.95), M.matDaCot]);
   for (const m of gop(nen)) g.add(m);
   // san trong nha
   const san = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * T, D - 2 * T), M.matSan);
@@ -52,7 +56,7 @@ export function taoNhaVao(M, seed) {
   g.add(tham);
   // tuong: mat ngoai tuong vua, mat trong giay dan
   const vlTuong = [M.matTuong, M.matTuong, M.matTuong, M.matTuong, M.matTuong, M.matTuong];
-  const tuong = (x0, z0, x1, z1, yy0, yy1, trong) => {
+  const tuong = (nhom, x0, z0, x1, z1, yy0, yy1, trong) => {
     // trong: chi so mat huong vao trong (0 +x,1 -x,4 +z,5 -z)
     const geo = hop(x0, yy0, z0, x1, yy1, z1);
     const vl = vlTuong.slice();
@@ -60,41 +64,44 @@ export function taoNhaVao(M, seed) {
     const m = new THREE.Mesh(geo, vl);
     m.castShadow = true;
     m.receiveShadow = true;
-    tuongNhom.add(m);
+    nhom.add(m);
   };
-  tuong(-W / 2, -D / 2, W / 2, -D / 2 + T, y0, yT, 4); // sau
-  tuong(-W / 2, -D / 2, -W / 2 + T, D / 2, y0, yT, 0); // trai
-  tuong(W / 2 - T, -D / 2, W / 2, D / 2, y0, yT, 1); // phai
-  tuong(-W / 2, D / 2 - T, -CUA_R / 2, D / 2, y0, yT, 5); // truoc trai
-  tuong(CUA_R / 2, D / 2 - T, W / 2, D / 2, y0, yT, 5); // truoc phai
-  tuong(-CUA_R / 2, D / 2 - T, CUA_R / 2, D / 2, y0 + CUA_C, yT, 5); // tren cua
-  // khung go + cua so (ca 2 mat)
-  const go = [];
-  for (const [x, z] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) go.push([hop(x - 0.09, y0, z - 0.09, x + 0.09, yT, z + 0.09), M.matGoToi]);
-  for (const z of [-D / 2, D / 2]) go.push([hop(-W / 2 - 0.08, yT - 0.12, z - 0.08, W / 2 + 0.08, yT, z + 0.08), M.matGoToi]);
-  go.push([hop(-CUA_R / 2 - 0.08, y0, D / 2 - T - 0.02, -CUA_R / 2, y0 + CUA_C + 0.08, D / 2 + 0.03), M.matGoToi]);
-  go.push([hop(CUA_R / 2, y0, D / 2 - T - 0.02, CUA_R / 2 + 0.08, y0 + CUA_C + 0.08, D / 2 + 0.03), M.matGoToi]);
-  go.push([hop(-CUA_R / 2 - 0.08, y0 + CUA_C, D / 2 - T - 0.02, CUA_R / 2 + 0.08, y0 + CUA_C + 0.1, D / 2 + 0.03), M.matGoToi]);
-  const kinh = [];
-  const cuaSo = (x, z, quay) => {
+  tuong(TG.sau, -W / 2, -D / 2, W / 2, -D / 2 + T, y0, yT, 4);
+  tuong(TG.trai, -W / 2, -D / 2 + T, -W / 2 + T, D / 2 - T, y0, yT, 0);
+  tuong(TG.phai, W / 2 - T, -D / 2 + T, W / 2, D / 2 - T, y0, yT, 1);
+  tuong(TG.truoc, -W / 2, D / 2 - T, -CUA_R / 2, D / 2, y0, yT, 5);
+  tuong(TG.truoc, CUA_R / 2, D / 2 - T, W / 2, D / 2, y0, yT, 5);
+  tuong(TG.truoc, -CUA_R / 2, D / 2 - T, CUA_R / 2, D / 2, y0 + CUA_C, yT, 5);
+  // khung go + cua so (ca 2 mat), chia theo buc tuong
+  const go = {sau: [], truoc: [], trai: [], phai: []};
+  for (const [x, z] of [[-W / 2, -D / 2], [-W / 2, D / 2]]) go.trai.push([hop(x - 0.09, y0, z - 0.09, x + 0.09, yT, z + 0.09), M.matGoToi]);
+  for (const [x, z] of [[W / 2, -D / 2], [W / 2, D / 2]]) go.phai.push([hop(x - 0.09, y0, z - 0.09, x + 0.09, yT, z + 0.09), M.matGoToi]);
+  go.sau.push([hop(-W / 2 - 0.08, yT - 0.12, -D / 2 - 0.08, W / 2 + 0.08, yT, -D / 2 + 0.08), M.matGoToi]);
+  go.truoc.push([hop(-W / 2 - 0.08, yT - 0.12, D / 2 - 0.08, W / 2 + 0.08, yT, D / 2 + 0.08), M.matGoToi]);
+  go.truoc.push([hop(-CUA_R / 2 - 0.08, y0, D / 2 - T - 0.02, -CUA_R / 2, y0 + CUA_C + 0.08, D / 2 + 0.03), M.matGoToi]);
+  go.truoc.push([hop(CUA_R / 2, y0, D / 2 - T - 0.02, CUA_R / 2 + 0.08, y0 + CUA_C + 0.08, D / 2 + 0.03), M.matGoToi]);
+  go.truoc.push([hop(-CUA_R / 2 - 0.08, y0 + CUA_C, D / 2 - T - 0.02, CUA_R / 2 + 0.08, y0 + CUA_C + 0.1, D / 2 + 0.03), M.matGoToi]);
+  const kinh = {sau: [], truoc: [], trai: [], phai: []};
+  const cuaSo = (buc, x, z, quay) => {
+    const go1 = go[buc], kinh1 = kinh[buc];
     const w = 0.7, h = 0.62, yy = y0 + 1.15;
     if (quay) {
-      kinh.push([hop(x - 0.02, yy, z - w / 2, x + 0.02, yy + h, z + w / 2), M.matKinh]);
-      go.push([hop(x - 0.05, yy - 0.06, z - w / 2 - 0.06, x + 0.05, yy, z + w / 2 + 0.06), M.matGoToi]);
-      go.push([hop(x - 0.05, yy + h, z - w / 2 - 0.06, x + 0.05, yy + h + 0.06, z + w / 2 + 0.06), M.matGoToi]);
+      kinh1.push([hop(x - 0.02, yy, z - w / 2, x + 0.02, yy + h, z + w / 2), M.matKinh]);
+      go1.push([hop(x - 0.05, yy - 0.06, z - w / 2 - 0.06, x + 0.05, yy, z + w / 2 + 0.06), M.matGoToi]);
+      go1.push([hop(x - 0.05, yy + h, z - w / 2 - 0.06, x + 0.05, yy + h + 0.06, z + w / 2 + 0.06), M.matGoToi]);
     } else {
-      kinh.push([hop(x - w / 2, yy, z - 0.02, x + w / 2, yy + h, z + 0.02), M.matKinh]);
-      go.push([hop(x - w / 2 - 0.06, yy - 0.06, z - 0.05, x + w / 2 + 0.06, yy, z + 0.05), M.matGoToi]);
-      go.push([hop(x - w / 2 - 0.06, yy + h, z - 0.05, x + w / 2 + 0.06, yy + h + 0.06, z + 0.05), M.matGoToi]);
+      kinh1.push([hop(x - w / 2, yy, z - 0.02, x + w / 2, yy + h, z + 0.02), M.matKinh]);
+      go1.push([hop(x - w / 2 - 0.06, yy - 0.06, z - 0.05, x + w / 2 + 0.06, yy, z + 0.05), M.matGoToi]);
+      go1.push([hop(x - w / 2 - 0.06, yy + h, z - 0.05, x + w / 2 + 0.06, yy + h + 0.06, z + 0.05), M.matGoToi]);
     }
   };
-  cuaSo(-1.4, D / 2 + 0.01, false);
-  cuaSo(1.4, D / 2 + 0.01, false);
-  cuaSo(-1.0, -D / 2 - 0.01, false);
-  cuaSo(1.0, -D / 2 - 0.01, false);
-  cuaSo(-W / 2 - 0.01, 0, true);
-  cuaSo(W / 2 + 0.01, 0, true);
-  for (const m of gop(go.concat(kinh))) tuongNhom.add(m);
+  cuaSo('truoc', -1.4, D / 2 + 0.01, false);
+  cuaSo('truoc', 1.4, D / 2 + 0.01, false);
+  cuaSo('sau', -1.0, -D / 2 - 0.01, false);
+  cuaSo('sau', 1.0, -D / 2 - 0.01, false);
+  cuaSo('trai', -W / 2 - 0.01, 0, true);
+  cuaSo('phai', W / 2 + 0.01, 0, true);
+  for (const k in TG) for (const m of gop(go[k].concat(kinh[k]))) TG[k].add(m);
   // tran (an khi o trong)
   const tran = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M.matGo);
   tran.rotation.x = Math.PI / 2;
@@ -131,7 +138,7 @@ export function taoNhaVao(M, seed) {
   const nam = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M.matVang);
   nam.position.set(CUA_R - 0.18, 1.0, 0.07);
   cuaTruc.add(nam);
-  tuongNhom.add(cuaTruc);
+  TG.truoc.add(cuaTruc);
   // noi that
   const nt = [];
   const ban = (x, z) => {
@@ -181,7 +188,7 @@ export function taoNhaVao(M, seed) {
   lua.position.set(lx, y0 + 0.3, -D / 2 + T + 0.38);
   g.add(lua);
   return {
-    g, tuongNhom, maiNhom, cuaTruc, lua, mo: 0,
+    g, tuongNhom, tuong: TG, maiNhom, cuaTruc, lua, mo: 0, ha: {sau: 1, truoc: 1, trai: 1, phai: 1},
     denViTri: new THREE.Vector3(lx, y0 + 0.6, -D / 2 + T + 0.7),
     // va cham (toa do noi bo): doan tuong + hop noi that
     doan: [[-W / 2, -D / 2, W / 2, -D / 2], [-W / 2, -D / 2, -W / 2, D / 2], [W / 2, -D / 2, W / 2, D / 2], [-W / 2, D / 2, -CUA_R / 2, D / 2], [CUA_R / 2, D / 2, W / 2, D / 2]],
