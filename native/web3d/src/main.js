@@ -823,11 +823,11 @@ function taoDoVat(m) {
         o = null;
       }
       else if (l === 5) { o = taoDen(); vaCham.push({x, z, r: 0.15}); }
-      else if (l === 6) { o = taoBan(); vaCham.push({x, z, r: 1.1}); }
+      else if (l === 6) { o = taoBan(); vaCham.push({x, z, r: 1.1 * s + 0.2}); }
       else if (l === 7) { o = taoCong(MAU_CONG[nhan] || 0x8a5cf5); vaCham.push({x, z, hx: 1.45, hz: 0.35, cs: Math.cos(goc), sn: Math.sin(goc), cong: 1}); }
       else if (l === 8) {
         o = taoDai();
-        vaCham.push({x, z, r: 1.95});
+        vaCham.push({x, z, r: 1.95 * s + 0.3});
         // ghe da quanh dai phun nuoc
         for (let k = 0; k < 4; k++) {
           const a = Math.PI / 4 + k * Math.PI / 2, gx = x + Math.cos(a) * 3.6, gz = z + Math.sin(a) * 3.6;
@@ -1389,9 +1389,9 @@ function khungHinh() {
       for (const h of nhaDs) {
         if (h.trong) continue;
         const dx = px - h.x, dz = pz - h.z;
-        if (dx * dx + dz * dz > 60) continue;
+        if (dx * dx + dz * dz > 90) continue;
         const lx = (dx * h.cs + dz * h.sn) / h.s, lz = (-dx * h.sn + dz * h.cs) / h.s;
-        if (Math.abs(lx) < NHA_W / 2 + 0.45 && Math.abs(lz) < NHA_D / 2 + 0.55 && py < h.y + 4.6 * h.s) { chan = true; break; }
+        if (Math.abs(lx) < NHA_W / 2 + 1.0 && Math.abs(lz) < NHA_D / 2 + 1.05 && py < h.y + 4.8 * h.s) { chan = true; break; }
       }
       if (chan) { fTot = (k - 1) / 16; break; }
     }
