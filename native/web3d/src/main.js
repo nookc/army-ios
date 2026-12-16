@@ -6,6 +6,7 @@ import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.j
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as V from './vanxu.js';
 import {taoNhaVao, NHA_W, NHA_D, NHA_H, CUA_R, CUA_C, NEN} from './nha.js';
@@ -47,7 +48,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.62;
+renderer.toneMappingExposure = 0.8;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -78,11 +79,11 @@ Object.assign(sky2.material.uniforms.turbidity, {value: 5.5});
 sky2.material.uniforms.sunPosition.value.copy(sun);
 troiRieng.add(sky2);
 scene.environment = pmrem.fromScene(troiRieng, 0.02).texture;
-scene.environmentIntensity = 0.55;
+scene.environmentIntensity = 0.75;
 
-const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x5a6a3a, 0.55);
+const hemi = new THREE.HemisphereLight(0xd8ecff, 0x7a8a4a, 0.85);
 scene.add(hemi);
-const nang = new THREE.DirectionalLight(0xfff1d6, 3.2);
+const nang = new THREE.DirectionalLight(0xffe9c0, 3.6);
 nang.position.copy(sun).multiplyScalar(60);
 nang.castShadow = true;
 nang.shadow.mapSize.set(2048, 2048);
@@ -145,6 +146,23 @@ composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.28, 0.5, 0.9);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+// v8h-88g: chinh mau cuoi - mau tuoi hon, tuong phan mem, bong am / sang lanh nhe, toi 4 goc
+composer.addPass(new ShaderPass({
+  uniforms: {tDiffuse: {value: null}},
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      c = mix(vec3(l), c, 1.28);                                  // do tuoi
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.35);                  // tuong phan chu S
+      c += vec3(0.035, 0.012, -0.02) * (1.0 - l);                 // bong am
+      c += vec3(-0.01, 0.0, 0.02) * l;                            // vung sang lanh nhe
+      vec2 d = vUv - 0.5;
+      c *= 1.0 - dot(d, d) * 0.55;                                // toi goc
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+}));
 
 // gio (cay co dung dua)
 const GIO = {thoi: {value: 0}};
@@ -1428,7 +1446,7 @@ function veNguoi(t) {
         qq.sp.material.opacity = Math.max(0, 1 - Math.max(0, t - n.chetLuc - 1.4) * 1.5);
         qq.hq.material.opacity = 0;
       } else {
-        qq.sp.material.opacity = 1;
+        qq.sp.material.opacity = Math.max(0.18, Math.min(1, (camera.position.distanceTo(n.goc.position) - 2.5) / 4));
         const tb = t - n.banLuc, td = t - n.dauLuc;
         if (tb >= 0 && tb < q.ban.length / 10) k = q.ban[Math.floor(tb * 10)];
         else if (td >= 0 && td < 0.25) k = q.dau[Math.floor(td * 8) % q.dau.length];
