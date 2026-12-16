@@ -1400,9 +1400,11 @@ function veNguoi(t) {
       const gi = Math.max(0, 1 - (t - n.banLuc) / 0.12);
       const sm = n.sprite.material;
       // mat nhin trai / phai theo camera (hinh goc ve quay phai); doi huong thi bop ngang roi lat (khong giat)
-      const lat = latTheo(n.gocY);
-      if (n.lat === undefined) n.lat = lat;
-      if (lat !== n.lat) { n.lat = lat; n.latLuc = t; }
+      // di thang vao / ra khoi camera (huong gan doc man hinh) thi giu nguyen mat cu -> khong lat qua lat lai
+      const x1 = -Math.sin(n.gocY) * Math.cos(cam.yaw) + Math.cos(n.gocY) * Math.sin(cam.yaw);
+      if (n.lat === undefined) n.lat = x1 < 0;
+      if ((x1 < -0.25 && !n.lat) || (x1 > 0.25 && n.lat)) { n.lat = x1 < 0; n.latLuc = t; }
+      const lat = n.lat;
       const quay = Math.min(1, (t - (n.latLuc ?? -9)) / 0.12);
       // (sx, sz) = ben phai man hinh; giat lui nguoc huong mat
       const sx = -Math.cos(cam.yaw), sz = Math.sin(cam.yaw);
@@ -1536,6 +1538,7 @@ function ban() {
   st.banGoc = gocBan;
   // ve dan ngay tu dau nong (server chi bao trung / truot)
   const lat = latTheo(gocBan);
+  if (n.lat !== lat) { n.lat = lat; n.latLuc = t; }
   const a = dauNong(n, lat, new THREE.Vector3());
   const b = o && !o.chet ? viTriBan(o) : new THREE.Vector3(a.x + dx * 26, a.y + dy * 26, a.z + dz * 26);
   st.danToi = {luc: t, het: Math.max(0.05, a.distanceTo(b) / 34)};
@@ -2053,7 +2056,9 @@ function nhan(o) {
         // nguoi ban quay mat ngay ve muc tieu, dan ra tu dau nong sung
         const goc = Math.atan2(b.x - k.x, b.z - k.z);
         if (o.k !== st.toi) { k.h = (Math.round(goc / (Math.PI * 2) * 256) % 256 + 256) % 256; k.gocY = goc; k.banLuc = tn; }
-        a = dauNong(k, latTheo(o.k === st.toi ? (st.banGoc ?? goc) : goc), new THREE.Vector3());
+        const latK = latTheo(o.k === st.toi ? (st.banGoc ?? goc) : goc);
+        if (o.k !== st.toi && k.lat !== latK) { k.lat = latK; k.latLuc = tn; }
+        a = dauNong(k, latK, new THREE.Vector3());
       } else a = k ? viTriBan(k) : new THREE.Vector3(o.x / 16, o.y / 16 + 0.8, o.z / 16);
       if (k && laBot) { k.banLuc = tn; k.h = (Math.round(Math.atan2(b.x - k.x, b.z - k.z) / (Math.PI * 2) * 256) % 256 + 256) % 256; }
       const trungMuc = () => {
