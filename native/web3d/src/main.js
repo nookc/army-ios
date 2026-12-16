@@ -1223,7 +1223,7 @@ function capNhatNha(dt, t, n) {
     // chi ha buc tuong nam giua camera va nguoi choi (khi nguoi trong nha hoac camera lot vao khoi nha);
     // tuong xa giu nguyen -> thay giay dan tuong, cua so, lo suoi
     const ha = h.nh.ha, T = h.nh.tuong;
-    const xem = trong || camTrongKhoi || t - (h.chanLuc ?? -9) < 0.35;
+    const xem = trong || camTrongKhoi || t - (h.chanLuc ?? -9) < 0.6;
     const muon = {
       sau: xem && (clz < -NHA_D / 2 + 0.6) !== (lz < -NHA_D / 2),
       truoc: xem && (clz > NHA_D / 2 - 0.6) !== (lz > NHA_D / 2),
@@ -1324,8 +1324,12 @@ function capNhat(dt, t) {
   let ox = n.x, oz = n.z;
   if (vv > 0.02) {
     if (l > 0.05 && t - n.banLuc > 0.6) n.h = (Math.round(Math.atan2(mx, mz) / (Math.PI * 2) * 256) % 256 + 256) % 256;
-    const nx = ox + toi.vx * dt, nz = oz + toi.vz * dt;
-    if (diDuoc(nx, nz)) { ox = nx; oz = nz; } else if (diDuoc(nx, oz)) { ox = nx; toi.vz *= 0.5; } else if (diDuoc(ox, nz)) { oz = nz; toi.vx *= 0.5; } else { toi.dichX = -1; toi.vx = toi.vz = 0; }
+    const soBuoc = Math.max(1, Math.ceil(vv * dt / 0.18));
+    const bx = toi.vx * dt / soBuoc, bz = toi.vz * dt / soBuoc;
+    for (let b = 0; b < soBuoc; b++) {
+      const nx = ox + bx, nz = oz + bz;
+      if (diDuoc(nx, nz)) { ox = nx; oz = nz; } else if (diDuoc(nx, oz)) { ox = nx; toi.vz *= 0.5; } else if (diDuoc(ox, nz)) { oz = nz; toi.vx *= 0.5; } else { toi.dichX = -1; toi.vx = toi.vz = 0; break; }
+    }
   }
   const dat = nenTai(ox, oz);
   let oy = n.y;
@@ -1408,7 +1412,7 @@ function veNguoi(t) {
       const quay = Math.min(1, (t - (n.latLuc ?? -9)) / 0.12);
       // (sx, sz) = ben phai man hinh; giat lui nguoc huong mat
       const sx = -Math.cos(cam.yaw), sz = Math.sin(cam.yaw);
-      const lui = gi * 0.07 * (lat ? 1 : -1);
+      const lui = gi * 0.035 * (lat ? 1 : -1);
       // nhun buoc chan (khop nhip khung), co gian nhe theo buoc, tho khi dung, nhun nhe khi vua dung / vua dap dat
       const ty = Math.min(1, n.tocDo / 4);
       const nhun = di ? Math.abs(Math.sin(n.pha * Math.PI)) * 0.05 * ty : 0;
@@ -1501,6 +1505,12 @@ function timNgam() {
   const n = st.ng[st.toi];
   if (!n || n.chet) return -1;
   const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  const cu = st.ngam >= 0 ? st.ng[st.ngam] : null;
+  if (cu && !cu.chet && cu !== n) {
+    const dx = cu.x - n.x, dz = cu.z - n.z, d = Math.hypot(dx, dz);
+    // muc cu con trong tam (khong lot ra sau lung) -> giu
+    if (d < 24 && (d < 10 || (dx * fx + dz * fz) / d > 0.35)) return cu.id;
+  }
   let tot = -1, diem = 1e9;
   for (const o of st.ng) {
     if (!o || o === n || o.chet) continue;
@@ -1691,12 +1701,11 @@ function khungHinh() {
       }
       if (chan) { fTot = (k - 1) / 16; break; }
     }
-    if (fTot < 1) {
-      const kcCon = cam.kcHien * fTot;
-      if (kcCon >= 2.6) tamCam.lerpVectors(cam.muc, tamCam, fTot);
-      // qua gan: khong keo camera vao mat / khong nhay len troi -> cat nha (an mai, ha tuong phia camera) de nhin xuyen
-      else if (hChan) hChan.chanLuc = bay;
-    }
+    // kc thuc = kcHien * f; f muot: gap vat can thu vao nhanh (12/s), het vat can nha ra cham (2,5/s)
+    const fMuc = fTot < 1 && cam.kcHien * fTot < 2.2 ? 1 : fTot;
+    cam.fHien = cam.fHien === undefined ? fMuc : cam.fHien + (fMuc - cam.fHien) * Math.min(1, dt * (fMuc < cam.fHien ? 12 : 2.5));
+    if (fTot < 1 && cam.kcHien * fTot < 2.2 && hChan) hChan.chanLuc = bay;   // qua sat: cat nha de nhin xuyen
+    if (cam.fHien < 0.999) tamCam.lerpVectors(cam.muc, tamCam, cam.fHien);
     // khong bao gio de camera thap hon san nha / nen da / mat dat (tranh nhin vao trong nen khi vua ra khoi nha)
     const dat2 = nenTai(tamCam.x, tamCam.z) + 0.6;
     if (tamCam.y < dat2) tamCam.y = dat2;
@@ -2115,7 +2124,7 @@ function nhan(o) {
   }
 }
 
-window.TG = {nhan, cam, st, toi, nhaDs};
+window.TG = {nhan, cam, st, toi, nhaDs, diDuoc};
 hienNut();
 khungHinh();
 dang({t: 'san'});
