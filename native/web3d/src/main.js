@@ -1586,6 +1586,7 @@ const nutChieu2 = document.getElementById('chieu2');
 const vongNgam = document.getElementById('vongngam');
 const tamNgam = document.getElementById('tamngam');
 const hitMk = document.getElementById('hitmk');
+const mucTen = document.getElementById('mucten');
 const mauToi = document.getElementById('mautoi');
 const mauToiTrong = document.getElementById('mautoitrong');
 const mauToiSo = document.getElementById('mautoiso');
@@ -1778,7 +1779,16 @@ function veChien(t, dt) {
       tamNgam.style.display = vDau.z < 1 ? 'block' : 'none';
       tamNgam.style.transform = `translate(${((vDau.x * 0.5 + 0.5) * W) | 0}px, ${((-vDau.y * 0.5 + 0.5) * H) | 0}px) translate(-50%, -50%)`;
       tamNgam.classList.toggle('khoa', st.ngam >= 0);
-    } else tamNgam.style.display = 'none';
+      // v8h-88g: bang muc tieu dang ngam (ten + mau) ngay duoi thanh mau cua minh
+      const mt = st.ngam >= 0 ? st.ng[st.ngam] : null;
+      if (mt && !mt.chet) {
+        const pt = Math.max(0, Math.min(100, mt.hp * 100 / (mt.max || 1)));
+        const chu = '🎯 ' + mt.ten + '  ' + Math.max(0, mt.hp) + ' / ' + mt.max;
+        if (mucTen.firstChild.textContent !== chu) mucTen.firstChild.textContent = chu;
+        mucTen.lastChild.firstChild.style.width = pt + '%';
+        mucTen.style.display = 'block';
+      } else mucTen.style.display = 'none';
+    } else { tamNgam.style.display = 'none'; mucTen.style.display = 'none'; }
   }
   st.ngam = timNgam();
   const o = st.ngam >= 0 ? st.ng[st.ngam] : null;
