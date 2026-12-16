@@ -1660,7 +1660,7 @@ function khungHinh() {
     const pitchH = nhaTrong ? Math.max(cam.pitch, 0.78) : cam.pitch;
     const cp2 = Math.cos(pitchH), sp2 = Math.sin(pitchH);
     tamCam.set(cam.muc.x - Math.sin(cam.yaw) * cp2 * cam.kcHien, cam.muc.y + sp2 * cam.kcHien, cam.muc.z - Math.cos(cam.yaw) * cp2 * cam.kcHien);
-    const dat = caoMin(tamCam.x, tamCam.z) + 0.6;
+    const dat = nenTai(tamCam.x, tamCam.z) + 0.6;
     if (tamCam.y < dat) tamCam.y = dat;
     // camera khong chui vao nha / sau nha: do tu nguoi choi ra, gap nha thi keo camera lai gan (truoc vat can);
     // gan qua (< 2.2) thi nang len tren mai
@@ -1689,6 +1689,9 @@ function khungHinh() {
       // qua gan: khong keo camera vao mat / khong nhay len troi -> cat nha (an mai, ha tuong phia camera) de nhin xuyen
       else if (hChan) hChan.chanLuc = bay;
     }
+    // khong bao gio de camera thap hon san nha / nen da / mat dat (tranh nhin vao trong nen khi vua ra khoi nha)
+    const dat2 = nenTai(tamCam.x, tamCam.z) + 0.6;
+    if (tamCam.y < dat2) tamCam.y = dat2;
     camera.position.lerp(tamCam, Math.min(1, dt * 10));
     camera.lookAt(cam.muc);
     // bong do theo nguoi choi
