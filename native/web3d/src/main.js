@@ -997,6 +997,7 @@ const MT = new MoiTruong(scene, HU.hat);
 
 // ---- v8h-88g: quai = boss goc cua game (Linh Mieu / Hac Long / Hon Don), sprite sheet hoat hinh, di tren mat dat
 const quaiTex = [], quaiCho = [];
+const NHAY_QUAI = {0: [20, 21], 2: [20, 21]};   // khung vo moi cua Linh Mieu / Hon Don
 function taoQuai(lq) {
   const q = QUAI[lq];
   if (!quaiTex[lq]) {
@@ -1437,7 +1438,15 @@ function veNguoi(t) {
       const qdQ = Math.hypot(n.x - (n.px ?? n.x), n.z - (n.pz ?? n.z));
       n.px = n.x; n.pz = n.z;
       n.tocDo += (Math.min(8, qdQ / Math.max(0.001, dtKhung)) - n.tocDo) * Math.min(1, dtKhung * 8);
-      n.pha = (n.pha || 0) + n.tocDo * dtKhung * 1.6;
+      // hinh goc cua boss KHONG co khung di bo (trong game 2D boss dung yen) -> chay kieu phi nuoc dai:
+      // moi sai chan ~1,8 o: bat len, nghieng than, dung khung vo moi (neu co), dap dat tung bui
+      const phaCuQ = n.pha || 0;
+      n.pha = phaCuQ + n.tocDo * dtKhung * 0.55;
+      const diQ = n.tocDo > 0.35 && !n.chet;
+      const fQ = n.pha - Math.floor(n.pha), lucQ = Math.min(1, n.tocDo / 3);
+      qq.sp.position.y = diQ ? Math.sin(fQ * Math.PI) * 0.32 * lucQ : 0;
+      qq.nghieng = diQ ? Math.cos(fQ * Math.PI) * 0.09 * lucQ : 0;
+      if (diQ && Math.floor(n.pha) !== Math.floor(phaCuQ) && camera.position.distanceToSquared(n.goc.position) < 900) { HU.bui(new THREE.Vector3(n.x, dat + 0.05, n.z)); HU.bui(new THREE.Vector3(n.x, dat + 0.05, n.z)); }
       n.goc.position.set(n.x, dat, n.z);
       let k;
       if (n.chet) {
@@ -1450,8 +1459,8 @@ function veNguoi(t) {
         const tb = t - n.banLuc, td = t - n.dauLuc;
         if (tb >= 0 && tb < q.ban.length / 10) k = q.ban[Math.floor(tb * 10)];
         else if (td >= 0 && td < 0.25) k = q.dau[Math.floor(td * 8) % q.dau.length];
-        else if (n.tocDo > 0.35) k = q.di[Math.floor(n.pha) % q.di.length];   // buoc chan khop quang duong di
-        else k = q.di[0];   // dung yen: dung khung dau, khong "chay tai cho"
+        else if (diQ) { const nh = NHAY_QUAI[QUAI.indexOf(q)]; k = nh && fQ > 0.15 && fQ < 0.85 ? nh[fQ < 0.5 ? 0 : 1] : q.di[Math.floor(fQ * 4) % q.di.length]; }
+        else k = q.di[Math.floor(t * 5 + n.id * 3) % q.di.length];   // dung yen: tho cham
         qq.hq.material.opacity = 0.28 + Math.sin(t * 3 + n.id) * 0.08;
       }
       if (qq.k !== k) { qq.k = k; khungQuai(qq, k); }
@@ -1463,6 +1472,7 @@ function veNguoi(t) {
       if (n.latQ === undefined) n.latQ = x1 < 0;
       if (x1 < -0.2) n.latQ = true; else if (x1 > 0.2) n.latQ = false;
       qq.sp.scale.x = (n.latQ ? -1 : 1) * qq.w;
+      qq.sp.material.rotation = n.chet ? 0 : (n.latQ ? 1 : -1) * (qq.nghieng || 0);
       n.bong.position.set(n.x, dat + 0.03, n.z);
       n.bong.scale.setScalar(2.4);
       n.bong.visible = !n.chet;
@@ -1775,7 +1785,11 @@ function veChien(t, dt) {
   {
     const n0 = st.ng[st.toi];
     if (n0 && !n0.chet) {
-      vDau.set(n0.x + Math.sin(cam.yaw) * 14, n0.y + 0.9, n0.z + Math.cos(cam.yaw) * 14).project(camera);
+      const mtN = st.ngam >= 0 ? st.ng[st.ngam] : null;
+      if (mtN && !mtN.chet) vDau.copy(viTriBan(mtN));
+      else { const ax = n0.x + Math.sin(cam.yaw) * 7, az = n0.z + Math.cos(cam.yaw) * 7; vDau.set(ax, Math.max(nenTai(ax, az), n0.y - 1.5) + 0.7, az); }
+      vDau.project(camera);
+      if (vDau.y > 0.72) vDau.y = 0.72;   // khong bao gio len sat mep tren / len troi
       tamNgam.style.display = vDau.z < 1 ? 'block' : 'none';
       tamNgam.style.transform = `translate(${((vDau.x * 0.5 + 0.5) * W) | 0}px, ${((-vDau.y * 0.5 + 0.5) * H) | 0}px) translate(-50%, -50%)`;
       tamNgam.classList.toggle('khoa', st.ngam >= 0);
@@ -1878,6 +1892,17 @@ function khungHinh() {
   if (n) {
     capNhatNha(dt, bay, n);
     MT.capNhat(bay, dt, n.x, n.y, n.z);
+    // v8h-88g: ten khu vuc theo vi tri (hien canh ten khu + bao khi sang vung moi)
+    if (st.kieu === 1 && st.map.w >= 150) {
+      const rx = n.x - st.map.w / 2, rz = n.z - st.map.h / 2, rr = Math.hypot(rx, rz);
+      const vung = rr < 13 ? 'Quảng trường' : Math.hypot(rx - 44, rz + 50) < 24 ? 'Núi Đá' : Math.hypot(rx + 52, rz + 40) < 20 ? 'Đồi Tây' : Math.hypot(rx + 44, rz - 42) < 17 ? 'Hồ Lớn' : Math.hypot(rx - 48, rz - 46) < 14 ? 'Hồ Nhỏ'
+        : rr < 42 ? 'Làng' : rr < 62 ? 'Rừng săn' : 'Vùng hoang dã';
+      if (vung !== st.vung) {
+        if (st.vung) bao('Vào khu: ' + vung + (vung === 'Rừng săn' || vung === 'Vùng hoang dã' ? ' (có boss)' : ''), 2.5);
+        st.vung = vung;
+        document.getElementById('khu').textContent = st.tenKhu + ' · ' + vung;
+      }
+    }
     const kcMuc = nhaTrong ? Math.min(cam.kc, 5.4) : cam.kc;
     cam.kcHien = (cam.kcHien || kcMuc) + (kcMuc - (cam.kcHien || kcMuc)) * Math.min(1, dt * 4);
     // quan tinh xoay camera sau khi tha tay
@@ -1921,9 +1946,9 @@ function khungHinh() {
       if (chan) { fTot = (k - 1) / 16; break; }
     }
     // kc thuc = kcHien * f; f muot: gap vat can thu vao nhanh (12/s), het vat can nha ra cham (2,5/s)
-    const fMuc = fTot < 1 && cam.kcHien * fTot < 2.2 ? 1 : fTot;
+    // khong cat nha de nhin xuyen nua (nhin nhu nha bien mat): camera chi rut lai gan, toi thieu 2,4 o
+    const fMuc = Math.max(fTot, Math.min(1, 2.4 / cam.kcHien));
     cam.fHien = cam.fHien === undefined ? fMuc : cam.fHien + (fMuc - cam.fHien) * Math.min(1, dt * (fMuc < cam.fHien ? 12 : 2.5));
-    if (fTot < 1 && cam.kcHien * fTot < 2.2 && hChan) hChan.chanLuc = bay;   // qua sat: cat nha de nhin xuyen
     if (cam.fHien < 0.999) tamCam.lerpVectors(cam.muc, tamCam, cam.fHien);
     // khong bao gio de camera thap hon san nha / nen da / mat dat (tranh nhin vao trong nen khi vua ra khoi nha)
     const dat2 = nenTai(tamCam.x, tamCam.z) + 0.6;
