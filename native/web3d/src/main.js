@@ -8,7 +8,7 @@ import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as V from './vanxu.js';
-import {taoNhaVao, NHA_W, NHA_D, NEN} from './nha.js';
+import {taoNhaVao, NHA_W, NHA_D, NHA_H, CUA_R, CUA_C, NEN} from './nha.js';
 import {xbr4x} from 'xbr-js';
 import {taoRobot, HieuUng, TOC_DAN, napDan} from './chien.js';
 import {DAN} from './dan_goc.js';
@@ -1579,7 +1579,7 @@ function timNgam() {
   // v8h-88g: ban THANG theo huong camera (tam ngam giua man hinh); chi tu ngam muc tieu nam trong non hep +-18 do phia truoc
   if (cu && !cu.chet && cu !== n) {
     const dx = cu.x - n.x, dz = cu.z - n.z, d = Math.hypot(dx, dz);
-    if (d < 28 && d > 0.01 && (dx * fx + dz * fz) / d > 0.92) return cu.id;   // muc cu con trong non -> giu
+    if (d < 28 && d > 0.01 && (dx * fx + dz * fz) / d > 0.92 && chanDan(viTriBan(n), viTriBan(cu)) > 0.97) return cu.id;   // muc cu con trong non, khong bi che -> giu
   }
   let tot = -1, diem = 1e9;
   for (const o of st.ng) {
@@ -1590,12 +1590,58 @@ function timNgam() {
     const cos = (dx * fx + dz * fz) / d;
     if (cos < 0.95) continue;
     const s = d * (1 + (1 - cos) * 20);
-    if (s < diem) { diem = s; tot = o.id; }
+    if (s < diem && chanDan(viTriBan(n), viTriBan(o)) > 0.97) { diem = s; tot = o.id; }
   }
   return tot;
 }
 
 // chieu 1 = dan chinh cua nhan vat (0,32 s), chieu 2 = dan thu 2 (bay vong cung, no to, hoi 1,1 s)
+// v8h-88g: dan bay nhu that - gap tuong nha / mai / cay / da / doc nui thi dung lai (tra ve ti le doan duong 0..1, 1 = khong chan)
+function chanDan(a, b, boDau = 0.35) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  const L = Math.hypot(dx, dy, dz);
+  if (L < 0.05) return 1;
+  const ds = [];
+  const x0 = Math.min(a.x, b.x) - 6, x1 = Math.max(a.x, b.x) + 6, z0 = Math.min(a.z, b.z) - 6, z1 = Math.max(a.z, b.z) + 6;
+  for (const c of vaCham) if (c.x > x0 && c.x < x1 && c.z > z0 && c.z < z1) ds.push(c);
+  const N = Math.ceil(L / 0.18);
+  for (let i = 1; i <= N; i++) {
+    const f = i / N;
+    if (f * L < boDau) continue;
+    const x = a.x + dx * f, y = a.y + dy * f, z = a.z + dz * f;
+    if (y < nenTai(x, z) - 0.08) return f;
+    for (const c of ds) {
+      const ex = x - c.x, ez = z - c.z;
+      if (c.nha) {
+        const h = c.nha;
+        if (ex * ex + ez * ez > 36) continue;
+        const lx = (ex * h.cs + ez * h.sn) / h.s, lz = (-ex * h.sn + ez * h.cs) / h.s, ly = (y - h.y) / h.s;
+        if (ly < -0.2 || ly > NHA_H + 2.0) continue;
+        if (ly > NHA_H) { if (Math.abs(lx) < NHA_W / 2 + 0.35 && Math.abs(lz) < NHA_D / 2 + 0.35) return f; continue; }
+        const r = 0.2;
+        for (const [px1, pz1, px2, pz2] of h.nh.doan) {
+          const vx = px2 - px1, vz = pz2 - pz1, l2 = vx * vx + vz * vz;
+          const tt = Math.max(0, Math.min(1, ((lx - px1) * vx + (lz - pz1) * vz) / l2));
+          const qx = px1 + vx * tt - lx, qz = pz1 + vz * tt - lz;
+          if (qx * qx + qz * qz < r * r) return f;
+        }
+        // tuong tren khung cua
+        if (Math.abs(lz - NHA_D / 2) < r && Math.abs(lx) < CUA_R / 2 && ly > CUA_C) return f;
+        continue;
+      }
+      if (y - nenTai(c.x, c.z) > 4.5) continue;
+      if (c.hx) {
+        const qx = ex * c.cs + ez * c.sn, qz = -ex * c.sn + ez * c.cs;
+        if (c.cong) { if (Math.abs(qz) < c.hz && Math.abs(qx) > 0.85 && Math.abs(qx) < c.hx) return f; continue; }
+        if (Math.abs(qx) < c.hx && Math.abs(qz) < c.hz) return f;
+        continue;
+      }
+      if (ex * ex + ez * ez < c.r * c.r) return f;
+    }
+  }
+  return 1;
+}
+
 function ban(chieu = 1) {
   const n = st.ng[st.toi];
   if (!n || n.chet || st.kieu !== 1) return;
@@ -1633,8 +1679,12 @@ function ban(chieu = 1) {
   if (n.lat !== lat) { n.lat = lat; n.latLuc = t; }
   const a = dauNong(n, lat, new THREE.Vector3());
   const b = o && !o.chet ? viTriBan(o) : new THREE.Vector3(a.x + dx * 26, a.y + dy * 26, a.z + dz * 26);
-  st.danToi = {luc: t, het: Math.max(0.05, a.distanceTo(b) / TOC_DAN[chieu === 2 ? 1 : 0])};
-  HU.ban(a, b, false, null, n.nv >= 0 && n.nv < 10 ? n.nv : -1, chieu);
+  // gap vat can -> dan dung o vat can, no bui tai cho, khong trung ai
+  const fc = chanDan(a, b);
+  const chan = fc < 1;
+  if (chan) { b.lerpVectors(a, b, fc); muc = -1; }
+  st.danToi = {luc: t, het: Math.max(0.05, a.distanceTo(b) / TOC_DAN[chieu === 2 ? 1 : 0]), chan};
+  HU.ban(a, b, false, chan ? () => { HU.chop(b, 0xd8c8a8, 0.45, 12); HU.bui(b); } : null, n.nv >= 0 && n.nv < 10 ? n.nv : -1, chieu);
   // chieu 2: cong 4000 vao dy (server v8h-88g tach ra)
   dang({t: 'ban', dx: Math.round(dx * 1000), dz: Math.round(dz * 1000), dy: Math.round(dy * 1000) + (chieu === 2 ? 4000 : 0), muc});
 }
@@ -2166,6 +2216,8 @@ function nhan(o) {
         if (o.k !== st.toi && k.lat !== latK) { k.lat = latK; k.latLuc = tn; }
         a = dauNong(k, latK, new THREE.Vector3());
       } else a = k ? viTriBan(k) : new THREE.Vector3(o.x / 16, o.y / 16 + 0.8, o.z / 16);
+      // dan truot: dung lai o tuong / cay / doc nui dau tien tren duong bay
+      if (!m) { const fc = chanDan(a, b); if (fc < 1) b.lerpVectors(a, b, fc); }
       if (k && laBot) { k.banLuc = tn; k.h = (Math.round(Math.atan2(b.x - k.x, b.z - k.z) / (Math.PI * 2) * 256) % 256 + 256) % 256; }
       const trungMuc = () => {
         if (m) {
@@ -2177,8 +2229,9 @@ function nhan(o) {
       if (o.k === st.toi && st.danToi && tn - st.danToi.luc < 1.5) {
         // dan cua minh da bay roi (ve ngay luc bam) -> chi cho toi luc cham
         const con = Math.max(0, st.danToi.luc + st.danToi.het - tn);
+        const daChan = st.danToi.chan;
         st.danToi = null;
-        setTimeout(trungMuc, con * 1000);
+        if (!daChan || m) setTimeout(trungMuc, con * 1000);
       } else HU.ban(a, b, laBot, trungMuc, k && !laBot && k.nv >= 0 && k.nv < 10 ? k.nv : -1, !laBot && o.sat % 2 === 1 ? 2 : 1, k && k.quai ? k.quai.q.mau : 0);
       break;
     }
