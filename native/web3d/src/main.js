@@ -411,11 +411,18 @@ function vatLieu(o) {
 // vat sat camera (tan la, than cay, bui) mo dan bang cham ro -> khong che mat nhan vat
 const MO_GAN = `
   float dCamG = length(vViewPosition);
-  if (dCamG < 5.0) {
-    float kG = clamp((dCamG - 1.0) / 4.0, 0.0, 1.0);
-    vec2 qG = floor(gl_FragCoord.xy);
-    float rG = fract(sin(dot(qG, vec2(12.9898, 78.233))) * 43758.5453);
-    if (rG > kG * kG + 0.05) discard;
+  if (dCamG < 4.2) {
+    // sat camera: an han; 2,6 - 4,2: mo dan theo luoi Bayer 4x4 (deu, khong lam nhieu)
+    if (dCamG < 2.6) discard;
+    float kG = (dCamG - 2.6) / 1.6;
+    vec2 qG = mod(floor(gl_FragCoord.xy), 4.0);
+    int iG = int(qG.x) + int(qG.y) * 4;
+    float bG = 0.0;
+    if (iG == 0) bG = 0.0; else if (iG == 1) bG = 8.0; else if (iG == 2) bG = 2.0; else if (iG == 3) bG = 10.0;
+    else if (iG == 4) bG = 12.0; else if (iG == 5) bG = 4.0; else if (iG == 6) bG = 14.0; else if (iG == 7) bG = 6.0;
+    else if (iG == 8) bG = 3.0; else if (iG == 9) bG = 11.0; else if (iG == 10) bG = 1.0; else if (iG == 11) bG = 9.0;
+    else if (iG == 12) bG = 15.0; else if (iG == 13) bG = 7.0; else if (iG == 14) bG = 13.0; else bG = 5.0;
+    if ((bG + 0.5) / 16.0 > kG) discard;
   }`;
 function moGan(mat) {
   const cu = mat.onBeforeCompile;

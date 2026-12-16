@@ -4191,11 +4191,18 @@ vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;`),g.fragmentShader=g.fragmentS
         normal = normalize(tbn * mapN);
       `)},Xi=new gt(new Ye(700,700),d),Xi.rotation.x=-Math.PI/2,Xi.position.set(n.w/2,o,n.h/2),Xi.renderOrder=1,Ie.add(Xi),Ol.length||Xx()}var Rr=new me;Ie.add(Rr);var Ki=[],Vs=[],sn=[],Yi=[];function ae(n){return new fn(Object.assign({roughness:.85,metalness:0},n))}var $x=`
   float dCamG = length(vViewPosition);
-  if (dCamG < 5.0) {
-    float kG = clamp((dCamG - 1.0) / 4.0, 0.0, 1.0);
-    vec2 qG = floor(gl_FragCoord.xy);
-    float rG = fract(sin(dot(qG, vec2(12.9898, 78.233))) * 43758.5453);
-    if (rG > kG * kG + 0.05) discard;
+  if (dCamG < 4.2) {
+    // sat camera: an han; 2,6 - 4,2: mo dan theo luoi Bayer 4x4 (deu, khong lam nhieu)
+    if (dCamG < 2.6) discard;
+    float kG = (dCamG - 2.6) / 1.6;
+    vec2 qG = mod(floor(gl_FragCoord.xy), 4.0);
+    int iG = int(qG.x) + int(qG.y) * 4;
+    float bG = 0.0;
+    if (iG == 0) bG = 0.0; else if (iG == 1) bG = 8.0; else if (iG == 2) bG = 2.0; else if (iG == 3) bG = 10.0;
+    else if (iG == 4) bG = 12.0; else if (iG == 5) bG = 4.0; else if (iG == 6) bG = 14.0; else if (iG == 7) bG = 6.0;
+    else if (iG == 8) bG = 3.0; else if (iG == 9) bG = 11.0; else if (iG == 10) bG = 1.0; else if (iG == 11) bG = 9.0;
+    else if (iG == 12) bG = 15.0; else if (iG == 13) bG = 7.0; else if (iG == 14) bG = 13.0; else bG = 5.0;
+    if ((bG + 0.5) / 16.0 > kG) discard;
   }`;function Cr(n){let t=n.onBeforeCompile;return n.onBeforeCompile=(e,i)=>{t&&t(e,i),e.fragmentShader=e.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>"+$x)},n.customProgramCacheKey=()=>"moGan"+(t?t.toString().length:0),n}function Er(n,t=.08,e=!1){return n.onBeforeCompile=i=>{i.uniforms.uGio=ha.thoi,i.vertexShader=i.vertexShader.replace("#include <common>",`#include <common>
 uniform float uGio;`).replace("#include <begin_vertex>",`#include <begin_vertex>
         #ifdef USE_INSTANCING
