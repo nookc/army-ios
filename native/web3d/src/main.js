@@ -1415,6 +1415,11 @@ function veNguoi(t) {
       // boss goc: di tren dat, hoat hinh di / tan cong / trung don / chet tu sprite sheet
       const qq = n.quai, q = qq.q;
       n.goc.rotation.y = 0;
+      // toc do that tu quang duong (noi suy) -> nhip buoc chan; dung thi dung hoat anh
+      const qdQ = Math.hypot(n.x - (n.px ?? n.x), n.z - (n.pz ?? n.z));
+      n.px = n.x; n.pz = n.z;
+      n.tocDo += (Math.min(8, qdQ / Math.max(0.001, dtKhung)) - n.tocDo) * Math.min(1, dtKhung * 8);
+      n.pha = (n.pha || 0) + n.tocDo * dtKhung * 1.6;
       n.goc.position.set(n.x, dat, n.z);
       let k;
       if (n.chet) {
@@ -1427,7 +1432,8 @@ function veNguoi(t) {
         const tb = t - n.banLuc, td = t - n.dauLuc;
         if (tb >= 0 && tb < q.ban.length / 10) k = q.ban[Math.floor(tb * 10)];
         else if (td >= 0 && td < 0.25) k = q.dau[Math.floor(td * 8) % q.dau.length];
-        else k = q.di[Math.floor(t * 9 + n.id * 3) % q.di.length];
+        else if (n.tocDo > 0.35) k = q.di[Math.floor(n.pha) % q.di.length];   // buoc chan khop quang duong di
+        else k = q.di[0];   // dung yen: dung khung dau, khong "chay tai cho"
         qq.hq.material.opacity = 0.28 + Math.sin(t * 3 + n.id) * 0.08;
       }
       if (qq.k !== k) { qq.k = k; khungQuai(qq, k); }
@@ -1668,12 +1674,19 @@ function ban(chieu = 1) {
   if (!n || n.chet || st.kieu !== 1) return;
   const t = performance.now() / 1000;
   if (chieu === 2) {
-    if (t - (st.banLuc2 ?? -9) < hoiChieu2(capCua(n))) return;
-    // vua ban chieu 1: doi cho du 0,2 s roi tu ban chieu 2 (khong nuot phim)
-    if (t - st.banLuc < 0.2) { if (!st.choC2) { st.choC2 = true; setTimeout(() => { st.choC2 = false; ban(2); }, (0.21 - (t - st.banLuc)) * 1000); } return; }
+    const con2 = hoiChieu2(capCua(n)) - (t - (st.banLuc2 ?? -9));
+    if (con2 > 0) {
+      // dang hoi chieu: con duoi 0,35 s thi nho lenh, het hoi la ban ngay; con lau thi rung nut bao
+      if (con2 < 0.35) st.choBan2 = true;
+      else { nutChieu2.classList.remove('lac'); void nutChieu2.offsetWidth; nutChieu2.classList.add('lac'); }
+      return;
+    }
+    if (t - st.banLuc < 0.15) { st.choBan2 = true; return; }
+    st.choBan2 = false;
     st.banLuc2 = t;
     nutChieu2.classList.remove('hoi'); void nutChieu2.offsetWidth; nutChieu2.classList.add('hoi');
-  } else if (t - st.banLuc < 0.32) return;
+  } else if (t - st.banLuc < 0.28) { if (!st.banGiu && !(st.phim & 16)) st.choBan1 = true; return; }   // bam som: nho lenh, du nhip la ban ngay
+  st.choBan1 = false;
   st.banLuc = t;
   n.banLuc = t;
   let dx, dz, dy, muc = st.ngam;
@@ -1706,7 +1719,10 @@ function ban(chieu = 1) {
   const fc = chanDan(a, b, 0.35, cungDan(chieu, a.distanceTo(b)));
   const chan = fc < 1;
   if (chan) { b.lerpVectors(a, b, fc); muc = -1; }
-  st.danToi = {luc: t, het: Math.max(0.05, a.distanceTo(b) / TOC_DAN[chieu === 2 ? 1 : 0]), chan};
+  // hang doi dan cua minh (da ve ngay luc bam); server bao trung / truot thi lay ra theo thu tu
+  if (!st.danToi) st.danToi = [];
+  st.danToi.push({luc: t, het: Math.max(0.05, a.distanceTo(b) / TOC_DAN[chieu === 2 ? 1 : 0]), chan});
+  if (st.danToi.length > 8) st.danToi.shift();
   HU.ban(a, b, false, chan ? () => { HU.chop(b, 0xd8c8a8, 0.5, 14); HU.bui(b); HU.bui(b); } : null, n.nv >= 0 && n.nv < 10 ? n.nv : -1, chieu);
   danPhu(a, b, n, chieu, capCua(n));
   HU.rung(chieu === 2 ? 0.18 : 0.04);
@@ -1755,7 +1771,8 @@ function veChien(t, dt) {
       vongNgam.style.transform = `translate(${((vDau.x * 0.5 + 0.5) * W) | 0}px, ${((-vDau.y * 0.5 + 0.5) * H) | 0}px) translate(-50%, -50%) rotate(${(t * 90) % 360}deg)`;
     } else vongNgam.style.display = 'none';
   } else vongNgam.style.display = 'none';
-  if (st.banGiu || (st.phim & 16)) ban();
+  if (st.banGiu || (st.phim & 16) || st.choBan1) ban();
+  if (st.choBan2) ban(2);
   // man chet
   const n = st.ng[st.toi];
   if (n && n.chet) {
@@ -2281,12 +2298,12 @@ function nhan(o) {
           if (o.muc === st.toi) HU.rung(0.25);
         } else HU.chop(b, 0xc8b89a, 0.3, 8);
       };
-      if (o.k === st.toi && st.danToi && tn - st.danToi.luc < 1.5) {
-        // dan cua minh da bay roi (ve ngay luc bam) -> chi cho toi luc cham
-        const con = Math.max(0, st.danToi.luc + st.danToi.het - tn);
-        const daChan = st.danToi.chan;
-        st.danToi = null;
-        if (!daChan || m) setTimeout(trungMuc, con * 1000);
+      if (o.k === st.toi) {
+        // dan cua minh: da ve ngay luc bam -> KHONG ve lai (het dan ma / dan tre), chi cho no / tru mau luc cham
+        while (st.danToi && st.danToi.length && tn - st.danToi[0].luc > 1.5) st.danToi.shift();
+        const d0 = st.danToi && st.danToi.length ? st.danToi.shift() : null;
+        const con = d0 ? Math.max(0, d0.luc + d0.het - tn) : 0;
+        if (!d0 || !d0.chan || m) setTimeout(trungMuc, con * 1000);
       } else {
         HU.ban(a, b, laBot, trungMuc, k && !laBot && k.nv >= 0 && k.nv < 10 ? k.nv : -1, chieuB, k && k.quai ? k.quai.q.mau : 0);
         if (k && !laBot) danPhu(a, b, k, chieuB, capCua(k));

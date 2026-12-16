@@ -71,6 +71,8 @@
   #chieu2::before { content: ""; width: 30px; height: 30px; margin-bottom: 1px; background: var(--anh, none) center / contain no-repeat; image-rendering: pixelated; }
   #chieu2::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); transform-origin: 50% 100%; transform: scaleY(0); }
   #chieu2.hoi::after { animation: hoiChieu var(--hoi, 6s) linear forwards; }
+  #chieu2.lac { animation: lacNut .3s; }
+  @keyframes lacNut { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
   @keyframes hoiChieu { from { transform: scaleY(1); } to { transform: scaleY(0); } }
   /* v8h-88g: tam ngam (diem phia truoc theo camera) + dau X khi ban trung */
   #tamngam { position: fixed; pointer-events: none; left: 0; top: 0; width: 26px; height: 26px; display: none; }
