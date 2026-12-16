@@ -51,7 +51,7 @@ export class HieuUng {
     this.scene = scene;
     this.dan = [];
     this.no = [];
-    const gDan = new THREE.CylinderGeometry(0.035, 0.035, 1.3, 6);
+    const gDan = new THREE.CylinderGeometry(0.05, 0.02, 1.1, 6);
     gDan.rotateX(Math.PI / 2);
     this.gDan = gDan;
     this.mDanVang = new THREE.MeshBasicMaterial({color: 0xffe27a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false});
@@ -75,6 +75,15 @@ export class HieuUng {
 
   ban(a, b, laBot, xong) {
     const m = new THREE.Mesh(this.gDan, laBot ? this.mDanDo : this.mDanVang);
+    // dau dan sang (quang tron) o mui truoc
+    if (!this.mDauVang) {
+      this.mDauVang = new THREE.SpriteMaterial({map: this.hat, color: 0xfff2b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false});
+      this.mDauDo = new THREE.SpriteMaterial({map: this.hat, color: 0xff7a60, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false});
+    }
+    const dau = new THREE.Sprite(laBot ? this.mDauDo : this.mDauVang);
+    dau.scale.set(0.42, 0.42, 1);
+    dau.position.z = 0.5;
+    m.add(dau);
     m.position.copy(a);
     m.lookAt(b);
     this.scene.add(m);
@@ -96,6 +105,21 @@ export class HieuUng {
     const m = new THREE.Points(g, new THREE.PointsMaterial({color: mau, map: this.hat, size: 0.22 + co * 0.16, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false}));
     this.scene.add(m);
     this.no.push({m, vel, t: 0, het: 0.45 + co * 0.4});
+  }
+
+  // bui duoi chan khi buoc (mau dat, tan cham, khong phat sang)
+  bui(p) {
+    if (this.no.length > 40) return;
+    const n = 6, pos = new Float32Array(n * 3), vel = [];
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = p.x + (Math.random() - 0.5) * 0.2; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.2;
+      vel.push(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.9));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({color: 0xcbbda5, map: this.hat, size: 0.3, transparent: true, opacity: 0.55, depthWrite: false}));
+    this.scene.add(m);
+    this.no.push({m, vel, t: 0, het: 0.5, nhe: true, mo: 0.55});
   }
 
   noLon(p) {
@@ -121,11 +145,12 @@ export class HieuUng {
       n.t += dt;
       const p = n.m.geometry.attributes.position;
       for (let k = 0; k < n.vel.length; k++) {
-        n.vel[k].y -= 9 * dt;
+        n.vel[k].y -= (n.nhe ? 1.2 : 9) * dt;
         p.setXYZ(k, p.getX(k) + n.vel[k].x * dt, p.getY(k) + n.vel[k].y * dt, p.getZ(k) + n.vel[k].z * dt);
       }
       p.needsUpdate = true;
-      n.m.material.opacity = Math.max(0, 1 - n.t / n.het);
+      n.m.material.opacity = Math.max(0, 1 - n.t / n.het) * (n.mo || 1);
+      if (n.nhe) n.m.material.size = 0.3 + n.t * 0.6;
       if (n.t >= n.het) {
         this.scene.remove(n.m);
         n.m.geometry.dispose();
