@@ -1,5 +1,5 @@
 #!/bin/bash
-# v8h-88: dong goi The gioi 3D (Three.js) -> native/web3d/dist (index.html + the_gioi.js). Can node + esbuild + three@0.170.0 (npm).
+# v8h-88: dong goi The gioi 3D (Three.js) -> native/web3d/dist (index.html + the_gioi.js). Can node + esbuild + three@0.170.0 + xbr-js@2.0.1 (npm).
 #   NODE_DIR=<thu muc co node_modules/three va esbuild> bash native/tools/build_web3d.sh
 set -e
 N=$(cd "$(dirname "$0")/.." && pwd)

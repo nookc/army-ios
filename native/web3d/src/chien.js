@@ -73,24 +73,84 @@ export class HieuUng {
     this.N = N;
   }
 
-  ban(a, b, laBot, xong) {
-    const m = new THREE.Mesh(this.gDan, laBot ? this.mDanDo : this.mDanVang);
-    // dau dan sang (quang tron) o mui truoc
-    if (!this.mDauVang) {
-      this.mDauVang = new THREE.SpriteMaterial({map: this.hat, color: 0xfff2b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false});
-      this.mDauDo = new THREE.SpriteMaterial({map: this.hat, color: 0xff7a60, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false});
+  // dan theo tung nhan vat (dung vu khi cua nhan vat Army): hinh dan + vet khoi / tia
+  // 0 Gunner dan phao, 1 Miss 6 tia laser hong, 2 Electrician cau dien, 3 King Kong tang da, 4 Rocketer ten lua,
+  // 5 Granos luu dan, 6 Chicky qua trung, 7 Tarzan giao go, 8 Apache ten lua xam, 9 Magenta cau phep; robot: tia do
+  hinhDan(kieu, laBot) {
+    const g = new THREE.Group();
+    const S = (c, e = 0, r = 0.5, m = 0.2) => new THREE.MeshStandardMaterial({color: c, emissive: e, emissiveIntensity: e ? 1.2 : 0, roughness: r, metalness: m});
+    const quang = (c, k) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: this.hat, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false})); sp.scale.set(k, k, 1); g.add(sp); return sp; };
+    let vet = {mau: 0xfff0b0, co: 0.22, cong: true, nhip: 0.025, xoay: 0};
+    if (laBot) {
+      const m = new THREE.Mesh(this.gDan, this.mDanDo); g.add(m); quang(0xff7a60, 0.42);
+      vet = {mau: 0xff5a40, co: 0.2, cong: true, nhip: 0.03};
+    } else if (kieu === 0) {
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.22, 4, 10), S(0x3a3f46, 0, 0.35, 0.8)); m.rotation.x = Math.PI / 2; g.add(m);
+      quang(0xffa040, 0.45).position.z = -0.2;
+      vet = {mau: 0x9a9a9a, co: 0.32, cong: false, nhip: 0.03};
+    } else if (kieu === 1) {
+      for (const dx of [-0.08, 0.08]) { const m = new THREE.Mesh(this.gDan, new THREE.MeshBasicMaterial({color: 0xff6ad5, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false})); m.position.x = dx; g.add(m); }
+      quang(0xff9ae6, 0.5);
+      vet = {mau: 0xff6ad5, co: 0.18, cong: true, nhip: 0.02};
+    } else if (kieu === 2) {
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshBasicMaterial({color: 0xbff6ff})));
+      quang(0x40d8ff, 0.8);
+      vet = {mau: 0x40d8ff, co: 0.2, cong: true, nhip: 0.015, tia: true};
+    } else if (kieu === 3) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), S(0x7a6a58, 0, 0.95, 0)); g.add(m);
+      vet = {mau: 0xa89a84, co: 0.3, cong: false, nhip: 0.04, xoay: 9};
+    } else if (kieu === 4 || kieu === 8) {
+      const than = kieu === 4 ? 0xd8d8d8 : 0x6c7078;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.42, 10), S(than, 0, 0.4, 0.5)); m.rotation.x = Math.PI / 2; g.add(m);
+      const mui = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 10), S(kieu === 4 ? 0xd8312a : 0x2e3238, 0, 0.4, 0.3)); mui.rotation.x = Math.PI / 2; mui.position.z = 0.29; g.add(mui);
+      for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 0.1), S(0x2e3238)); c.position.z = -0.17; c.rotation.z = i * Math.PI / 2; c.position.x = Math.cos(i * Math.PI / 2) * 0.06; c.position.y = Math.sin(i * Math.PI / 2) * 0.06; g.add(c); }
+      quang(0xffb050, 0.5).position.z = -0.3;
+      vet = {mau: 0xbdbdbd, co: 0.36, cong: false, nhip: 0.018};
+    } else if (kieu === 5) {
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), S(0x4c6a2e, 0, 0.6, 0.2)));
+      const kh = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 12), S(0xc0c0c0, 0, 0.3, 0.8)); kh.position.y = 0.12; g.add(kh);
+      vet = {mau: 0x8a8a8a, co: 0.22, cong: false, nhip: 0.05, xoay: 12};
+    } else if (kieu === 6) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), S(0xfff6e4, 0, 0.45, 0)); m.scale.set(1, 1.3, 1); g.add(m);
+      vet = {mau: 0xfff6e4, co: 0.16, cong: true, nhip: 0.05, xoay: 14};
+    } else if (kieu === 7) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), S(0x8a5a30, 0, 0.8, 0)); m.rotation.x = Math.PI / 2; g.add(m);
+      const mui = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 6), S(0xcfcfcf, 0, 0.3, 0.8)); mui.rotation.x = Math.PI / 2; mui.position.z = 0.53; g.add(mui);
+      vet = {mau: 0xfff0b0, co: 0.1, cong: true, nhip: 0.04};
+    } else if (kieu === 9) {
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({color: 0xffc8f4})));
+      quang(0xe040ff, 0.85);
+      vet = {mau: 0xe060ff, co: 0.24, cong: true, nhip: 0.015, lap: true};
+    } else {
+      const m = new THREE.Mesh(this.gDan, this.mDanVang); g.add(m);
+      quang(0xfff2b0, 0.42).position.z = 0.5;
     }
-    const dau = new THREE.Sprite(laBot ? this.mDauDo : this.mDauVang);
-    dau.scale.set(0.42, 0.42, 1);
-    dau.position.z = 0.5;
-    m.add(dau);
-    m.position.copy(a);
-    m.lookAt(b);
-    this.scene.add(m);
+    return {g, vet};
+  }
+
+  ban(a, b, laBot, xong, kieu = -1) {
+    const {g, vet} = this.hinhDan(kieu, laBot);
+    g.position.copy(a);
+    g.lookAt(b);
+    this.scene.add(g);
     const kc = a.distanceTo(b);
-    this.dan.push({m, a: a.clone(), b: b.clone(), t: 0, het: Math.max(0.05, kc / 34), xong});
+    this.dan.push({m: g, a: a.clone(), b: b.clone(), t: 0, het: Math.max(0.05, kc / 34), xong, vet, vetLuc: 0, rieng: kieu >= 0 && !laBot});
     // loe nong
     this.chop(a, laBot ? 0xff6a40 : 0xfff0a0, 0.35, 8);
+  }
+
+  // vet bay sau dan: hat don, dung chung 1 kho (khong tao lien tuc)
+  vet(p, mau, co, cong) {
+    if (!this.kho) { this.kho = []; this.vetDs = []; }
+    let sp = this.kho.pop();
+    if (!sp) sp = new THREE.Sprite(new THREE.SpriteMaterial({map: this.hat, transparent: true, depthWrite: false}));
+    sp.material.color.setHex(mau);
+    sp.material.blending = cong ? THREE.AdditiveBlending : THREE.NormalBlending;
+    sp.material.opacity = cong ? 0.9 : 0.55;
+    sp.position.copy(p);
+    sp.scale.set(co, co, 1);
+    this.scene.add(sp);
+    this.vetDs.push({sp, t: 0, het: cong ? 0.22 : 0.55, co, cong});
   }
 
   chop(p, mau, co = 0.6, n = 18) {
@@ -134,10 +194,34 @@ export class HieuUng {
       d.t += dt;
       const f = Math.min(1, d.t / d.het);
       d.m.position.lerpVectors(d.a, d.b, f);
+      const v = d.vet;
+      if (v) {
+        if (v.xoay) d.m.rotateX(v.xoay * dt);
+        d.vetLuc += dt;
+        while (d.vetLuc >= v.nhip) {
+          d.vetLuc -= v.nhip;
+          const p = d.m.position.clone();
+          if (v.tia) { p.x += (Math.random() - 0.5) * 0.25; p.y += (Math.random() - 0.5) * 0.25; p.z += (Math.random() - 0.5) * 0.25; }
+          this.vet(p, v.mau, v.co * (0.8 + Math.random() * 0.4), v.cong);
+        }
+      }
       if (f >= 1) {
         this.scene.remove(d.m);
+        if (d.rieng || d.vet) d.m.traverse((o) => { if (o.isMesh && o.geometry !== this.gDan) o.geometry.dispose(); if (o.material && o.material !== this.mDanVang && o.material !== this.mDanDo) o.material.dispose(); });
         this.dan.splice(i, 1);
         if (d.xong) d.xong();
+      }
+    }
+    if (this.vetDs) {
+      for (let i = this.vetDs.length - 1; i >= 0; i--) {
+        const q = this.vetDs[i];
+        q.t += dt;
+        const f = q.t / q.het;
+        if (f >= 1) { this.scene.remove(q.sp); this.kho.push(q.sp); this.vetDs.splice(i, 1); continue; }
+        q.sp.material.opacity = (q.cong ? 0.9 : 0.55) * (1 - f);
+        const k = q.co * (q.cong ? 1 - f * 0.6 : 1 + f * 1.8);
+        q.sp.scale.set(k, k, 1);
+        if (!q.cong) q.sp.position.y += dt * 0.4;
       }
     }
     for (let i = this.no.length - 1; i >= 0; i--) {

@@ -259,7 +259,7 @@ export function vanLa(S = 256, mau = [[46, 96, 32], [92, 146, 52]], seed = 91, k
   return t;
 }
 
-export function vanNgoi(S = 256) {
+export function vanNgoi(S = 512) {
   const n = fbmTile(S, 101, 4, 8);
   const h = new Float32Array(S * S);
   const c = veMau(S, (x, y) => {
@@ -277,7 +277,7 @@ export function vanNgoi(S = 256) {
   return {map: tex(c), normal: phapTuyen(h, S, 4)};
 }
 
-export function vanTuong(S = 256) {
+export function vanTuong(S = 512) {
   const n = fbmTile(S, 111, 5, 8), n2 = fbmTile(S, 113, 3, 32);
   const c = veMau(S, (x, y) => {
     const m = tron([214, 198, 168], [240, 230, 206], n[y * S + x]);
@@ -287,14 +287,14 @@ export function vanTuong(S = 256) {
   return {map: tex(c), normal: phapTuyen(fbmTile(S, 117, 4, 16), S, 2)};
 }
 
-export function vanGo(S = 256) {
+export function vanGo(S = 512) {
   const n = fbmTile(S, 121, 4, 4);
   const h = new Float32Array(S * S);
   const c = veMau(S, (x, y) => {
-    const v = Math.sin((y + n[y * S + x] * 30) * 0.25) * 0.5 + 0.5;
+    const v = Math.sin((y * 256 / S + n[y * S + x] * 30) * 0.25) * 0.5 + 0.5;
     h[y * S + x] = v;
     const ban = Math.floor(x / (S / 4));
-    const vach = x % (S / 4) < 2 ? 0.55 : 1;
+    const vach = x % (S / 4) < S / 128 ? 0.55 : 1;
     const m = tron([92, 60, 36], [140, 98, 60], v * 0.6 + (ban % 2) * 0.2);
     return [m[0] * vach, m[1] * vach, m[2] * vach];
   });
@@ -369,7 +369,7 @@ export function vanTham(S = 512) {
 }
 
 // ---------------------------------------------------------------- v8h-88b: noi that, hoa, may
-export function vanSan(S = 256) {
+export function vanSan(S = 512) {
   // san go van dai
   const n = fbmTile(S, 151, 4, 4), n2 = fbmTile(S, 153, 3, 32);
   const h = new Float32Array(S * S);
@@ -380,8 +380,8 @@ export function vanSan(S = 256) {
     const tam = Math.floor(y / (S / 8));
     const [lech, mau] = ton[tam];
     const xx = (x + lech * S) % S;
-    const noi = xx % (S / 2) < 2 || y % (S / 8) < 2;
-    const v = Math.sin((xx + n[y * S + x] * 40) * 0.09) * 0.5 + 0.5;
+    const noi = xx % (S / 2) < S / 128 || y % (S / 8) < S / 128;
+    const v = Math.sin((xx * 256 / S + n[y * S + x] * 40) * 0.09) * 0.5 + 0.5;
     h[y * S + x] = noi ? 0 : 0.6 + v * 0.2;
     const m = tron([122, 82, 48], [176, 126, 78], v * 0.5 + mau + n2[y * S + x] * 0.3);
     const k = noi ? 0.45 : 1;
@@ -390,35 +390,38 @@ export function vanSan(S = 256) {
   return {map: tex(c), normal: phapTuyen(h, S, 3)};
 }
 
-export function vanGiay(S = 256) {
+export function vanGiay(S = 512) {
   // giay dan tuong trong nha (soc nhat + hoa van)
   const n = fbmTile(S, 161, 3, 8);
   const c = veMau(S, (x, y) => {
-    const soc = (x % 32) < 16 ? 1 : 0.94;
+    const q = S / 256;
+    const soc = (x % (32 * q)) < 16 * q ? 1 : 0.94;
     const m = tron([214, 196, 160], [236, 222, 190], n[y * S + x]);
     return [m[0] * soc, m[1] * soc, m[2] * soc];
   });
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(150,110,70,0.18)';
-  for (let y = 8; y < S; y += 32) for (let x = 8; x < S; x += 32) { g.beginPath(); g.arc(x + ((y / 32) % 2) * 16, y, 3, 0, 7); g.fill(); }
+  const q = S / 256;
+  for (let y = 8 * q, h = 0; y < S; y += 32 * q, h++) for (let x = 8 * q; x < S; x += 32 * q) { g.beginPath(); g.arc(x + (h % 2) * 16 * q, y, 3 * q, 0, 7); g.fill(); }
   return tex(c);
 }
 
-export function vanThamTrai(S = 256) {
+export function vanThamTrai(S = 512) {
   const c = canvas(S);
   const g = c.getContext('2d');
   g.fillStyle = '#7a1f22';
   g.fillRect(0, 0, S, S);
   g.strokeStyle = '#d9a441';
-  g.lineWidth = 6;
-  g.strokeRect(14, 14, S - 28, S - 28);
-  g.lineWidth = 2;
-  g.strokeRect(26, 26, S - 52, S - 52);
+  const q = S / 256;
+  g.lineWidth = 6 * q;
+  g.strokeRect(14 * q, 14 * q, S - 28 * q, S - 28 * q);
+  g.lineWidth = 2 * q;
+  g.strokeRect(26 * q, 26 * q, S - 52 * q, S - 52 * q);
   g.fillStyle = '#2f4f7a';
   g.beginPath();
-  g.moveTo(S / 2, 50); g.lineTo(S - 50, S / 2); g.lineTo(S / 2, S - 50); g.lineTo(50, S / 2); g.closePath(); g.fill();
+  g.moveTo(S / 2, 50 * q); g.lineTo(S - 50 * q, S / 2); g.lineTo(S / 2, S - 50 * q); g.lineTo(50 * q, S / 2); g.closePath(); g.fill();
   g.fillStyle = '#d9a441';
-  g.beginPath(); g.arc(S / 2, S / 2, 22, 0, 7); g.fill();
+  g.beginPath(); g.arc(S / 2, S / 2, 22 * q, 0, 7); g.fill();
   return tex(c, false);
 }
 
