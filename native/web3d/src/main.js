@@ -21,6 +21,7 @@ function dang(o) {
   try {
     if (window.TgNat && window.TgNat.post) { window.TgNat.post(s); return; }
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tg) { window.webkit.messageHandlers.tg.postMessage(s); return; }
+    if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(s); return; }
     if (window.TG_THU) window.TG_THU(o);
   } catch (e) { /* bo qua */ }
 }
@@ -94,7 +95,8 @@ scene.add(denNha);
 
 // may tren troi (2 lop troi cham) + dao xa
 let mayLop = [];
-function taoMay() {
+function taoMay(m0) {
+  const cx = m0 ? m0.w / 2 : 32, cz = m0 ? m0.h / 2 : 32;
   const vx = taoVan();
   for (let i = 0; i < 2; i++) {
     const t = vx.may.clone();
@@ -102,7 +104,7 @@ function taoMay() {
     t.repeat.set(2.5 + i, 2.5 + i);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshBasicMaterial({map: t, transparent: true, opacity: i ? 0.55 : 0.8, depthWrite: false, fog: false, side: THREE.DoubleSide}));
     m.rotation.x = Math.PI / 2;
-    m.position.set(32, 95 + i * 25, 32);
+    m.position.set(cx, 95 + i * 25, cz);
     m.renderOrder = -1;
     scene.add(m);
     mayLop.push(m);
@@ -126,7 +128,7 @@ function taoMay() {
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95}));
     const a = i / 7 * Math.PI * 2 + rd() * 0.5, r = 170 + rd() * 110;
-    m.position.set(32 + Math.cos(a) * r, -0.5, 32 + Math.sin(a) * r);
+    m.position.set(cx + Math.cos(a) * r, -0.5, cz + Math.sin(a) * r);
     m.scale.set(30 + rd() * 40, 12 + rd() * 22, 25 + rd() * 35);
     scene.add(m);
   }
@@ -394,7 +396,7 @@ function taoDiaHinh(m) {
   nuocMat.position.set(m.w / 2, nuoc, m.h / 2);
   nuocMat.renderOrder = 1;
   scene.add(nuocMat);
-  if (!mayLop.length) taoMay();
+  if (!mayLop.length) taoMay(m);
 }
 
 // ============================================================ do vat 3D
@@ -924,7 +926,9 @@ function taoDoVat(m) {
   const rd = V.rng(77);
   const coMt = [];
   const tam = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-  for (let k = 0; k < 14000 && coMt.length < 7000; k++) {
+  const coToi = Math.round(7000 * Math.min(2.4, m.w * m.h / 4096));
+  for (let k = 0; k < coToi * 2; k++) {
+    if (coMt.length >= coToi) break;
     const x = 1 + rd() * (m.w - 2), z = 1 + rd() * (m.h - 2);
     const t = loaiO(m, Math.floor(x), Math.floor(z));
     if (t !== O_CO) continue;
@@ -1388,7 +1392,7 @@ function veNguoi(t) {
       const di = n.tocDo > 0.5 && !n.chet;
       // khung goc cua game: di 0-1-2-3 (1 vong 4 khung ~ 1,15 o), dung 4-5 (tho cham)
       const phaCu = n.pha || 0;
-      if (di) n.pha = phaCu + n.tocDo * dtKhung * 3.5;
+      if (di) n.pha = phaCu + n.tocDo * dtKhung * 2.0;
       let k = di ? Math.floor(n.pha) % 4 : (Math.floor(t / 0.42 + n.id * 0.37) % 2 === 0 ? 4 : 5);
       if (n.khung < 6) k = Math.min(k % 2, n.khung - 1);
       // buoc chan (khung 0 / 2) -> bui nho duoi chan (chi gan camera)
@@ -1405,11 +1409,16 @@ function veNguoi(t) {
       // (sx, sz) = ben phai man hinh; giat lui nguoc huong mat
       const sx = -Math.cos(cam.yaw), sz = Math.sin(cam.yaw);
       const lui = gi * 0.07 * (lat ? 1 : -1);
-      // nhun buoc chan + bop khi dap dat
-      const nhun = di ? Math.abs(Math.sin(n.pha * Math.PI)) * 0.045 * Math.min(1, n.tocDo / 4) : 0;
-      const dap = Math.max(0, 1 - (t - (n.dapLuc ?? -9)) / 0.16);
+      // nhun buoc chan (khop nhip khung), co gian nhe theo buoc, tho khi dung, nhun nhe khi vua dung / vua dap dat
+      const ty = Math.min(1, n.tocDo / 4);
+      const nhun = di ? Math.abs(Math.sin(n.pha * Math.PI)) * 0.05 * ty : 0;
+      const gian = di ? Math.cos(n.pha * Math.PI * 2) * 0.03 * ty : Math.sin(t * 2.4 + n.id) * 0.012;
+      if (n.tocTruoc !== undefined && n.tocTruoc > 2.5 && n.tocDo < 1.2 && t - (n.dungLuc ?? -9) > 0.5) n.dungLuc = t;
+      n.tocTruoc = n.tocDo;
+      const dung = Math.max(0, 1 - (t - (n.dungLuc ?? -9)) / 0.22) * 0.06;
+      const dap = Math.max(Math.max(0, 1 - (t - (n.dapLuc ?? -9)) / 0.16) * 0.12, dung);
       n.sprite.position.set(n.x + sx * lui, n.y + nhun, n.z + sz * lui);
-      n.sprite.scale.set(n.fw * PX * (0.25 + 0.75 * quay) * (1 + dap * 0.12), n.cao * (1 - dap * 0.12), 1);
+      n.sprite.scale.set(n.fw * PX * (0.25 + 0.75 * quay) * (1 + dap - gian * 0.5), n.cao * (1 - dap + gian), 1);
       n.goc.position.set(n.x, n.y, n.z);
       if (n.chet) {
         const f = Math.min(1, (t - n.chetLuc) / 0.35);

@@ -52,6 +52,7 @@ ls "$B/gen"/j_*.c "$B/gen/meta.c" | xargs -P "$(nproc 2>/dev/null || echo 4)" -n
 # ---- tai nguyen: bieu tuong, manifest, jar, thong tin phien ban
 cp "$N/platform/win/army2.ico" "$N/platform/win/app.manifest" "$B/"
 cp "$JAR" "$B/Army250.jar"
+cp "$N/platform/win/wv2/WebView2Loader.dll" "$N/web3d/dist/index.html" "$N/web3d/dist/the_gioi.js" "$B/"
 sed -e "s#@JAR@#Army250.jar#" -e "s#@BUILD@#${BUILD_NUMBER:-1}#g" "$N/platform/win/res.rc.in" > "$B/res.rc"
 (cd "$B" && $WR -O coff res.rc -o obj/res.o)
 

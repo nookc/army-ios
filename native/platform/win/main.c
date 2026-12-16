@@ -726,10 +726,8 @@ static DWORD WINAPI mic_thread(LPVOID a) {
 }
 
 /* v8h-88 The gioi 3D: chua co lop WebView tren Windows -> app ve ban khoi don gian */
-int plat_web_co(void) { return 0; }
-int plat_web_mo(const char *trang) { (void)trang; return 0; }
-void plat_web_dong(void) {}
-void plat_web_gui(const char *json) { (void)json; }
+/* v8h-88g: The gioi 3D bang WebView2 */
+#include "web_wv2.c"
 
 int plat_mic_start(int rate) {
     if (gWiOn) return 1;
@@ -941,8 +939,15 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         free((char *)lp);
         return 0;
     }
+    case WM_APP_WEB:
+        wv_buoc();
+        return 0;
+    case WM_MOVE:
+        if (gWvCtl) gWvCtl->v->NotifyParentWindowPositionChanged(gWvCtl);
+        break;
     case WM_SIZE:
         layout(LOWORD(lp), HIWORD(lp));
+        wv_doi_co();
         InvalidateRect(h, 0, FALSE);
         return 0;
     case WM_ERASEBKGND:
@@ -1163,6 +1168,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     InitializeCriticalSection(&gLogCs);
     InitializeCriticalSection(&gSndCs);
     SetProcessDPIAware();
+    CoInitializeEx(0, COINIT_APARTMENTTHREADED);   /* WebView2 can STA */
     int argc = 0;
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     for (int i = 1; i + 1 < argc; i++) {
