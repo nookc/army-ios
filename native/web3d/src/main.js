@@ -1306,12 +1306,8 @@ function capNhat(dt, t) {
     } else { mx = dx / d; mz = dz / d; }
   }
   const l = Math.hypot(mx, mz);
-  // camera tu xoay dan ra sau lung theo huong chay (khong xoay khi dang keo man hinh, vua ban, hoac chay lui)
-  if (l > 0.3 && keo.id < 0 && t - st.banLuc > 1.0) {
-    const gm = Math.atan2(mx, mz);
-    const dg = Math.atan2(Math.sin(gm - cam.yaw), Math.cos(gm - cam.yaw));
-    if (Math.abs(dg) < 2.5) cam.yaw += dg * Math.min(1, dt * 1.6) * Math.min(1, l);
-  }
+  // camera KHONG tu xoay theo huong chay (cam di theo camera nen tu xoay se lam nhan vat chay vong tron, camera xoay mong mong);
+  // muon quay thi vuot man hinh
   // van toc muot: tang toc nhanh, tha ra thi truot nhe roi dung
   const tocMax = 5.0 * Math.min(1, l);
   const mvx = l > 0.05 ? mx / l * tocMax : 0, mvz = l > 0.05 ? mz / l * tocMax : 0;
