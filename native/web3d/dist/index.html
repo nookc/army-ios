@@ -70,8 +70,19 @@
     box-shadow: 0 3px 10px rgba(0, 0, 0, .45); touch-action: none; align-self: flex-end; margin-right: 10px; }
   #chieu2::before { content: ""; width: 30px; height: 30px; margin-bottom: 1px; background: var(--anh, none) center / contain no-repeat; image-rendering: pixelated; }
   #chieu2::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); transform-origin: 50% 100%; transform: scaleY(0); }
-  #chieu2.hoi::after { animation: hoiChieu 1.1s linear forwards; }
+  #chieu2.hoi::after { animation: hoiChieu var(--hoi, 6s) linear forwards; }
   @keyframes hoiChieu { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+  /* v8h-88g: tam ngam (diem phia truoc theo camera) + dau X khi ban trung */
+  #tamngam { position: fixed; pointer-events: none; left: 0; top: 0; width: 26px; height: 26px; display: none; }
+  #tamngam::before, #tamngam::after { content: ""; position: absolute; left: 50%; top: 50%; background: rgba(255, 255, 255, .9); box-shadow: 0 0 3px rgba(0, 0, 0, .8); transform: translate(-50%, -50%); }
+  #tamngam::before { width: 26px; height: 2px; }
+  #tamngam::after { width: 2px; height: 26px; }
+  #tamngam.khoa::before, #tamngam.khoa::after { background: #ff5a4a; }
+  #hitmk { position: absolute; inset: -8px; opacity: 0; background:
+    linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%);
+    -webkit-mask: radial-gradient(circle, transparent 9px, #000 10px); mask: radial-gradient(circle, transparent 9px, #000 10px); }
+  #hitmk.hien { animation: hitmk .22s ease-out; }
+  @keyframes hitmk { from { opacity: 1; transform: scale(1.3); } to { opacity: 0; transform: scale(1); } }
   #vongngam { position: fixed; pointer-events: none; left: 0; top: 0; width: 46px; height: 46px; border-radius: 50%; border: 2px dashed #ff5a4a; display: none;
     box-shadow: 0 0 8px rgba(255, 90, 74, .7); }
   #mautoi { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 50px); transform: translateX(-50%); width: min(44vw, 260px); display: none; pointer-events: none;
@@ -99,7 +110,7 @@
 <div class="ui" id="dschat"></div>
 <div class="ui" id="can"><div id="nuocan"></div></div>
 <div class="ui" id="phai"><button class="nut" id="dung">Dùng</button><button class="nut" id="chieu2">Chiêu 2</button><button class="nut" id="ban">Bắn</button><button class="nut" id="nhay">Nhảy</button></div>
-<div id="vongngam"></div>
+<div id="vongngam"></div><div id="tamngam"><div id="hitmk"></div></div>
 <div class="ui" id="mautoi"><div class="day"><div id="mautoitrong"></div></div><div id="mautoiso"></div></div>
 <div class="ui" id="dsha"></div>
 <div id="manchet"><b>Bạn đã bị hạ!</b><span></span></div>

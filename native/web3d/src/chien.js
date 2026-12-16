@@ -52,7 +52,9 @@ export function taoRobot(vx) {
 // mau hao quang / vet bay theo nhan vat (0 Gunner .. 9 Magenta)
 const MAU_DAN = [0xffa040, 0xffd070, 0x40d8ff, 0xffe050, 0xff7a3a, 0xff5050, 0xffd060, 0xffb070, 0xd0d0d0, 0xff60e0];
 // toc do bay (o/giay): chieu 1 bay thang nhanh, chieu 2 bay vong cung cham hon (server tinh trung theo dung toc do nay)
-export const TOC_DAN = [34, 22];
+export const TOC_DAN = [38, 30];
+// do bong vong cung cua chieu 2 (nem nhu luu dan, roi xuong dung diem)
+export const cungDan = () => 0;   // v8h-88g: dan bay THANG (khong vong cung qua tuong)
 const anhDan = new Map();
 // anh dan goc -> phong to xBR 4x -> texture min (tai 1 lan, dung chung)
 function texDan(nv, c) {
@@ -181,16 +183,16 @@ export class HieuUng {
     if (!o) return null;
     const g = new THREE.Group();
     const mau = MAU_DAN[kieu];
-    const q = new THREE.Sprite(new THREE.SpriteMaterial({map: this.hat, color: mau, transparent: true, opacity: chieu === 2 ? 0.75 : 0.55, blending: THREE.AdditiveBlending, depthWrite: false}));
-    const co = chieu === 2 ? 1.1 : 0.8;
-    q.scale.set(co * 1.5, co * 1.5, 1);
+    const q = new THREE.Sprite(new THREE.SpriteMaterial({map: this.hat, color: mau, transparent: true, opacity: chieu === 2 ? 0.55 : 0.4, blending: THREE.AdditiveBlending, depthWrite: false}));
+    const co = chieu === 2 ? 0.85 : 0.6;
+    q.scale.set(co * 1.15, co * 1.15, 1);
     g.add(q);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: o.tex, transparent: true, alphaTest: 0.08, depthWrite: false}));
     const tl = co / Math.max(o.w, o.h) * 20;
     sp.scale.set(o.w / 20 * tl, o.h / 20 * tl, 1);
     sp.renderOrder = 3;
     g.add(sp);
-    return {g, sp, o, vet: {mau, co: chieu === 2 ? 0.3 : 0.2, cong: true, nhip: chieu === 2 ? 0.02 : 0.03}};
+    return {g, sp, o, vet: {mau, co: chieu === 2 ? 0.22 : 0.14, cong: true, nhip: chieu === 2 ? 0.03 : 0.045}};
   }
 
   ban(a, b, laBot, xong, kieu = -1, chieu = 1, mauBot = 0) {
@@ -202,7 +204,7 @@ export class HieuUng {
     const kc = a.distanceTo(b);
     const toc = TOC_DAN[chieu === 2 ? 1 : 0];
     this.dan.push({m: g, a: a.clone(), b: b.clone(), t: 0, het: Math.max(0.05, kc / toc), xong, vet, vetLuc: 0, rieng: (kieu >= 0 && !laBot) || !!mauBot,
-      goc, chieu, cung: chieu === 2 ? Math.min(1.4, 0.35 + kc * 0.06) : 0, xoay: 0, kieu});
+      goc, chieu, cung: cungDan(chieu, kc), xoay: 0, kieu});
     // loe nong
     this.chop(a, laBot ? 0xff6a40 : (kieu >= 0 ? MAU_DAN[kieu] : 0xfff0a0), chieu === 2 ? 0.55 : 0.35, chieu === 2 ? 14 : 8);
   }
@@ -250,6 +252,23 @@ export class HieuUng {
     this.no.push({m, vel, t: 0, het: 0.5, nhe: true, mo: 0.55});
   }
 
+  // no chieu 2: cau lua loe + vong song xung kich tren mat dat + tia lua + khoi
+  noChieu2(p, mau) {
+    this.chop(p, mau, 1.2, 36);
+    this.chop(p, 0xfff2d0, 0.8, 14);
+    this.chop(p, 0x5a5a5a, 0.55, 14);
+    if (!this.dsVong) this.dsVong = [];
+    const vong = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.8, 40), new THREE.MeshBasicMaterial({color: mau, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+    vong.rotation.x = -Math.PI / 2;
+    vong.position.set(p.x, p.y - 0.25, p.z);
+    this.scene.add(vong);
+    const cau = new THREE.Sprite(new THREE.SpriteMaterial({map: this.hat, color: mau, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false}));
+    cau.position.copy(p);
+    this.scene.add(cau);
+    this.dsVong.push({vong, cau, t: 0});
+    if (this.rung) this.rung(0.35);
+  }
+
   noLon(p) {
     this.chop(p, 0xffb040, 1.4, 50);
     this.chop(p, 0xff5020, 1.0, 30);
@@ -272,7 +291,7 @@ export class HieuUng {
         const s1 = d.m.position.clone().project(this.cam), s2 = p2.project(this.cam);
         const dx = s2.x - s1.x, dy = s2.y - s1.y;
         if (o.k === 'h') { if (Math.abs(dx) + Math.abs(dy) > 1e-5) sp.material.rotation = Math.atan2(dy, dx) - o.g; }
-        else if (o.k === 'x') { d.xoay += dt * (d.kieu === 7 ? 22 : 12) * (dx < 0 ? 1 : -1); sp.material.rotation = d.xoay; }
+        else if (o.k === 'x') { d.xoay += dt * (d.kieu === 7 ? 20 : (d.chieu === 2 ? 5 : 9)) * (dx < 0 ? 1 : -1); sp.material.rotation = d.xoay; }
         else if (o.k === 'l') { const sx = Math.abs(sp.scale.x); if (Math.abs(dx) > 1e-4) d.latDan = dx < 0; sp.scale.x = d.latDan ? -sx : sx; sp.material.rotation = 0; }
         else sp.material.rotation = 0;
       }
@@ -293,8 +312,22 @@ export class HieuUng {
         this.dan.splice(i, 1);
         if (d.goc) { d.m.traverse((o) => { if (o.material) o.material.dispose(); }); }
         // chieu 2: no to hon (khoi + tia lua)
-        if (d.chieu === 2) { this.chop(d.b, MAU_DAN[d.kieu] ?? 0xffb040, 1.1, 34); this.chop(d.b, 0x6a6a6a, 0.6, 16); }
+        if (d.chieu === 2) this.noChieu2(d.b, MAU_DAN[d.kieu] ?? 0xffb040);
         if (d.xong) d.xong();
+      }
+    }
+    if (this.dsVong) {
+      for (let i = this.dsVong.length - 1; i >= 0; i--) {
+        const v = this.dsVong[i];
+        v.t += dt;
+        const f = v.t / 0.45;
+        if (f >= 1) { this.scene.remove(v.vong); this.scene.remove(v.cau); v.vong.geometry.dispose(); v.vong.material.dispose(); v.cau.material.dispose(); this.dsVong.splice(i, 1); continue; }
+        const k = 1 + f * 5;
+        v.vong.scale.set(k, k, k);
+        v.vong.material.opacity = 0.9 * (1 - f);
+        const c = 1.2 + f * 2.6;
+        v.cau.scale.set(c, c, 1);
+        v.cau.material.opacity = Math.max(0, 1 - f * 1.6);
       }
     }
     if (this.vetDs) {

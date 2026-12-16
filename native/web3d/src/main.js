@@ -10,7 +10,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as V from './vanxu.js';
 import {taoNhaVao, NHA_W, NHA_D, NHA_H, CUA_R, CUA_C, NEN} from './nha.js';
 import {xbr4x} from 'xbr-js';
-import {taoRobot, HieuUng, TOC_DAN, napDan} from './chien.js';
+import {taoRobot, HieuUng, TOC_DAN, napDan, cungDan} from './chien.js';
 import {DAN} from './dan_goc.js';
 import {QUAI, LOAI_QUAI} from './quai_goc.js';
 import {MoiTruong} from './moitruong.js';
@@ -973,6 +973,8 @@ let bongTex = null;
 
 const HU = new HieuUng(scene);
 HU.cam = camera;
+let rungMH = 0;
+HU.rung = (k) => { rungMH = Math.min(0.6, rungMH + k); };
 const MT = new MoiTruong(scene, HU.hat);
 
 // ---- v8h-88g: quai = boss goc cua game (Linh Mieu / Hac Long / Hon Don), sprite sheet hoat hinh, di tren mat dat
@@ -1515,7 +1517,7 @@ function veNguoi(t) {
       if (gi > 0) {
         dauNong(n, lat, n.loe.position);
         n.loe.position.x += sx * lui; n.loe.position.z += sz * lui;
-        n.loe.scale.setScalar(0.35 + gi * 0.45);
+        n.loe.scale.setScalar(0.45 + gi * 0.8);
       }
     }
     // nhan ten + thanh mau + bong chat (DOM)
@@ -1557,6 +1559,8 @@ function veNguoi(t) {
 const nutBan = document.getElementById('ban');
 const nutChieu2 = document.getElementById('chieu2');
 const vongNgam = document.getElementById('vongngam');
+const tamNgam = document.getElementById('tamngam');
+const hitMk = document.getElementById('hitmk');
 const mauToi = document.getElementById('mautoi');
 const mauToiTrong = document.getElementById('mautoitrong');
 const mauToiSo = document.getElementById('mautoiso');
@@ -1597,7 +1601,7 @@ function timNgam() {
 
 // chieu 1 = dan chinh cua nhan vat (0,32 s), chieu 2 = dan thu 2 (bay vong cung, no to, hoi 1,1 s)
 // v8h-88g: dan bay nhu that - gap tuong nha / mai / cay / da / doc nui thi dung lai (tra ve ti le doan duong 0..1, 1 = khong chan)
-function chanDan(a, b, boDau = 0.35) {
+function chanDan(a, b, boDau = 0.35, cung = 0) {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
   const L = Math.hypot(dx, dy, dz);
   if (L < 0.05) return 1;
@@ -1608,7 +1612,7 @@ function chanDan(a, b, boDau = 0.35) {
   for (let i = 1; i <= N; i++) {
     const f = i / N;
     if (f * L < boDau) continue;
-    const x = a.x + dx * f, y = a.y + dy * f, z = a.z + dz * f;
+    const x = a.x + dx * f, y = a.y + dy * f + 4 * cung * f * (1 - f), z = a.z + dz * f;
     if (y < nenTai(x, z) - 0.08) return f;
     for (const c of ds) {
       const ex = x - c.x, ez = z - c.z;
@@ -1642,12 +1646,28 @@ function chanDan(a, b, boDau = 0.35) {
   return 1;
 }
 
+// dan phu theo cap: bay song song / toa nhe ben canh dan chinh, cung bi vat can chan
+function danPhu(a, b, k, chieu, lv) {
+  if (chieu !== 1 || lv < 5) return;
+  const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1;
+  const px = -dz / L, pz = dx / L;
+  const lech = lv >= 10 ? [-1, 1] : [1];
+  for (const s of lech) {
+    const a2 = new THREE.Vector3(a.x + px * 0.28 * s, a.y - 0.05, a.z + pz * 0.28 * s);
+    const toa = lv >= 10 ? 0.09 * s * L : 0;
+    const b2 = new THREE.Vector3(b.x + px * (0.28 * s + toa), b.y - 0.05, b.z + pz * (0.28 * s + toa));
+    const f = chanDan(a2, b2);
+    if (f < 1) b2.lerpVectors(a2, b2, f);
+    HU.ban(a2, b2, false, f < 1 ? () => HU.bui(b2) : null, k.nv >= 0 && k.nv < 10 ? k.nv : -1, 1);
+  }
+}
+
 function ban(chieu = 1) {
   const n = st.ng[st.toi];
   if (!n || n.chet || st.kieu !== 1) return;
   const t = performance.now() / 1000;
   if (chieu === 2) {
-    if (t - (st.banLuc2 ?? -9) < 1.1) return;
+    if (t - (st.banLuc2 ?? -9) < hoiChieu2(capCua(n))) return;
     // vua ban chieu 1: doi cho du 0,2 s roi tu ban chieu 2 (khong nuot phim)
     if (t - st.banLuc < 0.2) { if (!st.choC2) { st.choC2 = true; setTimeout(() => { st.choC2 = false; ban(2); }, (0.21 - (t - st.banLuc)) * 1000); } return; }
     st.banLuc2 = t;
@@ -1678,13 +1698,17 @@ function ban(chieu = 1) {
   if (lat === undefined || Math.abs(x1b) > 0.3) lat = x1b < 0;
   if (n.lat !== lat) { n.lat = lat; n.latLuc = t; }
   const a = dauNong(n, lat, new THREE.Vector3());
-  const b = o && !o.chet ? viTriBan(o) : new THREE.Vector3(a.x + dx * 26, a.y + dy * 26, a.z + dz * 26);
+  let b;
+  if (o && !o.chet) b = viTriBan(o);
+  else b = new THREE.Vector3(a.x + dx * 26, a.y + dy * 26, a.z + dz * 26);
   // gap vat can -> dan dung o vat can, no bui tai cho, khong trung ai
-  const fc = chanDan(a, b);
+  const fc = chanDan(a, b, 0.35, cungDan(chieu, a.distanceTo(b)));
   const chan = fc < 1;
   if (chan) { b.lerpVectors(a, b, fc); muc = -1; }
   st.danToi = {luc: t, het: Math.max(0.05, a.distanceTo(b) / TOC_DAN[chieu === 2 ? 1 : 0]), chan};
-  HU.ban(a, b, false, chan ? () => { HU.chop(b, 0xd8c8a8, 0.45, 12); HU.bui(b); } : null, n.nv >= 0 && n.nv < 10 ? n.nv : -1, chieu);
+  HU.ban(a, b, false, chan ? () => { HU.chop(b, 0xd8c8a8, 0.5, 14); HU.bui(b); HU.bui(b); } : null, n.nv >= 0 && n.nv < 10 ? n.nv : -1, chieu);
+  danPhu(a, b, n, chieu, capCua(n));
+  HU.rung(chieu === 2 ? 0.18 : 0.04);
   // chieu 2: cong 4000 vao dy (server v8h-88g tach ra)
   dang({t: 'ban', dx: Math.round(dx * 1000), dz: Math.round(dz * 1000), dy: Math.round(dy * 1000) + (chieu === 2 ? 4000 : 0), muc});
 }
@@ -1711,7 +1735,16 @@ function veChien(t, dt) {
     s.d.style.opacity = String(1 - f * f);
     s.d.style.transform = `translate(${((vTam.x * 0.5 + 0.5) * W) | 0}px, ${((-vTam.y * 0.5 + 0.5) * H) | 0}px) translate(-50%, -50%) scale(${1.25 - f * 0.35})`;
   }
-  if (st.kieu !== 1) { vongNgam.style.display = 'none'; return; }
+  if (st.kieu !== 1) { vongNgam.style.display = 'none'; tamNgam.style.display = 'none'; return; }
+  {
+    const n0 = st.ng[st.toi];
+    if (n0 && !n0.chet) {
+      vDau.set(n0.x + Math.sin(cam.yaw) * 14, n0.y + 0.9, n0.z + Math.cos(cam.yaw) * 14).project(camera);
+      tamNgam.style.display = vDau.z < 1 ? 'block' : 'none';
+      tamNgam.style.transform = `translate(${((vDau.x * 0.5 + 0.5) * W) | 0}px, ${((-vDau.y * 0.5 + 0.5) * H) | 0}px) translate(-50%, -50%)`;
+      tamNgam.classList.toggle('khoa', st.ngam >= 0);
+    } else tamNgam.style.display = 'none';
+  }
   st.ngam = timNgam();
   const o = st.ngam >= 0 ? st.ng[st.ngam] : null;
   if (o) {
@@ -1733,6 +1766,9 @@ function veChien(t, dt) {
   } else manChet.style.display = 'none';
 }
 
+// ---- v8h-88g: cap 1..15 (server gui qua mau toi da = 100 + 10 x (cap - 1))
+function capCua(n) { return !n || n.robot ? 0 : Math.max(1, Math.min(15, 1 + Math.round(((n.max || 100) - 100) / 10))); }
+function hoiChieu2(lv) { return 6 - (Math.max(1, lv) - 1) * 4 / 14; }
 function hienMauToi() {
   const n = st.ng[st.toi];
   if (!n || st.kieu !== 1) { mauToi.style.display = 'none'; return; }
@@ -1740,7 +1776,15 @@ function hienMauToi() {
   const pt = Math.max(0, Math.min(100, n.hp * 100 / (n.max || 1)));
   mauToiTrong.style.width = pt + '%';
   mauToiTrong.className = pt < 30 ? 'thap' : '';
-  mauToiSo.textContent = Math.max(0, n.hp) + ' / ' + n.max;
+  mauToiSo.textContent = 'Cấp ' + capCua(n) + ' · ' + Math.max(0, n.hp) + ' / ' + n.max;
+  const lv = capCua(n);
+  if (st.capToi && lv > st.capToi) {
+    // len cap: no vang quanh nhan vat + thong bao
+    HU.noChieu2(new THREE.Vector3(n.x, n.y + 0.8, n.z), 0xffd34a);
+    bao('Lên cấp ' + lv + '! Hồi chiêu 2: ' + hoiChieu2(lv).toFixed(1) + ' giây' + (lv >= 5 && st.capToi < 5 ? ' · Chiêu 1 bắn 2 viên' : '') + (lv >= 10 && st.capToi < 10 ? ' · Chiêu 1 bắn 3 viên' : '') + (lv >= 8 && st.capToi < 8 ? ' · Chiêu 2 nổ lan' : ''), 4);
+  }
+  st.capToi = lv;
+  nutChieu2.style.setProperty('--hoi', hoiChieu2(lv).toFixed(2) + 's');
 }
 
 function ghiHa(s, cuaToi) {
@@ -1839,6 +1883,13 @@ function khungHinh() {
     const dat2 = nenTai(tamCam.x, tamCam.z) + 0.6;
     if (tamCam.y < dat2) tamCam.y = dat2;
     camera.position.lerp(tamCam, Math.min(1, dt * 10));
+    // rung man hinh khi ban / no / trung don (tat dan nhanh)
+    if (rungMH > 0.002) {
+      camera.position.x += (Math.random() - 0.5) * rungMH * 0.5;
+      camera.position.y += (Math.random() - 0.5) * rungMH * 0.5;
+      camera.position.z += (Math.random() - 0.5) * rungMH * 0.5;
+      rungMH *= Math.exp(-dt * 12);
+    }
     camera.lookAt(cam.muc);
     // bong do theo nguoi choi
     nang.target.position.set(n.x, n.y, n.z);
@@ -2217,13 +2268,16 @@ function nhan(o) {
         a = dauNong(k, latK, new THREE.Vector3());
       } else a = k ? viTriBan(k) : new THREE.Vector3(o.x / 16, o.y / 16 + 0.8, o.z / 16);
       // dan truot: dung lai o tuong / cay / doc nui dau tien tren duong bay
-      if (!m) { const fc = chanDan(a, b); if (fc < 1) b.lerpVectors(a, b, fc); }
+      const chieuB = !laBot && o.sat % 2 === 1 ? 2 : 1;
+      if (!m) { const fc = chanDan(a, b, 0.35, cungDan(chieuB, a.distanceTo(b))); if (fc < 1) b.lerpVectors(a, b, fc); }
       if (k && laBot) { k.banLuc = tn; k.h = (Math.round(Math.atan2(b.x - k.x, b.z - k.z) / (Math.PI * 2) * 256) % 256 + 256) % 256; }
       const trungMuc = () => {
         if (m) {
           m.dauLuc = performance.now() / 1000;
           HU.chop(b, laBot ? 0xff7040 : 0xffe080, 0.5, 14);
           if (o.sat > 0) soBayLen(b, '-' + o.sat, o.muc === st.toi ? '#ff5a4a' : (o.k === st.toi ? '#ffe27a' : '#ffffff'));
+          if (o.k === st.toi) { hitMk.classList.remove('hien'); void hitMk.offsetWidth; hitMk.classList.add('hien'); }
+          if (o.muc === st.toi) HU.rung(0.25);
         } else HU.chop(b, 0xc8b89a, 0.3, 8);
       };
       if (o.k === st.toi && st.danToi && tn - st.danToi.luc < 1.5) {
@@ -2232,7 +2286,10 @@ function nhan(o) {
         const daChan = st.danToi.chan;
         st.danToi = null;
         if (!daChan || m) setTimeout(trungMuc, con * 1000);
-      } else HU.ban(a, b, laBot, trungMuc, k && !laBot && k.nv >= 0 && k.nv < 10 ? k.nv : -1, !laBot && o.sat % 2 === 1 ? 2 : 1, k && k.quai ? k.quai.q.mau : 0);
+      } else {
+        HU.ban(a, b, laBot, trungMuc, k && !laBot && k.nv >= 0 && k.nv < 10 ? k.nv : -1, chieuB, k && k.quai ? k.quai.q.mau : 0);
+        if (k && !laBot) danPhu(a, b, k, chieuB, capCua(k));
+      }
       break;
     }
     case 'hp': {
