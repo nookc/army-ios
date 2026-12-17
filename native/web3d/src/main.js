@@ -1045,7 +1045,7 @@ function taoNguoi(id, laBot = false) {
     if (lq !== undefined) { n.quai = taoQuai(lq); n.quai.mauGoc = new THREE.Color(MAU_QUAI[id] ?? 0xffffff); n.robot = n.quai.g; } else n.robot = taoRobot(taoVan());
     if (!n.b3) n.goc.add(n.robot);
   } else {
-    const sm = new THREE.SpriteMaterial({transparent: true, alphaTest: 0.06, fog: true, opacity: 0});
+    const sm = new THREE.SpriteMaterial({transparent: true, alphaTest: 0.06, fog: true, opacity: 0, depthWrite: false});
     n.sprite = new THREE.Sprite(sm);
     n.sprite.center.set(0.5, 0.02);
     n.sprite.scale.set(1.2, 1.5, 1);
@@ -1059,6 +1059,7 @@ function taoNguoi(id, laBot = false) {
     n.sung.rotation.order = 'YXZ';
     n.sung.scale.setScalar(TI_SUNG);
     n.sung.visible = false;
+    n.sung.traverse((o) => { o.renderOrder = 6; });   // sung nam chinh giua nguoi, ve de len hinh nhan vat
     NHAN.add(n.sung);
   }
   n.bong = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.7), new THREE.MeshBasicMaterial({map: bongTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2}));
@@ -1205,7 +1206,7 @@ const TI_SUNG = 0.85;
 // bang sung: ngang hong, lech sang ben phai cua huong sung
 function tuaSung(n, out) {
   const y = n.sY ?? n.gocY;
-  return out.set(n.x - Math.cos(y) * 0.24, n.y + (n.caoThat || 1.4) * 0.42, n.z + Math.sin(y) * 0.24);
+  return out.set(n.x + Math.sin(y) * 0.12, n.y + (n.caoThat || 1.4) * 0.5, n.z + Math.cos(y) * 0.12);
 }
 function dauNong(n, lat, out) {
   if (n.sung) {
@@ -1468,6 +1469,24 @@ function veNguoi(t) {
         if (dap && camera.position.distanceToSquared(n.goc.position) < 1600) { HU.bui(new THREE.Vector3(n.x, dat + 0.05, n.z)); if (n.goc.position.distanceTo(camera.position) < 16) HU.rung(0.06); }
       }
       n.bong.position.set(n.x, dat + 0.03, n.z);
+      // v8h-88j: boss chen giua camera va nguoi choi -> lam mo di de khong che mat nguoi
+      const me3 = st.ng[st.toi];
+      let mo3 = 1;
+      if (me3 && !an3) {
+        const P = camera.position, qx = me3.x - P.x, qy = me3.y + 0.7 - P.y, qz = me3.z - P.z;
+        const cx = n.x - P.x, cy = dat + (n.b3.bay || n.b3.h * 0.5) - P.y, cz = n.z - P.z;
+        const f3 = Math.max(0, Math.min(1, (cx * qx + cy * qy + cz * qz) / (qx * qx + qy * qy + qz * qz)));
+        const d3 = Math.hypot(cx - qx * f3, cy - qy * f3, cz - qz * f3);
+        if (f3 < 0.93 && d3 < (n.b3.bay ? 2.8 : 2.2)) mo3 = 0.16;
+      }
+      n.mo3 = (n.mo3 ?? 1) + (mo3 - (n.mo3 ?? 1)) * Math.min(1, dtKhung * 9);
+      if (Math.abs(n.mo3 - (n.mo3Ve ?? 1)) > 0.01) {
+        n.mo3Ve = n.mo3;
+        if (!n.vl3) { n.vl3 = []; n.goc.traverse((o) => { if (o.isMesh && o.material.blending !== THREE.AdditiveBlending && !n.vl3.includes(o.material)) n.vl3.push(o.material); }); }
+        const duc = n.mo3 > 0.98;
+        for (const m of n.vl3) { if (m.transparent === duc) { m.transparent = !duc; m.needsUpdate = true; } m.opacity = duc ? 1 : n.mo3; m.depthWrite = duc; }
+        n.goc.traverse((o) => { if (o.isMesh) o.castShadow = duc && !o.userData.khongBong; });
+      }
       n.bong.scale.setScalar(n.b3.bay ? 1.6 : 0.01);   // boss tren dat da co bong do that
       n.bong.visible = !n.chet;
     } else if (n.quai) {
@@ -1748,9 +1767,10 @@ function danPhu(a, b, k, chieu, lv) {
   const px = -dz / L, pz = dx / L;
   const lech = lv >= 10 ? [-1, 1] : [1];
   for (const s of lech) {
-    const a2 = new THREE.Vector3(a.x + px * 0.28 * s, a.y - 0.05, a.z + pz * 0.28 * s);
-    const toa = lv >= 10 ? 0.09 * s * L : 0;
-    const b2 = new THREE.Vector3(b.x + px * (0.28 * s + toa), b.y - 0.05, b.z + pz * (0.28 * s + toa));
+    // v8h-88j: vien phu cung ra tu DAU NONG (khong ra ben hong), toa nhe ~2 do
+    const a2 = new THREE.Vector3(a.x, a.y, a.z);
+    const toa = 0.035 * s * L;
+    const b2 = new THREE.Vector3(b.x + px * toa, b.y, b.z + pz * toa);
     const f = chanDan(a2, b2);
     if (f < 1) b2.lerpVectors(a2, b2, f);
     HU.ban(a2, b2, false, f < 1 ? () => HU.bui(b2) : null, k.nv >= 0 && k.nv < 10 ? k.nv : -1, 1);
@@ -1803,7 +1823,7 @@ function ban(chieu = 1) {
   const a = dauNong(n, lat, new THREE.Vector3());
   let b;
   if (o && !o.chet) b = viTriBan(o);
-  else b = new THREE.Vector3(a.x + dx * 26, a.y + dy * 26, a.z + dz * 26);
+  else b = new THREE.Vector3(n.x + dx * 26, a.y + dy * 26, n.z + dz * 26);   // chum ve dung duong tam ngam
   // gap vat can -> dan dung o vat can, no bui tai cho, khong trung ai
   const fc = chanDan(a, b, 0.35, cungDan(chieu, a.distanceTo(b)));
   const chan = fc < 1;

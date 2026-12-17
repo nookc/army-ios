@@ -6,10 +6,10 @@ export const DAI_NONG = 0.86;   // tu bang sung toi dau nong
 let VLS = null;
 export function taoSung() {
   if (!VLS) VLS = {
-    thep: new THREE.MeshStandardMaterial({color: 0x23262a, roughness: 0.38, metalness: 0.9}),
-    nhua: new THREE.MeshStandardMaterial({color: 0x15171a, roughness: 0.75, metalness: 0.2}),
-    go: new THREE.MeshStandardMaterial({color: 0x5a3a20, roughness: 0.6, metalness: 0.05}),
-    kinh: new THREE.MeshStandardMaterial({color: 0x081018, roughness: 0.05, metalness: 1, emissive: 0x2060a0, emissiveIntensity: 0.5}),
+    thep: new THREE.MeshStandardMaterial({color: 0x23262a, roughness: 0.38, metalness: 0.9, transparent: true}),
+    nhua: new THREE.MeshStandardMaterial({color: 0x15171a, roughness: 0.75, metalness: 0.2, transparent: true}),
+    go: new THREE.MeshStandardMaterial({color: 0x5a3a20, roughness: 0.6, metalness: 0.05, transparent: true}),
+    kinh: new THREE.MeshStandardMaterial({color: 0x081018, roughness: 0.05, metalness: 1, emissive: 0x2060a0, emissiveIntensity: 0.5, transparent: true}),
   };
   const g = new THREE.Group(), t = new THREE.Group();
   g.add(t);
