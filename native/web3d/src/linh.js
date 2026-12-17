@@ -83,11 +83,13 @@ export function taoLinh(nv, eq, vx) {
   if (eq) for (const e of eq) hat = (hat * 31 + (e | 0) + 7) >>> 0;
   const lech = ((hat % 1000) / 1000 - 0.5) * 0.12;
   const S = (c, r = 0.75, m = 0, map = null) => new THREE.MeshStandardMaterial({color: c, roughness: r, metalness: m, map});
-  const ao = new THREE.Color(K.ao);
+  // v8h-88k: quan phuc linh that (mau tram, xam dat), chi giu chut mau rieng cua nhan vat o ao + bang tay
+  const tron = (c, k) => new THREE.Color(c).lerp(new THREE.Color(0x4a5140), k);
+  const ao = tron(K.ao, 0.62);
   if (eq && eq.length) ao.offsetHSL(lech, 0, 0);
   const M = {
-    da: S(K.da, 0.6), ao: S(ao, 0.8, 0, vx.vai || null), ao2: S(new THREE.Color(K.ao).multiplyScalar(0.7), 0.6, 0.2), quan: S(K.quan, 0.85, 0, vx.vai || null),
-    mu: S(K.mu, 0.45, 0.25), giay: S(0x241a12, 0.7), thep: S(0x3a3f46, 0.35, 0.85), go: S(0x6b4528, 0.7),
+    da: S(K.da, 0.6), ao: S(ao, 0.8, 0, vx.vai || null), ao2: S(0x363b2e, 0.8, 0.05), quan: S(tron(K.quan, 0.7).multiplyScalar(0.85), 0.9, 0, vx.vai || null), giap: S(0x2b3026, 0.85, 0.05),
+    mu: S(tron(K.mu, 0.72).multiplyScalar(0.8), 0.6, 0.15), giay: S(0x1c1612, 0.8), thep: S(0x3a3f46, 0.35, 0.85), go: S(0x6b4528, 0.7),
     vien: new THREE.MeshStandardMaterial({color: K.vien, emissive: K.vien, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.3}),
     mat: S(0x1a1a1a, 0.3), trang: S(0xffffff, 0.3), toc: S(K.toc || K.mu, 0.8), dai: S(0x2a2218, 0.6),
   };
@@ -108,6 +110,9 @@ export function taoLinh(nv, eq, vx) {
     dui.add(goi);
     vat(goi, H('ong', () => new THREE.CapsuleGeometry(0.075, 0.2, 4, 10)), M.quan, 0, -0.14, 0);
     const giay = vat(goi, H('giay', () => new THREE.BoxGeometry(0.15, 0.1, 0.25, 1, 1, 1)), M.giay, 0, -0.32, 0.04);
+    vat(goi, H('cogiay', () => new THREE.CylinderGeometry(0.085, 0.08, 0.14, 10)), M.giay, 0, -0.22, 0);
+    vat(goi, H('dem', () => new THREE.SphereGeometry(0.07, 8, 6)), M.giap, 0, 0.0, 0.05);
+    vat(dui, H('tui', () => new THREE.BoxGeometry(0.06, 0.13, 0.11)), M.giap, 0.09 * s, -0.16, 0);
     chan.push({dui, goi});
   }
   // than
@@ -115,8 +120,11 @@ export function taoLinh(nv, eq, vx) {
   hong.add(than);
   vat(than, H('than', () => new THREE.CapsuleGeometry(0.19, 0.24, 6, 14)), M.ao, 0, 0.24, 0).scale.set(1.05, 1, 0.78);
   vat(than, H('dai', () => new THREE.CylinderGeometry(0.2, 0.2, 0.07, 16)), M.dai, 0, 0.04, 0).scale.set(1, 1, 0.8);
-  vat(than, H('khoa', () => new THREE.BoxGeometry(0.07, 0.06, 0.02)), M.vien, 0, 0.04, 0.16);
-  vat(than, H('balo', () => new THREE.BoxGeometry(0.28, 0.3, 0.13)), M.ao2, 0, 0.27, -0.19);
+  vat(than, H('khoa', () => new THREE.BoxGeometry(0.07, 0.06, 0.02)), M.thep, 0, 0.04, 0.16);
+  vat(than, H('balo', () => new THREE.BoxGeometry(0.28, 0.3, 0.13)), M.ao2, 0, 0.27, -0.21);
+  vat(than, H('giap', () => new THREE.BoxGeometry(0.4, 0.3, 0.33)), M.giap, 0, 0.27, 0);
+  for (let i = -1; i <= 1; i++) vat(than, H('bang', () => new THREE.BoxGeometry(0.09, 0.12, 0.05)), M.ao2, i * 0.11, 0.17, 0.18);
+  for (const s of [-1, 1]) vat(than, H('quai', () => new THREE.BoxGeometry(0.07, 0.06, 0.3)), M.giap, 0.13 * s, 0.44, 0);
   // dau
   const co = new THREE.Group();
   co.position.y = 0.5;
@@ -134,7 +142,7 @@ export function taoLinh(nv, eq, vx) {
   const mu = vat(dau, H('mu', () => new THREE.SphereGeometry(0.215, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52)), M.mu, 0, 0.02, 0);
   mu.rotation.x = -0.12;
   vat(dau, H('vanh', () => new THREE.CylinderGeometry(0.23, 0.24, 0.025, 22)), M.mu, 0, 0.0, 0.03).rotation.x = -0.12;
-  vat(dau, H('kinh', () => new THREE.BoxGeometry(0.22, 0.05, 0.04)), M.vien, 0, 0.11, 0.17).rotation.x = -0.3;
+  vat(dau, H('kinh', () => new THREE.BoxGeometry(0.22, 0.05, 0.04)), M.mat, 0, 0.11, 0.17).rotation.x = -0.3;
   if (K.toc) {
     const toc = vat(dau, H('toc', () => new THREE.SphereGeometry(0.2, 14, 10, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.5)), M.toc, 0, -0.03, -0.04);
     toc.scale.set(1.05, 1.1, 1.05);
@@ -150,19 +158,24 @@ export function taoLinh(nv, eq, vx) {
     khuyu.position.y = -0.25;
     vai.add(khuyu);
     vat(khuyu, H('cang', () => new THREE.CapsuleGeometry(0.055, 0.14, 4, 10)), M.da, 0, -0.1, 0);
-    vat(khuyu, H('nam', () => new THREE.SphereGeometry(0.06, 10, 8)), M.da, 0, -0.22, 0);
+    vat(khuyu, H('nam', () => new THREE.SphereGeometry(0.06, 10, 8)), M.giay, 0, -0.22, 0);
+    vat(khuyu, H('cang2', () => new THREE.CylinderGeometry(0.06, 0.058, 0.12, 8)), M.ao, 0, -0.04, 0);
+    if (s < 0) vat(vai, H('bangtay', () => new THREE.CylinderGeometry(0.072, 0.072, 0.05, 10)), M.vien, 0, -0.1, 0);
     tay.push({vai, khuyu});
   }
   const sung = taoSung(K.sung, M);
-  sung.position.set(0, -0.22, 0.02);
-  tay[1].khuyu.add(sung);
+  // v8h-88k: sung om CHINH GIUA nguc, nong thang ra truoc mat -> dan ra thang hang voi nguoi
+  sung.position.set(0.02, 0.33, 0.24);
+  sung.scale.setScalar(1.15);
+  than.add(sung);
+  dau.scale.setScalar(0.74);
   // loe nong sung
   const loe = new THREE.Mesh(H('loe', () => new THREE.SphereGeometry(0.09, 8, 6)), new THREE.MeshBasicMaterial({color: 0xffe08a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false}));
   loe.position.set(0, 0.02, sung.userData.dau);
   sung.add(loe);
   loe.userData.giu = true;
   // gop cac manh cung 1 khop thanh 1 mesh (mau dinh) -> moi nhan vat ~12 lenh ve thay vi ~45
-  const thuong = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.72, metalness: 0.08});
+  const thuong = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.86, metalness: 0.04});
   const sang = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.4, metalness: 0.3, emissive: K.vien, emissiveIntensity: 0.35});
   const khop = [];
   goc.traverse((o) => { if (o.isGroup || o === goc) khop.push(o); });
@@ -223,12 +236,13 @@ export function taoLinh(nv, eq, vx) {
       const ngam = o.ngam ? 1 : 0;
       const gi = Math.max(0, 1 - this.gioBan / 0.12); // giat lui khi ban
       const tP = tay[1], tT = tay[0];
-      const ax = ngam ? -1.45 + gi * 0.25 : -0.55 + vung2 * 0.1 * di;
-      tP.vai.rotation.set(ax, 0, ngam ? 0.05 : -0.1);
-      tP.khuyu.rotation.set(ngam ? -0.1 : -0.9, 0, 0);
-      tT.vai.rotation.set(ngam ? -1.35 : -0.4 + vung * 0.25 * di, ngam ? -0.55 : 0, ngam ? 0.35 : 0.15);
-      tT.khuyu.rotation.set(ngam ? -0.45 : -1.1, 0, 0);
-      sung.rotation.x = Math.PI / 2 + (ngam ? -0.02 + gi * 0.25 : -0.15 - vung2 * 0.1 * di);
+      // 2 tay om sung giua nguc: tay phai nam bang sung (gan nguoi), tay trai do op lot tay (xa hon)
+      tP.vai.rotation.set(-0.55 + gi * 0.08, 0, -0.5);
+      tP.khuyu.rotation.set(-1.25, 0, 0);
+      tT.vai.rotation.set(-1.05 + gi * 0.08, 0, 0.5);
+      tT.khuyu.rotation.set(-0.55, 0, 0);
+      sung.rotation.x = -(o.cao || 0) - gi * 0.16;
+      sung.position.z = 0.24 - gi * 0.05;
       this.loe.material.opacity = gi;
       this.loe.scale.setScalar(0.7 + gi * 1.2);
       // trung dan: chop do

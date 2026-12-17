@@ -17,6 +17,7 @@ import {QUAI, LOAI_QUAI, MAU_QUAI} from './quai_goc.js';
 import {MoiTruong} from './moitruong.js';
 import {taoBoss3D, BOSS_3D} from './boss3d.js';
 import {taoSung, DAI_NONG} from './sung.js';
+import {taoLinh} from './linh.js';
 
 const MAX = 40; // 0..29 nguoi choi, 30..39 robot
 const O_NUOC = 0, O_CAT = 1, O_CO = 2, O_DUONG = 3, O_DA = 4, O_NUI = 5;
@@ -1206,9 +1207,10 @@ const TI_SUNG = 0.85;
 // bang sung: ngang hong, lech sang ben phai cua huong sung
 function tuaSung(n, out) {
   const y = n.sY ?? n.gocY;
-  return out.set(n.x + Math.sin(y) * 0.12, n.y + (n.caoThat || 1.4) * 0.5, n.z + Math.cos(y) * 0.12);
+  return out.set(n.x + Math.sin(y) * 0.12, n.y + (n.caoThat || 1.4) * 0.3, n.z + Math.cos(y) * 0.12);
 }
 function dauNong(n, lat, out) {
+  if (n.linh) { n.goc.rotation.y = n.sY ?? n.gocY; n.goc.updateMatrixWorld(true); return n.linh.dauSung(out); }
   if (n.sung) {
     const y = n.sY ?? n.gocY, p = n.sP || 0, l = DAI_NONG * TI_SUNG, c = Math.cos(p);
     tuaSung(n, out);
@@ -1547,6 +1549,35 @@ function veNguoi(t) {
       u.mat.emissiveIntensity = trung ? 6 : 2.4 + Math.sin(t * 6) * 0.4;
       u.than.material.emissive.setHex(trung ? 0x662200 : 0x000000);
       n.bong.position.set(n.x, dat + 0.03, n.z);
+      n.bong.visible = !n.chet;
+    } else if (n.linh) {
+      // nguoi 3D: than quay ve huong BAN (dang khoa muc tieu / vua ban), con lai quay theo huong chay
+      const qd = Math.hypot(n.x - (n.px ?? n.x), n.z - (n.pz ?? n.z));
+      const v = n.id === st.toi ? (toi.tocDo || 0) : qd / Math.max(0.001, dtKhung);
+      n.px = n.x; n.pz = n.z;
+      n.tocDo += (Math.min(6, v) - n.tocDo) * Math.min(1, dtKhung * 12);
+      let yM = n.gocY, pM = 0;
+      const vuaBan = t - n.banLuc < 1.4;
+      if (n.id === st.toi) {
+        const o = st.ngam >= 0 ? st.ng[st.ngam] : null;
+        if (o && !o.chet) { const b = viTriBan(o); yM = Math.atan2(b.x - n.x, b.z - n.z); pM = Math.atan2(b.y - (n.y + 1.0), Math.hypot(b.x - n.x, b.z - n.z)); }
+        else if (vuaBan) yM = st.banGoc ?? cam.yaw;
+      } else if (vuaBan) { yM = n.sMucY ?? n.gocY; pM = n.sMucP || 0; }
+      if (n.sY === undefined) { n.sY = yM; n.sP = pM; }
+      let dy = yM - n.sY;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      const kS = Math.min(1, dtKhung * 14);
+      n.sY += dy * kS; n.sP += (pM - n.sP) * kS;
+      n.goc.position.set(n.x, n.y, n.z);
+      n.goc.rotation.y = n.sY;
+      n.linh.gioBan = t - n.banLuc;
+      n.linh.chop = t - n.dauLuc;
+      n.linh.capNhat(dtKhung, {di: Math.min(1, n.tocDo / 5), bay: n.y - dat > 0.15, ngam: true, chet: n.chet, cao: n.sP});
+      if (n.sprite) n.sprite.visible = false;
+      if (n.sung) n.sung.visible = false;
+      n.loe.material.opacity = 0;
+      n.bong.position.set(n.x, dat + 0.03, n.z);
+      n.bong.scale.setScalar(Math.max(0.3, 0.7 - (n.y - dat) * 0.2));
       n.bong.visible = !n.chet;
     } else {
       n.bong.position.set(n.x, dat + 0.03, n.z);
@@ -2380,7 +2411,17 @@ function nhan(o) {
           nutChieu2.style.setProperty('--anh', 'url(' + DAN[o.nv][1].a + ')');
         }
       }
-      if (!n.robot && o.anh) datAnh(n, o.anh);
+      // v8h-88k: nguoi choi la mo hinh 3D that (khong dung hinh 2D nua)
+      if (!n.robot && n.nv >= 0 && n.linhNv !== n.nv) {
+        if (n.linh) n.goc.remove(n.linh.g);
+        n.linh = taoLinh(n.nv, null, taoVan());
+        n.linhNv = n.nv;
+        n.goc.add(n.linh.g);
+        n.caoThat = 1.55;
+        if (n.sprite) n.sprite.visible = false;
+        if (n.sung) n.sung.visible = false;
+      }
+      if (!n.robot && !n.linh && o.anh) datAnh(n, o.anh);
       break;
     }
     case 'roi':

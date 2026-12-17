@@ -52,7 +52,7 @@ export function taoRobot(vx) {
 // mau hao quang / vet bay theo nhan vat (0 Gunner .. 9 Magenta)
 const MAU_DAN = [0xffa040, 0xffd070, 0x40d8ff, 0xffe050, 0xff7a3a, 0xff5050, 0xffd060, 0xffb070, 0xd0d0d0, 0xff60e0];
 // toc do bay (o/giay): chieu 1 bay thang nhanh, chieu 2 bay vong cung cham hon (server tinh trung theo dung toc do nay)
-export const TOC_DAN = [38, 30];
+export const TOC_DAN = [28, 24];
 // do bong vong cung cua chieu 2 (nem nhu luu dan, roi xuong dung diem)
 export const cungDan = () => 0;   // v8h-88g: dan bay THANG (khong vong cung qua tuong)
 const anhDan = new Map();
@@ -287,9 +287,10 @@ export class HieuUng {
   capNhat(dt) {
     for (let i = this.dan.length - 1; i >= 0; i--) {
       const d = this.dan[i];
-      d.t += dt;
+      if (d.daVe) d.t += dt; else d.daVe = true;   // v8h-88k: khung dau tien ve dan DUNG tai dau nong (truoc day da bay 1 khung -> hien ra tren dau)
       const f = Math.min(1, d.t / d.het);
       d.m.position.lerpVectors(d.a, d.b, f);
+      d.m.scale.setScalar(0.25 + 0.75 * Math.min(1, d.t / 0.12));   // v8h-88k: dan nho o dau nong roi lon dan -> thay ro dan chui ra tu nong sung
       if (d.cung) d.m.position.y += 4 * d.cung * f * (1 - f);
       if (d.bongD) d.bongD.position.set(d.m.position.x, this.nen(d.m.position.x, d.m.position.z) + 0.05, d.m.position.z);
       if (d.goc && this.cam) {
