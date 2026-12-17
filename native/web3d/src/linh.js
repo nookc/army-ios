@@ -11,12 +11,14 @@ const KIEU = [
   {ten: 'King Kong', ao: 0x5b3b26, quan: 0x3b2a1e, mu: 0x2e2e2e, da: 0x8a6448, sung: 'bua', vien: 0xc0c0c0},
   {ten: 'Rocketer', ao: 0x8a8f96, quan: 0x40464e, mu: 0xb8312a, da: 0xf0c6a0, sung: 'ten_lua', vien: 0xffa030},
   {ten: 'Granos', ao: 0x6b4a8e, quan: 0x2f2440, mu: 0x7c5a9e, da: 0xe6bd98, sung: 'phao', vien: 0xd070ff},
-  {ten: 'Chicky', ao: 0xf2c63a, quan: 0xe08a2a, mu: 0xe23a2a, da: 0xffe7b0, sung: 'ngan', vien: 0xff6040},
+  {ten: 'Chicky', ao: 0xf2c63a, quan: 0xe08a2a, mu: 0xe23a2a, da: 0xffe7b0, sung: 'ngan', vien: 0xffb020},
   {ten: 'Tarzan', ao: 0x7a5a2a, quan: 0x4f6b2a, mu: 0x3a2412, da: 0xc98e62, sung: 'cung', vien: 0xa0e060, toc: 0x2a1a0a},
   {ten: 'Apache', ao: 0x2e5a5a, quan: 0x223636, mu: 0x1e2e2e, da: 0xe8bc94, sung: 'truong', vien: 0x60ffd0},
-  {ten: 'Magenta', ao: 0xb02a9a, quan: 0x3a1a3a, mu: 0x2a2a2a, da: 0xf4cfb0, sung: 'dien', vien: 0xff60e0, toc: 0xe8e8f0},
+  {ten: 'Magenta', ao: 0xb02a9a, quan: 0x3a1a3a, mu: 0x2a2a2a, da: 0xf4cfb0, sung: 'dien', vien: 0xff60e0, toc: 0xe8c040},
 ];
 
+// v8h-88m: net rieng cua tung nhan vat game goc
+const DANG = ['linh', 'gai', 'tho', 'khi', 'tenlua', 'bom', 'ga', 'rung', 'long', 'caoboi'];
 const hinhCache = {};
 function hinh(k, f) { return hinhCache[k] || (hinhCache[k] = f()); }
 
@@ -80,7 +82,8 @@ function taoSung(loai, M) {
 export function taoLinh(nv, eq, vx, mau) {
   const K = {...KIEU[((nv | 0) % KIEU.length + KIEU.length) % KIEU.length]};
   if (mau) for (const k of ['mu', 'ao', 'quan', 'da']) if (mau[k] != null) K[k] = mau[k];
-  if (mau && mau.mu != null) K.toc = null;
+  const dang = DANG[((nv | 0) % 10 + 10) % 10];
+  if (mau && mau.toc != null) K.toc = mau.toc;
   // trang bi doi sac mau ao 1 chut -> moi nguoi khac nhau
   let hat = 0;
   if (eq) for (const e of eq) hat = (hat * 31 + (e | 0) + 7) >>> 0;
@@ -137,14 +140,43 @@ export function taoLinh(nv, eq, vx, mau) {
     vat(dau, H('con', () => new THREE.SphereGeometry(0.018, 8, 6)), M.mat, 0.075 * s, 0.01, 0.2);
   }
   vat(dau, H('mui', () => new THREE.SphereGeometry(0.025, 8, 6)), M.da, 0, -0.04, 0.2);
-  // mu (non) + vanh
-  const mu = vat(dau, H('mu', () => new THREE.SphereGeometry(0.215, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52)), M.mu, 0, 0.02, 0);
-  mu.rotation.x = -0.12;
-  vat(dau, H('vanh', () => new THREE.CylinderGeometry(0.23, 0.24, 0.025, 22)), M.mu, 0, 0.0, 0.03).rotation.x = -0.12;
-  vat(dau, H('kinh', () => new THREE.BoxGeometry(0.22, 0.05, 0.04)), M.mat, 0, 0.11, 0.17).rotation.x = -0.3;
-  if (K.toc) {
-    const toc = vat(dau, H('toc', () => new THREE.SphereGeometry(0.2, 14, 10, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.5)), M.toc, 0, -0.03, -0.04);
-    toc.scale.set(1.05, 1.1, 1.05);
+  // dau: moi nhan vat 1 kieu rieng (mu linh, mao ga + mo, khi dot, mu cao boi + toc dai, long chim, ...)
+  const non = () => { const m = vat(dau, H('mu', () => new THREE.SphereGeometry(0.215, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52)), M.mu, 0, 0.02, 0); m.rotation.x = -0.12; return m; };
+  const tocDai = (dai) => { const t = vat(dau, H('toc' + dai, () => new THREE.SphereGeometry(0.2, 14, 10, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.55)), M.toc, 0, -0.03, -0.05); t.scale.set(1.08, dai, 1.1); };
+  if (dang === 'ga') {
+    for (let i = 0; i < 4; i++) vat(dau, H('mao' + i, () => new THREE.SphereGeometry(0.07 - i * 0.008, 10, 8)), M.mu, 0, 0.21 - i * 0.015, 0.1 - i * 0.08).scale.set(0.55, 1.25, 1);
+    const mo = vat(dau, H('mo', () => { const c = new THREE.ConeGeometry(0.06, 0.16, 8); c.rotateX(Math.PI / 2); return c; }), M.vien, 0, -0.04, 0.25);
+    vat(dau, H('yem', () => new THREE.SphereGeometry(0.035, 8, 6)), M.mu, 0, -0.13, 0.19).scale.set(0.7, 1.3, 0.7);
+    vat(than, H('duoi', () => new THREE.SphereGeometry(0.1, 10, 8)), M.mu, 0, 0.18, -0.2).scale.set(0.5, 1.3, 1.2);
+  } else if (dang === 'khi') {
+    vat(dau, H('longkhi', () => new THREE.SphereGeometry(0.212, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62)), M.ao, 0, 0.0, -0.02).rotation.x = -0.35;
+    vat(dau, H('mom', () => new THREE.SphereGeometry(0.11, 12, 10)), M.da, 0, -0.08, 0.14).scale.set(1.2, 0.85, 1);
+    for (const s of [-1, 1]) vat(dau, H('tai', () => new THREE.SphereGeometry(0.06, 8, 6)), M.da, 0.2 * s, 0.02, 0).scale.set(0.5, 1, 1);
+    vat(than, H('nguc', () => new THREE.SphereGeometry(0.15, 12, 8)), M.da, 0, 0.3, 0.1).scale.set(1.1, 1, 0.5);
+  } else if (dang === 'caoboi' || dang === 'gai') {
+    tocDai(dang === 'caoboi' ? 1.9 : 1.6);
+    if (dang === 'caoboi') {
+      vat(dau, H('chop', () => new THREE.CylinderGeometry(0.13, 0.17, 0.14, 16)), M.mu, 0, 0.2, 0);
+      vat(dau, H('vanhr', () => new THREE.CylinderGeometry(0.33, 0.33, 0.022, 24)), M.mu, 0, 0.13, 0).rotation.x = -0.08;
+    } else {
+      for (const s of [-1, 1]) vat(dau, H('no', () => new THREE.SphereGeometry(0.06, 8, 6)), M.vien, 0.07 * s, 0.2, -0.02).scale.set(1.2, 0.8, 0.6);
+    }
+  } else if (dang === 'rung') {
+    tocDai(1.5);
+    vat(dau, H('bangdau', () => new THREE.CylinderGeometry(0.204, 0.204, 0.035, 18)), M.vien, 0, 0.09, 0);
+  } else if (dang === 'long') {
+    vat(dau, H('bangdau', () => new THREE.CylinderGeometry(0.204, 0.204, 0.035, 18)), M.mu, 0, 0.09, 0);
+    for (let i = -3; i <= 3; i++) { const l = vat(dau, H('long1', () => new THREE.ConeGeometry(0.035, 0.24, 6)), i % 2 ? M.vien : M.trang, i * 0.05, 0.24 - Math.abs(i) * 0.012, -0.08); l.rotation.set(-0.35, 0, -i * 0.16); }
+    tocDai(1.3);
+  } else if (dang === 'bom') {
+    non().scale.set(1.12, 1.15, 1.12);
+    vat(dau, H('ngoi', () => new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6)), M.vien, 0, 0.27, 0);
+  } else {
+    non();
+    vat(dau, H('vanh', () => new THREE.CylinderGeometry(0.23, 0.24, 0.025, 22)), M.mu, 0, 0.0, 0.03).rotation.x = -0.12;
+    if (dang === 'tho') vat(dau, H('den', () => new THREE.SphereGeometry(0.04, 8, 6)), M.vien, 0, 0.14, 0.19);
+    else vat(dau, H('kinh', () => new THREE.BoxGeometry(0.22, 0.05, 0.04)), M.mat, 0, 0.11, 0.17).rotation.x = -0.3;
+    if (dang === 'tenlua') for (const s of [-1, 1]) { vat(than, H('binh', () => new THREE.CylinderGeometry(0.07, 0.07, 0.34, 10)), M.thep, 0.09 * s, 0.3, -0.3); vat(than, H('lua', () => new THREE.ConeGeometry(0.05, 0.12, 8)), M.vien, 0.09 * s, 0.07, -0.3).rotation.x = Math.PI; }
   }
   // tay: vai -> khuyu -> ban tay; sung gan vao tay phai
   const tay = [];
@@ -152,7 +184,8 @@ export function taoLinh(nv, eq, vx, mau) {
     const vai = new THREE.Group();
     vai.position.set(0.25 * s, 0.42, 0);
     than.add(vai);
-    vat(vai, H('canh', () => new THREE.CapsuleGeometry(0.065, 0.16, 4, 10)), M.ao, 0, -0.12, 0);
+    const canh = vat(vai, H('canh', () => new THREE.CapsuleGeometry(0.065, 0.16, 4, 10)), dang === 'rung' ? M.da : M.ao, 0, -0.12, 0);
+    if (dang === 'khi') canh.scale.set(1.5, 1.1, 1.5);
     const khuyu = new THREE.Group();
     khuyu.position.y = -0.25;
     vai.add(khuyu);

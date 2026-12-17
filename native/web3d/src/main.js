@@ -1233,6 +1233,7 @@ function latTheo(a) {
 // dau nong sung (toa do the gioi): ngang man hinh ve phia mat nhin
 const TI_SUNG = 0.85;
 // bang sung: ngang hong, lech sang ben phai cua huong sung
+const NV_TO = 1.25;   // nhan vat 3D to hon hinh 2D cu 1 chut cho de nhin
 function tuaSung(n, out) {
   const y = n.sY ?? n.gocY;
   return out.set(n.x + Math.sin(y) * 0.12, n.y + (n.caoThat || 1.4) * 0.3, n.z + Math.cos(y) * 0.12);
@@ -1600,7 +1601,7 @@ function veNguoi(t) {
       n.goc.rotation.y = n.sY;
       n.linh.gioBan = t - n.banLuc;
       n.linh.chop = t - n.dauLuc;
-      n.linh.capNhat(dtKhung, {di: Math.min(1, n.tocDo / 5), bay: n.y - dat > 0.15, ngam: true, chet: n.chet, cao: n.sP});
+      n.linh.capNhat(dtKhung, {di: Math.min(1, n.tocDo / 5), bay: n.y - dat > 0.15, ngam: vuaBan || (n.id === st.toi && st.ngam >= 0) || !n.linh.huy, chet: n.chet, cao: n.sP});
       if (n.sprite) n.sprite.visible = false;
       if (n.sung) n.sung.visible = false;
       n.loe.material.opacity = 0;
@@ -2439,16 +2440,20 @@ function nhan(o) {
           nutChieu2.style.setProperty('--anh', 'url(' + DAN[o.nv][1].a + ')');
         }
       }
-      // v8h-88l: nguoi choi = ban 3D cua DUNG nhan vat game (mau mu / ao / quan / da lay tu hinh goc + trang bi dang mac)
+      // v8h-88m: nguoi choi = DUNG hinh nhan vat game goc (kem trang bi) dung thanh khoi 3D; chua co hinh thi tam dung mo hinh chung
       if (!n.robot && n.nv >= 0) {
-        const mauA = o.anh ? mauTuAnh(o.anh) : null;
-        const khoaL = n.nv + ':' + (mauA ? [mauA.mu, mauA.ao, mauA.quan, mauA.da].join(',') : (n.linhKhoa || '').split(':')[1] || '');
-        if (n.linhKhoa !== khoaL && (mauA || !n.linh)) {
-          if (n.linh) n.goc.remove(n.linh.g);
-          n.linh = taoLinh(n.nv, null, taoVan(), mauA);
+        let moiL = null, khoaL = n.linhKhoa;
+        if (o.anh && o.anh.rgba) {
+          khoaL = 'a' + o.anh.w + 'x' + o.anh.h + ':' + o.anh.rgba.length + ':' + o.anh.rgba.slice(0, 64) + o.anh.rgba.slice(-64);
+          if (khoaL !== n.linhKhoa) { moiL = taoLinh(n.nv, null, taoVan(), mauTuAnh(o.anh)); moiL.caoThat = 1.7; }
+        }
+        if (!moiL && !n.linh) { moiL = taoLinh(n.nv, null, taoVan(), o.anh ? mauTuAnh(o.anh) : null); khoaL = 'l' + n.nv; moiL.caoThat = 1.7; }
+        if (moiL) {
+          if (n.linh) { n.goc.remove(n.linh.g); if (n.linh.huy) n.linh.huy(); }
+          n.linh = moiL;
           n.linhKhoa = khoaL;
           n.goc.add(n.linh.g);
-          n.caoThat = 1.7;
+          n.caoThat = moiL.caoThat;
           if (n.sprite) n.sprite.visible = false;
           if (n.sung) n.sung.visible = false;
         }
