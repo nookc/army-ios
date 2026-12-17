@@ -1,0 +1,71 @@
+warning: refs/tags/v8.2.8 d54010c33189bfac434d85d315ad69783be7ea9b is not a commit!
+j2c: 616 lop, 11 tep, 0 loi dich, 0 tham chieu thieu
+classes 616
+methods 4436
+literals 1750
+selectors 147
+icache 216
+loi dich 0
+tham chieu thieu:
+== bien dich (iphoneos)
+/Users/runner/work/army-ios/army-ios/native/platform/ios/App.m:566:24: warning: 'AVAudioSessionCategoryOptionAllowBluetooth' is deprecated: first deprecated in iOS 8.0 [-Wdeprecated-declarations]
+  566 |                        AVAudioSessionCategoryOptionAllowBluetooth
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                        AVAudioSessionCategoryOptionAllowBluetoothHFP
+/Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk/System/Library/Frameworks/AVFAudio.framework/Headers/AVAudioSessionTypes.h:469:2: note: 'AVAudioSessionCategoryOptionAllowBluetooth' has been explicitly marked deprecated here
+  469 |         AVAudioSessionCategoryOptionAllowBluetooth API_DEPRECATED_WITH_REPLACEMENT("AVAudioSessionCategoryOptionAllowBluetoothHFP", ios(1.0, 8.0), watchos(11.0, 11.0), tvos(17.0, 17.0), visionos(1.0, 1.0)) API_UNAVAILABLE(macos) = 0x4,
+      |         ^
+1 warning generated.
+== lien ket
+== Info.plist: Xcode 26.3 (17C529) -> DTXcode 2630, SDK iphoneos26.2 (23C57), macOS 24H241
+/Users/runner/work/army-ios/army-ios/native/platform/ios/PrivacyInfo.xcprivacy: OK
+/* com.apple.actool.compilation-results */
+/Users/runner/work/army-ios/army-ios/native/build/ios/dev/Army250.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/ios/dev/Army250.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/ios/dev/icon-info.plist
+
+co Assets.car
+total 49288
+drwxr-xr-x  11 runner  staff       352 Dec 17 15:12 .
+drwxr-xr-x   8 runner  staff       256 Dec 17 15:12 ..
+-rw-r--r--   1 runner  staff      1546 Dec 17 15:12 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff      1819 Dec 17 15:12 AppIcon60x60@3x.png
+-rwxr-xr-x   1 runner  staff   3848648 Dec 17 15:12 Army250
+-rw-r--r--   1 runner  staff  21269593 Dec 17 15:12 Army250.jar
+-rw-r--r--   1 runner  staff     90824 Dec 17 15:12 Assets.car
+-rw-r--r--   1 runner  staff      1498 Dec 17 15:12 Info.plist
+-rw-r--r--   1 runner  staff         8 Dec 17 15:12 PkgInfo
+-rw-r--r--   1 runner  staff       549 Dec 17 15:12 PrivacyInfo.xcprivacy
+drwxr-xr-x   4 runner  staff       128 Dec 17 15:12 web3d
+-rw-r--r--  1 runner  staff  24031711 Dec 17 15:12 /Users/runner/work/army-ios/army-ios/native/build/ios/Army250-Native.ipa
+== bien dich (iphonesimulator)
+/Users/runner/work/army-ios/army-ios/native/platform/ios/App.m:566:24: warning: 'AVAudioSessionCategoryOptionAllowBluetooth' is deprecated: first deprecated in iOS 8.0 [-Wdeprecated-declarations]
+  566 |                        AVAudioSessionCategoryOptionAllowBluetooth
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                        AVAudioSessionCategoryOptionAllowBluetoothHFP
+/Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/System/Library/Frameworks/AVFAudio.framework/Headers/AVAudioSessionTypes.h:469:2: note: 'AVAudioSessionCategoryOptionAllowBluetooth' has been explicitly marked deprecated here
+  469 |         AVAudioSessionCategoryOptionAllowBluetooth API_DEPRECATED_WITH_REPLACEMENT("AVAudioSessionCategoryOptionAllowBluetoothHFP", ios(1.0, 8.0), watchos(11.0, 11.0), tvos(17.0, 17.0), visionos(1.0, 1.0)) API_UNAVAILABLE(macos) = 0x4,
+      |         ^
+1 warning generated.
+== lien ket
+== Info.plist: Xcode 26.3 (17C529) -> DTXcode 2630, SDK iphonesimulator26.2 (23C57), macOS 24H241
+/Users/runner/work/army-ios/army-ios/native/platform/ios/PrivacyInfo.xcprivacy: OK
+/* com.apple.actool.compilation-results */
+/Users/runner/work/army-ios/army-ios/native/build/ios/sim/Army250.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/ios/sim/Army250.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/ios/sim/icon-info.plist
+
+co Assets.car
+total 49352
+drwxr-xr-x  11 runner  staff       352 Dec 17 15:13 .
+drwxr-xr-x   8 runner  staff       256 Dec 17 15:13 ..
+-rw-r--r--   1 runner  staff      1546 Dec 17 15:13 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff      1819 Dec 17 15:13 AppIcon60x60@3x.png
+-rwxr-xr-x   1 runner  staff   3879336 Dec 17 15:13 Army250
+-rw-r--r--   1 runner  staff  21269593 Dec 17 15:13 Army250.jar
+-rw-r--r--   1 runner  staff     90824 Dec 17 15:13 Assets.car
+-rw-r--r--   1 runner  staff      1525 Dec 17 15:13 Info.plist
+-rw-r--r--   1 runner  staff         8 Dec 17 15:13 PkgInfo
+-rw-r--r--   1 runner  staff       549 Dec 17 15:13 PrivacyInfo.xcprivacy
+drwxr-xr-x   4 runner  staff       128 Dec 17 15:13 web3d
+/Users/runner/work/army-ios/army-ios/native/build/ios/sim/Army250.app: replacing existing signature

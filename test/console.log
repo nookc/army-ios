@@ -1,0 +1,27 @@
+2026-12-17 15:17:06.931 Army250[5974:21814] [app] khoi dong 2.5.0 (102), man 320x498, iOS 26.2
+2026-12-17 15:17:06.951 Army250[5974:21814] [gc] khoi dong: 634 thu vien da nap, GC xet 1392 vung du lieu (giu 3 cua app, bo 1389 cua he thong)
+2026-12-17 15:17:06.955 Army250[5974:21897] [Boot] khoi dong coreLG.TerrainMidlet
+2026-12-17 15:17:07.134 Army250[5974:21897] [am thanh] audio/x-wav 7180 byte: ok
+2026-12-17 15:17:07.539 Army250[5974:21897] [am thanh] audio/x-wav 1834 byte: ok
+2026-12-17 15:17:07.550 Army250[5974:21897] [am thanh] audio/x-wav 2934 byte: ok
+2026-12-17 15:17:10.627 Army250[5974:21927] [Boot] giai nen san anh lon: 60 ms
+2026-12-17 15:17:13.985 Army250[5974:21827] [autotest] t1_cauhinh khung 194
+2026-12-17 15:17:17.917 Army250[5974:21827] [autotest] t2_amthanh khung 312
+2026-12-17 15:17:18.230 Army250[5974:21926] [am thanh] audio/x-wav 902214 byte: ok
+2026-12-17 15:17:23.337 Army250[5974:21827] [autotest] t3_gioithieu khung 474
+2026-12-17 15:17:28.762 Army250[5974:21827] [autotest] t4_dangnhap khung 637
+2026-12-17 15:17:28.942 Army250[5974:21814] [autotest] t4b_toan_man_hinh (cua so)
+2026-12-17 15:17:38.956 Army250[5974:21827] [autotest] toc do fps 30.1
+ram 121 MB
+2026-12-17 15:17:38.957 Army250[5974:21827] [gc] truoc khi mo ban phim: 644 thu vien da nap, GC xet 1414 vung du lieu (giu 3 cua app, bo 1411 cua he thong)
+2026-12-17 15:17:39.446 Army250[5974:21814] [app] hop nhap chu (kieu 0, toi da 500)
+2026-12-17 15:17:42.390 Army250[5974:21814] [autotest] t5_hop_nhap_ten (cua so)
+2026-12-17 15:17:42.626 Army250[5974:21814] [gc] sau khi mo ban phim: 733 thu vien da nap, GC xet 1638 vung du lieu (giu 3 cua app, bo 1635 cua he thong)
+2026-12-17 15:17:55.326 Army250[5974:21827] [autotest] tra loi hop nhap chu 'tbot6': ok
+2026-12-17 15:17:57.837 Army250[5974:21827] [autotest] t6_da_nhap_ten khung 1017
+2026-12-17 15:17:59.556 Army250[5974:21814] [app] hop nhap chu (kieu 65536, toi da 500)
+2026-12-17 15:18:02.807 Army250[5974:21814] [autotest] t7_hop_nhap_mat_khau (cua so)
+2026-12-17 15:18:02.809 Army250[5974:21814] [gc] sau khi mo ban phim: 734 thu vien da nap, GC xet 1641 vung du lieu (giu 3 cua app, bo 1638 cua he thong)
+2026-12-17 15:18:04.815 Army250[5974:21827] [gc] sau 2 hop nhap chu: 734 thu vien da nap, GC xet 1641 vung du lieu (giu 3 cua app, bo 1638 cua he thong)
+2026-12-17 15:18:04.815 Army250[5974:21827] [autotest] xong
+vn.army250.native: 5974
