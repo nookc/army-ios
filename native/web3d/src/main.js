@@ -1142,6 +1142,34 @@ function anhHD(o, d) {
   hdCache.set(khoa, kq);
   return kq;
 }
+// mau chinh cua nhan vat goc theo vung (mu / ao / quan / da) tu khung dung cua hinh game
+function mauTuAnh(o) {
+  try {
+    const s = atob(o.rgba), W = o.w, H = o.h, fw = Math.round(W / o.k), f0 = Math.min(4, o.k - 1) * fw;
+    let tren = H, duoi = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < fw; x++) if (s.charCodeAt((y * W + f0 + x) * 4 + 3) > 100) { if (y < tren) tren = y; if (y > duoi) duoi = y; }
+    if (duoi <= tren) return null;
+    const h = duoi - tren + 1;
+    const laDa = (r, g, b) => r > 170 && g > 110 && b > 70 && r > g && g >= b && r - b > 30 && r - b < 150;
+    const vung = (a, b, da) => {
+      const dem = new Map();
+      for (let y = Math.floor(tren + h * a); y < Math.min(H, Math.ceil(tren + h * b)); y++) for (let x = 0; x < fw; x++) {
+        const i = (y * W + f0 + x) * 4;
+        if (s.charCodeAt(i + 3) < 200) continue;
+        const r = s.charCodeAt(i), g = s.charCodeAt(i + 1), bl = s.charCodeAt(i + 2);
+        if (r + g + bl < 130 || laDa(r, g, bl) !== da) continue;
+        const k = (r >> 5) << 6 | (g >> 5) << 3 | (bl >> 5);
+        const e = dem.get(k) || [0, 0, 0, 0];
+        e[0]++; e[1] += r; e[2] += g; e[3] += bl;
+        dem.set(k, e);
+      }
+      let tot = null;
+      for (const e of dem.values()) if (!tot || e[0] > tot[0]) tot = e;
+      return tot && tot[0] >= 3 ? (Math.round(tot[1] / tot[0]) << 16 | Math.round(tot[2] / tot[0]) << 8 | Math.round(tot[3] / tot[0])) : null;
+    };
+    return {mu: vung(0, 0.3, false), da: vung(0, 0.75, true), ao: vung(0.42, 0.78, false), quan: vung(0.76, 1, false)};
+  } catch (e) { return null; }
+}
 // hinh nhan vat goc: game ve 6 khung (0-3 di, 4-5 dung) cua dung nhan vat + trang bi -> 1 tam anh, cat khung bang uv
 function datAnh(n, o) {
   if (!o || !o.rgba || !n.sprite) return;
@@ -2411,15 +2439,19 @@ function nhan(o) {
           nutChieu2.style.setProperty('--anh', 'url(' + DAN[o.nv][1].a + ')');
         }
       }
-      // v8h-88k: nguoi choi la mo hinh 3D that (khong dung hinh 2D nua)
-      if (!n.robot && n.nv >= 0 && n.linhNv !== n.nv) {
-        if (n.linh) n.goc.remove(n.linh.g);
-        n.linh = taoLinh(n.nv, null, taoVan());
-        n.linhNv = n.nv;
-        n.goc.add(n.linh.g);
-        n.caoThat = 1.55;
-        if (n.sprite) n.sprite.visible = false;
-        if (n.sung) n.sung.visible = false;
+      // v8h-88l: nguoi choi = ban 3D cua DUNG nhan vat game (mau mu / ao / quan / da lay tu hinh goc + trang bi dang mac)
+      if (!n.robot && n.nv >= 0) {
+        const mauA = o.anh ? mauTuAnh(o.anh) : null;
+        const khoaL = n.nv + ':' + (mauA ? [mauA.mu, mauA.ao, mauA.quan, mauA.da].join(',') : (n.linhKhoa || '').split(':')[1] || '');
+        if (n.linhKhoa !== khoaL && (mauA || !n.linh)) {
+          if (n.linh) n.goc.remove(n.linh.g);
+          n.linh = taoLinh(n.nv, null, taoVan(), mauA);
+          n.linhKhoa = khoaL;
+          n.goc.add(n.linh.g);
+          n.caoThat = 1.7;
+          if (n.sprite) n.sprite.visible = false;
+          if (n.sung) n.sung.visible = false;
+        }
       }
       if (!n.robot && !n.linh && o.anh) datAnh(n, o.anh);
       break;
