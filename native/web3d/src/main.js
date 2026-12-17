@@ -1940,35 +1940,42 @@ function khungHinh() {
     const km = Math.min(1, dt * 9);
     cam.muc.x += (mx0 - cam.muc.x) * km; cam.muc.z += (mz0 - cam.muc.z) * km; cam.muc.y += (n.y + 0.9 - cam.muc.y) * Math.min(1, dt * 7);
     const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    const pitchH = nhaTrong ? Math.max(cam.pitch, 0.78) : cam.pitch;
-    const cp2 = Math.cos(pitchH), sp2 = Math.sin(pitchH);
-    tamCam.set(cam.muc.x - Math.sin(cam.yaw) * cp2 * cam.kcHien, cam.muc.y + sp2 * cam.kcHien, cam.muc.z - Math.cos(cam.yaw) * cp2 * cam.kcHien);
-    const dat = nenTai(tamCam.x, tamCam.z) + 0.6;
-    if (tamCam.y < dat) tamCam.y = dat;
-    // camera khong chui vao nha / sau nha: do tu nguoi choi ra, gap nha thi keo camera lai gan (truoc vat can);
-    // gan qua (< 2.2) thi nang len tren mai
-    let fTot = 1, hChan = null;
-    for (let k = 1; k <= 16; k++) {
-      const f = k / 16;
-      const px = cam.muc.x + (tamCam.x - cam.muc.x) * f, py = cam.muc.y + (tamCam.y - cam.muc.y) * f, pz = cam.muc.z + (tamCam.z - cam.muc.z) * f;
-      let chan = false;
-      for (const h of nhaDs) {
-        if (h.trong) continue;
-        const dx = px - h.x, dz = pz - h.z;
-        if (dx * dx + dz * dz > 90) continue;
-        // nguoi dung sat nha -> le nho (khong coi mai hien la vat can ngay canh nguoi)
-        const ox = n.x - h.x, oz = n.z - h.z;
-        const nlx = (ox * h.cs + oz * h.sn) / h.s, nlz = (-ox * h.sn + oz * h.cs) / h.s;
-        const satNha = Math.abs(nlx) < NHA_W / 2 + 1.1 && Math.abs(nlz) < NHA_D / 2 + 1.15;
-        const le = satNha ? 0.2 : 1.0;
-        const lx = (dx * h.cs + dz * h.sn) / h.s, lz = (-dx * h.sn + dz * h.cs) / h.s;
-        if (Math.abs(lx) < NHA_W / 2 + le && Math.abs(lz) < NHA_D / 2 + le && py < h.y + 4.8 * h.s) { chan = true; hChan = h; break; }
+    // v8h-88h: nha chan tam nhin -> camera NANG LEN nhin qua mai (khong dí sat vao lung nhan vat, khong cat nha)
+    const doChan = (tam) => {
+      for (let k = 1; k <= 16; k++) {
+        const f = k / 16;
+        const px = cam.muc.x + (tam.x - cam.muc.x) * f, py = cam.muc.y + (tam.y - cam.muc.y) * f, pz = cam.muc.z + (tam.z - cam.muc.z) * f;
+        for (const h of nhaDs) {
+          if (h.trong) continue;
+          const dx = px - h.x, dz = pz - h.z;
+          if (dx * dx + dz * dz > 90) continue;
+          const ox = n.x - h.x, oz = n.z - h.z;
+          const nlx = (ox * h.cs + oz * h.sn) / h.s, nlz = (-ox * h.sn + oz * h.cs) / h.s;
+          const satNha = Math.abs(nlx) < NHA_W / 2 + 1.1 && Math.abs(nlz) < NHA_D / 2 + 1.15;
+          const le = satNha ? 0.2 : 1.0;
+          const lx = (dx * h.cs + dz * h.sn) / h.s, lz = (-dx * h.sn + dz * h.cs) / h.s;
+          if (Math.abs(lx) < NHA_W / 2 + le && Math.abs(lz) < NHA_D / 2 + le && py < h.y + 4.8 * h.s) return (k - 1) / 16;
+        }
       }
-      if (chan) { fTot = (k - 1) / 16; break; }
-    }
+      return 1;
+    };
+    const datCam = (pitch) => {
+      const c2 = Math.cos(pitch), s2 = Math.sin(pitch);
+      tamCam.set(cam.muc.x - Math.sin(cam.yaw) * c2 * cam.kcHien, cam.muc.y + s2 * cam.kcHien, cam.muc.z - Math.cos(cam.yaw) * c2 * cam.kcHien);
+      const d0 = nenTai(tamCam.x, tamCam.z) + 0.6;
+      if (tamCam.y < d0) tamCam.y = d0;
+    };
+    const pitchGoc = nhaTrong ? Math.max(cam.pitch, 0.78) : cam.pitch;
+    datCam(pitchGoc);
+    const fGoc = nhaTrong ? 1 : doChan(tamCam);
+    // bi chan cang gan thi nang cang nhieu; nang nhanh (6/s), ha cham (0,9/s) -> khong giat len xuong
+    const nangMuc = fGoc < 1 ? Math.min(1, Math.max(0, 1.15 - fGoc)) : 0;
+    cam.nang = (cam.nang || 0) + (nangMuc - (cam.nang || 0)) * Math.min(1, dt * (nangMuc > (cam.nang || 0) ? 6 : 0.9));
+    let fTot = 1;
+    if (cam.nang > 0.01) { datCam(Math.min(1.32, pitchGoc + cam.nang * 0.95)); fTot = doChan(tamCam); }
     // kc thuc = kcHien * f; f muot: gap vat can thu vao nhanh (12/s), het vat can nha ra cham (2,5/s)
     // khong cat nha de nhin xuyen nua (nhin nhu nha bien mat): camera chi rut lai gan, toi thieu 2,4 o
-    const fMuc = Math.max(fTot, Math.min(1, 2.4 / cam.kcHien));
+    const fMuc = Math.max(fTot, Math.min(1, 4.5 / cam.kcHien));
     cam.fHien = cam.fHien === undefined ? fMuc : cam.fHien + (fMuc - cam.fHien) * Math.min(1, dt * (fMuc < cam.fHien ? 12 : 2.5));
     if (cam.fHien < 0.999) tamCam.lerpVectors(cam.muc, tamCam, cam.fHien);
     // khong bao gio de camera thap hon san nha / nen da / mat dat (tranh nhin vao trong nen khi vua ra khoi nha)
