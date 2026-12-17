@@ -16,6 +16,7 @@ import {DAN} from './dan_goc.js';
 import {QUAI, LOAI_QUAI, MAU_QUAI} from './quai_goc.js';
 import {MoiTruong} from './moitruong.js';
 import {taoBoss3D, BOSS_3D} from './boss3d.js';
+import {taoSung, DAI_NONG} from './sung.js';
 
 const MAX = 40; // 0..29 nguoi choi, 30..39 robot
 const O_NUOC = 0, O_CAT = 1, O_CO = 2, O_DUONG = 3, O_DA = 4, O_NUI = 5;
@@ -1053,6 +1054,12 @@ function taoNguoi(id, laBot = false) {
     n.loe = new THREE.Sprite(new THREE.SpriteMaterial({map: taoLoe(), color: 0xffe2a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false}));
     n.loe.scale.set(0.7, 0.7, 1);
     NHAN.add(n.loe);
+    // v8h-88i: sung 3D that - nong chi dung huong ban, di chuyen thi dung yen
+    n.sung = taoSung();
+    n.sung.rotation.order = 'YXZ';
+    n.sung.scale.setScalar(TI_SUNG);
+    n.sung.visible = false;
+    NHAN.add(n.sung);
   }
   n.bong = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.7), new THREE.MeshBasicMaterial({map: bongTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2}));
   n.bong.rotation.x = -Math.PI / 2;
@@ -1194,7 +1201,19 @@ function latTheo(a) {
   return -Math.sin(a) * Math.cos(cam.yaw) + Math.cos(a) * Math.sin(cam.yaw) < 0;
 }
 // dau nong sung (toa do the gioi): ngang man hinh ve phia mat nhin
+const TI_SUNG = 0.85;
+// bang sung: ngang hong, lech sang ben phai cua huong sung
+function tuaSung(n, out) {
+  const y = n.sY ?? n.gocY;
+  return out.set(n.x - Math.cos(y) * 0.24, n.y + (n.caoThat || 1.4) * 0.42, n.z + Math.sin(y) * 0.24);
+}
 function dauNong(n, lat, out) {
+  if (n.sung) {
+    const y = n.sY ?? n.gocY, p = n.sP || 0, l = DAI_NONG * TI_SUNG, c = Math.cos(p);
+    tuaSung(n, out);
+    out.x += Math.sin(y) * c * l; out.y += Math.sin(p) * l + 0.03; out.z += Math.cos(y) * c * l;
+    return out;
+  }
   const sx = -Math.cos(cam.yaw), sz = Math.sin(cam.yaw);
   const h = lat ? -1 : 1, nx = (n.nongX ?? 0.5) * h;
   return out.set(n.x + sx * nx, n.y + (n.nongY ?? 0.65), n.z + sz * nx);
@@ -1204,6 +1223,7 @@ function xoaNguoi(id) {
   const n = st.ng[id];
   if (!n) return;
   NHAN.remove(n.goc);
+  if (n.sung) NHAN.remove(n.sung);
   if (n.sprite) { NHAN.remove(n.sprite); NHAN.remove(n.loe); n.sprite.material.dispose(); n.loe.material.dispose(); if (n.tex) n.tex.dispose(); }
   NHAN.remove(n.bong);
   n.nhan.remove();
@@ -1566,12 +1586,30 @@ function veNguoi(t) {
         n.tex.repeat.x = (lat ? -1 : 1) / n.khung;
         n.tex.offset.x = lat ? (k + 1) / n.khung : k / n.khung;
       }
-      // loe sung: dung dau nong sung cua hinh
+      // sung 3D: minh -> nong theo tam ngam (muc tieu dang khoa, khong co thi thang theo camera); nguoi khac -> huong phat ban cuoi
+      if (n.sung) {
+        let yM, pM = 0;
+        if (n.id === st.toi) {
+          const o = st.ngam >= 0 ? st.ng[st.ngam] : null;
+          yM = cam.yaw;
+          if (o && !o.chet) { const b = viTriBan(o), a = tuaSung(n, vTam); yM = Math.atan2(b.x - a.x, b.z - a.z); pM = Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)); }
+        } else { const lau = t - n.banLuc > 2.5; yM = lau ? n.gocY : (n.sMucY ?? n.gocY); pM = lau ? 0 : (n.sMucP || 0); }
+        if (n.sY === undefined) { n.sY = yM; n.sP = pM; }
+        let dy = yM - n.sY;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        const kS = Math.min(1, dtKhung * 16);
+        n.sY += dy * kS; n.sP += (pM - n.sP) * kS;
+        tuaSung(n, n.sung.position);
+        n.sung.rotation.set(-n.sP, n.sY, 0);
+        const tr = n.sung.userData.trong;
+        tr.position.z = -gi * 0.07; tr.rotation.x = -gi * 0.09;
+        n.sung.visible = !!n.tex && !n.chet;
+      }
+      // loe sung: dung dau nong sung
       const lm = n.loe.material;
       lm.opacity = gi;
       if (gi > 0) {
         dauNong(n, lat, n.loe.position);
-        n.loe.position.x += sx * lui; n.loe.position.z += sz * lui;
         n.loe.scale.setScalar(0.45 + gi * 0.8);
       }
     }
@@ -1754,6 +1792,7 @@ function ban(chieu = 1) {
   const gocBan = Math.atan2(dx, dz);
   n.h = (Math.round(gocBan / (Math.PI * 2) * 256) % 256 + 256) % 256;
   n.gocY = gocBan;
+  n.sY = gocBan; n.sP = Math.asin(Math.max(-1, Math.min(1, dy)));   // nong sung chi dung huong ban ngay luc bam
   st.banGoc = gocBan;
   // ve dan ngay tu dau nong (server chi bao trung / truot)
   // ban gan nhu thang vao man hinh -> giu mat cu (khong lat qua lat lai moi phat)
@@ -2385,7 +2424,7 @@ function nhan(o) {
       if (k && !laBot) {
         // nguoi ban quay mat ngay ve muc tieu, dan ra tu dau nong sung
         const goc = Math.atan2(b.x - k.x, b.z - k.z);
-        if (o.k !== st.toi) { k.h = (Math.round(goc / (Math.PI * 2) * 256) % 256 + 256) % 256; k.gocY = goc; k.banLuc = tn; }
+        if (o.k !== st.toi) { k.h = (Math.round(goc / (Math.PI * 2) * 256) % 256 + 256) % 256; k.gocY = goc; k.banLuc = tn; k.sMucY = k.sY = goc; k.sMucP = k.sP = Math.atan2(b.y - (k.y + 0.6), Math.hypot(b.x - k.x, b.z - k.z)); }
         const gL = o.k === st.toi ? (st.banGoc ?? goc) : goc;
         const x1L = -Math.sin(gL) * Math.cos(cam.yaw) + Math.cos(gL) * Math.sin(cam.yaw);
         const latK = k.lat !== undefined && Math.abs(x1L) <= 0.3 ? k.lat : x1L < 0;
