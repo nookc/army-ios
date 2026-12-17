@@ -201,10 +201,19 @@ export class HieuUng {
     g.position.copy(a);
     if (!goc) g.lookAt(b);
     this.scene.add(g);
+    // bong dan tren mat dat -> thay ro dan bay SAT DAT ra xa (co chieu sau), khong phai bay len troi
+    let bongD = null;
+    if (this.nen) {
+      if (!this.gBong) { this.gBong = new THREE.CircleGeometry(0.5, 14); this.gBong.rotateX(-Math.PI / 2); }
+      bongD = new THREE.Mesh(this.gBong, new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false}));
+      bongD.scale.setScalar(chieu === 2 ? 0.55 : 0.36);
+      bongD.renderOrder = 1;
+      this.scene.add(bongD);
+    }
     const kc = a.distanceTo(b);
     const toc = TOC_DAN[chieu === 2 ? 1 : 0];
     this.dan.push({m: g, a: a.clone(), b: b.clone(), t: 0, het: Math.max(0.05, kc / toc), xong, vet, vetLuc: 0, rieng: (kieu >= 0 && !laBot) || !!mauBot,
-      goc, chieu, cung: cungDan(chieu, kc), xoay: 0, kieu});
+      goc, chieu, cung: cungDan(chieu, kc), xoay: 0, kieu, bongD});
     // loe nong
     this.chop(a, laBot ? 0xff6a40 : (kieu >= 0 ? MAU_DAN[kieu] : 0xfff0a0), chieu === 2 ? 0.55 : 0.35, chieu === 2 ? 14 : 8);
   }
@@ -282,6 +291,7 @@ export class HieuUng {
       const f = Math.min(1, d.t / d.het);
       d.m.position.lerpVectors(d.a, d.b, f);
       if (d.cung) d.m.position.y += 4 * d.cung * f * (1 - f);
+      if (d.bongD) d.bongD.position.set(d.m.position.x, this.nen(d.m.position.x, d.m.position.z) + 0.05, d.m.position.z);
       if (d.goc && this.cam) {
         // huong bay tren man hinh -> quay / lat anh dan goc cho dung chieu
         const sp = d.goc.sp, o = d.goc.o;
@@ -310,6 +320,7 @@ export class HieuUng {
         this.scene.remove(d.m);
         if (d.rieng || d.vet) d.m.traverse((o) => { if (o.isMesh && o.geometry !== this.gDan) o.geometry.dispose(); if (o.material && o.material !== this.mDanVang && o.material !== this.mDanDo) o.material.dispose(); });
         this.dan.splice(i, 1);
+        if (d.bongD) { this.scene.remove(d.bongD); d.bongD.material.dispose(); }
         if (d.goc) { d.m.traverse((o) => { if (o.material) o.material.dispose(); }); }
         // chieu 2: no to hon (khoi + tia lua)
         if (d.chieu === 2) this.noChieu2(d.b, MAU_DAN[d.kieu] ?? 0xffb040);
