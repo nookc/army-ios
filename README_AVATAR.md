@@ -61,3 +61,18 @@ Thay `Bundled/Avatar258.jar` (bản đã vá `-1000`: `java -cp asm-9.7.1.jar:. 
 ## Giấy phép
 
 Mã nguồn app là GPL-3.0 (xem `LICENSE`). Phát file IPA cho người khác thì phải cho họ lấy được mã nguồn tương ứng (nhánh này). Client `Avatar258.jar` là phần riêng của server.
+
+
+## Bản 63 – mã hình rộng (12/2026)
+
+Game gốc chỉ có mã hình 16 bit (65.536 mã) và máy chủ Avatar 250 đã dùng gần hết. Từ bản 63 app nhận thêm bảng
+"mã món → 15 mã hình 32 bit" của máy chủ (kênh 119, mục 90) và tải các hình đó qua kênh 119 (mục 91 hỏi, 92 trả).
+Tư thế nào không có mã rộng thì vẽ như cũ bằng mã 16 bit.
+
+- Lớp mới: `Scripts/avatar/farmfx/AnhRong.java`.
+- `Scripts/avatar/PatchAnhRong.java` chạy **sau cùng** trên jar đã vá: thêm `AnhRong.class`, đổi 3 chỗ vẽ món đồ
+  (`fa.a`, `gr.a` × 2) sang `AnhRong.lay`, chèn `AnhRong.tin` vào đầu `TuDong.tin`, đổi số bản 62 → 63.
+  `javac --release 8 -cp <lớp của jar>:native/lib/out AnhRong.java` rồi
+  `java -cp asm.jar:asm-tree.jar:. PatchAnhRong vao.jar ra.jar AnhRong.class`.
+- Khi dựng lại jar từ nguồn (PatchFarmFx…) phải chạy lại PatchAnhRong ở bước cuối.
+- Máy chủ từ lần 247: `avatar.item.AnhRong`; trong `items.animation` khung có thêm `"x": <mã ≥ 100000>`.
