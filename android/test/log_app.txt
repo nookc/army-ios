@@ -1,0 +1,22 @@
+--------- beginning of system
+--------- beginning of main
+--------- beginning of kernel
+12-18 23:52:16.210  2742  2742 I Avatar  : [app] activity tao (game chua chay)
+12-18 23:52:16.367  2742  2742 I Avatar  : [app] le an toan: trai 0 phai 0 duoi 0 (diem game)
+12-18 23:52:16.368  2742  2742 I Avatar  : [app] khoi dong main.GameMidlet (Android), man 544x258, jar 91268912 byte
+12-18 23:52:16.368  2742  2742 I Avatar  : [app] vao game HD: man 544x258 net x4 (view 2280x1080), kho anh 123 MB
+12-18 23:52:16.369  2742  2742 I Avatar  : [bocuc] canvas 0 0 2280 1080 aa 0 0 game 544 258
+12-18 23:52:16.392  2742  2769 I Avatar  : [app] luong game bat dau
+12-18 23:52:16.394  2742  2769 I Avatar  : [Boot] khoi dong main.GameMidlet
+12-18 23:52:19.792  2742  2774 I Avatar  : [Boot] giai nen san anh lon: 1 ms
+12-18 23:52:20.459  2742  2772 I Avatar  : index: 25
+12-18 23:52:30.151  2742  2772 I Avatar  : clickNewGame: false    1
+12-18 23:52:32.426  2742  2769 I Avatar  : [hd] may ve cham (62581 us/khung) -> tat hau ky canh
+12-18 23:52:44.001  2742  2769 I Avatar  : [hd] may ve cham (53473 us/khung) -> giam do net xuong x3
+12-18 23:52:47.607  2851  2851 I Avatar  : [app] activity tao (game chua chay)
+12-18 23:52:47.684  2851  2851 I Avatar  : [app] le an toan: trai 0 phai 0 duoi 0 (diem game)
+12-18 23:52:47.695  2851  2851 I Avatar  : [app] khoi dong main.GameMidlet (Android), man 270x570, jar 91268912 byte
+12-18 23:52:47.696  2851  2851 I Avatar  : [app] vao game HD: man 270x570 net x4 (view 1080x2280), kho anh 123 MB
+12-18 23:52:47.696  2851  2851 I Avatar  : [bocuc] canvas 0 0 1080 2280 aa 0 0 game 270 570
+12-18 23:52:47.783  2851  2877 I Avatar  : [app] luong game bat dau
+12-18 23:52:47.826  2851  2877 I Avatar  : [Boot] khoi dong main.GameMidlet
