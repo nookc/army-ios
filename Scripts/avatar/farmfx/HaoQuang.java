@@ -18,9 +18,13 @@ public final class HaoQuang {
     private HaoQuang() {
     }
 
-    /** mon dang ve la hao quang co khung (fa) */
+    /**
+     * mon dang ve la hao quang co khung (fa).
+     * Ban 65: hao quang co KHUNG DONG rieng (may chu gui danh sach khung - hao quang lua SSS) da tu chuyen dong -> ve nguyen ban, khong them phap
+     * phong / dai sang quet / sao (dai sang quet lam hao quang den bac thanh xam, mau khac thi nhat di).
+     */
     static boolean la(ld p) {
-        return bat && p != null && p.j == 3 && p instanceof fa;
+        return bat && p != null && p.j == 3 && p instanceof fa && !AnhRong.coDong(((fa) p).g);
     }
 
     /** sau khi ve anh hao quang (fa.a(g, khung, x, y, lat)): dom sao lap lanh trong khung anh */

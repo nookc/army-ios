@@ -56,6 +56,19 @@ public final class AnhRong {
         return ma >= 100000 ? hinh(ma) : fx.b((short) ma);
     }
 
+    /** ban 65: mon nay co danh sach khung dong (may chu gui) khong - HaoQuang hoi de khong chong them hieu ung cua app len hao quang da tu chuyen dong */
+    static boolean coDong(int maMon) {
+        try {
+            if (dong.isEmpty()) {
+                return false;
+            }
+            int[] d = (int[]) dong.get(new Integer(maMon));
+            return d != null && d.length >= 3 && d[0] > 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** khung hien tai (theo thoi gian) cua mon co danh sach khung ; null = mon khong co danh sach / chua tai du khung */
     static f khungDong(Integer k) {
         int[] d = (int[]) dong.get(k);
