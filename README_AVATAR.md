@@ -76,3 +76,10 @@ Tư thế nào không có mã rộng thì vẽ như cũ bằng mã 16 bit.
   `java -cp asm.jar:asm-tree.jar:. PatchAnhRong vao.jar ra.jar AnhRong.class`.
 - Khi dựng lại jar từ nguồn (PatchFarmFx…) phải chạy lại PatchAnhRong ở bước cuối.
 - Máy chủ từ lần 247: `avatar.item.AnhRong`; trong `items.animation` khung có thêm `"x": <mã ≥ 100000>`.
+
+
+## Ban 64 (20/12/2026) - o ruong / bang do hien dung hinh mon ma rong
+- Mon doi mau (ma hinh rong, may chu lan 255+) dung chung bieu tuong 16 bit voi mon goc -> o Ruong do, bang nang cap, cua hang... hien giong nhau.
+- OAnh.ve (o ruong / cua hang): mon co ma rong ve bang hinh that (AnhRong.cuaMon), vua kin o.
+- ld.a(Graphics, x, y, neo) (moi cho ve bieu tuong mon): dau ham goi OAnh.veRong -> ve hinh that to bang bieu tuong cu. Hinh chua tai xong thi ve bieu tuong cu.
+- Va jar: Scripts/avatar/PatchBan64.java (TpMo ";ban=" 63 -> 64 ; ld.a) + bien dich lai farmfx/AnhRong.java, farmfx/OAnh.java, chep de vao Bundled/Avatar258.jar.

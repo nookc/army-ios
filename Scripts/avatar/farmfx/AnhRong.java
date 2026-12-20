@@ -30,6 +30,26 @@ public final class AnhRong {
         return fx.b(ThuMuot.anh(p.c[tuThe], g));
     }
 
+    /** ban 64: hinh ma rong dau tien cua mon (de ve o ruong / cua hang) ; null = mon khong co ma rong. Hinh chua tai xong thi f.d = -1 (da hoi may chu). */
+    public static f cuaMon(int id) {
+        try {
+            if (bang.isEmpty()) {
+                return null;
+            }
+            int[] x = (int[]) bang.get(new Integer(id));
+            if (x == null) {
+                return null;
+            }
+            for (int k = 0; k < x.length; k++) {
+                if (x[k] != 0) {
+                    return hinh(x[k]);
+                }
+            }
+        } catch (Throwable t) {
+        }
+        return null;
+    }
+
     static f hinh(int ma) {
         Integer k = new Integer(ma);
         f a = (f) anh.get(k);

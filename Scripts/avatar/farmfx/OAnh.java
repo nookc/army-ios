@@ -155,7 +155,10 @@ public final class OAnh {
         // thuong" ; 02:48: "admin co the chinh onl luon duoc, quan ao canh j co the chinh kich co luon"): co hinh = % o, may chu gui (S_O_CO):
         // mac dinh canh (lop 5, 6) / thu (lop -1) kin o, mon khac co goc ; quan tri dat rieng tung mon tren trang "Sua mon do"
         Object rieng = CO.isEmpty() ? null : CO.get(new Integer(p.g));
-        int pt = rieng != null ? ((Integer) rieng).intValue() : (p.j == 5 || p.j == 6) ? coCanh : p.j == -1 ? coThu : coKhac;
+        // ban 64 (quan tri 20/12: "o ruong hien giong nhau, lam phai cho no hien thi dung"): mon co MA HINH RONG (do doi mau lan 255+: cung 1 bieu tuong
+        // 16 bit voi mon goc) -> o ruong ve bang HINH THAT cua mon, vua kin o. Hinh chua tai xong: ve bieu tuong cu khung nay, tai xong tu doi.
+        f rong = AnhRong.cuaMon(p.g);
+        int pt = rieng != null ? ((Integer) rieng).intValue() : rong != null ? 100 : (p.j == 5 || p.j == 6) ? coCanh : p.j == -1 ? coThu : coKhac;
         if (pt <= 0) {
             return false;
         }
@@ -163,7 +166,16 @@ public final class OAnh {
             f chon = null;
             int[] hc = null;
             int dienTich = 0;
-            if (p instanceof fa) {
+            if (rong != null) {
+                if (rong.d == -1 || rong.a == null || rong.b <= 0 || rong.c <= 0) {
+                    return false;
+                }
+                hc = hop(rong.a);
+                if (hc == null) {
+                    return false;
+                }
+                chon = rong;
+            } else if (p instanceof fa) {
                 short[] c = ((fa) p).c;
                 if (c != null && c.length > 0) {
                     f a = anh(c[0]);
@@ -175,7 +187,7 @@ public final class OAnh {
                     }
                 }
             }
-            if (p.g >= 2000) {
+            if (rong == null && p.g >= 2000) {
                 f a = anh(p.h);
                 int[] h = a == null ? null : hop(a.a);
                 // bieu tuong rieng ve ky hon hinh dong (vd the, hop qua, bieu tuong thu cuoi): dung khi hinh dong qua nho
@@ -192,7 +204,7 @@ public final class OAnh {
                 return false;
             }
             int q = o * pt * 256 / 100 / (hc[2] > hc[3] ? hc[2] : hc[3]);
-            if (rieng == null && q > 2 * 256) {
+            if (rieng == null && rong == null && q > 2 * 256) {
                 return false;       // mac dinh: hinh ve diem nho (phai phong qua 2 lan) phong to se vo khoi -> ve nhu cu ; dat rieng thi theo so da dat
             }
             if (q > PHONG_MAX * 256) {
@@ -208,6 +220,63 @@ public final class OAnh {
                 return true;
             }
             Image n = javaPhong(chon.a, hc, q);
+            if (n == null) {
+                return false;
+            }
+            g.drawImage(n, cx, cy, 3);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /**
+     * Ban 64: ld.a(Graphics, x, y, neo) - noi MOI cho trong game ve BIEU TUONG mon (bang nang cap, cua hang NPC, danh sach qua, quay so, giao dich...).
+     * Mon co ma hinh rong (do doi mau: bieu tuong 16 bit dung chung voi mon goc) -> ve hinh that cua mon, to bang bieu tuong cu, cung cho neo.
+     * false = khong phai mon ma rong / hinh chua tai xong -> ve bieu tuong cu nhu truoc.
+     */
+    public static boolean veRong(ld p, Graphics g, int x, int y, int neo) {
+        try {
+            if (p == null || g == null || p.g < 2000) {
+                return false;
+            }
+            f rong = AnhRong.cuaMon(p.g);
+            if (rong == null || rong.d == -1 || rong.a == null || rong.b <= 0 || rong.c <= 0) {
+                return false;
+            }
+            int[] hc = hop(rong.a);
+            if (hc == null) {
+                return false;
+            }
+            int o = dp.e - 2 * LE * gy.Y, bw = o, bh = o;
+            f ic = anh(p.h);
+            if (ic != null) {
+                bw = ic.b;
+                bh = ic.c;
+            }
+            int to = bw > bh ? bw : bh;
+            if (to > o && o >= 6) {
+                to = o;
+            }
+            if (to < 6) {
+                return false;
+            }
+            int cx = (neo & 1) != 0 ? x : (neo & 8) != 0 ? x - bw / 2 : x + bw / 2;
+            int cy = (neo & 2) != 0 ? y : (neo & 32) != 0 ? y - bh / 2 : y + bh / 2;
+            int q = to * 256 / (hc[2] > hc[3] ? hc[2] : hc[3]);
+            if (q > PHONG_MAX * 256) {
+                q = PHONG_MAX * 256;
+            }
+            if (q >= 248 && q <= 264) {
+                g.drawRegion(rong.a, hc[0], hc[1], hc[2], hc[3], 0, cx, cy, 3);
+                return true;
+            }
+            if (thuPhong(g)) {
+                g.setStrokeStyle(0x47000000 | (q & 0xFFFF));
+                g.drawRegion(rong.a, hc[0], hc[1], hc[2], hc[3], 0, cx, cy, 3);
+                return true;
+            }
+            Image n = javaPhong(rong.a, hc, q);
             if (n == null) {
                 return false;
             }
