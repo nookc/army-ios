@@ -83,3 +83,7 @@ Tư thế nào không có mã rộng thì vẽ như cũ bằng mã 16 bit.
 - OAnh.ve (o ruong / cua hang): mon co ma rong ve bang hinh that (AnhRong.cuaMon), vua kin o.
 - ld.a(Graphics, x, y, neo) (moi cho ve bieu tuong mon): dau ham goi OAnh.veRong -> ve hinh that to bang bieu tuong cu. Hinh chua tai xong thi ve bieu tuong cu.
 - Va jar: Scripts/avatar/PatchBan64.java (TpMo ";ban=" 63 -> 64 ; ld.a) + bien dich lai farmfx/AnhRong.java, farmfx/OAnh.java, chep de vao Bundled/Avatar258.jar.
+- KHUNG DONG (kenh 119 muc 93 = S_DONG, may chu lan 266+): may chu gui "ma mon -> {ms moi khung, danh sach ma hinh}" ; AnhRong.lay ve mon do bang cac
+  hinh nay lan luot theo THOI GIAN o moi tu the (hao quang lua 10 khung, canh 3D theo so khung quan tri chon). Ma hinh < 100000 = ma 16 bit cua game
+  (fx.b), con lai la ma rong. Chi chay khi da tai du moi khung ; chua du / may chu cu thi ve nhu truoc. Hinh ma rong lau khong dung (2 phut, khi co
+  tu 160 hinh) tu bo khoi bo nho. Moi mon chay cung 1 dong ho (nay / ms) -> 2 lop truoc / sau cua 1 hao quang luon khop khung.
