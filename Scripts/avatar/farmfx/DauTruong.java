@@ -912,6 +912,13 @@ public final class DauTruong {
     }
 
     // ================================================================ hieu ung co ban
+    /** hat vet khoi / lua rai theo tung khung hinh: khung xen giua 2 nhip khong rai them (day y nhu ban 20 hinh/giay) */
+    static void vet(int x, int y, int vx, int vy, int song, int mau, int co, int z) {
+        if (!NoiKhung.phu) {
+            hat(x, y, vx, vy, song, mau, co, z);
+        }
+    }
+
     static void hat(int x, int y, int vx, int vy, int song, int mau, int co, int z) {
         int i = trong(hOn);
         if (i < 0) {
@@ -1185,7 +1192,7 @@ public final class DauTruong {
             }
             sang(g, 3, 2, x, y - 4);
             if (rnd(0, 6) == 0) {
-                hat(x + rnd(-2, 3), y - 8, rnd(-6, 7), rnd(-40, -20), 500, 3, 1, 0);
+                vet(x + rnd(-2, 3), y - 8, rnd(-6, 7), rnd(-40, -20), 500, 3, 1, 0);
             }
         }
     }
@@ -1317,8 +1324,16 @@ public final class DauTruong {
         if (bChet[k] != 0) {
             return true;                          // da ha: an cho toi khi hoi sinh
         }
-        Image im = bAnh[k];
-        if (im == null || t - bAnhLuc[k] > 110) {
+        boolean thang = HdUi.hd();                // ban 66: app HD ve thang boss to gap doi bang hinh net cao (xem veThang)
+        if (thang && (bTop[k] == 0 || t - bAnhLuc[k] > 1500)) {
+            bAnhLuc[k] = t;
+            int d = doDinh(h);
+            if (d > 0) {
+                bTop[k] = d;
+            }
+        }
+        Image im = thang ? null : bAnh[k];
+        if (!thang && (im == null || t - bAnhLuc[k] > 110)) {
             Image moi = phongTo(h);
             if (moi != null) {
                 bAnh[k] = moi;
@@ -1338,7 +1353,12 @@ public final class DauTruong {
             g.drawImage(ir.r, x - 6, y, 3);
             g.drawImage(ir.r, x + 6, y, 3);
         }
-        if (im != null) {
+        if (thang) {
+            veThang(h, g, x + rx, y - 4, k == muc);
+            if (t - bChop[k] < 90) {
+                sang(g, 4, 5, x, y - 40);
+            }
+        } else if (im != null) {
             Image vi = bVien[k];
             if (vi != null) {                              // vien sang 1px quanh boss -> noi bat giua dam dong
                 g.drawImage(vi, x + rx - 1, y + 6 - bob, 33);
@@ -1373,6 +1393,56 @@ public final class DauTruong {
             h.O.a(g);
         }
         return true;
+    }
+
+    /**
+     * Ban 66 (quan tri 23/12 02:19 "xem thu co cho nao lag lag"): truoc day app dung lai anh boss 9 lan / giay (ve nho 60 x 76, tach nen tim, Scale2x,
+     * Scale3x -> 2 anh 360 x 456, roi may HD phong tiep len x4): 3 con boss an gan nua thoi gian ve (dau truong chi con ~20 khung / giay, hinh boss lai vo hat).
+     * Nay may HD phong ca nhan vat gap doi quanh chan luc ve (Graphics.setStrokeStyle 0x51 / 0x52 / 0x53): tung manh do lay hinh net cao, nho lai, khung sau chi dan.
+     */
+    static void veThang(hn h, Graphics g, int x, int y, boolean chon) {
+        if (imSang != null) {                         // vung sang sau lung: do = con dang ngam, vang = con khac (thay vien 1 diem)
+            g.setStrokeStyle(0x47000000 | 660);
+            g.drawRegion(imSang, 92, (chon ? 6 : 2) * 48, 48, 48, 0, x, y - 38, 3);
+        }
+        fh o = h.O;
+        h.O = null;
+        g.setStrokeStyle(0x52000000 | (x & 0xFFFFFF));
+        g.setStrokeStyle(0x53000000 | (y & 0xFFFFFF));
+        g.setStrokeStyle(0x51000000 | 512);
+        try {
+            h.a(g, x, y, false);
+        } catch (Throwable e) {
+        }
+        g.setStrokeStyle(0x51000000);
+        h.O = o;
+    }
+
+    /** hang dau tien co hinh cua boss (don vi nhu phongTop: diem anh logic trong anh to gap doi), 0 = khong do duoc */
+    static int doDinh(hn h) {
+        try {
+            if (bBuf == null) {
+                bBuf = Image.createImage(BW, BH);
+                bBufG = bBuf.getGraphics();
+                bPx = new int[BW * BH];
+            }
+            bBufG.setClip(0, 0, BW, BH);
+            bBufG.setColor(0xFF00FF);
+            bBufG.fillRect(0, 0, BW, BH);
+            fh o = h.O;
+            h.O = null;
+            h.a(bBufG, BW / 2, BH - 5, false);
+            h.O = o;
+            bBuf.getRGB(bPx, 0, BW, 0, 0, BW, BH);
+            for (int i = 0; i < BW * BH; i++) {
+                int c = bPx[i];
+                if (((c >> 16) & 255) < 200 || (c & 255) < 200 || ((c >> 8) & 255) > 60) {
+                    return i / BW * 2 + 1;
+                }
+            }
+        } catch (Throwable e) {
+        }
+        return 0;
     }
 
     /** bong cua anh boss vua phong to (moi diem khong trong suot -> mau vien) */
@@ -1489,6 +1559,8 @@ public final class DauTruong {
                 bBuf = Image.createImage(BW, BH);
                 bBufG = bBuf.getGraphics();
                 bPx = new int[BW * BH];
+            }
+            if (bOut == null) {
                 bOut = new int[BW * BH * 4];
                 bSrc = new int[BW * BH];
             }
@@ -1618,7 +1690,7 @@ public final class DauTruong {
         // cap 10 Hoa than: lua + tan lua boc quanh sung lien tuc
         if (lv >= 10 && rnd(0, 3) == 0) {
             int fx = gx0 + rnd(tCW / 6, tCW * 5 / 6), fy = hy - tAY + rnd(tCH / 5, tCH * 4 / 5);
-            hat(fx, fy, rnd(-12, 13), rnd(-70, -25), rnd(350, 650), rnd(0, 3) == 0 ? 2 : rnd(0, 2) == 0 ? 3 : 6, rnd(1, 4), 0);
+            vet(fx, fy, rnd(-12, 13), rnd(-70, -25), rnd(350, 650), rnd(0, 3) == 0 ? 2 : rnd(0, 2) == 0 ? 3 : 6, rnd(1, 4), 0);
         }
         if (lv >= 10 && ((now() / 90 + (h.w & 7)) & 1) == 0) {
             sang(g, 6, 2, gx0 + tCW / 2, hy - tAY + tCH / 2);
@@ -1725,10 +1797,12 @@ public final class DauTruong {
                 hOn[i] = false;
                 continue;
             }
-            hX[i] += hVX[i] * 16 / 20;
-            hY[i] += hVY[i] * 16 / 20;
-            hVY[i] += 9;
-            hVX[i] = hVX[i] * 96 / 100;
+            if (!NoiKhung.phu) {                    // ban 66: khung xen giua 2 nhip khong day hat (toc do bay nhu cu)
+                hX[i] += hVX[i] * 16 / 20;
+                hY[i] += hVY[i] * 16 / 20;
+                hVY[i] += 9;
+                hVX[i] = hVX[i] * 96 / 100;
+            }
             int x = hX[i] >> 4, y = hY[i] >> 4;
             int c = hCo[i];
             if (e > hSong[i] * 2 / 3 && c > 0) {
@@ -1781,7 +1855,7 @@ public final class DauTruong {
             }
             sang(g, 0, 2 + big, x, y);
             if ((e / 40) % 2 == 0) {
-                hat(x + rnd(-3, 4), y + rnd(-3, 4), rnd(-10, 11), rnd(-10, 11), 300, 0, 1, 0);
+                vet(x + rnd(-3, 4), y + rnd(-3, 4), rnd(-10, 11), rnd(-10, 11), 300, 0, 1, 0);
             }
         } else if (gg == 1) {        // laser: tia sang dai + dau dan
             int tx = x0 + (x1 - x0) * Math.max(0, p - 280) / 1024, ty = y0 + (y1 - y0) * Math.max(0, p - 280) / 1024;
@@ -1815,7 +1889,7 @@ public final class DauTruong {
                 sang(g, 2, 1 + big, x, y);
             }
             for (int k = 0; k < 2; k++) {
-                hat(x + rnd(-3, 4), y + rnd(-3, 4), rnd(-25, 26) - (x1 - x0) / 20, rnd(-30, 5), rnd(250, 450), k == 0 ? 3 : 6, rnd(2, 4), 0);
+                vet(x + rnd(-3, 4), y + rnd(-3, 4), rnd(-25, 26) - (x1 - x0) / 20, rnd(-30, 5), rnd(250, 450), k == 0 ? 3 : 6, rnd(2, 4), 0);
             }
         }
     }
@@ -1868,7 +1942,7 @@ public final class DauTruong {
                 sang(g, 4, 1 + e * 2 / 380, x0, y0);
                 if (rnd(0, 2) == 0) {
                     int a = rnd(0, 64);
-                    hat(x0 + (CayRongSin(a) * 26 >> 10), y0 + (CayRongSin(a + 16) * 26 >> 10), -(CayRongSin(a) * 60 >> 10), -(CayRongSin(a + 16) * 60 >> 10), 250, 1, 2, 0);
+                    vet(x0 + (CayRongSin(a) * 26 >> 10), y0 + (CayRongSin(a + 16) * 26 >> 10), -(CayRongSin(a) * 60 >> 10), -(CayRongSin(a + 16) * 60 >> 10), 250, 1, 2, 0);
                 }
             } else if (e < 1150) {
                 int w = 4 + lv / 2 + ((e / 40) % 2);
@@ -1885,7 +1959,7 @@ public final class DauTruong {
                 sang(g, 4, 3, bx, tamY);
                 sang(g, 1, 3 + to, x0, y0);
                 if ((e / 60) % 2 == 0) {
-                    hat(bx, tamY, rnd(-120, 121), rnd(-140, 21), 400, rnd(0, 2) == 0 ? 1 : 4, rnd(2, 4), 0);
+                    vet(bx, tamY, rnd(-120, 121), rnd(-140, 21), 400, rnd(0, 2) == 0 ? 1 : 4, rnd(2, 4), 0);
                     chop(viTri(cBoss[i]));
                 }
                 if (cAi[i] == main.GameMidlet.i.w) {
@@ -1932,7 +2006,7 @@ public final class DauTruong {
                     sang(g, 4, 1 + to, x, y);
                 }
                 if (k % 4 == 0 && rnd(0, 3) == 0) {
-                    hat(x, y, rnd(-30, 31), rnd(-40, 11), 450, k % 8 == 0 ? 6 : 3, rnd(2, 4), 0);
+                    vet(x, y, rnd(-30, 31), rnd(-40, 11), 450, k % 8 == 0 ? 6 : 3, rnd(2, 4), 0);
                 }
             }
         }

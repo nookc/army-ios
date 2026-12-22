@@ -543,6 +543,68 @@ public final class KeyTap {
         return keoNgang || ax >= ay ? 0 : dy;
     }
 
+    // ------------------------------------------------------------ ban 66: HANG DOI CHAM (PatchCham66)
+    // Luong su kien chi xep nhan / keo / nha vao day; vong lap game lay ra o DAU moi nhip. Truoc day co "vua cham" dat thang giua chung roi bi vong lap
+    // xoa o cuoi nhip -> cu cham roi dung luc do la mat; nhan + nha trong cung 1 nhip thi danh sach chon nham mon cu.
+    private static final int HD_N = 32;
+    private static final int[] hdL = new int[HD_N], hdX = new int[HD_N], hdY = new int[HD_N];
+    private static int hdDau, hdCuoi;
+    private static final Object hdKhoa = new Object();
+
+    /** main.a.pointerPressed (0) / pointerDragged (1) / pointerReleased (2) */
+    public static void xep(int loai, int x, int y) {
+        synchronized (hdKhoa) {
+            int truoc = (hdCuoi + HD_N - 1) % HD_N;
+            if (loai == 1 && hdDau != hdCuoi && hdL[truoc] == 1) {
+                hdX[truoc] = x;                 // keo lien tiep: chi can diem moi nhat
+                hdY[truoc] = y;
+                return;
+            }
+            int sau = (hdCuoi + 1) % HD_N;
+            if (sau == hdDau) {                 // vong lap dung lau (tai ban do...): bo su kien cu nhat
+                hdDau = (hdDau + 1) % HD_N;
+            }
+            hdL[hdCuoi] = loai;
+            hdX[hdCuoi] = x;
+            hdY[hdCuoi] = y;
+            hdCuoi = sau;
+        }
+    }
+
+    /** dau vong lap main.a.run: dua su kien cham vao game, moi nhip nhieu nhat 1 lan nhan HOAC 1 lan nha (keo thi gop) */
+    public static void dauNhip() {
+        boolean da = false;
+        while (true) {
+            int l, x, y;
+            synchronized (hdKhoa) {
+                if (hdDau == hdCuoi) {
+                    return;
+                }
+                l = hdL[hdDau];
+                if (l != 1) {
+                    if (da) {
+                        return;                 // de nhip sau
+                    }
+                    da = true;
+                }
+                x = hdX[hdDau];
+                y = hdY[hdDau];
+                hdDau = (hdDau + 1) % HD_N;
+            }
+            main.a c = main.a.a;
+            if (c == null) {
+                return;
+            }
+            if (l == 0) {
+                c.nhipBam(x, y);
+            } else if (l == 1) {
+                c.nhipKeo(x, y);
+            } else {
+                c.nhipNha(x, y);
+            }
+        }
+    }
+
     public static void g(int x, int y) {
         keoNgang = false;                // lan cham moi: chua keo ngang
         if (HdUi.chamNgoaiChat(x, y)) {

@@ -34,6 +34,9 @@ public class Graphics {
     int hdChanK;
     /** Avatar ban 61: lan drawRegion KE TIEP ve phong / thu theo he so hdPhong / 256 (lay mau min tu diem anh that), C doc roi xoa */
     int hdPhong;
+    /** Avatar ban 66: moi lan ve ANH ke tiep deu phong hdVq / 256 quanh diem (hdVx, hdVy) - ca nhan vat (boss dau truong to gap doi) ve thang bang
+     *  hinh net cao tung manh, khong phai dung lai anh. 0 = tat */
+    int hdVq, hdVx, hdVy;
 
     Graphics(Image target) {
         img = target;
@@ -66,6 +69,7 @@ public class Graphics {
         hdKieu = 0;
         hdChan = Integer.MIN_VALUE;
         hdChanK = 0;
+        hdVq = 0;
         font = Font.getDefaultFont();
     }
 
@@ -171,6 +175,18 @@ public class Graphics {
         if ((s >>> 24) == 0x50) {
             // May HD (ban 66): bit 0 = khung sap ve la khung xen giua 2 nhip logic (NoiKhung) - hau ky canh dung lai bo dem loa cua khung truoc
             hdCanh(s);
+            return;
+        }
+        if ((s >>> 24) == 0x51) {
+            hdVq = s & 0xFFFF;                  // ban 66: phong ca nhan vat (0 = thoi)
+            return;
+        }
+        if ((s >>> 24) == 0x52) {
+            hdVx = (s << 8) >> 8;               // tam phong (toa do nhu khi ve, 24 bit co dau)
+            return;
+        }
+        if ((s >>> 24) == 0x53) {
+            hdVy = (s << 8) >> 8;
             return;
         }
         if ((s >>> 24) == 0x4D) {

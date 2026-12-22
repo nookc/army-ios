@@ -14,7 +14,7 @@
 #include <unistd.h>
 
 #define HD_SLOTS 8192
-#define HD_BIG_MAX 9000000          /* anh net cao lon nhat (diem anh) - lon hon thi giam he so */
+#define HD_BIG_MAX 11000000         /* anh net cao lon nhat (diem anh) - lon hon thi giam he so */
 #define HD_SYNC_PX 2500             /* anh logic nho hon muc nay: lam ngay trong luong ve (neu con han muc khung) */
 #define HD_SYNC_US 3000             /* han muc lam ngay moi khung (micro giay) */
 
@@ -241,7 +241,7 @@ static void hd_put(hd_ent *e) { __atomic_sub_fetch(&e->pins, 1, __ATOMIC_SEQ_CST
 #define RL_DEU 32            /* tu bang nay diem lien nhau cung 1 mau: giu 1 diem */
 static int hd_rl_con;           /* so anh con duoc nen trong khung nay */
 
-/* ep = 1: luon nen (khung giao dien) ; 0: chi nen khi bot duoc tu 22% bo nho */
+/* ep = 1: luon nen (khung giao dien) ; 0: chi nen khi bot duoc tu 7% bo nho */
 static uint32_t *hd_rl_make(const uint32_t *px, int w, int h, int ep, size_t *byte) {
     if (w < 8 || w > 32760 || h < 8) return 0;
     size_t nd = 0, np = 0;
@@ -323,7 +323,7 @@ static uint32_t *hd_rl_make(const uint32_t *px, int w, int h, int ep, size_t *by
             nd = d;
             np = p;
             size_t tong = 2 + (size_t)h * 2 + nd + np;
-            if (!ep && tong * 4 * 100 > (size_t)w * h * 4 * 78) return 0;          /* loi chua toi 22%: khong nen */
+            if (!ep && tong * 100 > (size_t)w * h * 93) return 0;          /* loi chua toi 7%: khong nen (nen con ve nhanh hon: doan dac chi chep, khong tron - nen dau truong) */
             rl = (uint32_t *)malloc(tong * 4);
             if (!rl) return 0;
             *byte = tong * 4;

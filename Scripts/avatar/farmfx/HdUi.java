@@ -1331,6 +1331,10 @@ public final class HdUi {
         // man hinh "tran": khong co bang / hop noi / o chat dang mo (luc do phim mem la cua bang noi)
         boolean tran = main.a.t == null && main.a.v == null && main.a.A == null && !im.c;
         Object man = main.a.r;
+        // nut "Bat dau" / "San sang" nhap nhay = game goc xoa chu 2 / 10 nhip: ban HD mat luon ca nut va vung cham (~1/5 so lan bam khong an) -> giu nut
+        if (sc == null && c != null && man instanceof kx && !kx.j && !kx.k) {
+            sc = kx.r == main.GameMidlet.i.w ? kf.n : kf.j;
+        }
         // man hinh ve the gioi tran man (khu, nong trai, ban do thanh pho, man chao, cau ca, nha...): nut MENU len goc tren.
         // Man hinh dang bang (su kien, cua hang, danh sach...) co phim trai "Menu": de o goc trai duoi nhu nut chu thuong
         boolean theGioi = man instanceof ae || man instanceof go || man instanceof ea || man instanceof es || man instanceof kv

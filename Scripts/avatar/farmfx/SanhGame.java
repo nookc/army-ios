@@ -76,6 +76,18 @@ public final class SanhGame {
         return (main.a.Z == 0 ? 40 : 70 * gy.Y) / 2 + 4;
     }
 
+    /** ban 66 - jp.g (PatchSanh66): day vung cham cua danh sach ban. Ban HD: day man hinh that; ban thuong / J2ME: main.a.n nhu goc */
+    public static int day() {
+        try {
+            if (HdUi.hd()) {
+                int h = main.a.a.getHeight();
+                return h > main.a.n ? h : main.a.n;
+            }
+        } catch (Throwable t) {
+        }
+        return main.a.n;
+    }
+
     private static Image anh(int i) {
         if (ANH[i] == null) {
             try {
