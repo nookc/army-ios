@@ -459,7 +459,7 @@ public final class ThuMuot {
         s[1] = t;
         int x = TocDo.x < 1 ? 1 : TocDo.x;
         long buoc;                                                  // phan nghin khung trong dt ms
-        if (bay) {
+        if (bay || tb != null) {
             buoc = (long) dt * x * N * 1000 / (tb != null ? (di ? tb.msBay : tb.msDung) : di ? BAY : THO);       // thu bay: khong buoc chan, nhip theo toc do game
         } else if (di) {
             int g = p.G <= 0 ? 4 : p.G;
@@ -568,7 +568,7 @@ public final class ThuMuot {
             int idx = bay ? NE + con : con;
             int m0 = bay ? MUOT3 + con * M2 : con >= E_MOI ? MUOT2B + (con - E_MOI) * M2 : MUOT2 + con * M2;      // ban 60: dai moi cho thu di dat con >= 4
             boolean di = p.H == 1;
-            ThuBay tb = bay ? ThuBay.cua(f.g) : null;                // ban 66: thu bay muot (may chu gui)
+            ThuBay tb = ThuBay.cua(f.g);                            // ban 66: thu muot (may chu gui) - thu bay va ca thu di dat (Ky Lan / Bach Ho Nghenh Xuan)
             int k = khungCuoi(p, System.currentTimeMillis(), di, con, bay, tb);
             int sau, truoc = -1, nhun = 0;
             boolean coTruoc = bay ? TRUOC_BAY : TRUOC_DAT;
