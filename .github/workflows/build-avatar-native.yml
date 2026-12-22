@@ -21,8 +21,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # May macOS cua GitHub hay het cho (qua 15 phut khong co may la viec bi huy): xin 3 loai may cung luc, loai nao co may truoc thi dung ket qua do
   ios:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        may: [macos-26, macos-15, macos-14]
+    runs-on: ${{ matrix.may }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: avatar-thuan-ios
+          name: avatar-thuan-ios-${{ matrix.may }}
           path: out/ios
           if-no-files-found: warn
 
@@ -137,6 +142,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -rf /tmp/pub && mkdir -p /tmp/pub
+          for m in macos-14 macos-15 macos-26; do [ -f dl/avatar-thuan-ios-$m/AvatarHD-Thuan.ipa ] && rm -rf dl/avatar-thuan-ios && cp -r dl/avatar-thuan-ios-$m dl/avatar-thuan-ios; done
           [ -d dl/avatar-thuan-ios ] && cp -r dl/avatar-thuan-ios /tmp/pub/ios
           [ -d dl/avatar-thuan-android ] && cp -r dl/avatar-thuan-android /tmp/pub/android
           echo "run ${GITHUB_RUN_NUMBER} sha ${GITHUB_SHA} ios ${{ needs.ios.result }} android ${{ needs.android.result }}" > /tmp/pub/KET_QUA.txt
