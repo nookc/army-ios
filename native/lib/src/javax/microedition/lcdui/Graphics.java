@@ -168,6 +168,11 @@ public class Graphics {
             hdCanh(s == 0x4850 ? 1 : s == 0x4851 ? 2 : s == 0x4852 ? 3 : 4);
             return;
         }
+        if ((s >>> 24) == 0x50) {
+            // May HD (ban 66): bit 0 = khung sap ve la khung xen giua 2 nhip logic (NoiKhung) - hau ky canh dung lai bo dem loa cua khung truoc
+            hdCanh(s);
+            return;
+        }
         if ((s >>> 24) == 0x4D) {
             // May HD: le trong 2 ben cua ban do hep hon man hinh (trai << 12 | phai) - may ve lat guong mep ban do ra le
             hdCanh(s);

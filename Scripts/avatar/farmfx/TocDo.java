@@ -42,6 +42,7 @@ public final class TocDo {
             throw new RuntimeException("thu loi logic (J2N_THULOI)");       // CHI ban thu Linux: kiem TocDo.loiVong
         }
         if (x <= 1) {
+            NoiKhung.sauLogic();                // ban 66: ghi vi tri nhip nay, dat vi tri noi suy cho khung dau nhip
             c.repaint();
             return;
         }
@@ -72,6 +73,7 @@ public final class TocDo {
      * hinh quay vong" vi 1 loi logic.
      */
     public static void loiVong(Throwable e) {
+        NoiKhung.traLai();
         try {
             loiDem++;
             long nay = System.currentTimeMillis();
@@ -98,7 +100,7 @@ public final class TocDo {
     /** thay Thread.sleep(ms) cuoi vong lap game */
     public static void ngu(long ms) throws InterruptedException {
         if (x <= 1) {
-            Thread.sleep(ms);
+            NoiKhung.ngu(ms);                   // ban 66: trong luc cho nhip ke tiep ve them khung xen giua
             return;
         }
         long con = (lich - System.currentTimeMillis() * 1000L) / 1000L;

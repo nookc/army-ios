@@ -161,6 +161,9 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
         e->rq = rq;
         e->k = k;
         e->px = 0;
+        e->rl = 0;
+        e->by = 0;
+        e->giu = 0;
         e->shd = 0;
         e->shm = 0;
         e->pins = 0;
@@ -212,7 +215,8 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
             e->kind = kind;
             e->shd = shp;
             e->shm = shm;
-            hd_bytes += (size_t)ow * oh * 4 + (shp ? SH_SIZE(ow, shm) : 0);
+            e->by = (size_t)ow * oh * 4 + (shp ? SH_SIZE(ow, shm) : 0);
+            hd_bytes += e->by;
             hd_nready++;
             __atomic_store_n(&e->state, HD_READY, __ATOMIC_SEQ_CST);
         } else {
@@ -552,6 +556,7 @@ static int rr_span(int ly, int w, int h, int rx, int ry, int *L, int *R) {
 }
 
 static void hd_ui(tgt *o, int X, int Y, int Wd, int Hd, int R, int kieu, uint32_t color);
+static void hd_ui_kho(tgt *o, int X, int Y, int Wd, int Hd, int R, int kieu, uint32_t color);
 
 static void round_rect(jctx *t, jobj self, int x, int y, int w, int h, int aw, int ah, int fill) {
     if (w <= 0 || h <= 0) return;
@@ -563,7 +568,7 @@ static void round_rect(jctx *t, jobj self, int x, int y, int w, int h, int aw, i
         G(self)->f_hdKieu_I = 0;
         if (gfx_hdk > 1 && o.k == gfx_hdk) {
             int k = phys(&o);
-            hd_ui(&o, (x + o.tx / k) * k, (y + o.ty / k) * k, w * k, h * k, aw * k / 2, kieu, o.color);
+            hd_ui_kho(&o, (x + o.tx / k) * k, (y + o.ty / k) * k, w * k, h * k, aw * k / 2, kieu, o.color);
         }
         return;
     }
@@ -898,6 +903,10 @@ static void blit(tgt *o, const uint32_t *src, int sstride, int sx, int sy, int d
  * pha 2 = ve xong the gioi: tat che do + hau ky canh (loa sang, tia nang, toi goc, bui sang) len dich hien tai */
 void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha) {
     if (gfx_hdk <= 1) return;
+    if (((uint32_t)pha >> 24) == 0x50) {
+        gfx_khung_phu = pha & 1;        /* ban 66: khung xen giua 2 nhip logic */
+        return;
+    }
     if (((uint32_t)pha >> 24) == 0x4D) {
         /* le trong 2 ben ban do hep hon man hinh: trai (12 bit) | phai (12 bit), diem logic */
         int l = (pha >> 12) & 0xFFF, r = pha & 0xFFF;
@@ -1014,6 +1023,238 @@ void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha)
     }
 }
 
+/* ban 66: chep dao nguoc n diem (nhan vat quay trai) */
+static inline void row_dao(uint32_t *d, const uint32_t *s, int n) {
+    int i = 0;
+#if defined(ROW_NEON)
+    for (; i + 4 <= n; i += 4) {
+        uint32x4_t v = vrev64q_u32(vld1q_u32(s + n - 4 - i));
+        vst1q_u32(d + i, vextq_u32(v, v, 2));
+    }
+#elif defined(ROW_SSE2)
+    for (; i + 4 <= n; i += 4)
+        _mm_storeu_si128((__m128i *)(d + i), _mm_shuffle_epi32(_mm_loadu_si128((const __m128i *)(s + n - 4 - i)), 0x1B));
+#endif
+    for (; i < n; i++) d[i] = s[n - 1 - i];
+}
+
+/* ban 66: ve anh da nen chay (hdkho.c hd_rl_make) - toa do diem anh that cua dich; tr 0 thuong, 1 lat doc, 2 lat ngang, 3 quay 180 */
+static void rl_ve(const tgt *o, const uint32_t *rl, int eh, int xs, int ys, int w, int h, int tr, int px, int py) {
+    int vx0 = px > o->x0 ? px : o->x0, vy0 = py > o->y0 ? py : o->y0;
+    int vx1 = px + w < o->x1 ? px + w : o->x1, vy1 = py + h < o->y1 ? py + h : o->y1;
+    if (vx1 <= vx0 || vy1 <= vy0) return;
+    const uint32_t *dau = rl + 1, *vt = dau + eh + 1, *dn = vt + eh, *q = dn + rl[0];
+    int lat = tr == 2 || tr == 3, nguoc = tr == 1 || tr == 3;
+    int sa = lat ? xs + w - (vx1 - px) : xs + (vx0 - px), sb = lat ? xs + w - (vx0 - px) : xs + (vx1 - px);      /* cot nguon nhin thay [sa, sb) */
+    int64_t dem = 0;
+    uint32_t tam[1024];
+    for (int yy = vy0; yy < vy1; yy++) {
+        int sy = ys + (nguoc ? h - 1 - (yy - py) : yy - py);
+        if (sy < 0 || sy >= eh) continue;
+        uint32_t *d = o->px + (size_t)yy * o->w;
+        const uint32_t *p = q + vt[sy];
+        for (uint32_t i = dau[sy], het = dau[sy + 1]; i < het; i++) {
+            int x = (int)((dn[i] >> 16) & 0x7FFF), n = (int)(dn[i] & 0x7FFF), dac = dn[i] & 0x8000;
+            if (x >= sb) break;
+            int a = x > sa ? x : sa, b = x + n < sb ? x + n : sb;
+            if (dn[i] >> 31) {                      /* doan 1 mau */
+                if (a < b) {
+                    uint32_t *dd = lat ? d + px + w - (b - xs) : d + px + (a - xs);
+                    int m = b - a;
+                    dem += m;
+                    if (dac) row_fill(dd, p[0], m);
+                    else {
+                        for (int c = 0; c < m; c += 1024) {
+                            int k = m - c < 1024 ? m - c : 1024;
+                            if (c == 0) row_fill(tam, p[0], k);
+                            row_blend(dd + c, tam, k);
+                        }
+                    }
+                }
+                p++;
+                continue;
+            }
+            if (a < b) {
+                const uint32_t *s = p + (a - x);
+                int m = b - a;
+                dem += m;
+                if (!lat) {
+                    uint32_t *dd = d + px + (a - xs);
+                    if (dac) memcpy(dd, s, (size_t)m * 4);
+                    else row_blend(dd, s, m);
+                } else {
+                    uint32_t *dd = d + px + w - (b - xs);
+                    if (dac) row_dao(dd, s, m);
+                    else {
+                        for (int c = 0; c < m; c += 1024) {
+                            int k = m - c < 1024 ? m - c : 1024;
+                            row_dao(tam, s + m - c - k, k);
+                            row_blend(dd + c, tam, k);
+                        }
+                    }
+                }
+            }
+            p += n;
+        }
+    }
+    gfx_dem[2] += dem;
+}
+
+/* ------------------------------------------------------------ ban 66: KHO KHUNG GIAO DIEN
+ * Khung menu, nut, bong do... (hd_ui) tinh khoang cach bo goc bang so thuc cho TUNG diem anh, MOI khung: mo 1 bang menu la ton them ~10 ms / khung
+ * (hon nua thoi gian ve) -> menu, cua hang, ruong do bi giat. Moi kieu ve deu chi la "phu mau len nen" nen khung cung co + cung mau chi can tinh 1 lan:
+ * ve len nen den va nen trang, suy ra mau + do trong suot, nen chay (long khung 1 mau -> gan nhu khong ton bo nho) roi dan lai moi khung.
+ * Khung vua gap lan dau (co dang doi luc mo / dong) thi ve thang nhu cu, lan sau gap lai moi luu. */
+#define UI_N 96
+typedef struct {
+    int Wd, Hd, R, kieu, K, le;
+    uint32_t color, last;
+    uint32_t *rl;
+    int lan, w, h;
+    size_t by;
+} ui_ent;
+static ui_ent ui_tab[UI_N];
+static size_t ui_bytes;
+static pthread_mutex_t ui_mu = PTHREAD_MUTEX_INITIALIZER;
+#define UI_MAX ((size_t)48 << 20)
+
+static void ui_bo(ui_ent *e) {
+    ui_bytes -= e->by;
+    free(e->rl);
+    memset(e, 0, sizeof *e);
+}
+
+static void ui_lam(ui_ent *e, int K) {
+    int le = (e->kieu == 7 || e->kieu == 8 || e->kieu == 10 || e->kieu == 2) ? 2 : 15 * K;       /* bong do ra ngoai khung toi da 14 K */
+    int w = e->Wd + 2 * le, h = e->Hd + 2 * le;
+    e->lan = -1;                        /* khong luu duoc thi ve thang mai */
+    if (w > 4096 || h > 4096 || (int64_t)w * h > 4400000) return;
+    size_t n = (size_t)w * h;
+    uint32_t *den = (uint32_t *)malloc(n * 4), *tr = (uint32_t *)malloc(n * 4);
+    if (den && tr) {
+        for (size_t i = 0; i < n; i++) {
+            den[i] = 0xFF000000u;
+            tr[i] = 0xFFFFFFFFu;
+        }
+        tgt t;
+        memset(&t, 0, sizeof t);
+        t.w = w;
+        t.h = h;
+        t.k = 1;
+        t.x1 = w;
+        t.y1 = h;
+        t.px = den;
+        hd_ui(&t, le, le, e->Wd, e->Hd, e->R, e->kieu, e->color);
+        t.px = tr;
+        hd_ui(&t, le, le, e->Wd, e->Hd, e->R, e->kieu, e->color);
+        for (size_t i = 0; i < n; i++) {
+            uint32_t b = den[i], c = tr[i];
+            int d = (int)((c >> 16) & 255) - (int)((b >> 16) & 255) + (int)((c >> 8) & 255) - (int)((b >> 8) & 255) + (int)(c & 255) - (int)(b & 255);
+            int a = 255 - (d + 1) / 3;
+            if (a <= 0) {
+                den[i] = 0;
+                continue;
+            }
+            if (a >= 255) {
+                den[i] = b | 0xFF000000u;
+                continue;
+            }
+            int r = (int)(((b >> 16) & 255) * 255 + a / 2) / a, g = (int)(((b >> 8) & 255) * 255 + a / 2) / a, l = (int)((b & 255) * 255 + a / 2) / a;
+            den[i] = ((uint32_t)a << 24) | ((uint32_t)(r > 255 ? 255 : r) << 16) | ((uint32_t)(g > 255 ? 255 : g) << 8) | (uint32_t)(l > 255 ? 255 : l);
+        }
+        size_t by = 0;
+        uint32_t *rl = hd_rl_make(den, w, h, 1, &by);
+        if (rl) {
+            e->rl = rl;
+            e->by = by;
+            e->w = w;
+            e->h = h;
+            e->le = le;
+            ui_bytes += by;
+        }
+    }
+    free(den);
+    free(tr);
+}
+
+static void hd_ui_kho(tgt *o, int X, int Y, int Wd, int Hd, int R, int kieu, uint32_t color) {
+    static int tat = -1;
+    if (tat < 0) tat = getenv("J2N_UIKHO") ? atoi(getenv("J2N_UIKHO")) == 0 : 0;      /* thu nghiem: J2N_UIKHO=0 ve thang nhu cu */
+    if (tat || kieu < 1 || kieu > 10 || Wd <= 0 || Hd <= 0 || (int64_t)Wd * Hd < 2500 || pthread_mutex_trylock(&ui_mu) != 0) {
+        hd_ui(o, X, Y, Wd, Hd, R, kieu, color);
+        return;
+    }
+    int K = gfx_hdk > 1 ? gfx_hdk : 1, trong = -1, cu = -1;
+    ui_ent *e = 0;
+    for (int i = 0; i < UI_N; i++) {
+        ui_ent *q = &ui_tab[i];
+        if (!q->kieu) {
+            if (trong < 0) trong = i;
+            continue;
+        }
+        if (q->Wd == Wd && q->Hd == Hd && q->R == R && q->kieu == kieu && q->color == color && q->K == K) {
+            e = q;
+            break;
+        }
+        if (cu < 0 || (int32_t)(q->last - ui_tab[cu].last) < 0) cu = i;
+    }
+    if (!e) {
+        if (trong < 0) {
+            ui_bo(&ui_tab[cu]);
+            trong = cu;
+        }
+        e = &ui_tab[trong];
+        e->Wd = Wd;
+        e->Hd = Hd;
+        e->R = R;
+        e->kieu = kieu;
+        e->color = color;
+        e->K = K;
+        e->lan = 0;
+        e->last = hd_frame_no;
+    } else if (!e->rl && e->lan >= 0 && e->last != hd_frame_no && ++e->lan >= 3) {
+        ui_lam(e, K);
+        while (ui_bytes > UI_MAX) {
+            int v = -1;
+            for (int i = 0; i < UI_N; i++)
+                if (ui_tab[i].rl && &ui_tab[i] != e && (v < 0 || (int32_t)(ui_tab[i].last - ui_tab[v].last) < 0)) v = i;
+            if (v < 0) break;
+            ui_bo(&ui_tab[v]);
+        }
+    }
+    e->last = hd_frame_no;
+    if (e->rl) rl_ve(o, e->rl, e->h, 0, 0, e->w, e->h, 0, X - e->le, Y - e->le);
+    else hd_ui(o, X, Y, Wd, Hd, R, kieu, color);
+    pthread_mutex_unlock(&ui_mu);
+}
+
+/* ve ban net cao dang ghim o dung he so (sc == o->k): da nen thi ve theo doan, chua nen thi ve thuong roi nen (vai anh / khung) */
+static void ve_ghim(tgt *o, hd_ent *pin, const uint32_t *src, int stride, int sc, int kind, int xs, int ys, int w, int h, int tr, int px, int py) {
+    if (tr >= 0 && tr <= 3) {
+        if (!pin->rl && !pin->giu && hd_rl_con > 0 && pin->w * pin->h >= 6000) {
+            hd_rl_con--;
+            hd_rl_doi(pin, 1);
+        }
+        if (pin->rl) {
+            tgt p = *o;
+            p.k = 1;
+            p.x0 = o->x0 * sc;
+            p.y0 = o->y0 * sc;
+            p.x1 = o->x1 * sc;
+            p.y1 = o->y1 * sc;
+            if (sc > gfx_hd_seen) gfx_hd_seen = sc;
+            rl_ve(&p, pin->rl, pin->h, xs * sc, ys * sc, w * sc, h * sc, tr, px * sc, py * sc);
+            return;
+        }
+        src = pin->px;
+    } else if (pin->rl && !hd_rl_doi(pin, 0)) {
+        return;                         /* luong khac dang ve cung anh nay (rat hiem): bo 1 lan ve */
+    } else {
+        src = pin->px;
+    }
+    draw_img(o, src, stride, sc, xs, ys, w, h, tr, px, py, kind);
+}
+
 /* ve 1 vung anh (da lay bo dem qua img_px) kem cac hieu ung cua may HD: bong do theo huong nang, chuyen dong song (canh,
  * thu cung, hao quang), cay lay theo gio. Tha ghim neu co. */
 static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *im, hd_ent *pin, const uint32_t *src, int stride,
@@ -1044,6 +1285,15 @@ static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *
                 }
             }
         }
+        if (lac || (gfx_world && (pin->flags & HDF_PLANT) && tr == 0)) {
+            /* co gian / lay: can du diem anh. Anh da nen (vd mon vua o ruong do vua dang mac) thi giai nen va giu luon */
+            if (pin->rl && !hd_rl_doi(pin, 0)) {
+                hd_put(pin);
+                return;
+            }
+            pin->giu = 1;
+            src = pin->px;
+        }
         if (lac && draw_img_lac(od, src, stride, sc, xs, ys, w, h, tr, px, py, kind, lac)) {
             hd_put(pin);
             return;
@@ -1052,12 +1302,23 @@ static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *
             hd_put(pin);
             return;
         }
-        draw_img(od, src, stride, sc, xs, ys, w, h, tr, px, py, kind);
+        ve_ghim(od, pin, src, stride, sc, kind, xs, ys, w, h, tr, px, py);
+        hd_put(pin);
+        return;
+    }
+    if (pin) {
+        if (sc == o->k) ve_ghim(o, pin, src, stride, sc, kind, xs, ys, w, h, tr, px, py);
+        else {
+            if (pin->rl && !hd_rl_doi(pin, 0)) {
+                hd_put(pin);
+                return;
+            }
+            draw_img(o, pin->px, stride, sc, xs, ys, w, h, tr, px, py, kind);
+        }
         hd_put(pin);
         return;
     }
     draw_img(o, src, stride, sc, xs, ys, w, h, tr, px, py, kind);
-    if (pin) hd_put(pin);
 }
 
 void N_javax_microedition_lcdui_Graphics_drawImage0(jctx *t, jobj self, jobj img, int32_t x, int32_t y, int32_t anchor) {
@@ -1433,6 +1694,7 @@ static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im
     if (s < k && gfx_hdk > 1 && (can_w > w * s || can_h > h * s)) {
         int s2;
         const uint32_t *p2 = img_px(t, im, k, &stride, &s2, &kind0, &pin);
+        if (pin && !p2 && hd_rl_doi(pin, 0)) p2 = pin->px;          /* ban 66: anh dang nen chay -> giai nen de thu nho */
         if (p2 && s2 > s) {
             nguon = p2;
             s = s2;

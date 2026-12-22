@@ -1667,6 +1667,7 @@ public final class HdUi {
                     co |= 4;
                 }
                 g.setStrokeStyle(0x48A0 + co);
+                g.setStrokeStyle(0x50000000 | (NoiKhung.phu ? 1 : 0));      // ban 66: khung xen giua 2 nhip
             } catch (Throwable e) {
             }
             if (DUMP && main.a.r != manCu) {

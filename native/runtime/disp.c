@@ -370,7 +370,7 @@ int j2n_vsync_mode = 1;
 static pthread_mutex_t vs_mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t vs_cv;
 static pthread_once_t vs_once = PTHREAD_ONCE_INIT;
-static int64_t vs_tick, vs_next, vs_last_ns, vs_period_ns, vs_seen_ms, vs_due_ns, vs_wake_ms;
+static int64_t vs_tick, vs_wtick, vs_next, vs_last_ns, vs_period_ns, vs_seen_ms, vs_due_ns, vs_wake_ms;
 static void *volatile vs_game;
 static volatile int vs_mark;
 
@@ -460,7 +460,13 @@ int j2n_frame_sleep(void *t, int64_t ms) {
         if (k > 12) {
             k = 12;
         }
-        /* khung nang qua K nhip / lan dau: khung sau bat dau o nhip ke tiep (khong don khung) */
+        /* ban 66 (NoiKhung): moi lan ngu co the dai ngan khac nhau (17 / 25 / 50 ms) -> dich = nhip luc thuc day truoc + K cua LAN NAY
+           (want_ms cung tinh tu luc thuc day truoc). Truoc day dich tinh bang K cua lan ngu TRUOC -> doi nhip dai ngan la lech 1 nhip.
+           Khung nang qua K nhip / lan dau: khung sau bat dau o nhip ke tiep (khong don khung) */
+        if (!(vs_wake_ms > 0 && now_ms - vs_wake_ms < 250)) {
+            vs_wtick = vs_tick;
+        }
+        vs_next = vs_wtick + k;
         if (vs_next <= vs_tick || vs_next > vs_tick + k) {
             vs_next = vs_tick + 1;
         }
@@ -469,7 +475,7 @@ int j2n_frame_sleep(void *t, int64_t ms) {
                 break;
             }
         }
-        vs_next = vs_tick + k;
+        vs_wtick = vs_tick;
     }
     pthread_mutex_unlock(&vs_mu);
     vs_wake_ms = vs_mono_ms();

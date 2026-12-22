@@ -390,6 +390,7 @@ static int fx_ln;
 
 /* fb: bo dem W x H (diem anh that), vung [x0,x1) x [y0,y1), k = diem anh that / diem logic; (tx, ty) = do doi cua the gioi
  * tren man hinh (diem logic) de hieu ung bam theo ban do khi cuon */
+static int gfx_khung_phu;           /* ban 66: dang ve khung xen giua 2 nhip logic (client bao qua setStrokeStyle 0x5000000x) */
 static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int y1, int k, int tx, int ty) {
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
@@ -456,6 +457,11 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
     /* --- bong may troi tren mat dat (ngoai troi, ban ngay): nhieu tan so thap tinh o luoi tho roi noi suy theo o */
     int co_may = ngoai && !dem && gfx_fx_ray > 0;
     int mw = bw / FXC + 2, mh = bh / FXC + 2;
+    /* ban 66: khung XEN GIUA 2 nhip (NoiKhung) dung lai bong may + bo dem loa cua khung chinh vua ve truoc do (cach 16 - 25 ms, toan mau tan so thap
+     * nen khong thay khac): bot ~1/8 thoi gian ve khung */
+    static int cu_ok, cu_bw, cu_bh, cu_dem, cu_ngoai, cu_bloom;
+    int lai = gfx_khung_phu && cu_ok && cu_bw == bw && cu_bh == bh && cu_dem == dem && cu_ngoai == ngoai;
+    cu_ok = 0;
     if (co_may) {
         if (mw != fx_mw || mh != fx_mh) {
             free(fx_may);
@@ -465,7 +471,7 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
         }
         if (!fx_may) co_may = 0;
     }
-    if (co_may) {
+    if (co_may && !(lai && mw == fx_mw && mh == fx_mh)) {
         float cu = (float)(tt * 0.016), cv = (float)(tt * 0.006);
         for (int gy = 0; gy < mh; gy++)
             for (int gx = 0; gx < mw; gx++) {
@@ -491,7 +497,9 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
     int thay_nuoc = 0;
     /* --- lay mau vung sang (moi o 4 diem), nguong mem */
     int do_bloom = gfx_fx_bloom > 0, co_sang = 0;
-    if (do_bloom) {
+    if (lai) {
+        do_bloom = cu_bloom;
+    } else if (do_bloom) {
         for (int by = 0; by < bh; by++) {
             int py = y0 + by * FXB;
             int ya = py + 2 < y1 ? py + 2 : y1 - 1, yb = py + 6 < y1 ? py + 6 : y1 - 1;
@@ -597,6 +605,12 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
             do_bloom = 1;
         }
     }
+    cu_ok = 1;
+    cu_bw = bw;
+    cu_bh = bh;
+    cu_dem = dem;
+    cu_ngoai = ngoai;
+    cu_bloom = do_bloom;
     /* --- tron vao khung: loa sang (noi suy trong o) + tia nang + toi goc. Moi o 8 x 8: tinh san 8 gia tri cong cua
      * 1 hang (buoc cong don, khong nhan chia), roi nhan he so toi goc + cong bao hoa bang lenh vector */
     if (!fx_ray_ok) {

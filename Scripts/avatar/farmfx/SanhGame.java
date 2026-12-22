@@ -71,6 +71,11 @@ public final class SanhGame {
         return kf.eA == null ? 4 : kf.eA.length;
     }
 
+    /** ban 66 - jy.l (PatchSanh66): khoang tu tam bieu tuong hang dau len mep tren cua hang (nua bieu tuong + 4), de tinh cham vao hang nao */
+    public static int nua() {
+        return (main.a.Z == 0 ? 40 : 70 * gy.Y) / 2 + 4;
+    }
+
     private static Image anh(int i) {
         if (ANH[i] == null) {
             try {

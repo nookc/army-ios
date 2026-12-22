@@ -35,6 +35,12 @@ typedef struct hd_ent {
     int sw, sh, s, smooth, mode, pmode;     /* mode = che do da yeu cau, pmode = che do xu ly that */
     size_t est;
     int next;
+    /* ban 66 - NEN CHAY: anh lon (canh, thu cuoi, hao quang) 50-70% la diem trong suot. Lan ve thuong dau tien thi doi sang danh sach DOAN co mau
+     * cua tung hang (rl) va bo px: do ton bo nho 2-3 lan (het canh kho day 192 MB -> lam lai anh lien tuc -> lag khi dong nguoi) va ve nhanh hon
+     * (khong phai duyet diem trong suot, doan dac chep thang). giu = 1: anh nay phai giu px (co gian / lay theo gio / nen khong loi) */
+    uint32_t *rl;
+    size_t by;                  /* so byte dang tinh vao hd_bytes */
+    uint8_t giu;
 } hd_ent;
 
 static hd_ent hd_tab[HD_SLOTS];
@@ -131,7 +137,8 @@ static void *hd_worker(void *arg) {
             e->kind = kind;
             e->shd = shp;
             e->shm = shm;
-            hd_bytes += (size_t)ow * oh * 4 + (shp ? SH_SIZE(ow, shm) : 0);
+            e->by = (size_t)ow * oh * 4 + (shp ? SH_SIZE(ow, shm) : 0);
+            hd_bytes += e->by;
             hd_nready++;
             __atomic_store_n(&e->state, HD_READY, __ATOMIC_SEQ_CST);
         } else {
@@ -176,14 +183,18 @@ static int hd_drop_try(int slot) {
 
 static void hd_drop(int slot) {
     hd_ent *e = &hd_tab[slot];
-    if (e->px) {
-        hd_bytes -= (size_t)e->w * e->h * 4 + (e->shd ? SH_SIZE(e->w, e->shm) : 0);
+    if (e->px || e->rl) {
+        hd_bytes -= e->by;
         free(e->px);
+        free(e->rl);
         free(e->shd);
         e->px = 0;
+        e->rl = 0;
         e->shd = 0;
+        e->by = 0;
         hd_nready--;
     }
+    e->giu = 0;
     e->state = HD_FREE;
     e->gen++;
     hd_free_stk[++hd_free_top] = slot;
@@ -222,6 +233,176 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq);
 
 static void hd_put(hd_ent *e) { __atomic_sub_fetch(&e->pins, 1, __ATOMIC_SEQ_CST); }
 
+/* ------------------------------------------------------------ ban 66: nen chay
+ * khoi nho rl: [0] = so doan, [1 .. h+1] = doan dau cua tung hang (h + 1 so), [h+2 .. 2h+1] = vi tri diem dau cua tung hang, tiep theo la cac doan
+ * (moi doan 1 so 32 bit: deu << 31 | x << 16 | dac << 15 | dai), cuoi cung la cac diem anh noi lien nhau. deu = ca doan 1 mau -> chi giu 1 diem. */
+#define RL_HO 8                 /* khe trong suot ngan hon muc nay thi gop vao doan ban trong */
+#define RL_DAC 8                /* doan dac (alpha 255) dai tu muc nay thi tach rieng -> chep thang */
+#define RL_DEU 32            /* tu bang nay diem lien nhau cung 1 mau: giu 1 diem */
+static int hd_rl_con;           /* so anh con duoc nen trong khung nay */
+
+/* ep = 1: luon nen (khung giao dien) ; 0: chi nen khi bot duoc tu 22% bo nho */
+static uint32_t *hd_rl_make(const uint32_t *px, int w, int h, int ep, size_t *byte) {
+    if (w < 8 || w > 32760 || h < 8) return 0;
+    size_t nd = 0, np = 0;
+    uint32_t *rl = 0, *dau = 0, *vt = 0, *dn = 0, *q = 0;
+    for (int lan = 0; lan < 2; lan++) {
+        size_t d = 0, p = 0;
+        for (int y = 0; y < h; y++) {
+            const uint32_t *r = px + (size_t)y * w;
+            if (lan) {
+                dau[y] = (uint32_t)d;
+                vt[y] = (uint32_t)p;
+            }
+            int x = 0;
+            while (x < w) {
+                while (x < w && !(r[x] >> 24)) x++;
+                if (x >= w) break;
+                int x0 = x, dac;
+                if ((r[x] >> 24) == 255) {
+                    while (x < w && (r[x] >> 24) == 255) x++;
+                    dac = x - x0 >= RL_DAC || x >= w || !(r[x] >> 24);
+                    if (!dac) x = x0;
+                } else dac = 0;
+                if (!dac) {
+                    /* doan ban trong: keo toi khi gap khe trong suot dai hoac doan dac dai */
+                    int cuoi = x0;
+                    while (x < w) {
+                        uint32_t a = r[x] >> 24;
+                        if (a == 0) {
+                            int z = x;
+                            while (z < w && z - x < RL_HO && !(r[z] >> 24)) z++;
+                            if (z >= w || z - x >= RL_HO) break;
+                            x = z;
+                        } else if (a == 255) {
+                            int z = x;
+                            while (z < w && z - x < RL_DAC && (r[z] >> 24) == 255) z++;
+                            if (z - x >= RL_DAC) break;
+                            x = z;
+                            cuoi = x;
+                        } else {
+                            x++;
+                            cuoi = x;
+                        }
+                    }
+                    x = cuoi;
+                }
+                /* tach khoi 1 mau dai (long khung giao dien) thanh doan rieng chi giu 1 diem */
+                for (int a = x0; a < x;) {
+                    int b = a, u = a, deu = 0;
+                    while (b < x) {
+                        u = b + 1;
+                        while (u < x && r[u] == r[b]) u++;
+                        if (u - b >= RL_DEU) {
+                            deu = 1;
+                            break;
+                        }
+                        b = u;
+                    }
+                    if (b > a) {
+                        if (lan) {
+                            dn[d] = ((uint32_t)a << 16) | (dac ? 0x8000u : 0) | (uint32_t)(b - a);
+                            memcpy(q + p, r + a, (size_t)(b - a) * 4);
+                        }
+                        d++;
+                        p += (size_t)(b - a);
+                    }
+                    if (deu) {
+                        if (lan) {
+                            dn[d] = 0x80000000u | ((uint32_t)b << 16) | (dac ? 0x8000u : 0) | (uint32_t)(u - b);
+                            q[p] = r[b];
+                        }
+                        d++;
+                        p++;
+                    }
+                    a = deu ? u : x;
+                }
+            }
+        }
+        if (!lan) {
+            nd = d;
+            np = p;
+            size_t tong = 2 + (size_t)h * 2 + nd + np;
+            if (!ep && tong * 4 * 100 > (size_t)w * h * 4 * 78) return 0;          /* loi chua toi 22%: khong nen */
+            rl = (uint32_t *)malloc(tong * 4);
+            if (!rl) return 0;
+            *byte = tong * 4;
+            dau = rl + 1;
+            vt = dau + h + 1;
+            dn = vt + h;
+            q = dn + nd;
+            rl[0] = (uint32_t)nd;
+        } else {
+            dau[h] = (uint32_t)d;
+        }
+    }
+    return rl;
+}
+
+/* giai nen vao px moi (malloc) */
+static uint32_t *hd_rl_giai(const hd_ent *e) {
+    int w = e->w, h = e->h;
+    uint32_t *px = (uint32_t *)calloc((size_t)w * h, 4);
+    if (!px) return 0;
+    const uint32_t *rl = e->rl, *dau = rl + 1, *vt = dau + h + 1, *dn = vt + h, *q = dn + rl[0];
+    for (int y = 0; y < h; y++) {
+        const uint32_t *p = q + vt[y];
+        for (uint32_t i = dau[y]; i < dau[y + 1]; i++) {
+            int n = dn[i] & 0x7FFF;
+            uint32_t *d = px + (size_t)y * w + ((dn[i] >> 16) & 0x7FFF);
+            if (dn[i] >> 31) {
+                for (int z = 0; z < n; z++) d[z] = p[0];
+                p++;
+            } else {
+                memcpy(d, p, (size_t)n * 4);
+                p += n;
+            }
+        }
+    }
+    return px;
+}
+
+/* doi 1 ban dang duoc MINH ghim (pins == 1): nen = 1 px -> rl, 0 rl -> px (va giu px tu day). Dung giao thuc cua hd_drop_try: doi trang thai truoc,
+ * xem so ghim sau -> luong khac dang doc px / rl thi thoi. 1 = da doi */
+static int hd_rl_doi(hd_ent *e, int nen) {
+    int ok = 0;
+    pthread_mutex_lock(&hd_mu);
+    if (e->state == HD_READY && (nen ? (e->px && !e->rl && !e->giu) : (e->rl && !e->px))) {
+        __atomic_store_n(&e->state, HD_BUILD, __ATOMIC_SEQ_CST);
+        if (__atomic_load_n(&e->pins, __ATOMIC_SEQ_CST) == 1) {
+            size_t bong = e->shd ? SH_SIZE(e->w, e->shm) : 0, by = 0;
+            if (nen) {
+                uint32_t *rl = (e->flags & 1) ? 0 : hd_rl_make(e->px, e->w, e->h, 0, &by);        /* cay (HDF_PLANT = 1): lay theo gio, giu px */
+                if (rl) {
+                    free(e->px);
+                    e->px = 0;
+                    e->rl = rl;
+                    ok = 1;
+                } else {
+                    e->giu = 1;
+                }
+            } else {
+                uint32_t *px = hd_rl_giai(e);
+                if (px) {
+                    free(e->rl);
+                    e->rl = 0;
+                    e->px = px;
+                    by = (size_t)e->w * e->h * 4;
+                    ok = 1;
+                }
+                e->giu = 1;
+            }
+            if (ok) {
+                hd_bytes = hd_bytes - e->by + by + bong;
+                e->by = by + bong;
+            }
+        }
+        __atomic_store_n(&e->state, HD_READY, __ATOMIC_SEQ_CST);
+    }
+    pthread_mutex_unlock(&hd_mu);
+    return ok;
+}
+
 /* moi khung 1 lan (luong ve) */
 extern int gfx_world;
 void gfx_hd_frame(void) {
@@ -230,6 +411,7 @@ void gfx_hd_frame(void) {
     pthread_mutex_lock(&hd_mu);
     hd_frame_no++;
     hd_sync_left = HD_SYNC_US;
+    hd_rl_con = 6;
     pthread_mutex_unlock(&hd_mu);
 }
 
