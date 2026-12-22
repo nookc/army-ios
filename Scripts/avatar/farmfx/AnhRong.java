@@ -10,7 +10,7 @@ import java.util.Hashtable;
  * va chen AnhRong.tin vao dau TuDong.tin.
  */
 public final class AnhRong {
-    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93;
+    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93, S_THU = 94;     // ban 66: S_THU = thu bay muot (ThuBay)
     private static final Hashtable bang = new Hashtable();      // Integer ma mon -> int[15]
     private static final Hashtable anh = new Hashtable();       // Integer ma hinh -> f
     /**
@@ -48,11 +48,11 @@ public final class AnhRong {
         return fx.b(ThuMuot.anh(p.c[tuThe], g));
     }
 
-    private static boolean co(f a) {
+    static boolean co(f a) {
         return a != null && a.d != -1 && a.a != null;
     }
 
-    private static f anhMa(int ma) {
+    static f anhMa(int ma) {
         return ma >= 100000 ? hinh(ma) : fx.b((short) ma);
     }
 
@@ -181,6 +181,10 @@ public final class AnhRong {
 
     /** TuDong.tin goi dau tien ; true = da xu ly */
     public static boolean tin(int sub, DataInputStream d) {
+        if (sub == S_THU) {
+            ThuBay.tin(d);
+            return true;
+        }
         if (sub != S_BANG && sub != S_ANH && sub != S_DONG) {
             return false;
         }

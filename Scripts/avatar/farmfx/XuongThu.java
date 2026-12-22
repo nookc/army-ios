@@ -125,7 +125,7 @@ public class XuongThu {
     }
 
     /** ThuMuot.cuoiTruoc: nguoi dang cuoi, lop sau cua thu la anh id (de ve lai luc thu chui vao khe) */
-    static void nho(hn p, short id, int dx, int huong) {
+    static void nho(hn p, int id, int dx, int huong) {
         try {
             Object c = thay.get(p);
             if (c == KHONG) {
@@ -226,7 +226,7 @@ public class XuongThu {
                 } else {
                     g.clipRect(X + s, cy, cx + cw - X - s, ch);
                 }
-                ThuMuot.ve(g, (short) d[1], p.aw + sau * lui, p.ax, (int) d[2], huong, s);
+                ThuMuot.ve(g, (int) d[1], p.aw + sau * lui, p.ax, (int) d[2], huong, s);
             } finally {
                 g.setClip(cx, cy, cw, ch);
             }
