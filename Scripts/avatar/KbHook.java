@@ -66,7 +66,7 @@ public final class KbHook {
             return false;
         }
         try {
-            if (!nhan) {
+            if (!nhan && !(main.a.r instanceof KhungBan)) {
                 dat(2, 0, 0);
                 return true;
             }
@@ -76,6 +76,13 @@ public final class KbHook {
             if (s > 1) {
                 x = x * s + (s >> 1);
                 y = y * s + (s >> 1);
+            }
+            if (main.a.r instanceof KhungBan && KhungBan.ngonHai(x, y, nhan)) {
+                return true;            // ban 67: Dua Xe - ngon thu hai (nitro / nhay) trong luc ngon dau giu lai
+            }
+            if (!nhan) {
+                dat(2, 0, 0);
+                return true;
             }
             b p = main.a.z;
             if (p == null || p.a || p.u == null || p.f <= 0 || p.g <= 0 || p.l <= 0 || !inPad(p, x, y)) {

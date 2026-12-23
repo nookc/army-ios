@@ -553,6 +553,9 @@ public final class KeyTap {
 
     /** main.a.pointerPressed (0) / pointerDragged (1) / pointerReleased (2) */
     public static void xep(int loai, int x, int y) {
+        if (main.a.r instanceof KhungBan && KhungBan.chamNgay(loai, x, y)) {
+            return;                             // ban 67: Dua Xe can phan xa ngay, khong doi toi nhip sau
+        }
         synchronized (hdKhoa) {
             int truoc = (hdCuoi + HD_N - 1) % HD_N;
             if (loai == 1 && hdDau != hdCuoi && hdL[truoc] == 1) {

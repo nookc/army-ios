@@ -818,17 +818,18 @@ public final class HdUi {
             }
             int tx = (W - tw) / 2, ty = main.a.n / 2 - th / 2 + 2;
             kieu(g, 6, tx, ty, tw, th, th / 2, 0x1F9460);
-            if (kx.m != null && kx.x != null && kx.F != null) {
+            dr[] gh = main.a.r instanceof KhungBan && KhungBan.gheVe() != null ? KhungBan.gheVe() : kx.F;     // ban 67: phong 5 ghe xep rieng
+            if (kx.m != null && kx.x != null && gh != null) {
                 for (int i = 0; i < kx.H && i < kx.m.size() && i < kx.x.length; i++) {
                     hn h = (hn) kx.m.elementAt(i);
                     int k = kx.x[i];
-                    if (h == null || h.w != -1 || k < 0 || k >= kx.F.length || kx.F[k] == null) {
+                    if (h == null || h.w != -1 || k < 0 || k >= gh.length || gh[k] == null) {
                         continue;
                     }
-                    kieu(g, 8, kx.F[k].a - 15, kx.F[k].b - 34, 30, 38, 13, 0xFFFFFF);     // ghe trong
+                    kieu(g, 8, gh[k].a - 15, gh[k].b - 34, 30, 38, 13, 0xFFFFFF);     // ghe trong
                 }
             }
-            kieu(g, 10, main.a.o - 58, main.a.n / 2 - 10 * gy.Y - 2, 116, 14, 7, 0xF4FBFF);
+            kieu(g, 10, main.a.o - 58, main.a.n / 2 - 10 * gy.Y, 116, 15, 7, 0xF4FBFF);      // ban 67: chu "P: .. - B: .." nam giua khung (truoc bi thap)
         } catch (Throwable e) {
         }
     }
@@ -847,6 +848,12 @@ public final class HdUi {
             if (f[k] != null) {
                 f[k].a = f[k].a < xl ? xl : f[k].a > xr ? xr : f[k].a;
             }
+        }
+        // ban 67: man doc - nguoi ngoi tren (chan y = 53) bi nut ban phim ao / chat (y 4..28) de len ten -> ngoi thap xuong 1 hang
+        if (f.length == 4 && f[0] != null && f[0].b < 86 && main.a.q > main.a.m) {
+            f[0].b = 86;
+        } else if (f.length == 4 && f[0] != null && f[0].b < 57 && main.a.q <= main.a.m) {
+            f[0].b = 57;                                    // man ngang: chu "OK" / "CHU" tren dau nguoi ngoi tren bi cat mat dinh
         }
         return f;
     }
@@ -1143,7 +1150,7 @@ public final class HdUi {
     static final int CAO = 22;      // cao nut chu
     static final int NUT = 24;      // canh nut bieu tuong
     static final int MAU_NUT = 0x2C88E2;
-    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_PHIM = 7, N_TU = 8, N_ROI = 9, N_SO = 10;
+    static final int N_TRAI = 0, N_GIUA = 1, N_PHAI = 2, N_CHAT = 3, N_THU = 4, N_CAMXUC = 5, N_HDONG = 6, N_PHIM = 7, N_TU = 8, N_ROI = 9, N_LUAT = 10, N_SO = 11;
     private static final int[][] vn = new int[N_SO][4];     // x, y, rong, cao (rong = 0: khong co nut)
     static long vnLuc;                                      // luc ve cac nut tren (ms)
     private static int chamPhim = -1;                       // phim mem vua cham (vungPhimMem -> phimNao)
@@ -1271,6 +1278,9 @@ public final class HdUi {
             o.b(g, l, c, r);
             return;
         }
+        if (main.a.A != null && main.a.r != null && l == main.a.r.ac && c == main.a.r.ad && r == main.a.r.ae) {
+            return;                             // ban 67: bang chu (Luat choi) dang mo o ban choi: chi ve nut cua bang, khong ve nut cua ban ben duoi
+        }
         try {
             vePhimHd(g, l, c, r);
         } catch (Throwable e) {
@@ -1389,6 +1399,13 @@ public final class HdUi {
             }
             veNutChu(g, N_TU, xtu, yT, wt, tu);
             xt += wt + 6;
+        }
+        // ban 67: phong cho cua 3 tro moi (Poker, Bai Mau, Dua Xe) - nut "Luat choi" canh bong chat ; trong van thi xem o MENU
+        if (tran && man instanceof KhungBan && !kx.j && !kx.k) {
+            String lu = "Luật chơi";
+            int wl = rongNutChu(lu);
+            veNutChu(g, N_LUAT, xt, yT + 1, wl, lu);
+            xt += wl + 6;
         }
         // ---- cum tren phai: hanh dong, cam xuc, chuc nang (= phim mem giua "Chon")
         int xp = W - gocP;
@@ -1578,13 +1595,19 @@ public final class HdUi {
             main.a.f = false;
             return false;
         }
+        if (n == N_LUAT && trong(n, main.a.j, main.a.k, 9) && main.a.r instanceof KhungBan) {
+            new KbLuat(KhungBan.MA[((KhungBan) main.a.r).tro]).a();
+            main.a.g = false;
+            main.a.f = false;
+            return false;
+        }
         if (n == N_PHIM && trong(n, main.a.j, main.a.k, 9)) {
             batTatPhimAo();
             main.a.g = false;
             main.a.f = false;
             return false;
         }
-        if (n < 0 || n == N_CHAT || n == N_PHIM || n == N_TU || n == N_ROI || !trong(n, main.a.j, main.a.k, 9)) {     // nut chat: gy.l() lo tiep (vungChat)
+        if (n < 0 || n == N_CHAT || n == N_PHIM || n == N_TU || n == N_ROI || n == N_LUAT || !trong(n, main.a.j, main.a.k, 9)) {     // nut chat: gy.l() lo tiep (vungChat)
             return false;
         }
         if (n <= N_PHAI) {

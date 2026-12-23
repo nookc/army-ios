@@ -1,0 +1,24 @@
+#!/bin/bash
+# lam67.sh : dung 2 jar ban 67 tu jar ban 66 (goc) + ma nguon farmfx + anh /tmp/t277/anh/*
+#   /tmp/b67/Avatar258.jar (app) , /tmp/b67/j/Avatar250-ban67.jar (may Java)
+export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=; A=/opt/gradle-8.14.3/lib/asm-tree-9.7.1.jar:/opt/gradle-8.14.3/lib/asm-9.7.1.jar
+F=/tmp/hd/Scripts/avatar/farmfx; P=${P:-/tmp/t277/pt}; APP=${APP:-/tmp/b67/Avatar258.jar}; JAR=${JAR:-/tmp/b67/j/Avatar250-ban67.jar}; mkdir -p $P
+cp /tmp/b67/Avatar258_goc.jar $APP; cp /tmp/b67/j/goc.jar $JAR
+j() { javac -nowarn "$@" 2>&1 | grep -v "^Picked\|^Note\|warning"; }
+rm -rf $P/*; mkdir -p $P/{s1,s2,r1,r2,ap,src}
+# 1) va ae, kn (tro moi), TpMo (so ban 67)
+j -cp $A -d $P/ap /tmp/hd/Scripts/avatar/PatchTro67.java /tmp/b67/Ban67.java
+for k in 1 2; do J=$([ $k = 1 ] && echo $APP || echo $JAR); (cd $P/s$k && unzip -qo $J ae.class kn.class gw.class kx.class dh.class jy.class TpMo.class); java -cp $P/ap:$A PatchTro67 $P/s$k $P/r$k 2>/dev/null >/dev/null || echo "LOI va $k"; java -cp $P/ap:$A Ban67 $P/s$k/TpMo.class $P/r$k/TpMo.class 2>/dev/null >/dev/null || echo "LOI so ban $k"; done
+(cd $P/r1 && zip -q $APP *.class); (cd $P/r2 && zip -q $JAR *.class)
+# 2) lop farmfx: chung + tro moi (Pk*, Bm*, Dx* = lop phu cua Poker, Bai Mau, Dua Xe)
+cp $F/*.java $P/src/; cp /tmp/hd/Scripts/avatar/KbHook.java $P/src/
+L="SanhGame TuDong HdUi KeyTap KbHook NoiKhung TocDo XuongThu $(cd $F && ls KhungBan.java KbLuat.java VeBan.java PokerBan.java MauBan.java XeBan.java Pk*.java Bm*.java Dx*.java 2>/dev/null | sed 's/\.java//')"
+S=""; for c in $L; do S="$S $P/src/$c.java"; done
+mkdir -p $P/c1 && j --release 8 -g -cp $APP:/tmp/hd/native/lib/out:/tmp/b66/stubcls -d $P/c1 $S; (cd $P/c1 && zip -q -r $APP .)
+sed "s#-cp /tmp/b66/goc.jar#-cp $APP:/tmp/b66/stubcls#" /tmp/b66/j/lam.sh > $P/lam_j.sh; chmod +x $P/lam_j.sh; mkdir -p $P/c2; $P/lam_j.sh $P/src $P/c2 $L 2>&1 | grep -v "PatchH2\|Exception\|^ *[0-9]\|Picked"; (cd $P/c2 && zip -q -r $JAR .)
+# 3) anh
+D=$(ls -d /tmp/t277/anh/*/ 2>/dev/null | grep -v "/anh/ph/"); [ -n "$D" ] && python3 /tmp/t277/dong_anh.py $D --app $APP --jar $JAR
+# 3b) chu HOA co dau (Ô Ấ Ư ...) cho ban app
+python3 /tmp/t277/chu/chu_hoa.py $APP | tail -1
+# 4) kiem
+(cd /tmp/t276/pt/kl && for J in $APP $JAR; do java -Xverify:all -cp . KiemLop $J /tmp/hd/native/lib/out/ 2>&1 | grep -v Picked | tail -2; done); ls -la $APP $JAR | awk '{print $5, $9}'

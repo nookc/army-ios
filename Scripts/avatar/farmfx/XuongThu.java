@@ -52,6 +52,9 @@ public class XuongThu {
             if (main.a.Z != 0 || main.a.r == cd.b()) {
                 return;                                         // ban 48: dang mo menu bieu tuong / bang -> an nut (truoc de len menu)
             }
+            if (main.a.A != null || main.a.t != null || main.a.z != null) {
+                return;                                         // ban 67: dang mo bang chu (Huong dan ...) / hop thoai / o nhap -> nut khong de len bang
+            }
             if (System.currentTimeMillis() - tgLuc > 300) {
                 return;                                         // khung nay khong ve the gioi (dang o man khac)
             }

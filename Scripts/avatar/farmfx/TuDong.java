@@ -16,7 +16,7 @@ public final class TuDong implements ii {
     /** may chu -> app */
     static final int S_CAI_DAT = 40, S_DUNG_QUAY = 41, S_NANG = 42, S_NPC_GAN = 44, S_TEN_QUAY = 46;
     /** app -> may chu */
-    static final int C_HUY_NANG = 43, C_THEM_NPC = 45;
+    static final int C_HUY_NANG = 43, C_THEM_NPC = 45, C_LUAT = 98;      // ban 67: C_LUAT = hoi bang Luat choi cua tro moi [loai tro]
 
     /** toc do vong quay: 1 = nhu lan 63, 2 = nhanh, 3 = rat nhanh */
     public static int qsToc = 3;
@@ -63,6 +63,9 @@ public final class TuDong implements ii {
 
     /** DauTruong.tin: lenh con >= 40 */
     public static void tin(int sub, DataInputStream d) {
+        if (AnhRong.tin(sub, d)) {              // ban 63: hinh lon tu ve (truoc ban 67 cho nay do PatchAnhRong chen vao tep lop)
+            return;
+        }
         try {
             if (sub == S_CAI_DAT) {
                 int t = d.readByte();
@@ -93,7 +96,7 @@ public final class TuDong implements ii {
             } else if (sub == TaiXiuGame.S_TRANG_THAI || sub == TaiXiuGame.S_BAO || sub == TaiXiuGame.S_CHAT || sub == TaiXiuGame.S_NGUOI) {     // lan 73: ban Tai xiu
                 TaiXiuGame.tin(sub, d);
             } else if (sub == SanhGame.S_SANH) {            // lan 73: o Ban ca / Tai xiu trong sanh OnGame
-                SanhGame.mo = d.readByte() & 3;
+                SanhGame.mo = d.readByte() & 0x1f;
             } else if (sub == TenIcon.S_ICON2) {            // ban 26: bieu tuong thu hai truoc ten (danh hieu ben trai logo hoi)
                 TenIcon.tin(d);
             } else if (sub == S_NPC_GAN) {

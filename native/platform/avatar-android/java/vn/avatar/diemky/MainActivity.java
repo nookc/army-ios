@@ -1005,7 +1005,11 @@ public final class MainActivity extends Activity {
                 case MotionEvent.ACTION_POINTER_DOWN: {
                     // ban 26: ngon thu hai -> ma phim rieng (ngon thu ba tro di bo qua)
                     int i = e.getActionIndex();
-                    if (ptr >= 0 && ptr2 < 0 && e.getPointerId(i) != ptr) {
+                    if (ptr < 0 && e.getPointerId(i) != ptr2) {
+                        // ban 67 (Dua Xe): ngon dau da nha ma ngon thu hai con giu -> ngon moi cham lam ngon dau (truoc: bi bo qua toi khi nha het tay)
+                        ptr = e.getPointerId(i);
+                        Native.post(Native.POINTER_PRESS, gx(e.getX(i)), gy(e.getY(i)));
+                    } else if (ptr >= 0 && ptr2 < 0 && e.getPointerId(i) != ptr) {
                         ptr2 = e.getPointerId(i);
                         ma2 = -((1 << 24) + ((gy(e.getY(i)) & 0xFFF) << 12 | (gx(e.getX(i)) & 0xFFF)));
                         Native.post(Native.KEY_PRESS, ma2, 0);

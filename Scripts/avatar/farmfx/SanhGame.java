@@ -12,18 +12,22 @@ import javax.microedition.lcdui.Image;
  */
 public final class SanhGame {
 
-    /** may chu bao: bit 0 = Ban ca, bit 1 = Tai xiu */
+    /** may chu bao: bit 0 = Ban ca, bit 1 = Tai xiu, (ban 67) bit 2 = Poker, 3 = Bai Mau, 4 = Dua Xe */
     public static int mo;
+    /** so tro them biet ve (bit 0 .. SO - 1 cua mo) */
+    static final int SO = 5;
     static final int S_SANH = 49, C_BAN_CA = 47, C_TAI_XIU = 48;
 
     private static String[] goc;
     private static int dau = -1;
     /** so o goc dang hien (4, hoac 5 khi con o "Chuyen tien") */
     private static int soGoc = 4;
-    /** o them thu k la tro nao: 0 = ban ca, 1 = tai xiu */
+    /** o them thu k la tro nao: 0 = ban ca, 1 = tai xiu, 2 Poker, 3 Bai Mau, 4 Dua Xe (KhungBan) */
     private static int[] loai = new int[0];
-    private static final Image[] ANH = new Image[2];
-    private static final String[] TEN = {"B\u1eafn C\u00e1", "T\u00e0i X\u1ec9u"};
+    private static final Image[] ANH = new Image[SO];
+    private static final String[] TEN = {"B\u1eafn C\u00e1", "T\u00e0i X\u1ec9u", "Poker", "B\u00e0i M\u00e0u", "\u0110ua Xe"};
+    /** ban 67: bieu tuong tro moi = tep /tro/<ten>.png (40 x 40) */
+    private static final String[] TEP = {null, null, "bt_poker", "bt_mau", "bt_xe"};
 
     private SanhGame() {
     }
@@ -41,17 +45,20 @@ public final class SanhGame {
             // ban HD: may chu da bo xeng (ae.u = false) thi bo o "Chuyen tien" (nhu HdUi truoc day); ban thuong / J2ME giu nhu goc
             // lan 83 (quan tri: "bo chuyen tien vi khong can thiet"): ban nao cung bo o "Chuyen tien"
             boolean ct = false;
-            int d = (ct ? 4 : 0) | (mo & 3);
+            int d = (ct ? 1 << SO : 0) | (mo & (1 << SO) - 1);
             if (d == dau && kf.eA != null && kf.eA.length == soGoc + loai.length) {
                 return;
             }
-            int them = ((mo & 1) != 0 ? 1 : 0) + ((mo & 2) != 0 ? 1 : 0);
+            int them = 0;
+            for (int i = 0; i < SO; i++) {
+                them += mo >> i & 1;
+            }
             int g = ct ? 5 : 4;
             String[] n = new String[g + them];
             System.arraycopy(goc, 0, n, 0, g);
             int[] l = new int[them];
             int k = 0;
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < SO; i++) {
                 if ((mo & (1 << i)) != 0) {
                     l[k] = i;
                     n[g + k] = TEN[i];
@@ -76,6 +83,16 @@ public final class SanhGame {
         return (main.a.Z == 0 ? 40 : 70 * gy.Y) / 2 + 4;
     }
 
+    /** ban 67 - jy.a() (PatchTro67): khoang cach 2 hang bieu tuong. Goc 58 ma khung vang cua o dang chon cao 48 -> de len ten tro o hang tren */
+    public static int hang(int i) {
+        return i + 6;
+    }
+
+    /** ban 67 - jy.a(): so cot. Man ngang thap ma quan tri mo du 9 - 10 tro (ca Tai Xiu) thi 5 cot, khong thi hang thu 3 bi cat */
+    public static int cot(int j) {
+        return kf.eA != null && kf.eA.length > 2 * j && main.a.n < 330 && main.a.m >= (j + 1) * 62 ? j + 1 : j;
+    }
+
     /** ban 66 - jp.g (PatchSanh66): day vung cham cua danh sach ban. Ban HD: day man hinh that; ban thuong / J2ME: main.a.n nhu goc */
     public static int day() {
         try {
@@ -89,6 +106,9 @@ public final class SanhGame {
     }
 
     private static Image anh(int i) {
+        if (TEP[i] != null) {
+            return VeBan.anh(TEP[i]);
+        }
         if (ANH[i] == null) {
             try {
                 String s = i == 0 ? BC : TX;
@@ -149,8 +169,12 @@ public final class SanhGame {
             if (k < loai.length) {
                 if (loai[k] == 0) {
                     TuDong.gui(C_BAN_CA);           // may chu mo bang chon ban ngay tren man sanh
-                } else {
+                } else if (loai[k] == 1) {
                     TaiXiuGame.mo();                // ban Tai xiu: man choi rieng
+                } else {                            // ban 67: Poker / Bai Mau / Dua Xe - y nhu jy.a(0, ..) lam voi 4 o goc
+                    ae.i = (byte) (4 + loai[k] - 2);
+                    main.a.i();
+                    cx.a().d(3);
                 }
             }
             return true;

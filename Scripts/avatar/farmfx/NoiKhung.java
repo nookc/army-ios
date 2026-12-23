@@ -22,6 +22,8 @@ public final class NoiKhung {
     static int cheDo = 2;
     /** lan cuoi nguoi choi cham / bam (KeyTap) */
     static long chamLuc;
+    /** ban 67: man choi tu ve chuyen dong (KhungBan) xin ve du khung xen giua toi luc nay (ms) - VeBan.dong() */
+    static long dongDen;
 
     private static final int NHIP = 50;
     private static final int XA_VAT = 24, XA_CAM = 64, XA_CUON = 160;       // nhay xa hon = dich chuyen tuc thoi: khong noi suy
@@ -249,7 +251,7 @@ public final class NoiKhung {
 
     /** ms giua 2 khung ; 0 = khong ve khung xen giua o nhip nay */
     private static int buoc(long nay) {
-        boolean dong = n > 0 || camDx != 0 || camDy != 0 || cuonDx != 0 || cuonDy != 0;
+        boolean dong = n > 0 || camDx != 0 || camDy != 0 || cuonDx != 0 || cuonDy != 0 || nay < dongDen;
         boolean treo = nay - chamLuc > TREO && nay >= chamLuc;
         if (chiPhi > 16 * 16 || (treo && !dong)) {
             return 0;
