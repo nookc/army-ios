@@ -32,8 +32,9 @@ public class PatchSanh70 implements Opcodes {
     for (MethodNode m : c.methods) { boolean g = m.name.equals("g") && m.desc.equals("()V"), v = m.name.equals("c") && m.desc.equals("(Ljavax/microedition/lcdui/Graphics;)V"); if (!g && !v) continue; int k = 0;
       for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) if (i.getOpcode() == GETFIELD && ((FieldInsnNode) i).owner.equals("jp") && ((FieldInsnNode) i).name.equals("r")) {
         AbstractInsnNode s1 = i.getNext(), s2 = s1.getNext(); boolean doi = g ? k % 2 == 1 : k < 4 && k != 2 || s1.getOpcode() == ICONST_3 && s2.getOpcode() == IDIV; k++;
-        if (doi) { MethodInsnNode n = new MethodInsnNode(INVOKESTATIC, "SanhGame", "caoHang", "(Ljp;)I", false); m.instructions.set(i, n); i = n; so += g ? 1 : 10; } } }
-    if (so != 4 + 70) throw new RuntimeException("jp hang: " + so); ghi(c, r); System.out.println("jp: 3 cho"); }
+        if (doi) { MethodInsnNode n = new MethodInsnNode(INVOKESTATIC, "SanhGame", "caoHang", "(Ljp;)I", false); m.instructions.set(i, n); i = n; so += g ? 1 : 10; } }
+      else if (g && i.getOpcode() == BIPUSH && ((IntInsnNode) i).operand == 10) { MethodInsnNode n = new MethodInsnNode(INVOKESTATIC, "SanhGame", "dem", "()I", false); m.instructions.set(i, n); i = n; so += 1000; } }
+    if (so != 1000 + 4 + 70) throw new RuntimeException("jp hang: " + so); ghi(c, r); System.out.println("jp: 3 cho"); }
   static void goi(MethodNode m, AbstractInsnNode truoc, boolean luon) { InsnList l = new InsnList(); l.add(new VarInsnNode(ALOAD, 0)); l.add(new InsnNode(luon ? ICONST_1 : ICONST_0)); l.add(new MethodInsnNode(INVOKESTATIC, "SanhGame", "xep", "(Ljy;Z)V", false)); m.instructions.insertBefore(truoc, l); }
   static ClassNode doc(String f) throws Exception { ClassNode c = new ClassNode(); new ClassReader(Files.readAllBytes(Paths.get(f))).accept(c, 0); return c; }
   static void ghi(ClassNode c, Path r) throws Exception { ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS); c.accept(w); Files.write(r.resolve(c.name + ".class"), w.toByteArray()); }

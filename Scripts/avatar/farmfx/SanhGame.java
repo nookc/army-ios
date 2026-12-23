@@ -216,16 +216,20 @@ public final class SanhGame {
         return g;
     }
 
-    /** ban 66 - jp.g (PatchSanh66): day vung cham cua danh sach ban. Ban HD: day man hinh that (ban 70: dang bat ban phim ao: tren hang nut, sat tren ban phim); ban thuong / J2ME: main.a.n nhu goc */
+    /** ban 66 - jp.g (PatchSanh66): day vung cham cua danh sach ban. Ban HD: day phan man thay duoc (ban 70: tru ban phim ao); ban thuong / J2ME: main.a.n nhu goc */
     public static int day() {
         try {
             if (HdUi.hd()) {
-                int h = cao();
-                return h < caMan() ? h - gy.ag - 5 : h;
+                return cao();
             }
         } catch (Throwable t) {
         }
         return main.a.n;
+    }
+
+    /** ban 70 - jp.g: phan du duoi hang ban cuoi (goc 10). Ban HD ve nut de len danh sach -> cong be cao hang nut de cuon hang cuoi len han tren nut */
+    public static int dem() {
+        return HdUi.hd() ? 10 + gy.ag + 5 : 10;
     }
 
     private static Image anh(int i) {
