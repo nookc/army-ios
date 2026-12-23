@@ -396,7 +396,9 @@ public final class MauBan extends KhungBan {
             return;
         }
         String a = null, b = null;
-        if (v.laMau >= 0) {
+        if (main.a.A != null) {
+            b = null;                                                // bang chu (Luat choi) dang mo: "Dong" cua no nam dung cho nut phai -> cat nut cua ban di, khong in chong chu
+        } else if (v.laMau >= 0) {
             b = "H\u1ee7y";
         } else if (v.luot == v.toi && v.choXac < 0 && t >= v.luotTu - 150) {
             a = BmVe.coDanhDuoc(v) ? "\u0110\u00e1nh" : null;

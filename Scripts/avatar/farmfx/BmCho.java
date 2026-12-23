@@ -181,7 +181,7 @@ final class BmCho {
         nhacX = b == 3 ? (56 + W) / 2 : cx;
         nhacY = doc ? ty - 60 : b == 2 ? ty - 41 : ty - 46;          // 320 x 240: thap hon mot chut de khong che so la con trong noc
         boolean trai = b == 3 && !hd;                                // may 240 x 320: goc phai co quat bai -> nam duoi 2 hinh ban phim, chat o goc trai
-        vanX = trai ? 42 : W - (b == 0 || b == 1 ? 54 + (hd ? gocP : 6) : 42);
+        vanX = trai ? 42 : W - (b == 0 || b == 1 ? 54 + (hd ? gocP : 6) : qua ? 32 : 42);
         vanY = trai ? 46 : hd ? 15 : 12;
         for (int i = 0; i < 4; i++) {
             boolean duoi = i != 0 && (b == 1 || b == 3);        // quat nam duoi chan: nhan de len la up, khong che tien

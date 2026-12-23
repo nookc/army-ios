@@ -238,7 +238,7 @@ final class BmVe {
         bo(g, v, c, t);
         if (!v.het && v.vanHet > 0 && v.vanHet - t < 60000) {        // van sap het gio: het gio la tinh diem ngay
             int s = v.vanHet > t ? (int) ((v.vanHet - t + 999) / 1000) : 0;
-            the(g, "V\u00e1n c\u00f2n " + s + (c.ban == 0 || c.ban == 1 ? " gi\u00e2y" : "s"), c.vanX, c.vanY, 0xDB3A3A);
+            the(g, (c.thap ? "C\u00f2n " : "V\u00e1n c\u00f2n ") + s + (c.ban == 0 || c.ban == 1 ? " gi\u00e2y" : "s"), c.vanX, c.vanY, 0xDB3A3A);
         }
         vongDen(g, v, t);
         for (int i = 0; i < 4; i++) {

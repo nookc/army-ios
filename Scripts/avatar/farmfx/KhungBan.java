@@ -425,6 +425,8 @@ public abstract class KhungBan extends kx implements kk {
     public void a(Graphics g) {
         b(g);
         super.a(g);                                 // thong bao, nut mem / nut HD, "12+", hinh ban phim + chat
+        main.a.c(g);
+        kx.d(g);                                    // bong chat len tren MENU, nut chat: dong dau cua cau dai khong bi che
     }
 
     public void b(Graphics g) {
