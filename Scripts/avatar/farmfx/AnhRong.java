@@ -10,7 +10,7 @@ import java.util.Hashtable;
  * va chen AnhRong.tin vao dau TuDong.tin.
  */
 public final class AnhRong {
-    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93, S_THU = 94, S_KHUNG = 95;     // ban 66: S_THU = thu bay muot (ThuBay)
+    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93, S_THU = 94, S_KHUNG = 95, S_DONG_DI = 96, S_XE = 97, S_PET = 98;     // ban 66: S_THU = thu bay muot (ThuBay) ; ban 69: S_DONG_DI = khung dong luc DANG DI, S_XE = sieu xe trong Dua Xe (DxKieu), S_PET = pet tien hoa (PetFx)
     private static final Hashtable bang = new Hashtable();      // Integer ma mon -> int[15]
     private static final Hashtable anh = new Hashtable();       // Integer ma hinh -> f
     /**
@@ -20,6 +20,10 @@ public final class AnhRong {
      */
     private static final Hashtable dong = new Hashtable();
     private static final Hashtable dongDu = new Hashtable();    // Integer ma mon -> long[] {lan kiem gan nhat (ms), 1 = da tai du}
+    /** ban 69: nhu 'dong' nhung chi dung luc nhan vat dang di (sieu xe: banh quay, lua phut) ; khong co thi dung vong thuong */
+    private static final Hashtable dongDi = new Hashtable(), dongDiDu = new Hashtable();
+    /** nhan vat dang ve co dang di khong (ThuMuot.cuoiTruoc dat, cuoiSau xoa) */
+    static boolean di;
     private static long donLuc;
 
     private AnhRong() {
@@ -48,6 +52,11 @@ public final class AnhRong {
         return fx.b(ThuMuot.anh(p.c[tuThe], g));
     }
 
+    /** ban 69: PetFx ghi ma hinh rong cua pet tien hoa (goi gon hon S_BANG) */
+    static void ghi(Integer k, int[] x) {
+        bang.put(k, x);
+    }
+
     static boolean co(f a) {
         return a != null && a.d != -1 && a.a != null;
     }
@@ -71,6 +80,16 @@ public final class AnhRong {
 
     /** khung hien tai (theo thoi gian) cua mon co danh sach khung ; null = mon khong co danh sach / chua tai du khung */
     static f khungDong(Integer k) {
+        if (di && !dongDi.isEmpty()) {
+            f a = khungDong(k, dongDi, dongDiDu);
+            if (a != null) {
+                return a;
+            }
+        }
+        return khungDong(k, dong, dongDu);
+    }
+
+    private static f khungDong(Integer k, Hashtable dong, Hashtable dongDu) {
         int[] d = (int[]) dong.get(k);
         if (d == null || d.length < 3 || d[0] <= 0) {
             return null;
@@ -189,7 +208,15 @@ public final class AnhRong {
             NoiKhung.tin(d);                    // ban 66: may chu dat che do khung xen giua (muot)
             return true;
         }
-        if (sub != S_BANG && sub != S_ANH && sub != S_DONG) {
+        if (sub == S_XE) {
+            DxKieu.tin(d);
+            return true;
+        }
+        if (sub == S_PET) {
+            PetFx.tin(d);
+            return true;
+        }
+        if (sub != S_BANG && sub != S_ANH && sub != S_DONG && sub != S_DONG_DI) {
             return false;
         }
         try {
@@ -206,7 +233,8 @@ public final class AnhRong {
                     }
                     bang.put(new Integer(id), x);
                 }
-            } else if (sub == S_DONG) {
+            } else if (sub == S_DONG || sub == S_DONG_DI) {
+                Hashtable dong = sub == S_DONG ? AnhRong.dong : dongDi, dongDu = sub == S_DONG ? AnhRong.dongDu : dongDiDu;
                 if (d.readByte() != 0) {
                     dong.clear();
                     dongDu.clear();

@@ -18,7 +18,10 @@ final class DxHinh {
     static final Image[] xe = new Image[5], banh = new Image[5];
     /** truong dua toi: den pha + anh sang gam xe (null o truong sang) */
     static Image pha, gam;
-    static Image veHang, truot, bong, lua, quang, bui, no, sao, soTo, nut, bao, cong, cong2, vach, buc, giay, khoi, vet, den, thanh, hang, cham, chamL, banhNho;
+    static Image veHang, truot, bong, quang, bui, no, sao, soTo, nut, bao, cong, cong2, vach, buc, giay, khoi, vet, den, thanh, hang, cham, chamL, banhNho;
+    /** ban 69: lua ong xa 3 muc, banh boc chay, vet chay tren duong, tan lua, anh lua hat xuong duong, qua cau lua (DxLua) */
+    static final Image[] luaOng = new Image[3];
+    static Image luaBanh, luaVet, luaTan, luaHat, luaBung;
     /** ban 69: can tron (vanh, num, mui sang tren vanh), phim 4 huong, nut chieu nhay / nitro, nac binh nitro */
     static Image vanh, num, huong, phim, chieu, nac, phanh;
     private static boolean coChung;
@@ -103,7 +106,14 @@ final class DxHinh {
             banh[i] = a("banh" + i);
         }
         bong = a("bong");
-        lua = a("lua");
+        for (int i = 0; i < 3; i++) {
+            luaOng[i] = a("lua" + (i + 1));
+        }
+        luaBanh = a("luabanh");
+        luaVet = a("vetlua");
+        luaTan = a("tanlua");
+        luaHat = a("hat");
+        luaBung = a("bung");
         quang = a("quang");
         no = a("no");
         sao = a("sao");
@@ -149,8 +159,10 @@ final class DxHinh {
         for (int i = 0; i < 5; i++) {
             xe[i] = banh[i] = null;
         }
-        pha = gam = veHang = truot = bong = lua = quang = bui = no = sao = soTo = nut = bao = cong = cong2 = vach = buc = giay = khoi = vet = den = thanh = hang = cham = chamL = banhNho = null;
+        pha = gam = veHang = truot = bong = quang = bui = no = sao = soTo = nut = bao = cong = cong2 = vach = buc = giay = khoi = vet = den = thanh = hang = cham = chamL = banhNho = null;
         vanh = num = huong = phim = chieu = nac = phanh = null;
+        DxKieu.dong();
+        luaBanh = luaVet = luaTan = luaHat = luaBung = luaOng[0] = luaOng[1] = luaOng[2] = null;
     }
 
     // Luong vong lap game co the bo hinh (dong(), luc roi ban) GIUA chung 1 khung dang ve o luong ve: moi cho ve di qua 2 ham nay - hinh truyen vao 1 lan

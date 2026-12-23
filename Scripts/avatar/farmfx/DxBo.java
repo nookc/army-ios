@@ -92,7 +92,7 @@ final class DxBo {
         hang = hg;
         tren = day;
         duoi = day + duong;
-        mui = w * (lai == L_CAN ? 30 : lai == L_DOC ? 32 : w < 320 ? 30 : 26) / 100;      // xe con tut lai duoc 6 met: chua cho sau duoi xe ; can tron: xe dung ra khoi ngon cai trai
+        mui = w * (lai == L_CAN ? 30 : lai == L_DOC ? 35 : w < 320 ? 34 : doc ? 34 : 27) / 100;      // xe con tut lai duoc 6 met: chua cho sau duoi xe ; can tron: xe dung ra khoi ngon cai trai
         truoc = w - mui;
         if (lai == L_DOC) {
             int y0 = duoi + LE_DUOI + 42, y1 = h - nang - 4, c = (y0 + y1) / 2;

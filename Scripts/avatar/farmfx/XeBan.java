@@ -507,6 +507,7 @@ public final class XeBan extends KhungBan {
         g.setClip(0, 0, main.a.m, main.a.q);
         DxBo b = boCuc();
         long nay = System.currentTimeMillis();
+        DxKieu.truoc();
         DxDua x = dua;
         if (x == null || !kx.j && !kx.k) {
             DxCho.ve(g, b, this, nay);

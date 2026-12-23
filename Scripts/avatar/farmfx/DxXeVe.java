@@ -1,14 +1,14 @@
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
-/** Dua Xe - ve 1 chiec xe + nguoi lai: bong, lua nitro, lop sau, nguoi, banh, lop truoc, bong khien, sao choang */
+/** Dua Xe - ve 1 chiec xe + nguoi lai: bong, lua ong xa, lop sau, nguoi, banh, lop truoc, bong khien, sao choang */
 final class DxXeVe {
     /** khung xe 68 x 44: mui xe o cot 63, mat dat hang 40 ; 0-4 lop sau (nghieng), 5-9 lop truoc */
     static final int KW = 68, KH = 44, MUI = 63, DAT = 40, NX = 29, NY = 30;
     /** tam 2 banh (x, y) nhan 2, banh truoc cua xe 4 nho hon */
-    private static final int[][] BANH = {{32, 66, 104, 66}, {31, 64, 105, 64}, {32, 67, 103, 67}, {32, 64, 104, 64}, {31, 62, 109, 68}};
+    private static final int[][] BANH = {{31, 65, 103, 65}, {31, 65, 105, 65}, {29, 65, 103, 65}, {31, 65, 103, 65}, {30, 62, 109, 67}};
     /** cho den duoi cua tung xe trong khung (ban 69: den phanh) */
-    private static final int[] DUOI = {5, 26, 10, 25, 6, 28, 8, 27, 8, 26};
+    private static final int[] DUOI = {5, 25, 6, 24, 5, 25, 5, 24, 8, 24};
     /** lech banh, nguoi khi xe nghieng 0..4 */
     private static final int[] N_BANH = {2, 1, 0, -1, -2}, N_NGUOI = {-2, -1, 0, 1, 2};
 
@@ -24,7 +24,8 @@ final class DxXeVe {
         DxMoPhong m = x.mp;
         int v = m.v;
         DxHinh.khung(g, DxHinh.bong, Math.min(5, (Z >> 8) * 5 / 26), 12, x0 + 1, dat - 7, false);            // bong: cang cao cang nho (khung 0..5)
-        veThan(g, x.ghe, x.mac, bieu(x, nay), x0, y0, ng, v, nay, m.nhay == 0, m.nitroT > 0 && !x.roi, m.day > 0, m.choang > 0 ? 3 : v > 0 ? 1 : 2, x.toi && m.nhay == 0);
+        veThan(g, x.ghe, x.mac, bieu(x, nay), x0, y0, ng, v, nay, m.nhay == 0, DxLua.muc(x.ghe), m.choang > 0 ? 3 : v > 0 ? 1 : 2);
+        DxLua.sau(g, x.ghe, x0, y0, ng, nay, DxKieu.cua(x.mac));
         if ((m.vl < -4000 || m.dangPhanh()) && !x.roi) {                 // dang tut lai / phanh: den duoi do
             DxHinh.anh(g, DxHinh.phanh, x0 + DUOI[x.ghe * 2], y0 + DUOI[x.ghe * 2 + 1] + N_BANH[ng], 3);
         }
@@ -49,10 +50,12 @@ final class DxXeVe {
             }
             int dat = DxVe.py[i] >> 8, z = DxVe.pz[i] >> 8;
             den(g, i, x0, dat, z, nay);
-            if (DxHinh.quang != null && !x.roi && (x.mp.nitroT > 0 || x.mp.day > 0)) {
-                DxHinh.anh(g, DxHinh.quang, x0 - 10 + (int) (nay / 50 & 1), dat - DAT - z + 28, 3);
+            DxKieu q = DxKieu.cua(x.mac);
+            if (q != null) {
+                q.den(g, x0, dat, nay);
             }
         }
+        DxLua.duong(g, b, d, nay);
     }
 
     /** truong dua toi: anh sang gam xe tren mat duong (cung mau xe) + chum den pha ; duoi moi thu khac */
@@ -61,7 +64,7 @@ final class DxXeVe {
             DxHinh.khung(g, DxHinh.gam, ghe, 20, x0 - 9, dat - 11, false);
         }
         if (DxHinh.pha != null) {
-            DxHinh.anh(g, DxHinh.pha, x0 + MUI - 6 - ((nay + ghe * 190) % 1700 < 60 ? 1 : 0), dat - 26 - cao, 0);
+            DxHinh.anh(g, DxHinh.pha, x0 + MUI - 6 - ((nay + ghe * 190) % 1700 < 60 ? 1 : 0), dat - 24 - cao, 0);
         }
     }
 
@@ -74,10 +77,10 @@ final class DxXeVe {
     }
 
     /**
-     * than xe + nguoi. che do rung: 0 dung yen, 1 dang chay, 2 no may tai cho, 3 bi choang (lac manh)
+     * than xe + nguoi. lua: ong xa phut lua muc 0..3 ; che do rung: 0 dung yen, 1 dang chay, 2 no may tai cho, 3 bi choang (lac manh)
      */
-    static void veThan(Graphics g, int ghe, java.util.Vector mac, int bieu, int x0, int y0, int ng, int v, long nay, boolean datDat, boolean nitro, boolean day,
-            int rung, boolean minh) {
+    static void veThan(Graphics g, int ghe, java.util.Vector mac, int bieu, int x0, int y0, int ng, int v, long nay, boolean datDat, int lua,
+            int rung) {
         int dy = 0, dx = 0, p = (int) (nay + ghe * 137 & 0xFFFFFF);
         if (rung == 1) {
             dy = datDat && v > 20000 && (p / 90 + p / 230 & 3) == 0 ? -1 : 0;
@@ -87,26 +90,34 @@ final class DxXeVe {
             dx = VeBan.sin(p * 2 % 360) * 2 / 1024;
         }
         Image xe = DxHinh.xe[ghe];
-        if (xe == null) {
+        DxKieu q = DxKieu.cua(mac);                             // dang mac sieu xe: chay chinh chiec do
+        if (xe == null && q == null) {
             return;
         }
-        if ((nitro || day) && DxHinh.lua != null) {
-            DxHinh.khung(g, DxHinh.lua, p / 45 % 5, 22, x0 - 41 + dx, y0 + 18 + dy + (ng < 2 ? 1 : 0), false);
-        }
+        DxLua.ong(g, ghe, x0 + dx, y0 + dy, ng, lua, nay, q);
         int y = y0 + dy;
-        DxHinh.vung(g, xe, 0, ng * KH, KW, KH, 0, x0 + dx, y, 0);
+        if (q != null) {
+            q.than(g, false, ng, x0 + dx, y);
+        } else {
+            DxHinh.vung(g, xe, 0, ng * KH, KW, KH, 0, x0 + dx, y, 0);
+        }
         if (mac != null) {
             DxNguoi.ve(g, mac, bieu, DxNguoi.LAI, x0 + NX + N_NGUOI[ng] + dx, y + NY + (rung == 1 && (p / 170 & 1) == 0 ? 0 : 0), 0, false);
         }
         int f = v > 13000 ? 4 + (p / 40 & 1) : v > 300 ? p * (v / 500 + 1) / 700 % 4 : 0;
         for (int k = 0; k < 2; k++) {
-            Image w = k == 1 && ghe == 4 ? DxHinh.banhNho : DxHinh.banh[ghe];
+            Image w = q != null ? q.banh() : k == 1 && ghe == 4 ? DxHinh.banhNho : DxHinh.banh[ghe];
+            int[] bx = BANH[q != null ? 0 : ghe];
             if (w != null) {
                 int c = w.getWidth();
-                DxHinh.khung(g, w, f, c, x0 + (BANH[ghe][k * 2] - c + 1) / 2 + dx, y0 + (BANH[ghe][k * 2 + 1] - c + 1) / 2 + (k == 0 ? N_BANH[ng] : -N_BANH[ng]), false);
+                DxHinh.khung(g, w, f, c, x0 + (bx[k * 2] - c + 1) / 2 + dx, y0 + (bx[k * 2 + 1] - c + 1) / 2 + (k == 0 ? N_BANH[ng] : -N_BANH[ng]), false);
             }
         }
-        DxHinh.vung(g, xe, 0, (5 + ng) * KH, KW, KH, 0, x0 + dx, y, 0);
+        if (q != null) {
+            q.than(g, true, ng, x0 + dx, y);
+        } else {
+            DxHinh.vung(g, xe, 0, (5 + ng) * KH, KW, KH, 0, x0 + dx, y, 0);
+        }
     }
 
     // cho dat ten tren dau (chi luong ve dung): ten cung cho thi ten nguoi khac nhich dan len tren, khong de len ten minh

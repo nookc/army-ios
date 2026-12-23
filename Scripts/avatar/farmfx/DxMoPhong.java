@@ -114,6 +114,11 @@ public final class DxMoPhong {
 
     // ------------------------------------------------------------------ lai xe
 
+    /** can nghieng tung nay la gat doi lan (khong phai day nhe) */
+    static boolean laGat(int n) {
+        return n >= GAT || n <= -GAT;
+    }
+
     static boolean hopLe(int a) {
         return a >= LEN && a <= TIEN || a >= CAN && a <= CAN_MAX;
     }

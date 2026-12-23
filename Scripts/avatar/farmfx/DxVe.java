@@ -22,7 +22,7 @@ final class DxVe {
     static int buoc, le;
     /** duong da cuon may diem (nguyen) ; * 256: cho lop nen xa luot min */
     static int cuon, cuon256;
-    /** xe minh dang nhich ra / tut lai bao nhieu (diem * 256) va luc tinh: loc theo dong ho nen dung sung lai cung khong giat 10 diem trong 1 khung */
+    /** may quay dang lui lai bao nhieu (diem * 256) va luc tinh: loc theo dong ho nen dung sung lai cung khong giat 10 diem trong 1 khung */
     private static int nhich;
     private static long nhichLuc;
 
@@ -43,8 +43,10 @@ final class DxVe {
             buoc = d.buoc(nay);
             le = d.le(nay);
             DxMoPhong m = d.toi.mp;
-            // may quay: xe minh nhich ra truoc khi nitro, tut lai khi cham (nho, muot theo toc do)
-            int dich0 = (int) ((long) m.v * 12 * 256 / DxMoPhong.V0) - 12 * 256;
+            // may quay lui lai mot chut khi xe minh chay nhanh (nitro: chua cho cho duoi lua), nhich len khi cham: CA duong, vat can, xe khac cung doi -> cho va cham
+            // tren man luon dung cho that
+            int lua = m.nitroT > 0 || m.day > 0 ? b.w >= 400 ? 24 : b.w >= 320 || b.doc && b.w >= 260 ? 16 : 8 : 0;
+            int dich0 = (int) ((long) m.v * 12 * 256 / DxMoPhong.V0) - 12 * 256 + lua * 256;
             muiX = d.toi.hienX(buoc, le, nay);
             camX = muiX - d.toi.hienLech(buoc, le, nay);
             if (m.veUs != 0) {                          // ve dich roi: may quay dung lai o vach dich cho thay moi nguoi ve
@@ -55,17 +57,17 @@ final class DxVe {
                 dich0 = 0;
             }
             int lui = b.w < 320 ? -3 * 256 : -10 * 256;
-            dich0 = dich0 < lui ? lui : dich0 > 12 * 256 ? 12 * 256 : dich0;
+            dich0 = dich0 < lui ? lui : dich0 > (lua + 5) * 256 ? (lua + 5) * 256 : dich0;
             long dt = nay - nhichLuc;
             nhichLuc = nay;
-            nhich = dt < 0 || dt > 600 ? dich0 : nhich + (int) ((dich0 - nhich) * dt / (dt + 90));
-            cuon256 = b.cot(camX);
+            nhich = dt < 0 || dt > 600 ? dich0 : nhich + (int) ((dich0 - nhich) * dt / (dt + 150));
+            cuon256 = b.cot(camX) - nhich;
             cuon = cuon256 >> 8;
             for (int i = 0; i < 5; i++) {
                 DxXe x = d.xe[i];
                 if (x != null) {
                     int y = x.hienY(buoc, le, nay);
-                    px[i] = (b.mui << 8) + b.cot(x.hienX(buoc, le, nay)) - cuon256 + b.xien(y) + (x.toi ? nhich : 0);     // xe so voi XE MINH (dung yen)
+                    px[i] = (b.mui << 8) + b.cot(x.hienX(buoc, le, nay)) - cuon256 + b.xien(y);
                     py[i] = b.doc(y);
                     pz[i] = x.hienZ(buoc, le, nay);
                     int v = x.mp.vy, u = x.mp.vl;
@@ -73,6 +75,7 @@ final class DxVe {
                             : x.mp.nitroT > 0 || x.mp.day > 0 || u > 5000 ? 1 : 2;
                 }
             }
+            DxLua.nhip(b, d, nay);
         }
     }
 

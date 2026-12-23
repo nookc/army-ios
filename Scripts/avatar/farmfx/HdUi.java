@@ -2144,6 +2144,9 @@ public final class HdUi {
             if (ThuMuot.anNguoi()) {
                 return;                         // ban 42: hinh thu chua tai xong -> chua ve nguoi cuoi (ca canh, hao quang)
             }
+            if (p.j == 70 && DxKieu.la(p.g)) {
+                return;                         // ban 69: dang cuoi thu thi cat sieu xe (khong ve xe chong len lung thu) ; xuong thu la xe hien lai
+            }
             // ban 40 (quan tri 08/12 gui anh mau "Da chinh lai" + 14:45 "dung de bi che canh"): lop sau thu ve ngay truoc CANH (5) hoac
             // mon THAN dau tien (lop >= 10): hao quang (3), do lop 0 nam sau thu; canh ve DE LEN thu kieu nhin ngang (2 canh moc sau lung
             // xoe ve phia duoi thu - khong che dau thu, khong bi thu che); than nguoi ve cuoi. Hao quang dang vong / hoa duoi chan ve o mat

@@ -32,7 +32,7 @@ final class DxHieu {
         Image im = DxHinh.bui;
         DxMoPhong m = x.mp;
         int v = m.v + m.vl;
-        if (im == null || v < 6000 || m.nhay > 0) {
+        if (im == null || v < 6000 || m.nhay > 0 || DxLua.muc(x.ghe) == 3) {              // nitro: banh boc chay, khong ve bui de len lua
             return;
         }
         int i = x.ghe, X = (DxVe.px[i] >> 8) - DxXeVe.MUI + 10, Y = DxVe.py[i] >> 8;
@@ -41,7 +41,7 @@ final class DxHieu {
         }
         int xi = b.xien((DxVe.py[i] - b.doc(0)) * 2 / 11) >> 8;
         long duoi = (long) (X - xi - b.mui + DxVe.cuon) * DxBo.TRUOC * DxMoPhong.M / b.truoc;
-        int cach = m.nitroT > 0 || m.day > 0 || m.vy > 60 || m.vy < -60 || m.vl > 5000 || m.dangPhanh() ? 13 * DxMoPhong.M / 5 : 4 * DxMoPhong.M;
+        int cach = m.vy > 60 || m.vy < -60 || m.vl > 5000 || m.dangPhanh() ? 13 * DxMoPhong.M / 5 : 4 * DxMoPhong.M;
         long k = duoi / cach;
         for (int j = 0; j < 4; j++) {
             long q = (k - j) * cach;

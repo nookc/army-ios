@@ -56,6 +56,10 @@ final class DxCho {
         for (int i = 0; i < 5; i++) {
             if (KhungBan.nguoi(i) != null) {
                 DxXeVe.den(g, i, oX(b, i) - DxXeVe.MUI, oY(b, i), 0, nay);
+                DxKieu q = DxKieu.cua(KhungBan.nguoi(i).e);
+                if (q != null) {
+                    q.den(g, oX(b, i) - DxXeVe.MUI, oY(b, i), nay);
+                }
             }
         }
         for (int i = 0; i < 5; i++) {
@@ -68,7 +72,7 @@ final class DxCho {
             if (DxHinh.khoi != null && p / 90 % 9 < 6) {        // khoi xa no may
                 DxHinh.khung(g, DxHinh.khoi, p / 90 % 9, 22, x - 78 - p / 90 % 9 * 2, y - 17 - p / 90 % 9, false);
             }
-            DxXeVe.veThan(g, i, h.e, (p / 130) % 31 == 0 && h.S == 4 ? 606 : h.S, x - DxXeVe.MUI, y - DxXeVe.DAT, 2, 0, nay, true, false, false, 2, h == main.GameMidlet.i);
+            DxXeVe.veThan(g, i, h.e, (p / 130) % 31 == 0 && h.S == 4 ? 606 : h.S, x - DxXeVe.MUI, y - DxXeVe.DAT, 2, 0, nay, true, (p * 7 + i * 1300) / 7 % 3400 < 190 ? 1 : 0, 2);        // no may tai cho, thinh thoang ne po
         }
         for (int i = 0; i < 5; i++) {                           // ten, tien, chu ban / san sang: tren cung, khong bi xe khac che
             hn h = KhungBan.nguoi(i);

@@ -277,6 +277,7 @@ public final class ThuMuot {
 
     /** dau gr.a(Graphics): quang sang phia sau */
     public static void truoc(gr p, Graphics g) {
+        PetFx.truoc(p, g);                          // ban 69: hao quang chay cua pet tien hoa cap III, IV
         try {
             if (!HdUi.hd() || p == null || p.r == null || p.r.L) {
                 return;
@@ -302,6 +303,7 @@ public final class ThuMuot {
 
     /** truoc moi return cua gr.a(Graphics): bui sao */
     public static void sau(gr p, Graphics g) {
+        PetFx.sau(p, g);
         try {
             if (!HdUi.hd() || p == null || p.r == null || p.r.L) {
                 return;
@@ -547,6 +549,7 @@ public final class ThuMuot {
 
     /** dau hn.a(Graphics) */
     public static void cuoiTruoc(hn p, Graphics g) {
+        AnhRong.di = p != null && p.H == 1;         // ban 69: mon co vong khung rieng luc di (sieu xe)
         hqP = null;
         hqLop = 0;
         dangCuoi = null;
@@ -714,6 +717,7 @@ public final class ThuMuot {
 
     /** truoc moi return cua hn.a(Graphics) */
     public static void cuoiSau(hn p, Graphics g) {
+        AnhRong.di = false;
         XuongThu.sau(g);                            // ban 46
         try {
             if (dangCuoi != null && dangCuoi == p) {

@@ -174,7 +174,7 @@ final class DxDua {
         }
         if (cu >= DxMoPhong.CAN && m.tick - canTick < 2 && m.tick >= canTick) {
             int a = cu - DxMoPhong.CAN, c = tayCan - DxMoPhong.CAN, y0 = a % 17 - 8, y1 = c % 17 - 8, d = y1 - y0;
-            if (a / 17 == c / 17 && (y0 < 0) == (y1 < 0) && (y0 > 0) == (y1 > 0) && d > -4 && d < 4) {
+            if (a / 17 == c / 17 && (y0 < 0) == (y1 < 0) && (y0 > 0) == (y1 > 0) && DxMoPhong.laGat(y0) == DxMoPhong.laGat(y1) && d > -4 && d < 4) {
                 return;                                     // de khung sau
             }
         }
