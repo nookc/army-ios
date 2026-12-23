@@ -1097,11 +1097,12 @@ public final class PokerBan extends KhungBan {
             s = (c.doi[i] > 0 ? "+" : "") + VeBan.gon(c.doi[i]);
         } else {                                    // chip cua hu chay toi: so tang dan
             int v = c.con[i];
-            if (c.soLuc > 0 && c.thang[i] > 0) {
-                v = PkVe.giua(v, v + c.thang[i], PkVe.em(PkVe.kep(nay - c.soLuc - (c.an >= 0 ? 500 : 850), 700)));
+            int t = c.soLuc > 0 && c.thang[i] > 0 ? PkVe.em(PkVe.kep(nay - c.soLuc - (c.an >= 0 ? 500 : 850), 700)) : 0;
+            if (t > 0) {                            // chi lam tron luc so dang chay (truoc do 800 -> 798: chua lat bai da lo ai thang)
+                v = PkVe.giua(v, v + c.thang[i], t);
                 int b = c.thang[i] / 200;
-                if (b > 1 && v < c.con[i] + c.thang[i]) {
-                    v = v / b * b;
+                if (b > 1 && t < 1024) {
+                    v = v / b * b < c.con[i] ? c.con[i] : v / b * b;
                 }
             }
             s = VeBan.gon(v);

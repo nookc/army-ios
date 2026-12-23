@@ -45,7 +45,8 @@ public class PatchTro67 implements Opcodes {
     c = doc(v, "jy"); so = 0;
     for (MethodNode m : c.methods) if (m.name.equals("a") && m.desc.equals("()V")) for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) if (i.getOpcode() == PUTFIELD && ((FieldInsnNode) i).owner.equals("jy") && ((FieldInsnNode) i).name.equals("i") && ((FieldInsnNode) i).desc.equals("I")) { m.instructions.insertBefore(i, new MethodInsnNode(INVOKESTATIC, "SanhGame", "hang", "(I)I", false)); so++; }
       else if (i.getOpcode() == PUTFIELD && ((FieldInsnNode) i).owner.equals("jy") && ((FieldInsnNode) i).name.equals("j") && ((FieldInsnNode) i).desc.equals("I")) { m.instructions.insertBefore(i, new MethodInsnNode(INVOKESTATIC, "SanhGame", "cot", "(I)I", false)); so++; }
-    if (so != 2) throw new RuntimeException("jy: " + so); ghi(c, r); System.out.println("jy: 2 cho"); }
+      else if (i.getOpcode() == PUTFIELD && ((FieldInsnNode) i).owner.equals("jy") && ((FieldInsnNode) i).name.equals("g") && ((FieldInsnNode) i).desc.equals("I")) { m.instructions.insertBefore(i, new MethodInsnNode(INVOKESTATIC, "SanhGame", "hangDau", "(I)I", false)); so++; }   // ban 68: 9 - 10 tro = 3 hang tren man hep
+    if (so != 3) throw new RuntimeException("jy: " + so); ghi(c, r); System.out.println("jy: 3 cho"); }
   static ClassNode doc(Path v, String n) throws Exception { ClassNode c = new ClassNode(); new ClassReader(Files.readAllBytes(v.resolve(n + ".class"))).accept(c, 0); return c; }
   static void ghi(ClassNode c, Path r) throws Exception { ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS); c.accept(w); Files.write(r.resolve(c.name + ".class"), w.toByteArray()); }
 }

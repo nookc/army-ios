@@ -96,7 +96,7 @@ public final class TuDong implements ii {
             } else if (sub == TaiXiuGame.S_TRANG_THAI || sub == TaiXiuGame.S_BAO || sub == TaiXiuGame.S_CHAT || sub == TaiXiuGame.S_NGUOI) {     // lan 73: ban Tai xiu
                 TaiXiuGame.tin(sub, d);
             } else if (sub == SanhGame.S_SANH) {            // lan 73: o Ban ca / Tai xiu trong sanh OnGame
-                SanhGame.mo = d.readByte() & 0x1f;
+                SanhGame.mo = d.readByte() & 0xff;
             } else if (sub == TenIcon.S_ICON2) {            // ban 26: bieu tuong thu hai truoc ten (danh hieu ben trai logo hoi)
                 TenIcon.tin(d);
             } else if (sub == S_NPC_GAN) {

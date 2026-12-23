@@ -3,7 +3,7 @@ import java.util.Vector;
 import javax.microedition.lcdui.Graphics;
 
 /**
- * Ban 67 (lan 277) - KHUNG CHUNG cua 3 tro moi trong sanh OnGame: Poker (PokerBan), Bai Mau (MauBan), Dua Xe (XeBan).
+ * Ban 67 (lan 277) - KHUNG CHUNG cua cac tro moi trong sanh OnGame: Poker (PokerBan), Bai Mau (MauBan), Dua Xe (XeBan), ban 68: To 3 Cay (BaCayBan).
  * Phong, ban, ghe ngoi, san sang, bat dau, muc cuoc, mat khau, moi ra, ket ban, chat, tien bay: do lop goc kx lo san (y nhu Tien Len).
  * Lop con chi viet PHAN TRONG VAN: tu goi 20 (bat dau) toi goi 51 (het van) + nut "Tiep tuc".
  *
@@ -15,11 +15,11 @@ import javax.microedition.lcdui.Graphics;
  */
 public abstract class KhungBan extends kx implements kk {
 
-    /** k = 0 Poker, 1 Bai Mau, 2 Dua Xe. O sanh ae.i = 4 + k ; ma tro voi may chu = MA[k] */
-    static final int[] MA = {23, 24, 25};
-    static final int[] SO_GHE = {4, 4, 5};
-    static final String[] TEN = {"Poker", "B\u00e0i M\u00e0u", "\u0110ua Xe"};
-    private static final KhungBan[] BAN = new KhungBan[3];
+    /** k = 0 Poker, 1 Bai Mau, 2 Dua Xe, 3 To 3 Cay. O sanh ae.i = 4 + k ; ma tro voi may chu = MA[k] */
+    static final int[] MA = {23, 24, 25, 26};
+    static final int[] SO_GHE = {4, 4, 5, 4};
+    static final String[] TEN = {"Poker", "B\u00e0i M\u00e0u", "\u0110ua Xe", "T\u1ed1 3 C\u00e2y"};
+    private static final KhungBan[] BAN = new KhungBan[MA.length];
 
     /** goi rieng trong van, ca 2 chieu: [phong][ban][muc]... */
     static final int LENH = 101;
@@ -28,7 +28,7 @@ public abstract class KhungBan extends kx implements kk {
 
     /** ghe[cho] = diem chan nhan vat luc CHO (0 trai / tren, ..., 2 = minh). 4 ghe: kx.F ; 5 ghe: ghe5() */
     static dr[] ghe;
-    /** 0 Poker, 1 Bai Mau, 2 Dua Xe */
+    /** 0 Poker, 1 Bai Mau, 2 Dua Xe, 3 To 3 Cay */
     final int tro;
     /** muc cuoc cua ban: dung tu luc BAT DAU van (goi 20). Luc cho kx tu giu va tu ve (truong private), goi 19 khong bao cho lop nay */
     int mucCuoc;
@@ -53,7 +53,7 @@ public abstract class KhungBan extends kx implements kk {
                 kx.H = SO_GHE[k];                                       // TRUOC khi tao ban: kx() goi e()
                 kx.j = kx.k = kx.l = false;
                 if (BAN[k] == null) {
-                    BAN[k] = k == 0 ? (KhungBan) new PokerBan() : k == 1 ? (KhungBan) new MauBan() : new XeBan();
+                    BAN[k] = k == 0 ? (KhungBan) new PokerBan() : k == 1 ? (KhungBan) new MauBan() : k == 2 ? (KhungBan) new XeBan() : new BaCayBan();
                 }
                 jp.e = kx.H == 5 ? jp.d : jp.c;                         // bo hinh ban o danh sach ban: 4 hay 5 ghe
                 el.c = TEN[k];                                          // tieu de "Phong <TEN>"
@@ -82,6 +82,9 @@ public abstract class KhungBan extends kx implements kk {
     /** kn.a(jr) goi 52: chu tien bay, giu trong man hinh, chay duoc ca o ghe thu 5 */
     public static void bayTien(int id, int v) {
         hn h = kx.h(id);
+        if (h != null && h.O != null && main.a.r instanceof KhungBan && !PkVe.coChu(h)) {
+            h.O = null;                             // chu rong: game goc (kx.a, ngay truoc ham nay) vua tao 1 bong trang rong ; bo ngay o day, doi toi luc ve thi con loe len 1 khung
+        }
         if (h != null && v != 0) {
             main.a.a(v, giua(h.aw, main.a.O.a(v > 0 ? "+" + v : String.valueOf(v)) / 2 + 2), h.ax, -1, -1);
         }
@@ -346,6 +349,7 @@ public abstract class KhungBan extends kx implements kk {
                     mucCuoc = d.readInt();
                     kx.r();                         // bo co OK cua moi nguoi
                     kx.k = kx.l = false;            // kx.k = true thi "Roi ban" khong hoi lai
+                    dongLuat();
                     kx.v = giay;
                     kx.t = 0;
                     this.n = -1;
@@ -373,6 +377,17 @@ public abstract class KhungBan extends kx implements kk {
         } catch (Throwable e) {
             System.out.println("[" + TEN[tro] + "] tin " + m.a + ": " + e);
             e.printStackTrace();
+        }
+    }
+
+    /** ban 68: van bat dau ma bang "Luat choi" con mo thi dong lai, khong thi no nuot het cham va het gio cua minh troi qua sau bang */
+    private static void dongLuat() {
+        try {
+            if (jb.a != null && main.a.A == jb.a) {
+                main.a.A = null;
+                jb.a = null;
+            }
+        } catch (Throwable e) {
         }
     }
 
@@ -426,7 +441,14 @@ public abstract class KhungBan extends kx implements kk {
         b(g);
         super.a(g);                                 // thong bao, nut mem / nut HD, "12+", hinh ban phim + chat
         main.a.c(g);
-        kx.d(g);                                    // bong chat len tren MENU, nut chat: dong dau cua cau dai khong bi che
+        for (int i = 0; i < kx.H; i++) {            // bong chat len tren MENU, nut chat: dong dau cua cau dai khong bi che ; goi 52 khong kem chu tao bong rong: khong ve
+            hn h = nguoi(i);
+            fh o = h == null ? null : h.O;
+            String[] d = o == null ? null : o.d;
+            if (d != null && d.length > 0 && (d.length > 1 || d[0] != null && d[0].trim().length() > 0)) {
+                o.a(g);
+            }
+        }
     }
 
     public void b(Graphics g) {

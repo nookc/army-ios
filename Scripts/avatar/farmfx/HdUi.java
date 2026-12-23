@@ -1402,7 +1402,7 @@ public final class HdUi {
         }
         // ban 67: phong cho cua 3 tro moi (Poker, Bai Mau, Dua Xe) - nut "Luat choi" canh bong chat ; trong van thi xem o MENU
         if (tran && man instanceof KhungBan && !kx.j && !kx.k) {
-            String lu = "Luật chơi";
+            String lu = main.a.m < 400 && main.a.n < 400 ? "Luật" : "Luật chơi";      // man nho (may tinh bang): khong che ten nguoi ngoi tren
             int wl = rongNutChu(lu);
             veNutChu(g, N_LUAT, xt, yT + 1, wl, lu);
             xt += wl + 6;

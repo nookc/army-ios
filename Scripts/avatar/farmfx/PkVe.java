@@ -87,9 +87,9 @@ final class PkVe {
         if (dinh < day && o.a + x - r < (VeBan.hd() ? HdUi.gocT + 112 : 90)) {
             y = day - dinh;
         }
-        g.translate(x, y);
+        o.a += x;                                   // doi han diem neo (lan sau x = y = 0), khong dich luc ve: KhungBan.a con ve lai moi bong o diem neo -> 2 bong lech nhau
+        o.b += y;
         o.a(g);
-        g.translate(-x, -y);
     }
 
     // ------------------------------------------------------------------ hinh

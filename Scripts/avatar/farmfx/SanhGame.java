@@ -12,22 +12,22 @@ import javax.microedition.lcdui.Image;
  */
 public final class SanhGame {
 
-    /** may chu bao: bit 0 = Ban ca, bit 1 = Tai xiu, (ban 67) bit 2 = Poker, 3 = Bai Mau, 4 = Dua Xe */
+    /** may chu bao: bit 0 = Ban ca, bit 1 = Tai xiu, (ban 67) bit 2 = Poker, 3 = Bai Mau, 4 = Dua Xe, (ban 68) bit 5 = To 3 Cay */
     public static int mo;
     /** so tro them biet ve (bit 0 .. SO - 1 cua mo) */
-    static final int SO = 5;
+    static final int SO = 6;
     static final int S_SANH = 49, C_BAN_CA = 47, C_TAI_XIU = 48;
 
     private static String[] goc;
     private static int dau = -1;
     /** so o goc dang hien (4, hoac 5 khi con o "Chuyen tien") */
     private static int soGoc = 4;
-    /** o them thu k la tro nao: 0 = ban ca, 1 = tai xiu, 2 Poker, 3 Bai Mau, 4 Dua Xe (KhungBan) */
+    /** o them thu k la tro nao: 0 = ban ca, 1 = tai xiu, 2 Poker, 3 Bai Mau, 4 Dua Xe, 5 To 3 Cay (KhungBan) */
     private static int[] loai = new int[0];
     private static final Image[] ANH = new Image[SO];
-    private static final String[] TEN = {"B\u1eafn C\u00e1", "T\u00e0i X\u1ec9u", "Poker", "B\u00e0i M\u00e0u", "\u0110ua Xe"};
+    private static final String[] TEN = {"B\u1eafn C\u00e1", "T\u00e0i X\u1ec9u", "Poker", "B\u00e0i M\u00e0u", "\u0110ua Xe", "T\u1ed1 3 C\u00e2y"};
     /** ban 67: bieu tuong tro moi = tep /tro/<ten>.png (40 x 40) */
-    private static final String[] TEP = {null, null, "bt_poker", "bt_mau", "bt_xe"};
+    private static final String[] TEP = {null, null, "bt_poker", "bt_mau", "bt_xe", "bt_bacay"};
 
     private SanhGame() {
     }
@@ -91,6 +91,16 @@ public final class SanhGame {
     /** ban 67 - jy.a(): so cot. Man ngang thap ma quan tri mo du 9 - 10 tro (ca Tai Xiu) thi 5 cot, khong thi hang thu 3 bi cat */
     public static int cot(int j) {
         return kf.eA != null && kf.eA.length > 2 * j && main.a.n < 330 && main.a.m >= (j + 1) * 62 ? j + 1 : j;
+    }
+
+    /**
+     * ban 68 - jy.a() (PatchTro67): tam hang bieu tuong dau. 9 - 10 tro tren man hep = 3 hang: keo ca luoi len, khong thi ten tro hang cuoi nam duoi
+     * thanh phim mem (240 x 320) hoac bi hinh "12+" che (HD 270 x 360: may tinh bang cam doc)
+     */
+    public static int hangDau(int g) {
+        int c = cot(4), h = (soO() + c - 1) / c, day = main.a.a.getHeight() - (main.a.Z == 0 ? gy.ag + 5 : hj.av);
+        int du = g + (h - 1) * hang(58) + (h > 2 && HdUi.hd() ? 60 : 40) - day;     // 40: tu tam bieu tuong toi day chu ten tro
+        return du > 0 && du < 40 ? g - du : g;
     }
 
     /** ban 66 - jp.g (PatchSanh66): day vung cham cua danh sach ban. Ban HD: day man hinh that; ban thuong / J2ME: main.a.n nhu goc */
@@ -171,7 +181,7 @@ public final class SanhGame {
                     TuDong.gui(C_BAN_CA);           // may chu mo bang chon ban ngay tren man sanh
                 } else if (loai[k] == 1) {
                     TaiXiuGame.mo();                // ban Tai xiu: man choi rieng
-                } else {                            // ban 67: Poker / Bai Mau / Dua Xe - y nhu jy.a(0, ..) lam voi 4 o goc
+                } else {                            // ban 67, 68: Poker / Bai Mau / Dua Xe / To 3 Cay - y nhu jy.a(0, ..) lam voi 4 o goc
                     ae.i = (byte) (4 + loai[k] - 2);
                     main.a.i();
                     cx.a().d(3);
