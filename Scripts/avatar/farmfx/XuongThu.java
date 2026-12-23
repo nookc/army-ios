@@ -16,6 +16,7 @@ public class XuongThu {
     static final int S_THU = 72, C_THU = 73;
     static final int DI = 720, HA = 280, XA = 44;
     private static boolean cat;                                 // may chu bao: co thu dang cat (bam nut de goi)
+    private static boolean tay;                                 // ban 70: may chu bao 2 = dang cuoi thu kieu Hai Long (mon o lop cam tay, app khong tu biet)
     private static hn cuaAi;
     private static long choDen;                                 // da bam, cho may chu toi luc nay (chong bam doi)
     private static int bx, by, bw, bh;
@@ -41,7 +42,9 @@ public class XuongThu {
 
     /** TuDong.tin: S_THU */
     public static void tin(DataInputStream d) throws java.io.IOException {
-        cat = d.readByte() != 0;
+        int v = d.readByte();
+        cat = v == 1;
+        tay = v == 2;
         choDen = 0;
     }
 
@@ -69,9 +72,10 @@ public class XuongThu {
             if (toi != cuaAi) {
                 cuaAi = toi;
                 cat = false;
+                tay = false;
                 gui(0);
             }
-            boolean cuoi = !toi.L && ThuMuot.thuCuoi(toi) != null;
+            boolean cuoi = !toi.L && (tay || ThuMuot.thuCuoi(toi) != null);
             if (!cuoi && !cat) {
                 return;
             }
@@ -122,7 +126,7 @@ public class XuongThu {
                 return true;
             }
             hn toi = GameMidlet.i;
-            boolean cuoi = toi != null && ThuMuot.thuCuoi(toi) != null;
+            boolean cuoi = toi != null && (tay || ThuMuot.thuCuoi(toi) != null);
             choDen = nay + 1500;
             gui(cuoi ? 1 : 2);
             return true;

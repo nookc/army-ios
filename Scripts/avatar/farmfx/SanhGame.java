@@ -90,25 +90,129 @@ public final class SanhGame {
 
     /** ban 67 - jy.a(): so cot. Man ngang thap ma quan tri mo du 9 - 10 tro (ca Tai Xiu) thi 5 cot, khong thi hang thu 3 bi cat */
     public static int cot(int j) {
-        return kf.eA != null && kf.eA.length > 2 * j && main.a.n < 330 && main.a.m >= (j + 1) * 62 ? j + 1 : j;
+        return kf.eA != null && kf.eA.length > 2 * j && cao() < 345 && main.a.m >= (j + 1) * 62 ? j + 1 : j;
     }
 
     /**
-     * ban 68 - jy.a() (PatchTro67): tam hang bieu tuong dau. 9 - 10 tro tren man hep = 3 hang: keo ca luoi len, khong thi ten tro hang cuoi nam duoi
-     * thanh phim mem (240 x 320) hoac bi hinh "12+" che (HD 270 x 360: may tinh bang cam doc)
+     * ban 70 (quan tri 24/12: "loi che khi vo game r ra game bi che") - chieu cao phan man hinh con THAY DUOC. Man doc bat ban phim ao: ban phim chiem
+     * 1/3 day man (lop b: b = x mep trai = 0, c = y mep tren + 4). Game goc jy.g() lay ca man hinh -> vao tro roi ra thi hang tro cuoi, phong
+     * cuoi, ban cuoi nam duoi ban phim va khong cuon toi duoc. Ban phim ao ben phai man ngang (c = 1) hay ban phim chi de go chat: ca man hinh.
      */
-    public static int hangDau(int g) {
-        int c = cot(4), h = (soO() + c - 1) / c, day = main.a.a.getHeight() - (main.a.Z == 0 ? gy.ag + 5 : hj.av);
-        int du = g + (h - 1) * hang(58) + (h > 2 && HdUi.hd() ? 60 : 40) - day;     // 40: tu tam bieu tuong toi day chu ten tro
-        return du > 0 && du < 40 ? g - du : g;
+    public static int cao() {
+        int h = caMan();
+        try {
+            b p = main.a.z;
+            if (p != null && p.b < main.a.m && p.c > 60 && p.c - 4 < h) {
+                return p.c - 4;
+            }
+        } catch (Throwable t) {
+        }
+        return h;
     }
 
-    /** ban 66 - jp.g (PatchSanh66): day vung cham cua danh sach ban. Ban HD: day man hinh that; ban thuong / J2ME: main.a.n nhu goc */
+    /** be cao ca man hinh. Ep ve Displayable de ban may Java (man gap doi) duoc doi sang H2.getHeight nhu cac lop goc */
+    private static int caMan() {
+        javax.microedition.lcdui.Displayable d = main.a.a;
+        return d.getHeight();
+    }
+
+    private static int xepW = -1, xepH, xepSo;
+
+    /**
+     * ban 70 - xep luoi bieu tuong cua sanh: jy.a() (cuoi ham, luon = true) va jy.k() (moi khung: chi xep lai khi bat / tat ban phim ao, xoay may,
+     * them bot tro). Luoi nam giua phan man con thay duoc; khong du cho thi nhich len cho hang cuoi (ca ten tro) nam tren ban phim / nut.
+     */
+    public static void xep(jy s, boolean luon) {
+        try {
+            int w = main.a.m, h = cao(), so = soO();
+            if (jy.l == null || !luon && w == xepW && h == xepH && so == xepSo) {
+                return;
+            }
+            xepW = w;
+            xepH = h;
+            xepSo = so;
+            s.j = cot(4);
+            int hang = (so + s.j - 1) / s.j;
+            s.k = main.a.Z == 0 ? 40 : 70 * gy.Y;
+            s.h = w / s.j;
+            if (s.h > 100 * gy.Y) {
+                s.h = 100 * gy.Y;
+            }
+            s.i = hang(jy.l.b + gy.ah + 5 * gy.Y);
+            s.f = (w - s.j * s.h) / 2 + s.h / 2;
+            jy.q = s.j * s.h > w ? s.j * s.h - w : 0;
+            int day = h - (main.a.Z == 0 ? gy.ag + 5 : hj.av) - (hang > 2 && HdUi.hd() ? 20 : 0);       // tru hang nut; 20: hinh "12+" goc trai
+            int g = h / 2 - gy.ah, du = g + (hang - 1) * s.i + jy.l.b / 2 + gy.ah + 7 - day;
+            if (du > 0) {
+                g -= du;
+            }
+            int it = jy.l.b / 2 + 4;
+            s.g = g < it ? it : g;
+        } catch (Throwable t) {
+        }
+    }
+
+    /** ban 70 - jy.b(Graphics): chu OnGame o tren luoi; luoi phai day len cao (man thap + ban phim ao) thi khong ve cho khoi de len bieu tuong */
+    public static void logo(ew o, Graphics g, int x, int y) {
+        if (y >= 35 || main.a.Z != 0) {
+            o.a(g, x, y);
+        }
+    }
+
+    /** ban 70 - jp.g(): be ngang o ban tinh luc tao man (1 lan) -> xoay may / bat ban phim ao man ngang la sai cot: tinh lai nhu ham tao */
+    public static void xepBan(jp s) {
+        try {
+            int w = main.a.m;
+            if (main.a.Z == 0) {
+                int r = w / 4;
+                if (r < 70) {
+                    r = w / 3;
+                }
+                if (w < 180) {
+                    r = w / 2;
+                }
+                s.r = (short) r;
+            }
+            s.o = w / s.r + 1;
+            if (s.o * s.r > w - s.r / 2) {
+                s.o--;
+            }
+            s.p = w > s.o * s.r ? (w - s.o * s.r) / 2 + s.r / 2 : s.r / 2;
+        } catch (Throwable t) {
+        }
+    }
+
+    /**
+     * ban 70 (quan tri 24/12: "thieu hieu ung khi chon o") - jp.c(Graphics): o ban dang chon. Truoc day may cam ung khong ve gi nen dung ban phim ao
+     * khong biet dang o ban nao. Nen sang + vien vang sang diu deu, tam ban (x, y), o rong r.
+     */
+    public static void veChonBan(Graphics g, Image s, int x, int y, int neo, int r) {
+        try {
+            int w = r / 2 - 4, t = 42, c = 42 + r / 3 + 10;
+            int k = (int) (System.currentTimeMillis() % 1400);
+            k = (k > 700 ? 1400 - k : k) * 150 / 700;                           // 0 .. 150: mau vang -> vang trang
+            g.setColor(0x003A3B);
+            g.fillRoundRect(x - w - 2, y - t - 2, 2 * w + 5, c + 5, 18, 18);
+            g.setColor(0xFF0000 | 214 + (255 - 214) * k / 255 << 8 | 40 + (255 - 40) * k / 255);
+            g.fillRoundRect(x - w, y - t, 2 * w + 1, c + 1, 14, 14);
+            g.setColor(0x0A7378);
+            g.fillRoundRect(x - w + 2, y - t + 2, 2 * w - 3, c - 3, 11, 11);
+        } catch (Throwable e) {
+            g.drawImage(s, x, y, neo);
+        }
+    }
+
+    /** ban 68 - jy.a() (PatchTro67): tam hang bieu tuong dau (ban 70: SanhGame.xep tinh lai ca luoi o cuoi jy.a()) */
+    public static int hangDau(int g) {
+        return g;
+    }
+
+    /** ban 66 - jp.g (PatchSanh66): day vung cham cua danh sach ban. Ban HD: day man hinh that (ban 70: dang bat ban phim ao: tren hang nut, sat tren ban phim); ban thuong / J2ME: main.a.n nhu goc */
     public static int day() {
         try {
             if (HdUi.hd()) {
-                int h = main.a.a.getHeight();
-                return h > main.a.n ? h : main.a.n;
+                int h = cao();
+                return h < caMan() ? h - gy.ag - 5 : h;
             }
         } catch (Throwable t) {
         }
