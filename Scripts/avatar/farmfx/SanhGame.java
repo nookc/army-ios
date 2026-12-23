@@ -182,13 +182,22 @@ public final class SanhGame {
         }
     }
 
+    /** ban 70 - jp.c, jp.g: cao 1 hang ban. Man ngang: o rong 120 .. 150 ma hang cung cao chung ay thi hang 2 nam duoi hang nut, chi cao 92 la du */
+    public static int caoHang(jp s) {
+        return caoO(s.r);
+    }
+
+    private static int caoO(int r) {
+        return main.a.Z == 0 && r > 100 ? 92 : r;
+    }
+
     /**
      * ban 70 (quan tri 24/12: "thieu hieu ung khi chon o") - jp.c(Graphics): o ban dang chon. Truoc day may cam ung khong ve gi nen dung ban phim ao
      * khong biet dang o ban nao. Nen sang + vien vang sang diu deu, tam ban (x, y), o rong r.
      */
     public static void veChonBan(Graphics g, Image s, int x, int y, int neo, int r) {
         try {
-            int w = r / 2 - 4, t = 42, c = 42 + r / 3 + 10;
+            int w = r > 120 ? 56 : r / 2 - 4, t = 42, c = 42 + caoO(r) / 3 + 10;
             int k = (int) (System.currentTimeMillis() % 1400);
             k = (k > 700 ? 1400 - k : k) * 150 / 700;                           // 0 .. 150: mau vang -> vang trang
             g.setColor(0x003A3B);
