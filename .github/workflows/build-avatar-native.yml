@@ -147,6 +147,8 @@ jobs:
           [ -d dl/avatar-thuan-android ] && cp -r dl/avatar-thuan-android /tmp/pub/android
           echo "run ${GITHUB_RUN_NUMBER} sha ${GITHUB_SHA} ios ${{ needs.ios.result }} android ${{ needs.android.result }}" > /tmp/pub/KET_QUA.txt
           cd /tmp/pub
+          # GitHub khong nhan tep tren 100 MB: cat thanh phan 90 MB (goi_app67.sh ghep lai: cat TEP.phan-* > TEP)
+          find . -type f -size +95M | while read -r f; do split -b 90M -d "$f" "$f.phan-" && rm -f "$f"; done
           # nhanh avatar-ios (ban phat hanh) -> avatar-thuan-build nhu cu; nhanh khac (vd avatar-hd dang lam) -> <nhanh>-build,
           # KHONG ghi de ket qua cua ban phat hanh
           DICH=avatar-thuan-build

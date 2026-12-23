@@ -1,0 +1,48 @@
+name: Day lai ket qua build Avatar
+
+# Dung khi viec "publish" cua build-avatar-native.yml hong (vd tep qua 100 MB): lay lai goi da build cua 1 lan chay roi day len nhanh <nhanh>-build,
+# khoi phai build lai tu dau. Ghi so lan chay (run id) vao Scripts/avatar/day_lai.txt roi push.
+on:
+  push:
+    branches: [avatar-hd]
+    paths:
+      - 'Scripts/avatar/day_lai.txt'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  day:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts/avatar/day_lai.txt
+          sparse-checkout-cone-mode: false
+      - id: so
+        run: echo "run=$(tr -dc '0-9' < Scripts/avatar/day_lai.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          run-id: ${{ steps.so.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Day len nhanh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ steps.so.outputs.run }}
+        run: |
+          rm -rf /tmp/pub && mkdir -p /tmp/pub
+          for m in macos-14 macos-15 macos-26; do [ -f dl/avatar-thuan-ios-$m/AvatarHD-Thuan.ipa ] && rm -rf dl/avatar-thuan-ios && cp -r dl/avatar-thuan-ios-$m dl/avatar-thuan-ios; done
+          cp -r dl/avatar-thuan-ios /tmp/pub/ios
+          cp -r dl/avatar-thuan-android /tmp/pub/android
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .head_sha)
+          echo "run $RUN sha $SHA" > /tmp/pub/KET_QUA.txt
+          cd /tmp/pub
+          find . -type f -size +95M | while read -r f; do split -b 90M -d "$f" "$f.phan-" && rm -f "$f"; done
+          git init -q -b "${GITHUB_REF_NAME}-build"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Avatar thuan run $RUN (${SHA::7})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}-build"
