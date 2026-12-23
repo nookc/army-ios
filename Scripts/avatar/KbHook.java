@@ -18,10 +18,13 @@ public final class KbHook {
     /** ban 26 - ngon tay thu hai tren ban phim ao (app gui bang ma phim rieng, xem ngon2): 2 phim no dang giu + ma luc nhan */
     static int n2a, n2b;
 
-    /** ma phim app gui cho ngon thu hai: -(NGON2 + (y << 12 | x)), toa do theo man game nhu su kien cham */
+    /**
+     * ma phim app gui cho ngon thu hai: -(NGON2 + (y << 12 | x)), toa do theo man game nhu su kien cham. Ban 69: ngon thu hai KEO =
+     * -(2 * NGON2 + (y << 12 | x)), chi co luot nhan (keyPressed), khong co luot nha di kem.
+     */
     static final int NGON2 = 1 << 24;
 
-    private static boolean giu(int k) {
+    static boolean giu(int k) {
         return k != 0 && (k == held || k == held2 || k == n2a || k == n2b);
     }
 
@@ -71,14 +74,25 @@ public final class KbHook {
                 return true;
             }
             int m = -n - NGON2;
+            boolean keo = m >= NGON2;
             int x = m & 0xFFF, y = (m >> 12) & 0xFFF;
             int s = j2n.Ui.scaleFor(main.a.a);       // cung he so voi su kien cham (Ui: x * s + s / 2)
             if (s > 1) {
                 x = x * s + (s >> 1);
                 y = y * s + (s >> 1);
             }
-            if (main.a.r instanceof KhungBan && KhungBan.ngonHai(x, y, nhan)) {
-                return true;            // ban 67: Dua Xe - ngon thu hai (nitro / nhay) trong luc ngon dau giu lai
+            if (main.a.r instanceof KhungBan && KhungBan.ngonHai(keo ? 1 : nhan ? 0 : 2, x, y)) {
+                return true;            // ban 67: Dua Xe - ngon thu hai (nitro / nhay, ban 69: ca can tron) trong luc ngon dau dang giu
+            }
+            if (keo) {                  // ban 69: ngon thu hai truot tren ban phim ao tu mui ten nay sang mui ten kia
+                b p = main.a.z;
+                if (isDir(n2a) && p != null && !p.a && p.u != null && p.f > 0 && p.g > 0 && p.l > 0 && inPad(p, x, y)) {
+                    int z = DiCheo.vung(p, x, y), v = z < 0 ? -1 : z & 0xFF;
+                    if (v >= 0 && v < p.u.length && isDir(p.u[v])) {
+                        dat(2, p.u[v], DiCheo.phim2(p, z));
+                    }
+                }
+                return true;
             }
             if (!nhan) {
                 dat(2, 0, 0);
@@ -263,6 +277,9 @@ public final class KbHook {
 
     /** dau b.a(Graphics): o che do go chu khong ve ban phim T9 (to den vung do, nam duoi ban phim dien thoai) */
     public static boolean paint(b p, Graphics g) {
+        if (!p.a && XeBan.vePhimAo(p, g)) {
+            return true;                // ban 69: dang dua xe - ban phim ao ve mui ten to, NHAY, NITRO len dung o
+        }
         if (!p.a || !nat()) {
             return false;
         }

@@ -773,6 +773,8 @@ public final class MainActivity extends Activity {
         /** ban 26: ngon tay THU HAI (cham them trong luc ngon dau con giu) - gui cho game bang ma phim rieng
          *  -(1 << 24) - (y << 12 | x) (toa do man game); KbHook.ngon2 doi ra phim cua o ban phim ao dang cham (di cheo) */
         int ptr2 = -1, ma2;
+        /** ban 69: cho ngon thu hai vua bao (chi bao khi doi diem) */
+        int keo2X = -1, keo2Y = -1;
         /** ban 26: game bao man khong co o chu nao / khong o che do go chu -> an nut "Aa" */
         volatile boolean aaAn;
         String lastLayout;
@@ -853,6 +855,17 @@ public final class MainActivity extends Activity {
             tabRect.set(w - 36 * s, h * 0.42f, w - 3 * s, h * 0.42f + 32 * s);
             tabText.setTextSize(14 * s);
             tabLine.setStrokeWidth(Math.max(1f, s));
+            // ban 69 (Dua Xe): ngon cai dat can tron / phim sat mep, vuot ngang o phan duoi hai mep khong bi may hieu la cu chi "quay lai" (Android 10+)
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    int c = Math.min(h, (int) (200 * s)), r = (int) (32 * s);
+                    java.util.ArrayList<Rect> ds = new java.util.ArrayList<Rect>();
+                    ds.add(new Rect(0, h - c, r, h));
+                    ds.add(new Rect(w - r, h - c, w, h));
+                    View.class.getMethod("setSystemGestureExclusionRects", java.util.List.class).invoke(this, ds);
+                }
+            } catch (Throwable ignored) {
+            }
             relayout();
         }
 
@@ -992,6 +1005,7 @@ public final class MainActivity extends Activity {
             }
             switch (a) {
                 case MotionEvent.ACTION_DOWN:
+                    requestUnbufferedDispatch(e);           // ban 69: cu dong ngon tay toi game ngay, khong doi gop theo khung hinh
                     ptr = e.getPointerId(0);
                     Native.post(Native.POINTER_PRESS, gx(x), gy(y));
                     break;
@@ -999,6 +1013,16 @@ public final class MainActivity extends Activity {
                     int i = ptr >= 0 ? e.findPointerIndex(ptr) : -1;
                     if (i >= 0) {
                         Native.post(Native.POINTER_DRAG, gx(e.getX(i)), gy(e.getY(i)));
+                    }
+                    // ban 69 (Dua Xe, can tron): ngon thu hai cung bao luot keo - giu Nhay / Nitro truoc roi moi dat ngon kia vao can van lai duoc
+                    i = ptr2 >= 0 ? e.findPointerIndex(ptr2) : -1;
+                    if (i >= 0) {
+                        int x2 = gx(e.getX(i)), y2 = gy(e.getY(i));
+                        if (x2 != keo2X || y2 != keo2Y) {
+                            keo2X = x2;
+                            keo2Y = y2;
+                            Native.post(Native.POINTER2_DRAG, -((2 << 24) + ((y2 & 0xFFF) << 12 | (x2 & 0xFFF))), 0);
+                        }
                     }
                     break;
                 }
@@ -1011,6 +1035,7 @@ public final class MainActivity extends Activity {
                         Native.post(Native.POINTER_PRESS, gx(e.getX(i)), gy(e.getY(i)));
                     } else if (ptr >= 0 && ptr2 < 0 && e.getPointerId(i) != ptr) {
                         ptr2 = e.getPointerId(i);
+                        keo2X = keo2Y = -1;
                         ma2 = -((1 << 24) + ((gy(e.getY(i)) & 0xFFF) << 12 | (gx(e.getX(i)) & 0xFFF)));
                         Native.post(Native.KEY_PRESS, ma2, 0);
                     }

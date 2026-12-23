@@ -7,6 +7,8 @@ final class DxXeVe {
     static final int KW = 68, KH = 44, MUI = 63, DAT = 40, NX = 29, NY = 30;
     /** tam 2 banh (x, y) nhan 2, banh truoc cua xe 4 nho hon */
     private static final int[][] BANH = {{32, 66, 104, 66}, {31, 64, 105, 64}, {32, 67, 103, 67}, {32, 64, 104, 64}, {31, 62, 109, 68}};
+    /** cho den duoi cua tung xe trong khung (ban 69: den phanh) */
+    private static final int[] DUOI = {5, 26, 10, 25, 6, 28, 8, 27, 8, 26};
     /** lech banh, nguoi khi xe nghieng 0..4 */
     private static final int[] N_BANH = {2, 1, 0, -1, -2}, N_NGUOI = {-2, -1, 0, 1, 2};
 
@@ -23,6 +25,9 @@ final class DxXeVe {
         int v = m.v;
         DxHinh.khung(g, DxHinh.bong, Math.min(5, (Z >> 8) * 5 / 26), 12, x0 + 1, dat - 7, false);            // bong: cang cao cang nho (khung 0..5)
         veThan(g, x.ghe, x.mac, bieu(x, nay), x0, y0, ng, v, nay, m.nhay == 0, m.nitroT > 0 && !x.roi, m.day > 0, m.choang > 0 ? 3 : v > 0 ? 1 : 2, x.toi && m.nhay == 0);
+        if ((m.vl < -4000 || m.dangPhanh()) && !x.roi) {                 // dang tut lai / phanh: den duoi do
+            DxHinh.anh(g, DxHinh.phanh, x0 + DUOI[x.ghe * 2], y0 + DUOI[x.ghe * 2 + 1] + N_BANH[ng], 3);
+        }
         if (m.khien > 0 && DxHinh.bao != null) {
             DxHinh.khung(g, DxHinh.bao, (int) (nay / 160 % 3), 64, x0 - 7, y0 - 14, false);
         }

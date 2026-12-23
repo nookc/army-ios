@@ -18,7 +18,7 @@ final class DxDua {
     /** vat da bi minh dung / an (theo so thu tu) : 0 chua, > 0: loai viec */
     final byte[] daMat;
     // ---- lenh da gui: de chay lai khi phai sua
-    private static final int NHO = 128;
+    private static final int NHO = 256;
     private final int[] lT = new int[NHO], lM = new int[NHO], lH = new int[NHO];
     private int lN, daGui;
     private long guiLuc;
@@ -26,8 +26,12 @@ final class DxDua {
     private final int[] maD = new int[256], maC = new int[256], maT = new int[256];
     private int lech;
     int soSua;
-    /** huong dang giu (tu phim / nut): -1, 0, 1 */
-    int giuTay;
+    /** huong dang giu (tu phim / nut): -1, 0, 1 ; dang giu tien / lui (phim) ; can tron: ma lenh theo do nghieng luc nay, 0 = khong lai bang can */
+    int giuTay, gaTay, tayCan;
+    /** buoc cua lenh can gan nhat: doi do nghieng thua nhat 2 buoc 1 lenh (gat / dua ve giua thi an ngay) */
+    private int canTick;
+    /** may chu lan 279 tro len: hieu can tron va tien / lui (may chu cu: can tron thanh len / xuong theo lan) */
+    final boolean moiLai;
     boolean dePaSom;
     long dePaLuc;
     /** buoc dua lon nhat may chu bao (de sua dong ho) */
@@ -84,6 +88,7 @@ final class DxDua {
                 toi = x;
             }
         }
+        moiLai = d.available() > 0 && d.readByte() > 0;
         for (int i = 0; i < 256; i++) {
             maT[i] = -1;
         }
@@ -111,12 +116,20 @@ final class DxDua {
         if (toi == null || toi.roi || kqN > 0) {
             return;
         }
+        if (lenh >= DxMoPhong.LUI && !moiLai) {
+            return;
+        }
         if (lenh == DxMoPhong.GIU_LEN) {
             giuTay = -1;
         } else if (lenh == DxMoPhong.GIU_XUONG) {
             giuTay = 1;
         } else if (lenh == DxMoPhong.NHA) {
             giuTay = 0;
+        } else if (lenh >= DxMoPhong.LUI) {
+            gaTay = lenh - DxMoPhong.THOI;
+        }
+        if (lenh <= DxMoPhong.NHA && tayCan != 0) {
+            tayCan = 0;
         }
         if (nay < goc) {
             if (lenh == DxMoPhong.NITRO) {
@@ -131,6 +144,45 @@ final class DxDua {
         }
         ap(lenh);
         gui(nay);
+    }
+
+    /** can tron vua nghieng khac di (luong su kien): ma = DxMoPhong.CAN + ... */
+    synchronized void can(int ma) {
+        if (!moiLai) {
+            int y = (ma - DxMoPhong.CAN) % 17 - 8, g = y <= -3 ? -1 : y >= 3 ? 1 : 0;
+            if (g != giuTay) {
+                lai(g < 0 ? DxMoPhong.GIU_LEN : g > 0 ? DxMoPhong.GIU_XUONG : DxMoPhong.NHA);
+            }
+            return;
+        }
+        tayCan = ma;
+        giuTay = gaTay = 0;
+        long nay = System.currentTimeMillis();
+        if (toi == null || toi.roi || kqN > 0 || nay < goc) {
+            return;                                         // con dem nguoc: tien() ap o buoc 0
+        }
+        tien(nay);
+        apCan(nay);
+    }
+
+    /** dua do nghieng cua can vao mo phong. Nghieng them / bot mot chut thi cach nhau 2 buoc ; gat, dao chieu, dua ve giua, tien / lui thi an ngay */
+    private void apCan(long nay) {
+        DxMoPhong m = toi.mp;
+        int cu = m.maLai();
+        if (tayCan == 0 || cu == tayCan || m.veUs != 0) {
+            return;
+        }
+        if (cu >= DxMoPhong.CAN && m.tick - canTick < 2 && m.tick >= canTick) {
+            int a = cu - DxMoPhong.CAN, c = tayCan - DxMoPhong.CAN, y0 = a % 17 - 8, y1 = c % 17 - 8, d = y1 - y0;
+            if (a / 17 == c / 17 && (y0 < 0) == (y1 < 0) && (y0 > 0) == (y1 > 0) && d > -4 && d < 4) {
+                return;                                     // de khung sau
+            }
+        }
+        canTick = m.tick;
+        ap(tayCan);
+        if (nay - guiLuc >= 40 || nay < guiLuc) {
+            gui(nay);                                       // it nhat 40 ms 1 goi: nhip sau gui chung
+        }
     }
 
     private void ap(int lenh) {
@@ -158,6 +210,9 @@ final class DxDua {
                 if (giuTay != 0) {
                     ap(giuTay < 0 ? DxMoPhong.GIU_LEN : DxMoPhong.GIU_XUONG);
                 }
+                if (gaTay != 0) {
+                    ap(DxMoPhong.THOI + gaTay);
+                }
             }
             int n = 0;
             while (m.tick < t && n++ < 1500) {
@@ -166,6 +221,9 @@ final class DxDua {
                 if (m.evN != toi.evXem) {
                     xemViec(toi);
                 }
+            }
+            if (tayCan != 0) {
+                apCan(nay);
             }
         }
         for (int g = 0; g < 5; g++) {
@@ -206,7 +264,7 @@ final class DxDua {
         if (toi == null || toi.roi || kqN > 0 || nay < goc) {
             return;
         }
-        if (nay - guiLuc >= 170 || nay < guiLuc) {
+        if (nay - guiLuc >= (lN > daGui ? 40 : 170) || nay < guiLuc) {
             tien(nay);
             gui(nay);
         }
@@ -280,13 +338,22 @@ final class DxDua {
         tien(nay);
         int le = le(nay);
         t = buoc(nay);
+        DxMoPhong[] moi = new DxMoPhong[n];
+        int[] ghe = new int[n];
         for (int i = 0; i < n; i++) {
-            int g = d.readUnsignedByte();
+            ghe[i] = d.readUnsignedByte();
+            moi[i] = new DxMoPhong(duong, 0);
+            moi[i].doc(d);
+        }
+        for (int i = 0; i < n && moiLai; i++) {
+            moi[i].docThem(d);
+        }
+        for (int i = 0; i < n; i++) {
+            int g = ghe[i];
             boolean roi = (g & 128) != 0;
             g &= 127;
             DxXe x = g < 5 ? xe[g] : null;
-            DxMoPhong q = new DxMoPhong(duong, 0);
-            q.doc(d);
+            DxMoPhong q = moi[i];
             if (x == null || q.tick > s + 20 || q.x < 0) {
                 continue;
             }
@@ -370,8 +437,22 @@ final class DxDua {
         }
         toi.evXem = m.evN;                      // khong phat lai hieu ung
         toi.noi(gio, le, nay);
-        if (m.giu != giuTay && m.veUs == 0) {   // lenh nha / giu bi bo tren duong: noi lai theo ngon tay dang giu
+        if (m.veUs != 0) {
+            return;
+        }
+        if (tayCan != 0) {                      // lenh bi bo tren duong: noi lai theo can / ngon tay dang giu
+            if (m.maLai() != tayCan) {
+                ap(tayCan);
+                gui(nay);
+            }
+            return;
+        }
+        if (m.giu != giuTay || m.can) {
             ap(giuTay == 0 ? DxMoPhong.NHA : giuTay < 0 ? DxMoPhong.GIU_LEN : DxMoPhong.GIU_XUONG);
+            gui(nay);
+        }
+        if (m.ga != gaTay && moiLai) {
+            ap(DxMoPhong.THOI + gaTay);
             gui(nay);
         }
     }

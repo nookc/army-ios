@@ -19,6 +19,8 @@ final class DxHinh {
     /** truong dua toi: den pha + anh sang gam xe (null o truong sang) */
     static Image pha, gam;
     static Image veHang, truot, bong, lua, quang, bui, no, sao, soTo, nut, bao, cong, cong2, vach, buc, giay, khoi, vet, den, thanh, hang, cham, chamL, banhNho;
+    /** ban 69: can tron (vanh, num, mui sang tren vanh), phim 4 huong, nut chieu nhay / nitro, nac binh nitro */
+    static Image vanh, num, huong, phim, chieu, nac, phanh;
     private static boolean coChung;
 
     private DxHinh() {
@@ -123,6 +125,13 @@ final class DxHinh {
         cham = a("cham");
         chamL = a("chaml");
         banhNho = a("banh4t");
+        vanh = a("vanh");
+        num = a("num");
+        huong = a("huong");
+        phim = a("phim");
+        chieu = a("chieu");
+        nac = a("nac");
+        phanh = a("do");
         coChung = true;
     }
 
@@ -141,6 +150,7 @@ final class DxHinh {
             xe[i] = banh[i] = null;
         }
         pha = gam = veHang = truot = bong = lua = quang = bui = no = sao = soTo = nut = bao = cong = cong2 = vach = buc = giay = khoi = vet = den = thanh = hang = cham = chamL = banhNho = null;
+        vanh = num = huong = phim = chieu = nac = phanh = null;
     }
 
     // Luong vong lap game co the bo hinh (dong(), luc roi ban) GIUA chung 1 khung dang ve o luong ve: moi cho ve di qua 2 ham nay - hinh truyen vao 1 lan

@@ -37,15 +37,18 @@ static void push(int type, int a, int b) {
     pthread_mutex_lock(&mu);
     int n = (qt + 1) % QN;
     if (n != qh) {
-        /* gop cac su kien keo lien tiep */
-        if (type == J2N_POINTER_DRAG && qt != qh) {
-            int last = (qt + QN - 1) % QN;
-            if (q[last].type == J2N_POINTER_DRAG) {
-                q[last].a = a;
-                q[last].b = b;
-                pthread_cond_signal(&cv);
-                pthread_mutex_unlock(&mu);
-                return;
+        /* gop cac su kien keo lien tiep ; hai ngon cung keo (ban 69) thi hai loai xen ke nhau: van gop dung loai */
+        if (type == J2N_POINTER_DRAG || type == J2N_POINTER2_DRAG) {
+            for (int i = qt; i != qh;) {
+                i = (i + QN - 1) % QN;
+                if (q[i].type == type) {
+                    q[i].a = a;
+                    q[i].b = b;
+                    pthread_cond_signal(&cv);
+                    pthread_mutex_unlock(&mu);
+                    return;
+                }
+                if (q[i].type != J2N_POINTER_DRAG && q[i].type != J2N_POINTER2_DRAG) break;
             }
         }
         q[qt].type = type;

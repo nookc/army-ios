@@ -15,8 +15,8 @@ public final class KeyTap {
      * "F2", phim giua "OK" (cung kieu chu voi o "abc"). Dang go chu (ban phim T9) thi khong ghi.
      */
     public static void nhan(b p, javax.microedition.lcdui.Graphics g) {
-        if (p == null || p.a || p.u == null || p.l <= 0 || p.f <= 0 || p.g <= 0 || main.a.K == null) {
-            return;
+        if (p == null || p.a || p.u == null || p.l <= 0 || p.f <= 0 || p.g <= 0 || main.a.K == null || XeBan.daVePhim) {
+            return;                                 // ban 69: dang dua xe thi cac o da co MENU, CHAT, NITRO, NHAY
         }
         int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
         g.setClip(p.b, p.c, p.d, p.e);

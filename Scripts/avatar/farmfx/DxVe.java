@@ -17,6 +17,8 @@ final class DxVe {
     // vi tri hien cua 5 xe (chi luong ve dung): mui xe x, duong chan y, do cao z (1/256 diem), nghieng 0..4
     static final int[] px = new int[5], py = new int[5], pz = new int[5], ng = new int[5];
     static long camX;
+    /** mui xe minh (camX = nhip chay: xe minh nhich len / tut lai quanh do) */
+    private static long muiX;
     static int buoc, le;
     /** duong da cuon may diem (nguyen) ; * 256: cho lop nen xa luot min */
     static int cuon, cuon256;
@@ -43,7 +45,8 @@ final class DxVe {
             DxMoPhong m = d.toi.mp;
             // may quay: xe minh nhich ra truoc khi nitro, tut lai khi cham (nho, muot theo toc do)
             int dich0 = (int) ((long) m.v * 12 * 256 / DxMoPhong.V0) - 12 * 256;
-            camX = d.toi.hienX(buoc, le, nay);
+            muiX = d.toi.hienX(buoc, le, nay);
+            camX = muiX - d.toi.hienLech(buoc, le, nay);
             if (m.veUs != 0) {                          // ve dich roi: may quay dung lai o vach dich cho thay moi nguoi ve
                 long dich = d.duong.dai + 9L * DxMoPhong.M;
                 if (camX > dich) {
@@ -65,8 +68,9 @@ final class DxVe {
                     px[i] = (b.mui << 8) + b.cot(x.hienX(buoc, le, nay)) - cuon256 + b.xien(y) + (x.toi ? nhich : 0);     // xe so voi XE MINH (dung yen)
                     py[i] = b.doc(y);
                     pz[i] = x.hienZ(buoc, le, nay);
-                    int v = x.mp.vy;
-                    ng[i] = v < -88 ? 0 : v < -30 ? 1 : v > 88 ? 4 : v > 30 ? 3 : x.mp.choang > 0 ? 3 : x.mp.nitroT > 0 || x.mp.day > 0 ? 1 : 2;
+                    int v = x.mp.vy, u = x.mp.vl;
+                    ng[i] = v < -88 ? 0 : v < -30 ? 1 : v > 88 ? 4 : v > 30 ? 3 : x.mp.choang > 0 || u < -5000 || x.mp.dangPhanh() ? 3
+                            : x.mp.nitroT > 0 || x.mp.day > 0 || u > 5000 ? 1 : 2;
                 }
             }
         }
@@ -316,7 +320,7 @@ final class DxVe {
     /** vat dung o lan l ; phiaTruoc: chi vat con o truoc mui xe minh (ve de len xe nguoi khac) */
     private static void vat(Graphics g, DxBo b, DxDua d, int l, boolean phiaTruoc, long nay) {
         DxMoPhong m = d.duong;
-        long tu = camX - 30L * DxMoPhong.M, den = camX + 66L * DxMoPhong.M, mui = camX - DxMoPhong.M;
+        long tu = camX - 30L * DxMoPhong.M, den = camX + 66L * DxMoPhong.M, mui = muiX - DxMoPhong.M;
         int t = buoc < 0 ? 0 : buoc;
         for (int i = 0; i < m.soVat && m.oX[i] < den; i++) {
             int k = m.oK[i];

@@ -9,13 +9,27 @@ import java.io.IOException;
  *
  * Don vi: quang duong x = 1/65536 met (MUI xe), ngang y = 1/1024 lan (lan 0 tren cung .. 4 duoi cung), toc do = don vi / buoc.
  * Thu tu 1 buoc: lenh(...) cac lenh co so buoc == buoc, roi buoc().
+ *
+ * Hai cach lai (ban 69, lan 279):
+ *  - THEO LAN (phim, phim ao man doc, may lai, app 67 / 68): lenh 1..5, moi lan bam doi dung 1 lan ; 8 / 9 / 10 = lui / thoi / tien.
+ *  - CAN TRON (man ngang): lenh 128 + (tien lui + 1) * 17 + (ngang + 8), ngang -8..8 -> xe luot tu do, nhanh cham theo do nghieng cua can. Can ve giua thi xe vao dung giua
+ *    lan 'lan': gat (nghieng tu GAT tro len) = lan ke tiep ve phia do, gat ngan den may cung duoc dung 1 lan nhu bam phim ; day nhe thi vao lan gan nhat.
+ * Tien / lui: xe nhich toi truoc / tut lai trong khung -LUI .. TIEN quanh nhip chay (lech), nhip chay khong doi ; giu lui o mep sau = phanh.
+ * Khong co lenh moi thi xe chay y het ban 67 tung diem: app cu van dua chung duoc.
  */
 public final class DxMoPhong {
     static final int M = 65536, LAN = 1024, SO_LAN = 5;
     /** ms moi buoc, so buoc moi giay */
     static final int MS = 20, GIAY = 50;
     /** toc do luc xuat phat: thuong 40 m/s, nitro +45 %, mui ten +60 %, ca hai +75 % (ve toi dich tat ca +8 %) */
-    static final int V0 = 52429, V_NITRO = 76022, V_DAY = 83886, V_CA_HAI = 91750, V_MAX = V_CA_HAI + V_CA_HAI / 12 + 1;
+    static final int V0 = 52429, V_NITRO = 76022, V_DAY = 83886, V_CA_HAI = 91750,
+            V_TIEN = 22000, V_LUI = 20000, V_MAX = V_CA_HAI + V_CA_HAI / 12 + 1 + V_TIEN;
+    /** xe duoc nhich toi truoc / tut lai bao xa so voi nhip chay */
+    static final int TIEN_XA = 12 * M, LUI_XA = 6 * M;
+    /** can tron: do nghieng 0..8 -> toc do ngang (1/1024 lan moi buoc): nhe tay thi cham, het co thi 7,3 lan / giay */
+    private static final int[] NGANG = {0, 13, 28, 46, 66, 88, 110, 131, 150};
+    /** nghieng tu may tro len la gat doi lan ; con cach tam lan duoi LE_GAT thi coi nhu dang o lan do ; di lo qua tam lan VUOT thi nham lan sau nua */
+    private static final int GAT = 3, LE_GAT = 360, VUOT = 300;
     /** xe dai bao nhieu (phan tinh va cham), nua be rong va cham (1/1024 lan): vat can de tinh, do tot rong rai */
     static final int XE_DAI = 7 * M / 2, NUA_XAU = 540, NUA_TOT = 700;
 
@@ -26,7 +40,8 @@ public final class DxMoPhong {
     private static final int[] DAI16 = {20, 28, 20, 28, 48, 80, 80, 160, 26, 26, 96, 26, 48, 96};
 
     // lenh cua nguoi lai
-    static final int LEN = 1, XUONG = 2, GIU_LEN = 3, GIU_XUONG = 4, NHA = 5, NHAY = 6, NITRO = 7;
+    static final int LEN = 1, XUONG = 2, GIU_LEN = 3, GIU_XUONG = 4, NHA = 5, NHAY = 6, NITRO = 7, LUI = 8, THOI = 9, TIEN = 10, CAN = 128,
+            CAN_MAX = CAN + 50;
 
     // viec vua xay ra (de ve hieu ung)
     static final int V_NHE = 1, V_THAP = 2, V_CAO = 3, V_DAU = 4, V_BUN = 5, V_BINH = 6, V_DAY_ = 7, V_KHIEN = 8, V_DO = 9, V_NHAY = 10, V_DAT = 11,
@@ -47,6 +62,11 @@ public final class DxMoPhong {
     int tick, x, v, y, vy, lan;
     /** huong dang giu (-1, 0, 1), giu bao lau, doi lan cho san luc dang choang / truot */
     int giu, giuT, choLan;
+    /** dang lai bang can tron ; do nghieng ngang -8..8 ; -1 lui, 0, 1 tien */
+    boolean can;
+    int canY, ga;
+    /** dang o truoc / sau nhip chay bao xa (x da gom phan nay), dang nhich nhanh bao nhieu moi buoc */
+    int lech, vl;
     int nhay, nghi, choNhay;
     int nitro, nitroT, day, choang, truot, bat, khien, trongBun;
     /** vat dau tien chua di qua han + 32 bit "da dung / da an" cua vat dau .. dau + 31 */
@@ -94,11 +114,43 @@ public final class DxMoPhong {
 
     // ------------------------------------------------------------------ lai xe
 
+    static boolean hopLe(int a) {
+        return a >= LEN && a <= TIEN || a >= CAN && a <= CAN_MAX;
+    }
+
     void lenh(int a) {
         if (veUs != 0) {
             return;
         }
+        if (a >= CAN) {
+            if (a > CAN_MAX) {
+                return;
+            }
+            int c = a - CAN, n = c % 17 - 8;
+            if (n <= -GAT && canY > -GAT) {         // vua gat len / xuong: nham lan ke tiep
+                lan = (y - LE_GAT) / LAN;
+            } else if (n >= GAT && canY < GAT) {
+                lan = (y + LE_GAT + LAN - 1) / LAN;
+                if (lan >= SO_LAN) {
+                    lan = SO_LAN - 1;
+                }
+            }
+            can = true;
+            giu = giuT = choLan = 0;
+            canY = n;
+            ga = c / 17 - 1;
+            return;
+        }
+        if (a >= LEN && a <= NHA) {
+            can = false;
+            canY = 0;
+        }
         switch (a) {
+            case LUI:
+            case THOI:
+            case TIEN:
+                ga = a - THOI;
+                return;
             case GIU_LEN:
                 giu = -1;
                 giuT = 0;
@@ -157,6 +209,11 @@ public final class DxMoPhong {
         evN++;
     }
 
+    /** da tut lai het co ma van keo lui: ham bot nhip chay */
+    boolean dangPhanh() {
+        return ga < 0 && choang == 0 && truot == 0 && lech <= M / 2 - LUI_XA && veUs == 0;
+    }
+
     /** di 1 buoc 20 ms */
     void buoc() {
         tick++;
@@ -168,7 +225,12 @@ public final class DxMoPhong {
             if (v < 0) {
                 v = 0;
             }
-            x += v;
+            vl -= vl / 6;
+            if (vl > -7 && vl < 7) {
+                vl = 0;
+            }
+            lech += vl;
+            x += v + vl;
             if (nhay > 0 && ++nhay > NHAY_DAI) {
                 nhay = 0;
             }
@@ -210,7 +272,24 @@ public final class DxMoPhong {
             }
         }
         int d = lan * LAN - y;
-        if (d >= -10 && d <= 10 && vy >= -30 && vy <= 30) {
+        if (can && (canY != 0 || !tuDo)) {
+            int vt = canY < 0 ? -NGANG[-canY] : NGANG[canY];
+            vt = choang > 0 ? 0 : truot > 0 ? vy - vy / 8 : nhay > 0 ? vt * 5 / 6 : vt;     // choang: dung yen ; truot dau: troi theo da ; tren khong: be lai yeu hon
+            int g = vt - vy;
+            vy += g > 75 ? 75 : g < -75 ? -75 : g;
+            y += vy;
+            if (y <= 0 || y >= (SO_LAN - 1) * LAN) {                                        // mep duong
+                y = y <= 0 ? 0 : (SO_LAN - 1) * LAN;
+                vy = 0;
+            }
+            if (canY > -GAT && canY < GAT) {
+                lan = (y + LAN / 2) / LAN;
+            } else if (canY < 0 && lan > 0 && y < lan * LAN - VUOT) {
+                lan--;
+            } else if (canY > 0 && lan < SO_LAN - 1 && y > lan * LAN + VUOT) {
+                lan++;
+            }
+        } else if (d >= -10 && d <= 10 && vy >= -30 && vy <= 30) {
             y = lan * LAN;
             vy = 0;
         } else {
@@ -259,20 +338,40 @@ public final class DxMoPhong {
             vm = vm * 2 / 5;
         }
         trongBun = 0;
+        boolean phanh = dangPhanh();
+        if (phanh) {
+            vm = vm * 11 / 20;
+        }
         if (v < vm) {
             v += manh ? (vm - v) / 14 + 1 : (vm - v) * 3 / 128 + 1;
         } else if (choang > 0) {
             v -= v / 12;
+        } else if (phanh) {
+            v -= (v - vm) / 16;
         } else if (vm < V0) {
             v -= (v - vm) / 7;                  // trong bun: ham nhanh
         } else {
             v -= (v - vm) / 60;                 // het nitro: con tron them mot doan
         }
-        int xt = x;
-        x += v;
+        // ---- nhich toi / tut lai
+        if (ga != 0 || vl != 0) {
+            int g = (!tuDo || ga == 0 ? 0 : ga > 0 ? V_TIEN : -V_LUI) - vl;
+            vl += g > 4400 ? 4400 : g < -4400 ? -4400 : g;
+            if (lech + vl > TIEN_XA) {
+                vl = TIEN_XA - lech;
+            } else if (lech + vl < -LUI_XA) {
+                vl = -LUI_XA - lech;
+            }
+            if (vl < v / 4 - v) {               // vua choang xong, xe con bo: tut lai cham thoi, khong chay lui
+                vl = v / 4 - v;
+            }
+            lech += vl;
+        }
+        int xt = x, vt = v + vl;
+        x += vt;
         // ---- vach dich
         if (x >= dai) {
-            int le = v <= 0 ? 0 : (int) ((long) (dai - xt) * 20000 / v);
+            int le = vt <= 0 ? 0 : (int) ((long) (dai - xt) * 20000 / vt);
             veUs = (tick - 1) * 20000 + (le < 0 ? 0 : le > 20000 ? 20000 : le);
             if (veUs == 0) {
                 veUs = 1;
@@ -417,6 +516,7 @@ public final class DxMoPhong {
         nitroT = 0;
         day = 0;
         v = v * (thap ? 22 : 8) / 100;
+        vl = 0;
         choang = thap ? 24 : 38;
         bat = choang + 26;
         truot = 0;
@@ -490,6 +590,27 @@ public final class DxMoPhong {
         o.writeInt(veUs);
     }
 
+    /** 7 byte them cho app 69 (goi 101 muc 1: xep SAU het moi xe, app cu khong doc toi) */
+    void ghiThem(DataOutputStream o) throws IOException {
+        o.writeByte(maLai());
+        o.writeInt(lech);
+        o.writeShort(vl);
+    }
+
+    void docThem(DataInputStream d) throws IOException {
+        int a = d.readUnsignedByte();
+        can = a >= CAN;
+        canY = can ? (a - CAN) % 17 - 8 : 0;
+        ga = can ? (a - CAN) / 17 - 1 : a - 1;
+        lech = d.readInt();
+        vl = d.readShort();
+    }
+
+    /** cach lai dang giu, gon trong 1 byte: 0..2 theo lan (lui, thoi, tien) ; 128.. can tron (nhu ma lenh) */
+    int maLai() {
+        return can ? CAN + (ga + 1) * 17 + canY + 8 : ga + 1;
+    }
+
     void doc(DataInputStream d) throws IOException {
         tick = d.readUnsignedShort();
         x = d.readInt();
@@ -531,6 +652,11 @@ public final class DxMoPhong {
         giu = o.giu;
         giuT = o.giuT;
         choLan = o.choLan;
+        can = o.can;
+        canY = o.canY;
+        ga = o.ga;
+        lech = o.lech;
+        vl = o.vl;
         nhay = o.nhay;
         nghi = o.nghi;
         choNhay = o.choNhay;
@@ -563,6 +689,8 @@ public final class DxMoPhong {
         h = h * 31 + (khien | trongBun << 1 | (dePa ? 4 : 0));
         h = h * 31 + dau;
         h = h * 31 + mat;
+        h = h * 31 + (maLai() | vl << 8);
+        h = h * 31 + lech;
         return h * 31 + veUs;
     }
 

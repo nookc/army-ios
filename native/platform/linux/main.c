@@ -293,6 +293,10 @@ static void run_cmd(char *line) {
         j2n_post(J2N_POINTER_DRAG, a, b);
     } else if (!strcmp(op, "pup")) {
         j2n_post(J2N_POINTER_RELEASE, a, b);
+    } else if (!strcmp(op, "p2down") || !strcmp(op, "p2up")) {      /* ngon thu hai: nhu vo app iOS / Android (nha gui dung ma luc nhan) */
+        j2n_post(op[2] == 'd' ? J2N_KEY_PRESS : J2N_KEY_RELEASE, -((1 << 24) + ((b & 0xFFF) << 12 | (a & 0xFFF))), 0);
+    } else if (!strcmp(op, "p2move")) {
+        j2n_post(J2N_POINTER2_DRAG, -((2 << 24) + ((b & 0xFFF) << 12 | (a & 0xFFF))), 0);
     } else if (!strcmp(op, "drag")) {
         j2n_post(J2N_POINTER_PRESS, a, b);
         for (int i = 1; i <= 10; i++) {

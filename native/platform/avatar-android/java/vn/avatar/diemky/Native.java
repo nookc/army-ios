@@ -22,6 +22,8 @@ final class Native {
     static final int POINTER_DRAG = 4;
     static final int POINTER_RELEASE = 5;
     static final int GC = 13;
+    /** ban 69: ngon tay thu hai keo, a = -((2 << 24) + (y << 12 | x)) */
+    static final int POINTER2_DRAG = 14;
 
     static native boolean start(Object assets, String dataDir, int w, int h);
 

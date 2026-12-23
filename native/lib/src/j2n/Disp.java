@@ -15,6 +15,7 @@ public final class Disp {
     public static final int EV_PAUSE = 11;
     public static final int EV_RESUME = 12;
     public static final int EV_GC = 13; /* tu kiem thu: goi GC tren luong su kien */
+    public static final int EV_POINTER2_DRAG = 14; /* avatar ban 69: ngon tay thu hai keo, ma phim rieng (KbHook.ngon2) */
 
     private Disp() {
     }

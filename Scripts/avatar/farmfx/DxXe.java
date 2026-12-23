@@ -24,7 +24,7 @@ final class DxXe {
     long vuiToi;
     // sai lech luc 'luc' (x: 1/65536 met, y: 1/1024 lan, z: diem * 256), tan dan theo dong ho
     private long saiX;
-    private int saiY, saiZ;
+    private int saiY, saiZ, saiL;
     private long luc;
 
     DxXe(DxMoPhong duong, int ghe, int id, boolean toi) {
@@ -63,7 +63,12 @@ final class DxXe {
     }
 
     long hienX(int t, int le, long nay) {
-        return mp.x + (long) mp.v * cach(t, le) / DxMoPhong.MS + saiX * con(nay - luc, TAN_X) / 1024;
+        return mp.x + (long) (mp.v + mp.vl) * cach(t, le) / DxMoPhong.MS + saiX * con(nay - luc, TAN_X) / 1024;
+    }
+
+    /** xe dang o truoc (+) / sau (-) nhip chay bao xa: may quay bam theo nhip chay, xe minh nhich len / tut lai ngay tren man */
+    long hienLech(int t, int le, long nay) {
+        return mp.lech + (long) mp.vl * cach(t, le) / DxMoPhong.MS + (long) saiL * con(nay - luc, TAN_X) / 1024;
     }
 
     int hienY(int t, int le, long nay) {
@@ -87,24 +92,26 @@ final class DxXe {
 
     /** dat trang thai moi cho 'mp' ma mat van thay lien mach: goi truoc (nho cho dang hien) va sau */
     private long cuX;
-    private int cuY, cuZ;
+    private int cuY, cuZ, cuL;
 
     void nho(int t, int le, long nay) {
         cuX = hienX(t, le, nay);
         cuY = hienY(t, le, nay);
         cuZ = hienZ(t, le, nay);
+        cuL = (int) hienLech(t, le, nay);
     }
 
     void noi(int t, int le, long nay) {
-        saiX = saiY = saiZ = 0;
+        saiX = saiY = saiZ = saiL = 0;
         long dx = cuX - hienX(t, le, nay);
-        int dy = cuY - hienY(t, le, nay), dz = cuZ - hienZ(t, le, nay);
+        int dy = cuY - hienY(t, le, nay), dz = cuZ - hienZ(t, le, nay), dl = cuL - (int) hienLech(t, le, nay);
         if (dx > 40 * DxMoPhong.M || dx < -40 * DxMoPhong.M) {
-            dx = 0;                             // lech qua xa (mat mang lau): nhay thang toi cho dung
+            dx = dl = 0;                        // lech qua xa (mat mang lau): nhay thang toi cho dung
         }
         saiX = dx;
         saiY = dy;
         saiZ = dz;
+        saiL = dl;
         luc = nay;
     }
 

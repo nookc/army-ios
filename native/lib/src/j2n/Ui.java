@@ -437,6 +437,11 @@ public final class Ui {
                             Display.keyCanvas(d, type == Disp.EV_KEY_PRESS ? 1 : 3, ev[1]);
                         }
                         break;
+                    case Disp.EV_POINTER2_DRAG:                 /* khong co luot nha di kem: khong ghi vao keyTarget */
+                        if (d != null && Display.isCanvas(d)) {
+                            Display.keyCanvas(d, 1, ev[1]);
+                        }
+                        break;
                     case Disp.EV_KEY_RELEASE: {
                         Displayable kt = (Displayable) keyTarget.remove(new Integer(ev[1]));
                         if (kt == null) {

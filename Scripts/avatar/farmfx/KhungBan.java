@@ -120,11 +120,11 @@ public abstract class KhungBan extends kx implements kk {
         return false;
     }
 
-    /** KbHook.ngon2 (luong su kien): ngon tay thu hai (app) nhan / nha ; true = da nhan */
-    public static boolean ngonHai(int x, int y, boolean nhan) {
+    /** KbHook.ngon2 (luong su kien): ngon tay thu hai (app), loai 0 nhan, 1 keo (ban 69), 2 nha ; true = da nhan */
+    public static boolean ngonHai(int loai, int x, int y) {
         try {
             if (main.a.r instanceof KhungBan) {
-                return ((KhungBan) main.a.r).cham2(x, y, nhan);
+                return ((KhungBan) main.a.r).cham2(loai, x, y);
             }
         } catch (Throwable e) {
             e.printStackTrace();
@@ -197,7 +197,7 @@ public abstract class KhungBan extends kx implements kk {
         return false;
     }
 
-    boolean cham2(int x, int y, boolean nhan) {
+    boolean cham2(int loai, int x, int y) {
         return false;
     }
 

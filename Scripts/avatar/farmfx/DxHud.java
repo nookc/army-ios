@@ -42,10 +42,9 @@ final class DxHud {
         main.a.M.a(g, gio(ms, false), x + w - 5, y + 5, 1);
         main.a.Q.a(g, VeBan.gon((long) d.muc * d.soXe) + " xu", x + w / 2, y + 33, 2);
         // ---- toc do + nitro
-        boolean giua = b.cham ? b.w - 2 * (b.nXuongX + b.nMuiTen) >= 140 && !b.doc : true;
-        int nx = b.w / 2 - 62, ny = b.doc && b.cham ? b.duoi + (b.h > 420 ? 26 : 12) : giua ? b.h - 21 : b.duoi + 11;
+        int nx = b.hX, ny = b.hY;
         nitro(g, m, nx, ny, nay);
-        int kmh = (int) ((long) m.v * DxMoPhong.GIAY * 36 / 10 / DxMoPhong.M);
+        int kmh = (int) ((long) (m.v + m.vl) * DxMoPhong.GIAY * 36 / 10 / DxMoPhong.M);
         String s = String.valueOf(kmh);
         if (b.h > 200) {
             VeBan.khung(g, b.w / 2 - 35, ny - 17, 72, 17, 7);
@@ -173,6 +172,13 @@ final class DxHud {
     }
 
     static void nut(Graphics g, DxBo b, XeBan ban, long nay) {
+        if (b.lai >= DxBo.L_CAN) {
+            DxDua d = ban.cuoc();
+            ban.can.ve(g, b, nay);
+            chieu(g, b.nNhayX + b.nTron / 2, b.nNhayY + b.nTron / 2, false, ban.dangBam(XeBan.K_NHAY, nay), null, nay);
+            chieu(g, b.nNitroX + b.nTron / 2, b.nNitroY + b.nTron / 2, true, ban.dangBam(XeBan.K_NITRO, nay), d == null || d.toi == null ? null : d.toi.mp, nay);
+            return;
+        }
         if (!b.cham || DxHinh.nut == null) {
             return;
         }
@@ -188,8 +194,22 @@ final class DxHud {
         mot(g, b, 3, b.nNitroX, b.nNitroY, b.nTron, ban, XeBan.K_NITRO, nay);
     }
 
+    /** nut chieu (tam x, y): nhay, hoac nitro kem 3 nac binh ; het binh thi xam */
+    static void chieu(Graphics g, int x, int y, boolean nitro, boolean bam, DxMoPhong m, long nay) {
+        int binh = m == null ? 0 : m.nitro / DxMoPhong.NITRO_1;
+        if (nitro && binh > 0 && DxHinh.quang != null) {             // con binh: phap phong sang
+            int k = VeBan.sin((int) (nay / 3 % 360)) * 3 / 1024;
+            DxHinh.anh(g, DxHinh.quang, x - k, y, 3);
+            DxHinh.anh(g, DxHinh.quang, x + k, y - k, 3);
+        }
+        DxHinh.khung(g, DxHinh.chieu, !nitro ? bam ? 1 : 0 : binh == 0 && !bam ? 4 : bam ? 3 : 2, 68, x - 34, y - 34, false);
+        if (nitro) {
+            DxHinh.khung(g, DxHinh.nac, binh > 3 ? 3 : binh, 68, x - 34, y - 34, false);
+        }
+    }
+
     private static void mot(Graphics g, DxBo b, int k, int x, int y, int c, XeBan ban, int ma, long nay) {
-        boolean bam = ban.ngon1 == ma || ban.ngon2 == ma || nay - ban.bamLuc[ma] < 130;
+        boolean bam = ban.dangBam(ma, nay);
         DxHinh.khung(g, DxHinh.nut, k + (bam ? 4 : 0), 52, x + c / 2 - 26, y + c / 2 - 26, false);
     }
 
@@ -212,8 +232,12 @@ final class DxHud {
             DxHinh.khung(g, DxHinh.soTo, k - 1, 54, xc - 38, b.tren + 26 - dy, false);
         } else if (k == 0) {
             String s = DxHinh.TEN[DxHinh.so()] + "  " + d.met + " m";
-            String[] c = b.cham ? new String[]{"M\u0169i t\u00ean / vu\u1ed1t: \u0111\u1ed5i l\u00e0n", "Nh\u1ea3y: qua v\u1eadt th\u1ea5p", "Nitro: b\u1ee9t t\u1ed1c", "Nitro"}
-                    : new String[]{"2 / 8: \u0111\u1ed5i l\u00e0n", "5: nh\u1ea3y qua v\u1eadt th\u1ea5p", "6: nitro b\u1ee9t t\u1ed1c", "6"};
+            boolean ao = b.coPhim, moi = d.moiLai;                    // ao = dang mo ban phim ao cua game (DxPhimAo ve mui ten, NHAY, NITRO len do)
+            String[] c = b.cham || ao ? new String[]{b.lai == DxBo.L_CAN ? moi ? "C\u1ea7n tr\u00f2n: l\u00e1i, ti\u1ebfn, l\u00f9i" : "C\u1ea7n tr\u00f2n: \u0111\u1ed5i l\u00e0n"
+                    : b.lai == DxBo.L_NHO || !moi ? "M\u0169i t\u00ean / vu\u1ed1t: \u0111\u1ed5i l\u00e0n" : "M\u0169i t\u00ean: \u0111\u1ed5i l\u00e0n, ti\u1ebfn, l\u00f9i", "Nh\u1ea3y: qua v\u1eadt th\u1ea5p",
+                    "Nitro: b\u1ee9t t\u1ed1c", "Nitro"}
+                    : new String[]{moi ? "2 / 8: \u0111\u1ed5i l\u00e0n, 4 / 6: l\u00f9i, ti\u1ebfn" : "2 / 8: \u0111\u1ed5i l\u00e0n", "5: nh\u1ea3y qua v\u1eadt th\u1ea5p",
+                    moi ? "Ph\u00edm ph\u1ea3i: nitro b\u1ee9t t\u1ed1c" : "6: nitro b\u1ee9t t\u1ed1c", moi ? "Nitro" : "6"};
             c[3] = b.w >= 480 ? "B\u1ea5m " + c[3] + " \u0111\u00fang l\u00fac \u0111\u00e8n xanh: \u0111\u1ec1 pa!"                       // dai ngan theo be ngang: khong che ten o vach xuat phat
                     : "\u0110\u00e8n xanh" + (b.w < 320 ? ": b\u1ea5m " + c[3] + "!" : " b\u1ea5m " + c[3] + ": \u0111\u1ec1 pa");
             int w = main.a.L.a(s);

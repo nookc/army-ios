@@ -146,10 +146,16 @@ static int savedWidth(void) {
     }
 }
 
+/* Ban 69 (Dua Xe, can tron): ngon thu hai cung bao luot keo - giu nut Nhay / Nitro truoc roi moi dat ngon kia vao can van lai duoc */
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
-    if (!_down || !_t1 || ![touches containsObject:_t1]) return;
-    CGPoint p = [self gamePoint:_t1];
-    j2n_post(J2N_POINTER_DRAG, (int)p.x, (int)p.y);
+    if (_down && _t1 && [touches containsObject:_t1]) {
+        CGPoint p = [self gamePoint:_t1];
+        j2n_post(J2N_POINTER_DRAG, (int)p.x, (int)p.y);
+    }
+    if (_t2 && [touches containsObject:_t2]) {
+        CGPoint p = [self gamePoint:_t2];
+        j2n_post(J2N_POINTER2_DRAG, -((2 << 24) + (((int)p.y & 0xFFF) << 12 | ((int)p.x & 0xFFF))), 0);
+    }
 }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
@@ -472,7 +478,8 @@ static void ios_kb_hook(int show, int area);
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
     return gBanNgang ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait;
 }
-- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeBottom; }
+/* ban 69: ca hai mep ben (man ngang: ngon cai dat can tron sat mep trai), cham o mep khong bi may giu lai cho cu chi he thong */
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeBottom | UIRectEdgeLeft | UIRectEdgeRight; }
 
 - (void)viewDidLoad {
     [super viewDidLoad];

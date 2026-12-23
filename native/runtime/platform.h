@@ -46,6 +46,7 @@ enum {
     J2N_SIZE = 9,
     J2N_KEY_REPEAT = 10,
     J2N_GC = 13, /* tu kiem thu: chay GC tren luong su kien Java */
+    J2N_POINTER2_DRAG = 14, /* avatar ban 69: ngon tay thu hai keo ; a = -((2 << 24) + (y << 12 | x)) */
 };
 /* khoi dong game tren luong moi; w,h = kich thuoc Canvas */
 int j2n_start(const char *midlet_class, int w, int h);
