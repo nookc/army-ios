@@ -81,7 +81,7 @@ final class T3Cho {
             nr[1] = nr[3] = giua - 6;
         }
         for (int i = 0; i < 4; i++) {
-            ln[i] = ly[i] < 2 ? 0 : ly[i] > 6 ? 5 : ly[i] - 1;
+            ln[i] = ly[i] < 2 || i == 0 && ly[0] >= ty[0] + TC ? 0 : ly[i] > 6 ? 5 : ly[i] - 1;      // bai lat nam ngay duoi the ten (trenPhai): nhac len thi chui xuong duoi the
             fx[i] = i == 0 ? tx[0] + TR / 2 : px[i];
             fy[i] = i == 0 ? ty[0] - 16 : i == 2 ? py[2] - (cot ? 54 : 62) : ly[i] - ln[i] - 17;      // hai ben: tren bai lat (luc da nhac len), khong de len so cua la bai
             if (i == 2 && kieu == DOC) {

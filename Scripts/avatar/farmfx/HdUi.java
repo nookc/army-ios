@@ -1480,8 +1480,8 @@ public final class HdUi {
             } catch (Throwable e) {
             }
         }
-        // dang mo o chat trong phong OnGame: phim giua cua phong (Bat dau / San sang) khong ve o hang day (bi nut Chat de len)
-        if (phong && im.c && sc != null && (sc.equals(kf.n) || sc.equals(kf.j) || sc.equals(kf.k))) {
+        // dang mo o chat trong phong OnGame: phim giua cua phong (Bat dau / San sang / Tiep tuc) khong ve o hang day (bi nut Chat, Xoa de len)
+        if (phong && im.c && sc != null && (sc.equals(kf.n) || sc.equals(kf.j) || sc.equals(kf.k) || kx.C != null && sc.equals(kx.C.a))) {
             sc = null;
         }
         // ---- hang day: phim trai (khong phai Menu) o goc trai; phim giua + phai don ve goc phai

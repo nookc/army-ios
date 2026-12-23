@@ -508,7 +508,7 @@ public final class BaCayBan extends KhungBan {
     private void moHet(long luc) {
         if (nanXong == 0 && !nanVoi) {
             nanTu = nan(luc);
-            nanLuc = luc;
+            nanLuc = Math.max(luc, nanLuc - CHO_NAN);       // dang chia bai thi cho 2 la dau lat xong da
             nanVoi = true;
             keoLa = false;
         }
