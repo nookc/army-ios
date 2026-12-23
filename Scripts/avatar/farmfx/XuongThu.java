@@ -52,6 +52,10 @@ public class XuongThu {
             if (main.a.Z != 0 || main.a.r == cd.b()) {
                 return;                                         // ban 48: dang mo menu bieu tuong / bang -> an nut (truoc de len menu)
             }
+            hj man = main.a.r;
+            if (man instanceof dp || man instanceof cy || man instanceof dm || man instanceof hc || man instanceof hk || man instanceof hw || man instanceof jd) {
+                return;                                         // ban 67: cua so mo tren the gioi (shop, ruong do, nang cap ...) -> nut khong de len cua so
+            }
             if (main.a.A != null || main.a.t != null || main.a.z != null) {
                 return;                                         // ban 67: dang mo bang chu (Huong dan ...) / hop thoai / o nhap -> nut khong de len bang
             }

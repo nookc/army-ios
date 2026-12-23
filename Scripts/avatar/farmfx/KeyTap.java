@@ -217,7 +217,27 @@ public final class KeyTap {
         if (dp.n && x.h == dp.j) {
             dangXem = chiXem(t.e);
         }
-        if (!chiXem(t.e) || !dp.n || x.h != dp.j) {
+        if (!dp.n || x.h != dp.j) {
+            return false;
+        }
+        java.util.Vector doi = chiXem(t.e) ? null : dongDoi(t.d);
+        if (doi != null) {
+            ld m = x.f;
+            if (m != null && m.g == -1) {
+                m = fx.a(x.g);
+            }
+            if (m == null || m.g == -1) {
+                return true;
+            }
+            ae.a(m);
+            dp.n();
+            dp.a(m.l);
+            for (int i = 0; i < doi.size(); i++) {
+                dp.a((String) doi.elementAt(i));
+            }
+            return true;
+        }
+        if (!chiXem(t.e)) {
             return false;
         }
         if (x.h == 0) {
@@ -249,6 +269,51 @@ public final class KeyTap {
             i = k + 1;
         }
         return true;
+    }
+
+    /**
+     * ban 67: cua hang DOI QUA (Ong Do, Ong gia Noel, Thuong nhan ...). May chu gui san cau hoi "Đổi 412 bánh chưng + 1.000 xu lấy Cánh Lì Xì ...?
+     * ... Mỗi người đổi tối đa 1 lần (...)": khung thong tin ghi GIA DOI ngay luc chon mon, thay cho "Cấp độ chính / Tiền" (tien xu cua minh, khong lien
+     * quan toi gia). Tra ve cac dong sau ten mon; null = khong phai cua hang doi qua -> ve nhu goc.
+     */
+    static java.util.Vector dongDoi(String s) {
+        if (s == null) {
+            return null;
+        }
+        int a = s.startsWith("Đổi ") ? 4 : s.startsWith("Bạn có muốn đổi ") ? 16 : -1;
+        if (a < 0) {
+            return null;
+        }
+        int hoi = s.indexOf('?', a), b = s.indexOf(" để lấy ", a);
+        if (b < 0 || hoi >= 0 && b > hoi) {
+            b = s.indexOf(" lấy ", a);
+        }
+        if (b <= a || b - a > 90 || hoi >= 0 && b > hoi) {
+            return null;
+        }
+        java.util.Vector v = new java.util.Vector();
+        String gia = s.substring(a, b), dau = "Giá: ";
+        int i = 0;
+        while (i <= gia.length()) {
+            int k = gia.indexOf(" + ", i);
+            String mot = (k < 0 ? gia.substring(i) : gia.substring(i, k)).trim();
+            if (mot.length() > 0) {
+                v.addElement(dau + mot);
+                dau = "+ ";
+            }
+            if (k < 0) {
+                break;
+            }
+            i = k + 3;
+        }
+        int t = s.indexOf("đổi tối đa ", b);
+        if (t > 0) {
+            int e = s.indexOf(" (", t);
+            if (e > t + 11 && e - t < 26) {
+                v.addElement("Mỗi người " + s.substring(t + 11, e));
+            }
+        }
+        return v;
     }
 
     /** trang phuc cua nguoi dang duoc xem (id mon) - null: thu tren nhan vat cua minh (nhu cua hang goc) */
