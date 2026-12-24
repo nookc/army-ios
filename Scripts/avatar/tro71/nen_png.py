@@ -1,7 +1,7 @@
 # nen_png.py JAR... : nen lai PNG trong jar KHONG mat net (chi doi bo loc + deflate, giu nguyen kieu mau, bang mau, so bit) ; nho ket qua theo sha1 de lan sau khoi lam lai
 import sys, zipfile, hashlib, os, time
 from multiprocessing import Pool
-import oxipng
+import oxipng, struct, zlib
 C='/tmp/t284/png_cache'; os.makedirs(C,exist_ok=True)
 def mot(d):
     p=C+'/'+hashlib.sha1(d).hexdigest()
@@ -12,7 +12,9 @@ def mot(d):
     open(p+'.t%d'%os.getpid(),'wb').write(o); os.replace(p+'.t%d'%os.getpid(),p); return o
 if __name__=='__main__':
     for j in sys.argv[1:]:
-        t=time.time(); z=zipfile.ZipFile(j); L=z.infolist(); D=[z.read(i.filename) for i in L]; k=[n for n,d in enumerate(D) if d[:8]==b'\x89PNG\r\n\x1a\n']
+        t=time.time(); z=zipfile.ZipFile(j); L=z.infolist(); D=[z.read(i.filename) for i in L]
+        ds=next((d for i,d in zip(L,D) if i.filename=='hdx/ds'),b''); giu={ds[q:q+4] for q in range(0,len(ds)-3,4)}      # app HD tim ban net theo CRC32 cua BYTE GOC (HdGoi, DxMau) -> anh nao co trong hdx/ds thi giu nguyen tung byte
+        k=[n for n,d in enumerate(D) if d[:8]==b'\x89PNG\r\n\x1a\n' and struct.pack('>I',zlib.crc32(d)) not in giu]
         with Pool(2) as p:
             for n,o in zip(k,p.imap(mot,[D[n] for n in k],chunksize=4)): D[n]=o
         r=zipfile.ZipFile(j+'.nen','w',zipfile.ZIP_DEFLATED,compresslevel=9)
