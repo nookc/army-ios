@@ -19,6 +19,7 @@ public class XuongThu {
     private static boolean tay;                                 // ban 70: may chu bao 2 = dang cuoi thu kieu Hai Long (mon o lop cam tay, app khong tu biet)
     private static hn cuaAi;
     private static long choDen;                                 // da bam, cho may chu toi luc nay (chong bam doi)
+    private static long thayLuc;                                // ban 71: khung gan nhat dang o man choi (khong co cua so nao che)
     private static int bx, by, bw, bh;
     private static long veLuc;
     private static final Object KHONG = new Object();
@@ -59,9 +60,9 @@ public class XuongThu {
             if (man instanceof dp || man instanceof cy || man instanceof dm || man instanceof hc || man instanceof hk || man instanceof hw || man instanceof jd) {
                 return;                                         // ban 67: cua so mo tren the gioi (shop, ruong do, nang cap ...) -> nut khong de len cua so
             }
-            if (main.a.A != null || main.a.t != null || main.a.z != null) {
-                return;                                         // ban 67: dang mo bang chu (Huong dan ...) / hop thoai / o nhap -> nut khong de len bang
-            }
+            if (main.a.A != null || main.a.t != null || main.a.z != null && main.a.z.a) {
+                return;                                         // ban 67: dang mo bang chu (Huong dan ...) / hop thoai / dang go chu -> nut khong de len bang
+            }                                                   // ban 71: main.a.z la BAN PHIM AO, ban 67 - 70 cu bat phim ao la mat nut (quan tri: "hay bi mat") -> chi an luc go chu (z.a)
             if (System.currentTimeMillis() - tgLuc > 300) {
                 return;                                         // khung nay khong ve the gioi (dang o man khac)
             }
@@ -69,12 +70,16 @@ public class XuongThu {
             if (toi == null) {
                 return;
             }
+            long nay = System.currentTimeMillis();
             if (toi != cuaAi) {
                 cuaAi = toi;
                 cat = false;
                 tay = false;
                 gui(0);
+            } else if (nay - thayLuc > 1500) {
+                gui(0);                                         // ban 71: vua quay lai man choi (dong shop / ruong, ra khoi sanh, doi khu ...): hoi lai trang thai nut
             }
+            thayLuc = nay;
             boolean cuoi = !toi.L && (tay || ThuMuot.thuCuoi(toi) != null);
             if (!cuoi && !cat) {
                 return;
