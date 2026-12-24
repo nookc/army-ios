@@ -529,6 +529,9 @@ public final class ThuMuot {
         if (b == null || b.d == -1 || b.a == null) {
             return false;
         }
+        if (id < 100000 && dx + b.b / 2 < -6) {
+            dx = -(b.b / 2);                                    // ban 71: thu cap SSS tro len co hinh ma rong to hon hinh goc (dx theo hinh to) - trong luc cho tai thi ve hinh goc dung giua, khong lech
+        }
         int dy = DAY - b.c;
         int xx = x * s + dx * s - (k == gx.J ? ((dx * gy.Y << 1) + b.b * gy.Y) : 0);
         nguyenBan(g, true);
