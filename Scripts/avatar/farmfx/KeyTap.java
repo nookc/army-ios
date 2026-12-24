@@ -390,7 +390,38 @@ public final class KeyTap {
      * khong de len o luoi va chu), mon thu cung thi ve hinh con thu (thu nho vua khung) thay cho nguoi.
      */
     public static void vePreview(hn c, javax.microedition.lcdui.Graphics g, int x, int y, boolean b) {
-        TuDong.veNang(g, x, y, gy.Y);   // lan 67: dong "Lần N: xịt..." + nut Hủy trong khung luc may chu dang tu nang
+        veNguoi(c, g, x, y, b);
+        nenChu(g, x, y);
+        TuDong.veNang(g, x, y, gy.Y);   // lan 67: dong "Lần N: xịt..." + nut Hủy trong khung luc may chu dang tu nang ; ban 71: ve SAU nguoi, canh lon khong che chu
+    }
+
+    private static javax.microedition.lcdui.Image nenChu;
+
+    /** ban 71: canh / rong lon tran qua cot chu -> ten mon (chu toi) nam tren hinh khong doc duoc. Lot 1 lop sang mo dan 4 phia sau 3 dong chu (chi ban HD) */
+    private static void nenChu(javax.microedition.lcdui.Graphics g, int x, int y) {
+        try {
+            if (dangXem || !HdUi.hd()) {
+                return;
+            }
+            if (nenChu == null) {
+                int w = 76, h = 52, m = 10;
+                int[] a = new int[w * h];
+                for (int j = 0; j < h; j++) {
+                    int dy = Math.min(j + 1, h - j);
+                    for (int i = 0; i < w; i++) {
+                        int d = Math.min(Math.min(i + 1, w - i), dy);
+                        int al = d >= m ? 200 : 200 * d * d / (m * m);
+                        a[j * w + i] = (al << 24) | 0xE8F6FD;
+                    }
+                }
+                nenChu = javax.microedition.lcdui.Image.createRGBImage(a, w, h, true);
+            }
+            g.drawImage(nenChu, x + 24 * gy.Y, y - 50 * gy.Y, 20);
+        } catch (Throwable e) {
+        }
+    }
+
+    private static void veNguoi(hn c, javax.microedition.lcdui.Graphics g, int x, int y, boolean b) {
         if (!dangXem) {
             if (c != null) {
                 c.a(g, x, y, b);
@@ -438,6 +469,37 @@ public final class KeyTap {
             truoc = truoc.substring(0, truoc.length() - 1);
         }
         return sau.length() == 0 ? truoc : truoc + "\n" + sau;
+    }
+
+    // ------------------------------------------------------------------ khung "Xem thong tin" (fj, PatchHoSo71)
+
+    /** ban 71: man doc con nhieu cho trong duoi khung -> ha nguoi va chu xuong 48 diem, canh cao khong bi cat ngang o mep tren */
+    private static int haHoSo() {
+        return dp.d >= 300 * gy.Y ? 48 : 0;
+    }
+
+    /** cho dat chan nguoi (goc 37) */
+    public static int yNguoi() {
+        return 37 + haHoSo();
+    }
+
+    /** dong chu dau tien (goc 40) */
+    public static int yChu() {
+        return 40 + haHoSo();
+    }
+
+    /** fj.a: thu CUOI ve theo kieu thu cung thi de kin nguoi, bi cat ngang -> ve hinh con thu vua 1 o ben canh. Thu cung thuong: nhu goc */
+    public static void veThuHoSo(gr p, javax.microedition.lcdui.Graphics g, int x, int y, int huong) {
+        try {
+            fa t = ThuMuot.thuCuoi(p.r);
+            if (t != null) {
+                int o = 20 * gy.Y, cx = Math.min(dp.c / 2 + 66 * gy.Y, dp.c - o - 4 * gy.Y);
+                veO(t, g, cx, y - o, 3);
+                return;
+            }
+        } catch (Throwable e) {
+        }
+        p.a(g, x, y, huong);
     }
 
     // ------------------------------------------------------------------ hinh mon trong o luoi (cua hang, ruong)

@@ -46,7 +46,10 @@ public class XuongThu {
         int v = d.readByte();
         cat = v == 1;
         tay = v == 2;
-        choDen = 0;
+        long toi = System.currentTimeMillis() + 500;           // giu khoa bam them 0,5 giay sau khi may chu tra loi: bam doi nhanh khong thanh xuong roi len lai ngay
+        if (choDen > toi) {
+            choDen = toi;
+        }
     }
 
     /** HdUi.phimMem (man the gioi): ve nut */
@@ -99,10 +102,13 @@ public class XuongThu {
                 y = (HdUi.docPhim() || main.a.m < 400) ? 38 : 22;                                         // ban 48 (quan tri 04:36 "nhich len tren"): sat duoi dong chu chay, tren thanh cong cu
                 h = HdUi.nutThu(g, x, y, w, chu, mau);
             } else {
-                chu = cuoi ? "Xuong thu" : "Goi thu";
+                chu = cuoi ? "xuong thu" : "goi thu";                       // ban 71: chu may Java khong co chu HOA (truoc hien "0uong thu")
                 w = main.a.P.a(chu) + 12;
                 h = 14;
                 x = (W - w) / 2;
+                if (x < 106 && W - w - 2 > x) {
+                    x = Math.min(106, W - w - 2);               // vung cham bat / tat phim ao + chat cua game goc la x 0..100, y 0..50 (gy.l): nut khong nam de len
+                }
                 y = 2;
                 int cu = g.getColor();
                 g.setColor(mau);

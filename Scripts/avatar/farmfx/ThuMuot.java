@@ -214,19 +214,19 @@ public final class ThuMuot {
                 if (((id - E0) >> 2) >= E_MOI) {
                     return id;                                  // ban 60: thu moi chi co bo 48 khung o MUOT2B (dung khi cuoi) - o day giu anh goc
                 }
-                return muot(id, p, E0, MUOT2, duE, xemE);
+                return muot(id, p, E0, MUOT2, M2, duE, xemE);      // ban 71: moi con cach nhau 48 khung (truoc nham 12 -> o xem truoc, Bach Long hien khung cua Hon Don)
             }
             if (id < ANH0 || id >= ANH1) {
                 return id;
             }
-            return muot(id, p, ANH0, MUOT0, du, xem);
+            return muot(id, p, ANH0, MUOT0, N, du, xem);
         } catch (Throwable e) {
             return id;
         }
     }
 
-    /** 4 anh goc / con (A0 + con * 4 + j) -> 12 khung muot (M0 + con * 12 + khung) theo thoi gian */
-    private static short muot(short id, gr p, int A0, int M0, boolean[] du, long[] xem) {
+    /** 4 anh goc / con (A0 + con * 4 + j) -> 12 khung muot (M0 + con * buoc + khung) theo thoi gian */
+    private static short muot(short id, gr p, int A0, int M0, int buoc, boolean[] du, long[] xem) {
         int cap = (id - A0) >> 2;
         long nay = System.currentTimeMillis();
         int k = khung(p, nay);
@@ -237,7 +237,7 @@ public final class ThuMuot {
             xem[cap] = nay;
             boolean ok = true;
             for (int i = 0; i < N; i++) {                   // fx.b tu xin may chu anh chua co
-                f a = fx.b((short) (M0 + cap * N + i));
+                f a = fx.b((short) (M0 + cap * buoc + i));
                 if (a == null || a.d == -1 || a.a == null) {
                     ok = false;
                 }
@@ -247,7 +247,7 @@ public final class ThuMuot {
             }
             du[cap] = true;
         }
-        short moi = (short) (M0 + cap * N + k);
+        short moi = (short) (M0 + cap * buoc + k);
         f a = fx.b(moi);
         if (a == null || a.d == -1 || a.a == null) {        // bo nho dem vua xoa (thu ra khoi man hinh lau): tai lai
             du[cap] = false;
@@ -579,6 +579,9 @@ public final class ThuMuot {
             int sau, truoc = -1, nhun = 0;
             boolean coTruoc = bay ? TRUOC_BAY : TRUOC_DAT;
             boolean muot = tb == null && duCuoi(idx, m0, coTruoc ? M2 : M2_SAU);
+            if (tb != null) {
+                fx.b(f.c[3]);                                       // ban 71: xin hinh goc TRUOC 24 khung lon -> mang cham van thay thu ngay, khong phai cho tai xong moi hien nguoi
+            }
             int maThu = tb == null ? 0 : tb.hinh(di, phaCuoi);
             if (maThu != 0) {
                 sau = maThu;

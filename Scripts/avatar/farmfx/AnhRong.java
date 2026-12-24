@@ -187,6 +187,25 @@ public final class AnhRong {
         return a;
     }
 
+    /** ket noi moi (may chu gui lai bang tu dau): hinh da hoi ma chua ve (dut mang giua chung) thi quen di, lan ve sau hoi lai - khong thi canh / thu tang hinh toi khi mo lai app */
+    private static void quenCho() {
+        try {
+            java.util.Vector bo = new java.util.Vector();
+            java.util.Enumeration e = anh.keys();
+            while (e.hasMoreElements()) {
+                Object k = e.nextElement();
+                f a = (f) anh.get(k);
+                if (a == null || a.d == -1) {
+                    bo.addElement(k);
+                }
+            }
+            for (int i = 0; i < bo.size(); i++) {
+                anh.remove(bo.elementAt(i));
+            }
+        } catch (Throwable t) {
+        }
+    }
+
     private static void hoi(int ma) {
         try {
             jr m = new jr((byte) 119);
@@ -223,6 +242,7 @@ public final class AnhRong {
             if (sub == S_BANG) {
                 if (d.readByte() != 0) {
                     bang.clear();
+                    quenCho();
                 }
                 int n = d.readShort();
                 for (int i = 0; i < n; i++) {

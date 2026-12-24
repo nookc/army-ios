@@ -217,11 +217,14 @@ static int hd_oldest(uint32_t min_age, int only_px) {
     return best;
 }
 
-/* dang giu khoa: don cho cho 'need' byte. 1 = du cho */
-static int hd_room(size_t need) {
+/* ban 71: khung cua 1 vong hoat hinh (0,75 - 1,5 giay) dung lai sau ca vong. Het cho ma bo hinh vua ve 0,1 giay truoc thi ca dam thu cuoi thay nhau bi bo
+ * roi lam lai mai (75 ms CPU / khung) -> chi bo hinh khong ve tu 2 giay ; hinh moi chua co cho thi ve tam ban goc, khung sau thu lai. */
+#define HD_GIU 60               /* x 33 ms */
+/* dang giu khoa: don cho cho 'need' byte, chi bo hinh khong ve tu 'tuoi' x 33 ms. 1 = du cho */
+static int hd_room(size_t need, uint32_t tuoi) {
     int guard = 0;
     while (hd_bytes + hd_pend + need > hd_budget && guard++ < 512) {
-        int v = hd_oldest(3, 1);
+        int v = hd_oldest(tuoi, 1);
         if (v < 0) return 0;
         if (!hd_drop_try(v)) hd_tab[v].last = hd_frame_no;       /* dang duoc ve: coi nhu vua dung */
     }
@@ -409,7 +412,7 @@ void gfx_hd_frame(void) {
     gfx_hd_mode = 0;                /* moi khung bat dau o che do giao dien (phong khi man nao do khong bao ket thuc the gioi) */
     gfx_world = 0;
     pthread_mutex_lock(&hd_mu);
-    hd_frame_no++;
+    hd_frame_no = (uint32_t)(hd_now_us() / 33333) + 8;     /* ban 71: tuoi tinh theo buoc 33 ms, khong theo so khung ve duoc */
     hd_sync_left = HD_SYNC_US;
     hd_rl_con = 6;
     pthread_mutex_unlock(&hd_mu);

@@ -138,7 +138,7 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
         size_t est = (size_t)lw * k * lh * k * 4;
         int md = (gfx_hd_fx && im->f_smooth_I != 1) ? want_mode : 0;
         int ok = (k > 1 || s > 1) && (k != s || md != 0);       /* cung he so van lam neu can hieu ung (ban sao da xu ly) */
-        if (ok && !hd_room(est)) {
+        if (ok && !hd_room(est, hd_ngay ? 3 : HD_GIU)) {          /* hd_ngay: ve 1 lan vao anh nho cua game (nen ban do) - phai net ngay, khong co lan sau */
             /* het han muc va moi thu dang duoc dung: ve tam ban goc, thu lai o khung sau */
             pthread_mutex_unlock(&hd_mu);
             return 0;
