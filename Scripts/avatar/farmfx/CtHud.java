@@ -105,8 +105,8 @@ final class CtHud {
             hoi(g, o, t, b);
         }
         d = nay - t.nhayLuc;
-        if (d >= 0 && d < 420) {                                     // khu cho -> tren troi: man toi nhanh roi sang lai
-            CtHinh.mo(g, 0, 0, b.w, b.h, (int) (250 * (420 - d) / 420) << 24 | 0x0A1016);
+        if (d > -300 && d < 420) {                                   // khu cho -> tren troi: man toi nhanh roi sang lai (d < 0: goi tin toi giua luc dang ve khung nay)
+            CtHinh.mo(g, 0, 0, b.w, b.h, (int) (250 * (420 - Math.max(d, 0)) / 420) << 24 | 0x0A1016);
         }
         if (nay - o.baoT < 3500 && o.bao != null && nay >= o.baoT) {
             thanh(g, o.bao, b.w / 2, b.vh / 3, 0);

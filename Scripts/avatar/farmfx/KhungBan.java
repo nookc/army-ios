@@ -17,7 +17,7 @@ public abstract class KhungBan extends kx implements kk {
 
     /** k = 0 Poker, 1 Bai Mau, 2 Dua Xe, 3 To 3 Cay. O sanh ae.i = 4 + k ; ma tro voi may chu = MA[k] */
     static final int[] MA = {23, 24, 25, 26};
-    static final int[] SO_GHE = {4, 4, 5, 4};
+    static final int[] SO_GHE = {7, 4, 5, 7};               // ban 72 (quan tri "poker 3 cay lieng thanh 7 nguoi choi"): Poker, To 3 Cay 4 -> 7 ghe
     static final String[] TEN = {"Poker", "B\u00e0i M\u00e0u", "\u0110ua Xe", "T\u1ed1 3 C\u00e2y"};
     private static final KhungBan[] BAN = new KhungBan[MA.length];
 
@@ -26,7 +26,7 @@ public abstract class KhungBan extends kx implements kk {
     /** so lenh cho nut mem cua lop con: 60..99 */
     static final int NUT_GIUA = 60, NUT_PHAI = 61;
 
-    /** ghe[cho] = diem chan nhan vat luc CHO (0 trai / tren, ..., 2 = minh). 4 ghe: kx.F ; 5 ghe: ghe5() */
+    /** ghe[cho] = diem chan nhan vat luc CHO (0 trai / tren, ..., 2 = minh). 4 ghe: kx.F ; 5 ghe: ghe5() ; 7 ghe: ghe7() */
     static dr[] ghe;
     /** 0 Poker, 1 Bai Mau, 2 Dua Xe, 3 To 3 Cay */
     final int tro;
@@ -55,7 +55,7 @@ public abstract class KhungBan extends kx implements kk {
                 if (BAN[k] == null) {
                     BAN[k] = k == 0 ? (KhungBan) new PokerBan() : k == 1 ? (KhungBan) new MauBan() : k == 2 ? (KhungBan) new XeBan() : new BaCayBan();
                 }
-                jp.e = kx.H == 5 ? jp.d : jp.c;                         // bo hinh ban o danh sach ban: 4 hay 5 ghe
+                jp.e = kx.H >= 5 ? jp.d : jp.c;                         // bo hinh ban o danh sach ban: 4 hay 5 ghe ; 7 ghe: hinh 5 ghe + chu so nguoi (veHinhBan)
                 el.c = TEN[k];                                          // tieu de "Phong <TEN>"
                 kn.d = BAN[k];
                 kn.a.c = BAN[k];
@@ -206,7 +206,7 @@ public abstract class KhungBan extends kx implements kk {
     /** goi boi kx() va main.a.b() (doi co man: ban phim ao, xoay may) */
     public void e() {
         super.e();
-        ghe = kx.H <= 4 ? kx.F : ghe5();
+        ghe = kx.H <= 4 ? kx.F : kx.H == 7 ? ghe7() : ghe5();
         if (kx.H <= 4 && !HdUi.hd() && kx.F[0].b < 62) {    // do hoa thuong: "OK" / "CHU" tren dau nguoi ngoi tren bi cat mat dinh (ban HD: HdUi.ghe da sua). Bang rieng, khong sua kx.F cua Tien Len
             ghe = new dr[]{new dr(kx.F[0].a, 62, kx.F[0].c), kx.F[1], kx.F[2], kx.F[3]};
         }
@@ -228,13 +228,90 @@ public abstract class KhungBan extends kx implements kk {
         return HdUi.ghe(new dr[]{new dr(22, yt, 0), new dr(22, yd, 0), new dr(main.a.o, ym, 2), new dr(main.a.m - 22, yd, 1), new dr(main.a.m - 22, yt, 1)});
     }
 
+    /** ban 72, 7 ghe: 2 minh ; di vong tu tay phai minh: 3 phai duoi, 4 phai tren, 5 tren phai, 6 tren trai, 0 trai tren, 1 trai duoi. Man ngang: 2 ben + 2 tren ; man dung: moi ben 3 */
+    static dr[] ghe7() {
+        int w = main.a.m, h = main.a.q, ym = h - main.a.T - 10, x = 22;
+        boolean hd = HdUi.hd();
+        int dau = hd ? 100 : 66;                                               // dau + ten + "CHU" tren hang cao nhat
+        dr[] g;
+        if (w * 5 >= h * 6) {
+            int yd = ym - 12, y0 = dau + (yd - dau) / 4, xt = w / 7 < 52 ? 52 : w / 7, yt = hd ? 74 : 62;
+            g = new dr[]{new dr(x, y0, 0), new dr(x, yd, 0), new dr(main.a.o, ym, 2), new dr(w - x, yd, 1), new dr(w - x, y0, 1), new dr(w / 2 + xt, yt, 1), new dr(w / 2 - xt, yt, 0)};
+        } else {
+            int yd = ym - 34, trai = hd ? dau : dau + 44;                      // do hoa thuong: goc trai tren la hinh ban phim + chat
+            g = new dr[]{new dr(x, (trai + yd) / 2, 0), new dr(x, yd, 0), new dr(main.a.o, ym, 2), new dr(w - x, yd, 1), new dr(w - x, (dau + yd) / 2, 1), new dr(w - x, dau, 1), new dr(x, trai, 0)};
+        }
+        return HdUi.ghe(g);
+    }
+
+    /**
+     * Ban 72, ban 7 ghe: cho ngoi TRONG VAN cua tung ghe (-1 = khong choi van nay). Tu 4 nguoi tro xuong xep nhu ban 4 ghe cu: 0 tren, 1 trai, 2 minh, 3 phai ;
+     * tu 5 nguoi: 7 cho (nhu ghe7()) ; 6 nguoi thi hang tren chi co cho 5 (lop ban dat no ra giua). Vong di luon la 2 (minh), 3, 4, 5, 6, 0, 1. Tinh 1 lan luc bat dau van, giu toi het van.
+     */
+    static int[] xepGhe(int minh, boolean[] choi) {
+        int n = choi.length, so = 0;
+        int[] c = new int[n];
+        for (int i = 0; i < n; i++) {
+            c[i] = -1;
+            so += choi[i] ? 1 : 0;
+        }
+        int[] thu = so <= 2 ? new int[]{0} : so == 3 ? new int[]{3, 1} : so == 4 ? new int[]{3, 0, 1} : so == 5 ? new int[]{3, 5, 6, 1} : so == 6 ? new int[]{3, 4, 5, 0, 1} : new int[]{3, 4, 5, 6, 0, 1};       // 5, 6 nguoi: don cho can hai ben, ghe trong khong de ho mot phia
+        int k = 0;
+        for (int j = 1; j < n; j++) {
+            int i = (minh + j) % n;
+            if (choi[i]) {
+                c[i] = thu[k++];
+            }
+        }
+        if (minh >= 0 && minh < n && choi[minh]) {
+            c[minh] = 2;
+        }
+        return c;
+    }
+
+    /** ban 72: van nay tu 5 nguoi -> kieu xep 7 cho */
+    static boolean dong(boolean[] choi) {
+        int so = 0;
+        for (int i = 0; i < choi.length; i++) {
+            so += choi[i] ? 1 : 0;
+        }
+        return so > 4;
+    }
+
+    /** cho cua ghe trong van dang choi (lop con co kieu xep rieng thi viet lai) ; -1 = khong ve */
+    int choVan(int ghe) {
+        return kx.x[ghe];
+    }
+
+    /** 7 cham quanh ban, tu dinh di theo chieu kim dong ho: cos, sin x 1000 */
+    private static final short[] CHAM = {0, -1000, 782, -623, 975, 223, 434, 901, -434, 901, -975, 223, -782, -623};
+
+    /** ban 72 (PatchBay72: jp.c(Graphics) goi thay ht.a): hinh ban o danh sach ban. Ban 7 ghe ve tay: bao nhieu nguoi la bay nhieu cham vang to */
+    public static void veHinhBan(ht h, int khung, int x, int y, int lat, int neo, Graphics g, dl d) {
+        if (kx.H != 7) {
+            h.a(khung, x, y, lat, neo, g);
+            return;
+        }
+        int u = gy.Y, w = 52 * u, c = 30 * u, co = d.c < 2 || d.c > 7 ? 7 : d.c;
+        g.setColor(0x0B6E6E);
+        g.fillArc(x - w / 2, y - c / 2, w, c, 0, 360);
+        g.setColor(0xFFFFFF);
+        g.drawArc(x - w / 2, y - c / 2, w, c, 0, 360);
+        g.drawArc(x - w / 2 + 1, y - c / 2 + 1, w - 2, c - 2, 0, 360);
+        for (int i = 0; i < co; i++) {
+            int px = x + CHAM[2 * i] * (w / 2 - 8 * u) / 1000, py = y + CHAM[2 * i + 1] * (c / 2 - 7 * u) / 1000, r = i < khung ? 4 * u : 2 * u;
+            g.setColor(i < khung ? 0xFFD54A : 0xFFFFFF);
+            g.fillArc(px - r, py - r, 2 * r, 2 * r, 0, 360);
+        }
+    }
+
     /** dat moi nguoi vao cho cua minh */
     public void f() {
         dr[] g = kx.j ? gheVan() : null;
         if (g == null) {
             g = ghe;
         }
-        if (g == null || kx.m == null || g.length < kx.H) {
+        if (g == null || kx.m == null || !kx.j && g.length < kx.H) {
             return;                                 // goi tu kx.e() truoc khi ban san sang
         }
         Cam.datNgang(0);                            // may quay ve 0, 0: chu tien bay ve theo may quay
@@ -245,7 +322,10 @@ public abstract class KhungBan extends kx implements kk {
             if (h == null || h.w == -1) {
                 continue;
             }
-            int k = kx.x[i];
+            int k = kx.j ? choVan(i) : kx.x[i];
+            if (k < 0 || k >= g.length) {
+                continue;
+            }
             h.h = 0;
             h.b((byte) 0);                          // dung
             h.f(h.H);
@@ -256,7 +336,7 @@ public abstract class KhungBan extends kx implements kk {
 
     /** huong nhin cua nguoi o cho k: 0 = sang phai, 2 (gx.J) = sang trai */
     byte quay(int k) {
-        return (byte) (k >= 2 ? gx.J : 0);
+        return (byte) (k >= 2 && (kx.H != 7 || k <= 5) ? gx.J : 0);
     }
 
     // ------------------------------------------------------------------ vong doi

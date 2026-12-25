@@ -515,7 +515,7 @@ public final class KeyTap {
         }
         int san = 37 + haHoSo();                                               // tu chan len mep tren khung khi chua ha them
         boolean hd = HdUi.hd();
-        themCao = Math.max(0, Math.min(dp.d >= (hd ? 180 : 210) * gy.Y ? 42 : dp.d >= 180 * gy.Y ? 18 : 8, cao + 2 - san));       // app man ngang: duoi 6 dong chu con trong hon 42 diem
+        themCao = Math.max(0, Math.min(dp.d / gy.Y - 150 - haHoSo(), cao + 2 - san));       // cho trong duoi 5 dong chu (dong cuoi = goc 40 + 75) ; khung chu cao dp.d - 35. May Java, app do hoa Thuong dp.d 195: 45 diem ; app man ngang 207: 57
         int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight(), len = hd ? 24 * gy.Y : 0;
         if (len > 0) {
             g.setClip(cx, cy - len, cw, ch + len);                             // ngon canh trum len dai tieu de cua khung, khong bi cat ngang

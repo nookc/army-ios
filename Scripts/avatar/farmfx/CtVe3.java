@@ -92,6 +92,9 @@ final class CtVe3 {
 
     /** so o cua tam hinh nguoi: 0 dau du mat mui, 1 dau tron, 2 toc, 3 mu, 4-6 ao, 7-9 quan, 10 ca nguoi nam (ct3d.c: O_DAU .. O_NAM) */
     private static final int SO_O = 11;
+    /** moi o rong bao nhieu diem (chan o giua), chung cao O_CAO, chan o hang O_CHAN: dau co mu, trai tim cam tay va ca nguoi nam can rong ; ao quan Tet co ta ao, canh lua. Doi thi doi ca C3_ORONG trong a5.c */
+    private static final int[] O_RONG = {128, 64, 80, 128, 80, 80, 80, 80, 80, 80, 128};
+    private static final int O_TONG = 1008, O_CAO = 84, O_CHAN = 76;
 
     /** lop do j co ve vao o k khong */
     private static boolean oCo(int k, int j) {
@@ -210,16 +213,16 @@ final class CtVe3 {
     private void hinh(Graphics g, int cho, Vector mac) {
         CtNv.xep(mac);
         if (nhap == null) {
-            nhap = tao(SO_O * 64, 144);
+            nhap = tao(O_TONG, 2 * O_CAO);
         }
         Graphics n = nhap.getGraphics();
         boolean canh = false;
         for (int nua = 0; nua < 2; nua++) {
-            n.setClip(0, nua * 72, SO_O * 64, 72);
+            n.setClip(0, nua * O_CAO, O_TONG, O_CAO);
             n.setColor(nua == 0 ? 0xFFFFFF : 0);
-            n.fillRect(0, nua * 72, SO_O * 64, 72);
-            for (int k = 0; k < SO_O; k++) {
-                n.setClip(k * 64, nua * 72, 64, 72);
+            n.fillRect(0, nua * O_CAO, O_TONG, O_CAO);
+            for (int k = 0, ox = 0; k < SO_O; ox += O_RONG[k++]) {
+                n.setClip(ox, nua * O_CAO, O_RONG[k], O_CAO);
                 for (int i = 0; i < mac.size(); i++) {
                     ld p = fx.a(((hx) mac.elementAt(i)).a);
                     if (p == null) {
@@ -229,7 +232,7 @@ final class CtVe3 {
                         canh = true;
                     }
                     if (oCo(k, p.j)) {
-                        HdUi.vePhanAn(p, n, KHUNG[k], k * 64 + 32, nua * 72 + 64, 0);
+                        HdUi.vePhanAn(p, n, KHUNG[k], ox + O_RONG[k] / 2, nua * O_CAO + O_CHAN, 0);
                     }
                 }
             }
@@ -314,6 +317,9 @@ final class CtVe3 {
             }
         }
         if (c < 0) {
+            if (nhap != null && nay - nhapNghi > 15000) {           // lau roi khong ai can dung hinh: tra hai tam nhap (vai MB) lai cho may
+                nhap = nhapC = null;
+            }
             return;
         }
         hinhKe = c + 1;

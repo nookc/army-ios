@@ -236,6 +236,64 @@ final class PkVe {
         }
     }
 
+    /** ve hinh (hoac o dau cua hinh) co w0 x h0 co lai con w x h: bo phan giua, 4 goc giu nguyen */
+    private static void bon(Graphics g, Image a, int w0, int h0, int x, int y, int w, int h) {
+        int l = w / 2, r = w - l, t = h / 2, b = h - t;
+        g.drawRegion(a, 0, 0, l, t, 0, x, y, 0);
+        g.drawRegion(a, w0 - r, 0, r, t, 0, x + l, y, 0);
+        g.drawRegion(a, 0, h0 - b, l, b, 0, x, y + t, 0);
+        g.drawRegion(a, w0 - r, h0 - b, r, b, 0, x + l, y + t, 0);
+    }
+
+    /** la ngua NHO 20 x 27 (co UR x UC, bang la up cua nguoi khac): so + chat, cho man chat */
+    static void laNho(Graphics g, int x, int y, int la) {
+        Image than = VeBan.anh("pk_la0"), so = VeBan.anh("pk_h0"), cn = VeBan.anh("pk_n0");
+        if (than == null || so == null || cn == null) {
+            g.setColor(0xFFFFFF);
+            g.fillRoundRect(x, y, PkCho.UR, PkCho.UC, 6, 6);
+            main.a.K.a(g, HANG[la >> 2], x + PkCho.UR / 2, y + 2, 2);
+            return;
+        }
+        int c = la & 3;
+        bon(g, than, 34, 45, x - 1, y - 1, PkCho.UR + 4, PkCho.UC + 5);
+        g.drawRegion(so, (la >> 2) * 15, c < 2 ? 0 : 13, 15, 13, 0, x, y + 1, 0);       // sat mep trai: la tren chong len 4 diem van thay du
+        g.drawRegion(cn, c * 10, 0, 10, 10, 0, x + 3, y + 14, 0);
+    }
+
+    /** la nho dang lat: q 0 (up) .. 1024 (ngua) */
+    static void latNho(Graphics g, int x, int y, int la, int q) {
+        int c = VeBan.cos(q * 180 / 1024), w = PkCho.UR * (c < 0 ? -c : c) / 1024;
+        if (q < 512) {
+            if (w >= PkCho.UR - 1) {
+                up(g, x, y, -1);
+            } else {
+                upHep(g, x, y, w);
+            }
+        } else if (w >= PkCho.UR - 1) {
+            laNho(g, x, y, la);
+        } else {
+            int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
+            g.clipRect(x + (PkCho.UR - w) / 2, y - 1, w < 2 ? 2 : w, PkCho.UC + 5);
+            laNho(g, x, y, la);
+            g.setClip(cx, cy, cw, ch);
+        }
+    }
+
+    /** vien vang / man toi cua la nho */
+    static void sangNho(Graphics g, int x, int y) {
+        Image a = VeBan.anh("pk_sang0");
+        if (a != null) {
+            bon(g, a, 44, 54, x - 7, y - 7, PkCho.UR + 14, PkCho.UC + 14);
+        }
+    }
+
+    static void moNho(Graphics g, int x, int y) {
+        Image a = VeBan.anh("pk_mo0");
+        if (a != null) {
+            bon(g, a, 34, 45, x - 1, y - 1, PkCho.UR + 4, PkCho.UC + 5);
+        }
+    }
+
     /** vien vang quanh la bai thuoc bo thang (ve sau la bai) */
     static void sang(Graphics g, int x, int y, int co) {
         Image a = VeBan.anh(SANG[co]);
@@ -303,10 +361,27 @@ final class PkVe {
         if (so <= 0) {
             return;
         }
-        int[] c = chia(so, muLon, toiDa);
+        int[] c = chiaNho(so, muLon, toiDa);
         for (int i = 0; i < c.length; i++) {
             chip(g, x, y - i * 3, c[i]);
         }
+    }
+
+    /** chia() nho lai: so tien dat hiem khi doi, moi khung hinh khoi tinh va tao mang moi (nguoi goi chi doc) */
+    private static final int[][] CR = new int[32][];
+    private static final int[] CK = new int[32 * 3];
+
+    private static int[] chiaNho(int so, int muLon, int toiDa) {
+        int h = (so ^ so >>> 5 ^ so >>> 13 ^ toiDa * 7) & 31, k = h * 3;
+        int[] r = CR[h];
+        if (r == null || CK[k] != so || CK[k + 1] != muLon || CK[k + 2] != toiDa) {
+            r = chia(so, muLon, toiDa);
+            CK[k] = so;
+            CK[k + 1] = muLon;
+            CK[k + 2] = toiDa;
+            CR[h] = r;
+        }
+        return r;
     }
 
     private static int toiDa(int so, int muLon) {
@@ -315,7 +390,7 @@ final class PkVe {
 
     /** so chong chip (1..3) cua 1 hu */
     static int soChong(int so, int muLon) {
-        int t = toiDa(so, muLon), n = t / 4, c = chia(so, muLon, t).length;
+        int t = toiDa(so, muLon), n = t / 4, c = chiaNho(so, muLon, t).length;
         if (n > c) {
             n = c < 1 ? 1 : c;
         }
@@ -332,7 +407,7 @@ final class PkVe {
             return;
         }
         int n = soChong(so, muLon);
-        int[] c = chia(so, muLon, toiDa(so, muLon));
+        int[] c = chiaNho(so, muLon, toiDa(so, muLon));
         int k = (c.length + n - 1) / n;
         for (int j = 0; j < n; j++) {
             int cx = n == 1 ? x : n == 2 ? x - 7 + j * 14 : x + (j == 0 ? -13 : j == 1 ? 13 : 0), cy = y + (n == 3 && j == 2 ? 3 : 0);
@@ -471,18 +546,48 @@ final class PkVe {
         chu(g, s, giuaMan(x, w / 2 + 1), y - 1, 2);
     }
 
+    /** be rong nhan chu s (nhu nhan()) */
+    static int rongNhan(String s) {
+        int w = main.a.L.a(s) + 12;
+        return w < 28 ? 28 : w;
+    }
+
+    /** VeBan.gon nho lai: 7 the ten + cho dat cuoc ve moi khung hinh, so hiem khi doi -> khoi tao chuoi moi. Chi luong ve goi */
+    private static final long[] GV = new long[64];
+    private static final String[] GS = new String[64];
+
+    static String gon(long v) {
+        int h = (int) ((v ^ v >>> 6 ^ v >>> 17) & 63);
+        String s = GS[h];
+        if (s == null || GV[h] != v) {
+            s = VeBan.gon(v);
+            GS[h] = s;
+            GV[h] = v;
+        }
+        return s;
+    }
+
     static int giuaMan(int x, int r) {
         return x < r ? r : x > main.a.m - r ? main.a.m - r : x;
     }
 
     /** nen the ten: 0 thuong, 1 dang toi luot, 2 da bo, 3 thang */
     static void the(Graphics g, int x, int y, int kieu) {
+        the(g, x, y, PkCho.TR, kieu);
+    }
+
+    /** the ten rong w (50..66): bo bot phan giua cua hinh, hai dau giu nguyen */
+    static void the(Graphics g, int x, int y, int w, int kieu) {
         Image a = VeBan.anh("pk_the");
-        if (a != null) {
+        if (a == null) {
+            g.setColor(kieu == 1 ? 0x6B4A12 : 0x12303A);
+            g.fillRoundRect(x, y, w, PkCho.TC, 10, 10);
+        } else if (w >= PkCho.TR) {
             g.drawRegion(a, 0, kieu * 35, 76, 35, 0, x - 5, y - 5, 0);
         } else {
-            g.setColor(kieu == 1 ? 0x6B4A12 : 0x12303A);
-            g.fillRoundRect(x, y, PkCho.TR, PkCho.TC, 10, 10);
+            int l = w / 2 + 5, r = w + 10 - l;
+            g.drawRegion(a, 0, kieu * 35, l, 35, 0, x - 5, y - 5, 0);
+            g.drawRegion(a, 76 - r, kieu * 35, r, 35, 0, x - 5 + l, y - 5, 0);
         }
     }
 
@@ -491,51 +596,58 @@ final class PkVe {
      * mau 0 xanh, 1 vang, 2 do.
      */
     static void vong(Graphics g, int x, int y, int ph, int mau, long nay) {
+        vong(g, x, y, PkCho.TR, ph, mau, nay);
+    }
+
+    /** vien dong ho quanh the ten rong w (50..66) */
+    static void vong(Graphics g, int x, int y, int w, int ph, int mau, long nay) {
         Image a = VeBan.anh("pk_gio");
         if (a == null) {
             g.setColor(mau == 0 ? 0x3BE86A : mau == 1 ? 0xFFC22E : 0xFF3A2C);
-            g.fillRect(x + 3, y + PkCho.TC - 3, (PkCho.TR - 6) * ph / 1000, 2);
+            g.fillRect(x + 3, y + PkCho.TC - 3, (w - 6) * ph / 1000, 2);
             return;
         }
-        int X = x - 5, Y = y - 5, oy = mau * 35, s = 182 - 182 * ph / 1000;     // s = doan da chay
-        int d;
-        d = s < 38 ? s : 38;                                                    // tren phai: x 38..76, y 0..10
-        doan(g, a, oy, 38 + d, 0, 38 - d, 10, X, Y);
-        d = s < 38 ? 0 : s < 53 ? s - 38 : 15;                                  // phai: y 10..25
-        doan(g, a, oy, 38, 10 + d, 38, 15 - d, X, Y);
-        d = s < 53 ? 0 : s < 129 ? s - 53 : 76;                                 // duoi: x 76..0
-        doan(g, a, oy, 0, 25, 76 - d, 10, X, Y);
-        d = s < 129 ? 0 : s < 144 ? s - 129 : 15;                               // trai: y 25..10
-        doan(g, a, oy, 0, 10, 38, 15 - d, X, Y);
-        d = s < 144 ? 0 : s - 144;                                              // tren trai: x 0..38
-        doan(g, a, oy, d, 0, 38 - d, 10, X, Y);
+        // R = rong ca vien, L = nua trai, P = nua phai ; hinh goc rong 76: nua phai lay o x + bu. Hinh dai R * 2 + 30 (182 khi w = 66)
+        int R = w + 10, L = R / 2, P = R - L, bu = 76 - R, X = x - 5, Y = y - 5, oy = mau * 35, s = R * 2 + 30, d;
+        s -= s * ph / 1000;                                                     // s = doan da chay
+        d = s < P ? s : P;                                                      // tren phai: y 0..10
+        doan(g, a, oy, L + d, 0, P - d, 10, X, Y, bu);
+        d = s < P ? 0 : s < P + 15 ? s - P : 15;                                // phai: y 10..25
+        doan(g, a, oy, L, 10 + d, P, 15 - d, X, Y, bu);
+        d = s < P + 15 ? R : s < P + 15 + R ? P + 15 + R - s : 0;               // duoi: con lai x 0..d
+        doan(g, a, oy, L, 25, d - L, 10, X, Y, bu);
+        doan(g, a, oy, 0, 25, d < L ? d : L, 10, X, Y, 0);
+        d = s < P + 15 + R ? 0 : s < P + 30 + R ? s - P - 15 - R : 15;          // trai: y 25..10
+        doan(g, a, oy, 0, 10, L, 15 - d, X, Y, 0);
+        d = s < P + 30 + R ? 0 : s - P - 30 - R;                                // tren trai: x 0..L
+        doan(g, a, oy, d, 0, L - d, 10, X, Y, 0);
         int px, py;
-        if (s < 38) {
-            px = 38 + s;
+        if (s < P) {
+            px = L + s;
             py = 5;
-        } else if (s < 53) {
-            px = 71;
-            py = s - 28;
-        } else if (s < 129) {
-            px = 129 - s;
+        } else if (s < P + 15) {
+            px = R - 5;
+            py = s - P + 10;
+        } else if (s < P + 15 + R) {
+            px = P + 15 + R - s;
             py = 30;
-        } else if (s < 144) {
+        } else if (s < P + 30 + R) {
             px = 5;
-            py = 154 - s;
+            py = 25 - (s - P - 15 - R);
         } else {
-            px = s - 144;
+            px = s - P - 30 - R;
             py = 5;
         }
-        px = px < 6 ? 6 : px > 70 ? 70 : px;
+        px = px < 6 ? 6 : px > R - 6 ? R - 6 : px;
         if (ph < 995) {
-            o(g, "pk_sao", 0, 0, 15, 15, X + 31, Y - 2);                        // dau kia cua vien: cham sang nho cho khoi cut ngang
+            o(g, "pk_sao", 0, 0, 15, 15, X + L - 7, Y - 2);                     // dau kia cua vien: cham sang nho cho khoi cut ngang
         }
         o(g, "pk_tia", (int) (nay / 60 % 3), 0, 15, 15, X + px - 7, Y + py - 7);
     }
 
-    private static void doan(Graphics g, Image a, int oy, int sx, int sy, int w, int h, int X, int Y) {
+    private static void doan(Graphics g, Image a, int oy, int x, int y, int w, int h, int X, int Y, int bu) {
         if (w > 0 && h > 0) {
-            g.drawRegion(a, sx, oy + sy, w, h, 0, X + sx, Y + sy, 0);
+            g.drawRegion(a, x + bu, oy + y, w, h, 0, X + x, Y + y, 0);
         }
     }
 

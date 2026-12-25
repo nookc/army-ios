@@ -657,7 +657,9 @@ public final class CtGame extends Canvas implements Runnable {
         CtTran t = tran;
         if (CtLoa.rong(b.mcC) > 0 && !hangMo && !banMo && !banDoTo && (t != null ? t.kq == null || t.doi2 && !b.doc : coDoi)) {      // bang ket qua cua tran doi: van noi chuyen duoc
             int s = t == null ? 0 : t.cho ? 1 : 2;
-            CtLoa.choTen(s == 2 && b.bang && CtHud.nhanD > 0 ? b.dgX : -1, CtHud.nhanD);      // may tinh bang ngang: dang co cau nhan ngay duoi nut loa, ten nguoi dang noi nam duoi nua
+            // ten nguoi dang noi: may tinh bang ngang thi nam duoi cau nhan (ngay duoi nut loa) ; man doc di doi thi luon nam duoi o dong doi, ke ca khi dong doi la nguoi ao
+            int ty = s != 2 ? 0 : b.bang ? CtHud.nhanD : b.doc && t.doi2 ? b.dgY + 28 : 0;
+            CtLoa.choTen(ty > 0 ? b.dgX : -1, ty);
             CtLoa.ve(g, b.micX(s), b.micY(s), b.mcC);
         }
         if (go.mo) {

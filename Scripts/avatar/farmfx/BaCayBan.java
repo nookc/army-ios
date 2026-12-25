@@ -6,6 +6,7 @@ import javax.microedition.lcdui.Image;
 /**
  * Ban choi To 3 Cay (Lieng) - ban 68. Goi tin: dau lop avatar.play.songbai.BaCay. May chu quyet het, app chi ve va gui nuoc di.
  * Khung giong PokerBan (dong ho, hang doi goi, nut, khung to) ; khac: 3 la, khong bai chung, dong chip o giua, la thu ba "nan" (tu keo hoac tu mo).
+ * Ban 72: 7 ghe. Ghe nao ngoi cho nao tren man chot luc bat dau van (T3Canh.cho = KhungBan.xepGhe) ; tu 5 nguoi thi T3Cho xep kieu 7 cho.
  * Luong mang doc goi -> hang doi 'cho' ; vong lap game (nhip) lam tung goi theo thu tu, cach nhau dung thoi gian hoat hinh -> doi 'canh' ;
  * luong ve chi doc 'canh' + 'bay'. Khong doi trang thai trong luc ve.
  */
@@ -25,7 +26,6 @@ public final class BaCayBan extends KhungBan {
 
     private T3Cho xep;
     private int xepR = -1, xepC = -1;
-    private dr[] gheChoi;
     /** nen + ban ghep san (theo cach xep nenX) */
     private Image nen;
     private T3Cho nenX;
@@ -76,12 +76,12 @@ public final class BaCayBan extends KhungBan {
     void batDau(DataInputStream d) throws Exception {
         T3Canh c = new T3Canh();
         long nay = PkGio.nay();
-        c.nut = d.readByte() & 3;
+        c.nut = T3Tin.ghe(d);
         c.ga = d.readInt();
         for (int j = 0; j < 3; j++) {
             c.la[j] = T3Tin.la(d);
         }
-        c.minh = kx.s;
+        c.minh = kx.s < 0 || kx.s >= T3Canh.GHE ? 0 : kx.s;
         c.von = mucCuoc < 1 ? 1 : mucCuoc;
         c.nutCu = nutTruoc;
         nutTruoc = c.nut;
@@ -92,14 +92,24 @@ public final class BaCayBan extends KhungBan {
         c.chiaLuc = nay + 250;
         c.vaoLuc = nay;
         int k = 0;
-        for (int i = 1; i <= 4; i++) {
-            int g = (c.nut + i) % 4;
+        boolean[] choi = new boolean[T3Canh.GHE];
+        for (int i = 1; i <= T3Canh.GHE; i++) {
+            int g = (c.nut + i) % T3Canh.GHE;
             if ((t.co[g] & 1) != 0) {
+                choi[g] = true;
                 c.thu[g] = k++;
             }
         }
         c.soNguoi = k;
-        for (int i = 0; i < 4; i++) {
+        c.cho = xepGhe(c.minh, choi);
+        c.gheO = new int[T3Canh.GHE];
+        for (int i = 0; i < T3Canh.GHE; i++) {
+            c.gheO[i] = -1;
+        }
+        for (int i = 0; i < T3Canh.GHE; i++) {
+            if (c.cho[i] >= 0) {
+                c.gheO[c.cho[i]] = i;
+            }
             hn h = nguoi(i);
             if (h != null) {
                 c.ma[i] = h.w;
@@ -114,9 +124,9 @@ public final class BaCayBan extends KhungBan {
         }
         PkBay[] ga = new PkBay[k];                      // ai cung bo ga vao hu
         k = 0;
-        for (int i = 0; i < 4 && k < ga.length; i++) {
+        for (int i = 0; i < T3Canh.GHE && k < ga.length; i++) {
             if (c.choi(i)) {
-                ga[k] = new PkBay(oCho(i), PkBay.HU, nay - 30 + k * 40, 420, 18, c.ga);
+                ga[k] = new PkBay(c.o(i), PkBay.HU, nay - 30 + k * 40, 420, 18, c.ga);
                 k++;
             }
         }
@@ -177,28 +187,24 @@ public final class BaCayBan extends KhungBan {
 
     // ------------------------------------------------------------------ xep cho
 
-    /** xep cho theo co man luc nay (tinh lai khi doi) */
-    T3Cho xep() {
-        int w = main.a.m, h = main.a.q > main.a.n ? main.a.q : main.a.n;
+    /** xep cho theo co man luc nay va so nguoi cua van (tinh lai khi doi) ; tu 4 nguoi tro xuong: chung 1 kieu */
+    T3Cho xep(T3Canh c) {
+        int w = main.a.m, h = main.a.q > main.a.n ? main.a.q : main.a.n, so = c == null || c.soNguoi < 5 ? 4 : c.soNguoi;
         boolean hd = VeBan.hd();
         if (!hd) {
             h = main.a.q - main.a.T;                // thanh phim mem duoi day (20 ; may cam ung 35)
         }
         T3Cho x = xep;
-        if (x == null || xepR != w || xepC != h || x.hd != hd) {
-            int l = 0, p = 0, n = 0;
+        if (x == null || xepR != w || xepC != h || x.hd != hd || x.so != so) {
+            int l = 0, p = 0, n = 0, goc = 0;
             if (hd) {
                 HdUi.docLe();
                 l = HdUi.leT;
                 p = HdUi.leP;
                 n = HdUi.nang();
+                goc = HdUi.gocT;
             }
-            x = new T3Cho(w, h, hd, l, p, n);
-            dr[] gh = new dr[4];
-            for (int i = 0; i < 4; i++) {
-                gh[i] = new dr(x.px[i], x.py[i], 0);
-            }
-            gheChoi = gh;
+            x = new T3Cho(w, h, hd, l, p, n, so, goc);
             xep = x;
             xepR = w;
             xepC = h;
@@ -206,29 +212,49 @@ public final class BaCayBan extends KhungBan {
         return x;
     }
 
+    /** cho dung (chan) cua tung cho trong van ; chi KhungBan.f() goi: bat dau van, doi co man */
     dr[] gheVan() {
-        xep();
-        return gheChoi;
+        T3Canh c = canh;
+        if (c == null) {
+            return null;
+        }
+        T3Cho x = xep(c);
+        dr[] g = new dr[T3Canh.GHE];
+        for (int i = 0; i < g.length; i++) {
+            g[i] = new dr(x.px[i], x.py[i], 0);
+        }
+        return g;
     }
 
-    /** minh ngoi goc trai duoi, nhin sang phai */
+    int choVan(int ghe) {
+        T3Canh c = canh;
+        return c == null ? super.choVan(ghe) : ghe >= 0 && ghe < c.cho.length ? c.cho[ghe] : -1;
+    }
+
+    /** nguoi ben phai man nhin sang trai ; con lai (ca minh) nhin sang phai. Van 6 nguoi: cho 5 o giua hang tren */
     byte quay(int k) {
-        return kx.j ? (byte) (k == 3 ? gx.J : 0) : super.quay(k);
-    }
-
-    /** cho tren man cua ghe g */
-    static int oCho(int g) {
-        int[] x = kx.x;
-        return x != null && g >= 0 && g < x.length ? x[g] & 3 : 0;
+        T3Canh c = canh;
+        if (!kx.j || c == null) {
+            return super.quay(k);
+        }
+        return (byte) (k == 3 || c.soNguoi > 4 && (k == 4 || k == 5 && c.soNguoi != 6) ? gx.J : 0);
     }
 
     /** toa do cua ma diem PkBay */
     private int diemX(T3Cho x, int ma) {
-        return ma == PkBay.HU ? x.dong ? x.hx : x.hx - 30 : ma >= PkBay.CUOC ? x.qx[ma - 4] : x.tx[ma] + T3Cho.TR / 2;
+        return ma == PkBay.HU ? x.dong ? x.hx : x.hx - 30 : ma >= PkBay.CUOC ? x.qx[ma - PkBay.CUOC] : x.tx[ma] + x.rt / 2;
     }
 
-    private int diemY(T3Cho x, int ma) {
-        return ma == PkBay.HU ? x.dong ? x.hy - 14 : x.hy + 4 : ma >= PkBay.CUOC ? x.qy[ma - 4] : x.ty[ma] + T3Cho.TC / 2;
+    /** dong chu cua hu luc nay: luc so bai truot xuong ngang 2 the ten (T3Cho.hySo), luc mo khung to o man thap thi len tren khung */
+    private int hy(T3Cho x, T3Canh c, long nay) {
+        if (x.hySo != 0 && c.soLuc > 0 && c.an < 0) {
+            return PkVe.giua(x.hy, x.hySo, PkVe.vao(PkVe.kep(nay - c.soTu, 380)));
+        }
+        return mo && x.hyMo != 0 && luotMinh(c) ? x.hyMo : x.hy;
+    }
+
+    private int diemY(T3Cho x, T3Canh c, int ma, long nay) {
+        return ma == PkBay.HU ? hy(x, c, nay) + (x.dong ? -14 : 4) : ma >= PkBay.CUOC ? x.qy[ma - PkBay.CUOC] : x.ty[ma] + T3Cho.TC / 2;
     }
 
     // ------------------------------------------------------------------ nan la thu ba
@@ -362,7 +388,7 @@ public final class BaCayBan extends KhungBan {
         if (!t.tt) {
             return;
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < T3Canh.GHE; i++) {
             c.co[i] = t.co[i];
             if (c.viec[i] != t.tv[i]) {
                 c.viecLuc[i] = luc;
@@ -403,7 +429,7 @@ public final class BaCayBan extends KhungBan {
         int nghi = 100;
         switch (t.loai) {
             case T3Tin.DI: {
-                int k = oCho(t.ghe);
+                int k = c.o(t.ghe);
                 c.viecSo[t.ghe] = t.tv[t.ghe] == 0 ? 0 : t.cuoc[t.ghe];
                 if (t.them > 0) {
                     them(new PkBay(k, PkBay.CUOC + k, luc, 300, 14, t.them));
@@ -441,10 +467,11 @@ public final class BaCayBan extends KhungBan {
                         c.ten = t.lt[i];
                     }
                 }
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < T3Canh.GHE; i++) {
                     c.cuoc[i] = 0;
                     c.cuocCu[i] = 0;
                 }
+                c.soTu = luc;
                 c.soLuc = l + moi * 300 + 760;
                 c.hu = t.hu;
                 c.huCu = cu.hu;
@@ -456,13 +483,13 @@ public final class BaCayBan extends KhungBan {
             }
             case T3Tin.AN: {
                 if (t.traLai > 0) {                 // chip khong ai theo tra ve truoc
-                    int k = oCho(t.ghe);
+                    int k = c.o(t.ghe);
                     them(new PkBay(PkBay.CUOC + k, k, luc, 320, 12, t.traLai));
                     c.cuoc[t.ghe] -= t.traLai;
                 }
                 int gomDai = gom(c, luc + 60);
                 gop(c, t, luc);
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < T3Canh.GHE; i++) {
                     c.cuoc[i] = 0;
                     c.cuocCu[i] = 0;
                 }
@@ -517,9 +544,9 @@ public final class BaCayBan extends KhungBan {
     /** chip truoc mat moi nguoi truot vao hu ; tra ve thoi gian (0 = khong co chip nao) */
     private int gom(T3Canh c, long luc) {
         int n = 0;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < T3Canh.GHE; i++) {
             if (c.cuoc[i] > 0) {
-                them(new PkBay(PkBay.CUOC + oCho(i), PkBay.HU, luc + n * 50, 400, 10, c.cuoc[i]));
+                them(new PkBay(PkBay.CUOC + c.o(i), PkBay.HU, luc + n * 50, 400, 10, c.cuoc[i]));
                 n++;
                 c.cuocCu[i] = 0;
             }
@@ -530,12 +557,12 @@ public final class BaCayBan extends KhungBan {
     /** hu chay ve (nhung) nguoi thang tung chip mot */
     private void chia(T3Canh c, long luc) {
         int n = 0;
-        for (int g = 0; g < 4; g++) {
+        for (int g = 0; g < T3Canh.GHE; g++) {
             if (c.thang[g] <= 0) {
                 continue;
             }
             for (int i = 0; i < 9; i++) {
-                PkBay b = new PkBay(PkBay.HU, oCho(g), luc + i * 55 + n * 25, 460, 24 + i % 3 * 6, -1 - (i * 2 + g) % 5);
+                PkBay b = new PkBay(PkBay.HU, c.o(g), luc + i * 55 + n * 25, 460, 24 + i % 3 * 6, -1 - (i * 2 + g) % 5);
                 b.lx = (i * 7 + g * 3) % 15 - 7;
                 b.ly = (i * 5) % 9 - 4;
                 them(b);
@@ -822,7 +849,7 @@ public final class BaCayBan extends KhungBan {
         if (c == null || kx.l) {
             return;
         }
-        T3Cho x = xep();
+        T3Cho x = xep(c);
         if (keoNan(c, x, PkGio.nay())) {
             return;
         }
@@ -892,41 +919,40 @@ public final class BaCayBan extends KhungBan {
         }
         main.a.c(g);
         g.setClip(0, 0, main.a.m, main.a.n + main.a.T);
-        T3Cho x = xep();
         T3Canh c = canh;
+        T3Cho x = xep(c);
         long nay = PkGio.nay();
         veNen(g, x);
-        veNguoi(g, x, c, nay);
+        if (c == null) {
+            for (int i = 0; i < kx.H; i++) {            // giua 2 van, luong mang dang dat van moi: chi vai ms
+                hn h = nguoi(i);
+                if (h != null) {
+                    PkVe.nguoi(g, h, h.aw, h.ax);
+                }
+            }
+        } else {
+            veNguoi(g, x, c, nay);
+        }
         if (c != null) {
-            int de = -1;                                // man rat nho: bai lat cua nguoi ngoi tren de len the ten cua chinh nguoi do -> ve sau the ten
-            for (int k = 0; k < 4; k++) {
-                for (int i = 0; i < 4; i++) {
-                    if (oCho(i) != k) {
-                        continue;
-                    }
-                    if (x.nho && k == 0 && c.choi(i) && c.lat(i)) {
-                        de = i;
-                    } else if (!x.nho || !c.lat(i)) {
+            if (x.so > 4) {                             // tu 5 nguoi: bai up duoi the ten, bai lat + ten bai len tren cung
+                for (int i = 0; i < T3Canh.GHE; i++) {
+                    if (!c.lat(i)) {
                         veBaiKhac(g, x, c, i, nay);
                     }
                 }
-            }
-            veCuoc(g, x, c, nay);
-            veHu(g, x, c, nay);
-            for (int i = 0; i < 4; i++) {
-                if (i != de) {
-                    if (x.nho && c.lat(i)) {            // man rat nho: bai lat nam giua ban, de len cho cua hu
-                        veBaiKhac(g, x, c, i, nay);
-                    }
-                    veTenLat(g, x, c, i, nay);
+                veCuoc(g, x, c, nay);
+                veHu(g, x, c, nay);
+                for (int i = 0; i < T3Canh.GHE; i++) {
+                    veThe(g, x, c, i, nay);
                 }
-            }
-            for (int i = 0; i < 4; i++) {
-                veThe(g, x, c, i, nay);
-            }
-            if (de >= 0) {
-                veBaiKhac(g, x, c, de, nay);
-                veTenLat(g, x, c, de, nay);
+                for (int i = 0; i < T3Canh.GHE; i++) {
+                    if (c.lat(i)) {
+                        veBaiKhac(g, x, c, i, nay);
+                        veTenLat(g, x, c, i, nay);
+                    }
+                }
+            } else {
+                ve4(g, x, c, nay);
             }
             veTay(g, x, c, nay);
             veBay(g, x, c, nay);
@@ -938,11 +964,48 @@ public final class BaCayBan extends KhungBan {
         for (int i = 0; i < kx.H; i++) {
             hn h = nguoi(i);
             if (h != null && h.O != null) {             // nguoi ngoi tren da lat bai: bong ne sang phai 3 la
-                boolean lat = !x.cot && c != null && i < 4 && c.lat(i) && oCho(i) == 0;
+                if (c != null && c.cho[i] < 0) {        // vao ban giua van: chua co cho tren ban choi, bong chat o giua, duoi hang nut
+                    h.aw = main.a.o;
+                    h.ax = 96;
+                }
+                boolean lat = x.so < 5 && !x.cot && c != null && c.lat(i) && c.cho[i] == 0;
                 datBong(h, lat ? x.lx[0] + x.lw() + 3 : 0);
             }
         }
         main.a.c(g);
+    }
+
+    /** tu 4 nguoi tro xuong: thu tu ve nhu ban 68 */
+    private void ve4(Graphics g, T3Cho x, T3Canh c, long nay) {
+        int de = -1;                                    // man rat nho: bai lat cua nguoi ngoi tren de len the ten cua chinh nguoi do -> ve sau the ten
+        for (int k = 0; k < 4; k++) {
+            int i = c.gheO[k];
+            if (i < 0) {
+                continue;
+            }
+            if (x.nho && k == 0 && c.choi(i) && c.lat(i)) {
+                de = i;
+            } else if (!x.nho || !c.lat(i)) {
+                veBaiKhac(g, x, c, i, nay);
+            }
+        }
+        veCuoc(g, x, c, nay);
+        veHu(g, x, c, nay);
+        for (int i = 0; i < T3Canh.GHE; i++) {
+            if (i != de) {
+                if (x.nho && c.lat(i)) {                // man rat nho: bai lat nam giua ban, de len cho cua hu
+                    veBaiKhac(g, x, c, i, nay);
+                }
+                veTenLat(g, x, c, i, nay);
+            }
+        }
+        for (int i = 0; i < T3Canh.GHE; i++) {
+            veThe(g, x, c, i, nay);
+        }
+        if (de >= 0) {
+            veBaiKhac(g, x, c, de, nay);
+            veTenLat(g, x, c, de, nay);
+        }
     }
 
     private void veNen(Graphics g, T3Cho x) {
@@ -963,32 +1026,32 @@ public final class BaCayBan extends KhungBan {
     }
 
     /**
-     * nguoi: cho tren dung SAU ban (cat o mep ban: chan, thu cuoi, bong duoi dat khong hien len mat ni), 3 cho kia dung truoc.
-     * Hao quang nguoi thang sau lung, nguoi da bo toi di. Dau van: truot tu cho ngoi o phong cho toi cho choi.
+     * nguoi: ve tu sau ra truoc (T3Cho.sau) ; cho tren dung SAU ban, cho chat thi dung sau the ten: cat o T3Cho.cat (chan, thu cuoi, bong duoi dat khong hien
+     * len mat ni). Hao quang nguoi thang sau lung, nguoi da bo toi di. Dau van: truot tu cho ngoi o phong cho toi cho choi.
      */
     private void veNguoi(Graphics g, T3Cho x, T3Canh c, long nay) {
-        for (int lan = 0; lan < 2; lan++) {
-            for (int i = 0; i < 4; i++) {
-                hn h = nguoi(i);
-                int k = oCho(i);
-                if (h == null || (k == 0) != (lan == 0) || c != null && c.choi(i) && h.w != c.ma[i]) {
-                    continue;                       // nguoi moi vao ghe cua nguoi vua roi: hien o phong cho
-                }
-                int nx = x.px[k], ny = x.py[k], vao = c == null || ghe == null || k >= ghe.length ? 1024 : PkVe.kep(nay - c.vaoLuc, 420);
-                if (vao < 1024) {
-                    nx = PkVe.giua(ghe[k].a, nx, PkVe.vao(vao));
-                    ny = PkVe.giua(ghe[k].b, ny, PkVe.vao(vao));
-                }
-                boolean thang = c != null && c.soLuc > 0 && nay > c.soLuc + 200 && c.thang(i), bo = c != null && c.choi(i) && !c.trong(i);
-                g.setClip(0, 0, main.a.m, k == 0 ? x.by : main.a.n + main.a.T);
-                if (thang) {
-                    int f = VeBan.hd() ? (int) (nay / 85 % 8) : 0;
-                    PkVe.o(g, "pk_hao", f % 4, f / 4, 92, 92, x.px[k] - 46, x.py[k] - 70);
-                }
-                PkVe.nguoi(g, h, nx, ny);
-                if (bo) {
-                    PkVe.hinh(g, "pk_toi", x.px[k] - 30, x.py[k] - 54);
-                }
+        dr[] gc = ghe;
+        for (int lan = 0; lan < x.sau.length; lan++) {
+            int k = x.sau[lan], i = c.gheO[k];
+            hn h = i < 0 ? null : nguoi(i);
+            if (h == null || h.w != c.ma[i]) {
+                continue;                               // nguoi da roi ; nguoi moi vao ghe do: hien o phong cho
+            }
+            int nx = x.px[k], ny = x.py[k], kc = kx.x != null && i < kx.x.length ? kx.x[i] : -1;
+            int vao = gc == null || kc < 0 || kc >= gc.length ? 1024 : PkVe.kep(nay - c.vaoLuc, 420);
+            if (vao < 1024) {
+                nx = PkVe.giua(gc[kc].a, nx, PkVe.vao(vao));
+                ny = PkVe.giua(gc[kc].b, ny, PkVe.vao(vao));
+            }
+            boolean thang = c.soLuc > 0 && nay > c.soLuc + 200 && c.thang(i), bo = !c.trong(i);
+            g.setClip(0, 0, main.a.m, x.cat[k] < main.a.n ? x.cat[k] : main.a.n + main.a.T);
+            if (thang) {
+                int f = VeBan.hd() ? (int) (nay / 85 % 8) : 0;
+                PkVe.o(g, "pk_hao", f % 4, f / 4, 92, 92, x.px[k] - 46, x.py[k] - 70);
+            }
+            PkVe.nguoi(g, h, nx, ny);
+            if (bo) {
+                PkVe.hinh(g, "pk_toi", x.px[k] - 30, x.py[k] - 54);
             }
         }
         g.setClip(0, 0, main.a.m, main.a.n + main.a.T);
@@ -1002,7 +1065,7 @@ public final class BaCayBan extends KhungBan {
         if (v <= 0 || di >= 1024 || !tam && !x.dong) {
             return;
         }
-        if (x.nho && c.soLuc > 0 && c.an < 0) {
+        if (x.nho && x.so < 5 && c.soLuc > 0 && c.an < 0) {
             return;                                 // ban phim ao dang bat: cho cua hu la bai da lat
         }
         // viet day du hay gon ("4tr"): xet theo so lon nhat, coi moi chu so deu rong nhu so 0 -> dang chay so khong doi qua doi lai
@@ -1010,7 +1073,7 @@ public final class BaCayBan extends KhungBan {
         int du = x.dong ? 0 : 17, t0 = main.a.L.a("H\u0169") + 26, dai = s.length() > 13 ? 13 : s.length();
         s = PkVe.rongSo("0.000.000.000".substring(13 - dai), true) + t0 + du > x.hw ? VeBan.gon(v) : VeBan.so(v);
         int rong = PkVe.rongSo(s, true) + t0;
-        int l = x.hx - (rong + du) / 2 + du, hy = x.hy;
+        int l = x.hx - (rong + du) / 2 + du, hy = hy(x, c, nay);
         // chip moi do vao: may chip tren cung nay len mot chut
         int nhun = t < 1024 && nay > c.huLuc ? VeBan.sin(t * 180 / 1024) * 3 / 1024 : 0;
         if (x.dong) {
@@ -1027,12 +1090,12 @@ public final class BaCayBan extends KhungBan {
     }
 
     private void veCuoc(Graphics g, T3Cho x, T3Canh c, long nay) {
-        for (int i = 0; i < 4; i++) {
-            int k = oCho(i), v = nay < c.cuocLuc[i] + 270 ? c.cuocCu[i] : c.cuoc[i];
+        for (int i = 0; i < T3Canh.GHE; i++) {
+            int k = c.o(i), v = nay < c.cuocLuc[i] + 270 ? c.cuocCu[i] : c.cuoc[i];
             if (v > c.cuoc[i]) {
                 v = c.cuoc[i];
             }
-            if (v <= 0 || x.nho || mo && (k == 2 && x.cot || x.che(k))) {     // man hep: khung chon muc to de len cho nay (nhan "To 6tr" tren the van con)
+            if (v <= 0 || c.cho[i] < 0 || x.nho || mo && (k == 2 && x.cot || x.che(k))) {     // man hep: khung chon muc to de len cho nay (nhan "To 6tr" tren the van con)
                 continue;
             }
             T3Ve.chong(g, x.qx[k], x.qy[k], v, c.von);
@@ -1042,18 +1105,28 @@ public final class BaCayBan extends KhungBan {
 
     /** cho tay nguoi chia (nguoi cam nut) */
     private int chiaX(T3Cho x, T3Canh c) {
-        int k = oCho(c.nut);
-        return x.tx[k] + T3Cho.TR / 2 - 10;
+        return x.tx[c.o(c.nut)] + x.rt / 2 - 10;
     }
 
     private int chiaY(T3Cho x, T3Canh c) {
-        return x.ty[oCho(c.nut)] - 6;
+        return x.ty[c.o(c.nut)] - 6;
     }
 
     /** 1 la dang lat (q) + luc so bai: bai thang nhac len, vien vang ; bai thua toi di */
     private static void veLa(Graphics g, int px, int py, int co, int la, int q, boolean so, boolean sang, long d, int thu, int nhac) {
         if (so && sang && d > 0) {
             py -= nhac * PkVe.nay(PkVe.kep(d - thu * 40, 300)) / 1024;
+        }
+        if (co < 0) {                               // la nho (T3Cho.cl = -1)
+            PkVe.latNho(g, px, py, la, q);
+            if (so && d > 0 && q >= 1024) {
+                if (!sang) {
+                    PkVe.moNho(g, px, py);
+                } else if (d > 120 + thu * 40) {
+                    PkVe.sangNho(g, px, py);
+                }
+            }
+            return;
         }
         PkVe.lat(g, px, py, co, la, q);
         if (so && d > 0 && q >= 1024) {
@@ -1070,10 +1143,10 @@ public final class BaCayBan extends KhungBan {
 
     /** bai cua nguoi khac: chia, up, bo (truot ra giua roi nghieng mat), lat ngua */
     private void veBaiKhac(Graphics g, T3Cho x, T3Canh c, int i, long nay) {
-        if (i == c.minh || !c.choi(i) || c.thu[i] < 0) {
+        if (i == c.minh || !c.choi(i) || c.thu[i] < 0 || c.cho[i] < 0) {
             return;
         }
-        int k = oCho(i);
+        int k = c.cho[i];
         boolean ngua = c.lat(i) && nay >= c.latLuc[i];
         if (!c.trong(i) && !ngua) {
             int t = PkVe.kep(nay - c.viecLuc[i], 420);
@@ -1082,7 +1155,7 @@ public final class BaCayBan extends KhungBan {
             }
             int e = PkVe.vao(t), w = T3Cho.UR - (t > 512 ? T3Cho.UR * (t - 512) / 512 : 0);
             for (int j = 0; j < 3; j++) {
-                PkVe.upHep(g, PkVe.giua(x.ux[k] + j * T3Cho.UB, x.hx - 14 + j * 5, e * 6 / 10), PkVe.giua(x.uy[k], x.hy - 20, e * 6 / 10), w);
+                PkVe.upHep(g, PkVe.giua(x.ux[k] + j * x.ub, x.hx - 14 + j * 5, e * 6 / 10), PkVe.giua(x.uy[k], x.hy - 20, e * 6 / 10), w);
             }
             return;
         }
@@ -1095,19 +1168,25 @@ public final class BaCayBan extends KhungBan {
             if (ngua) {                             // la thu ba lat cham hon 1 nhip cho hoi hop
                 int q = PkVe.vao(PkVe.kep(nay - c.latLuc[i] - (j == 2 ? 320 : j * 90), 340)), lx = x.lx[k] + j * x.lb, ly = x.ly[k];
                 int e = PkVe.em(PkVe.kep(nay - c.latLuc[i], 220));
-                veLa(g, PkVe.giua(x.ux[k] + j * T3Cho.UB, lx, e), PkVe.giua(x.uy[k], ly, e), x.cl, c.lat[i * 3 + j], q, so, c.thang[i] > 0, nay - c.soLuc, 5 + j, x.ln[k]);
+                veLa(g, PkVe.giua(x.ux[k] + j * x.ub, lx, e), PkVe.giua(x.uy[k], ly, e), x.cl, c.lat[i * 3 + j], q, so, c.thang[i] > 0, nay - c.soLuc, 5 + j, x.ln[k]);
             } else {
                 int p = PkVe.kep(d, 340), e = PkVe.nay(p);
-                PkVe.up(g, PkVe.giua(chiaX(x, c), x.ux[k] + j * T3Cho.UB, e), PkVe.giua(chiaY(x, c), x.uy[k] + (j == 1 ? 0 : 1), e) - VeBan.sin(p * 180 / 1024) * 8 / 1024, -1);
+                PkVe.up(g, PkVe.giua(chiaX(x, c), x.ux[k] + j * x.ub, e), PkVe.giua(chiaY(x, c), x.uy[k] + (j == 1 ? 0 : 1), e) - VeBan.sin(p * 180 / 1024) * 8 / 1024, -1);
             }
         }
     }
 
-    /** ten bai tren chan 3 la da lat */
+    private static boolean hienTen(T3Cho x, T3Canh c, int i, int k, long nay) {
+        return i != c.minh && c.choi(i) && c.lat(i) && x.nr[k] > 0 && nay > c.latLuc[i] + 660 && c.tenLat[i].length() > 0;
+    }
+
+    /** ten bai tren chan 3 la da lat (bai nho: de len dong ten cua the) */
     private void veTenLat(Graphics g, T3Cho x, T3Canh c, int i, long nay) {
-        int k = oCho(i);
-        if (i != c.minh && c.choi(i) && c.lat(i) && nay > c.latLuc[i] + 660 && c.tenLat[i].length() > 0) {
-            PkVe.nhan(g, c.soLuc > 0 && c.an < 0 && nay > c.soLuc && c.thang[i] > 0 ? 3 : 0, gonTen(c.tenLat[i], x.nr[k]), x.lx[k] + x.lw() / 2, x.ly[k] + T3Cho.LC[x.cl] - 11 + x.nd[k]);
+        int k = c.o(i);
+        if (hienTen(x, c, i, k, nay)) {
+            String s = gonTen(c.tenLat[i], x.nr[k]);
+            int du = x.tn[k] == 0 ? 0 : (main.a.L.a(s) + 14 - x.lw()) / 2;
+            PkVe.nhan(g, c.soLuc > 0 && c.an < 0 && nay > c.soLuc && c.thang[i] > 0 ? 3 : 0, s, x.tnx[k] + (du <= 0 ? 0 : x.tn[k] == 1 ? -du : du), x.tny[k]);
         }
     }
 
@@ -1130,11 +1209,13 @@ public final class BaCayBan extends KhungBan {
         if (!c.choi(i)) {
             return;
         }
-        int k = oCho(i), tx = x.tx[k], ty = x.ty[k];
+        int k = c.o(i), tx = x.tx[k], ty = x.ty[k], r = x.rt;
         boolean luot = c.luot == i && !kx.l, thang = c.soLuc > 0 && nay > c.soLuc && c.thang(i), bo = !c.trong(i);
-        PkVe.the(g, tx, ty, thang ? 3 : luot ? 1 : bo ? 2 : 0);
+        PkVe.the(g, tx, ty, r, thang ? 3 : luot ? 1 : bo ? 2 : 0);
         cs f = i == c.minh ? main.a.P : main.a.Q;
-        f.a(g, PkVe.cat(f, c.nguoi[i], T3Cho.TR - 8), tx + T3Cho.TR / 2, ty + 3, 2);
+        if (x.so < 5 || !(x.baiThe && c.lat(i) && i != c.minh) && !(x.tenThe && hienTen(x, c, i, k, nay))) {     // man chat: cho nay la bai lat / ten bai
+            f.a(g, PkVe.cat(f, c.nguoi[i], r - 8), tx + r / 2, ty + 3, 2);
+        }
         String s;
         if (c.ket >= 0 && nay >= c.ketLuc + TIEN_ROI) {     // dong tien bay da roi vao the
             s = (c.doi[i] > 0 ? "+" : "") + VeBan.gon(c.doi[i]);
@@ -1151,31 +1232,36 @@ public final class BaCayBan extends KhungBan {
             s = VeBan.gon(v);
         }
         int nhun = c.ket >= 0 ? VeBan.sin(PkVe.kep(nay - c.ketLuc - TIEN_ROI, 260) * 180 / 1024) * 2 / 1024 : 0;
-        PkVe.so(g, s, tx + T3Cho.TR / 2, ty + 14 + nhun, 2, false);
+        PkVe.so(g, s, tx + r / 2, ty + 14 + nhun, 2, false);
         if (luot) {
             long con = c.han - nay;
             int ph = con >= c.msDay ? 1000 : con <= 0 ? 0 : (int) (con * 1000 / c.msDay);
-            PkVe.vong(g, tx, ty, ph, con < 5000 ? 2 : ph < 500 ? 1 : 0, nay);
+            PkVe.vong(g, tx, ty, r, ph, con < 5000 ? 2 : ph < 500 ? 1 : 0, nay);
         }
         // nut nguoi chia bai goc phai duoi (van moi: truot tu nguoi chia truoc sang)
         if (i == c.nut) {
-            int dx = tx + T3Cho.TR - 11, dy = ty + T3Cho.TC - 11, t = PkVe.kep(nay - c.chiaLuc + 250, 520);
-            if (c.nutCu >= 0 && t < 1024) {
-                int kc = oCho(c.nutCu), e = PkVe.nay(t);
-                dx = PkVe.giua(x.tx[kc] + T3Cho.TR - 11, dx, e);
+            int dx = x.dx(k), dy = ty + T3Cho.TC - 11, t = PkVe.kep(nay - c.chiaLuc + 250, 520);
+            if (c.nutCu >= 0 && c.cho[c.nutCu] >= 0 && t < 1024) {
+                int kc = c.cho[c.nutCu], e = PkVe.nay(t);
+                dx = PkVe.giua(x.dx(kc), dx, e);
                 dy = PkVe.giua(x.ty[kc] + T3Cho.TC - 11, dy, e) - VeBan.sin(t * 180 / 1024) * 14 / 1024;
             }
             PkVe.hinh(g, "pk_d", dx, dy);
         }
         long conLai = c.han - nay;
         if (luot && conLai < 5000 && conLai > 0 && nay >= c.luotLuc) {     // 5 giay cuoi: so dem nguoc, nay nhe moi giay
-            PkVe.nhan(g, 4, String.valueOf(conLai / 1000 + 1), tx + T3Cho.TR / 2, ty - 11 + 5 - 5 * PkVe.nay(PkVe.kep(1000 - conLai % 1000, 220)) / 1024);
+            PkVe.nhan(g, 4, String.valueOf(conLai / 1000 + 1), giuaNhan(x, k, 28), x.vny[k] + 5 - 5 * PkVe.nay(PkVe.kep(1000 - conLai % 1000, 220)) / 1024);
         } else {
             veNhan(g, x, c, i, k, nay);
         }
         if (thang) {
-            PkVe.saoVan(g, tx + T3Cho.TR / 2, ty + 8, 12, PkVe.kep(nay - c.soLuc - 700, 1300), 62, true, i + 3);
+            PkVe.saoVan(g, tx + r / 2, ty + 8, 12, PkVe.kep(nay - c.soLuc - 700, 1300), 62, true, i + 3);
         }
+    }
+
+    /** tam ngang cua nhan viec vua lam, nhan rong w */
+    private static int giuaNhan(T3Cho x, int k, int w) {
+        return x.vn[k] == 1 ? x.vnx[k] + w / 2 : x.vn[k] == 2 ? x.vnx[k] - w / 2 : x.vnx[k];
     }
 
     /** nhan viec vua lam: hien ra nay nhe, "Tat tay" sang len tung nhip */
@@ -1204,10 +1290,11 @@ public final class BaCayBan extends KhungBan {
         } else {
             return;
         }
-        if (c.ket >= 0 && (v != 8 || k == 0 && nay < c.ketLuc + TIEN_ROI) || c.soLuc > 0 && c.an < 0 && v > 1 && v < 8) {
+        boolean tren = x.so < 5 ? k == 0 : x.kieu == T3Cho.NGANG && (k == 5 || k == 6);
+        if (c.ket >= 0 && (v != 8 || tren && nay < c.ketLuc + TIEN_ROI) || c.soLuc > 0 && c.an < 0 && v > 1 && v < 8) {
             return;                                 // so bai: nhuong cho ten bai ; ghe tren: dong tien bay dung cho nhan nay
         }
-        int cx = x.tx[k] + T3Cho.TR / 2, y = x.ty[k] - 11;
+        int rn = main.a.L.a(s) + 12, cx = giuaNhan(x, k, rn < 28 ? 28 : rn), y = x.vny[k];
         long d = nay - tu;
         int t = PkVe.kep(d, 260), no = 8 - 8 * PkVe.nay(t) / 1024;
         if (v == 5 && d < 1000) {
@@ -1263,7 +1350,7 @@ public final class BaCayBan extends KhungBan {
         String s = nanXong != 0 && nay > nanXong + 40 ? c.ten : "";
         if (bo) {
             s = c.ket >= 0 || ruy ? "" : "\u0110\u00e3 b\u1ecf b\u00e0i";
-        } else if (c.an >= 0 && ruy && !x.cot) {
+        } else if (c.an >= 0 && ruy && (!x.cot || x.so > 4 && x.ry + 26 > x.bcy && x.ry < x.bcy + 14)) {
             s = "";
         } else if (s.length() == 0 && main.a.H && nanXong == 0 && dangNan(c, nay)) {
             s = "K\u00e9o l\u00e1 b\u00e0i l\u00ean \u0111\u1ec3 n\u1eb7n";
@@ -1277,7 +1364,7 @@ public final class BaCayBan extends KhungBan {
         }
         if (s.length() > 0) {
             boolean nhac = nanXong == 0;
-            int rong = r + 2 * x.mb + 8, w = main.a.L.a(s);
+            int rong = r + 2 * x.mb + (x.so > 4 && x.nho ? -12 : 8), w = main.a.L.a(s);
             if (!bo && !so && !nhac && w + main.a.L.a("B\u1ea1n c\u00f3: ") <= rong) {
                 s = "B\u1ea1n c\u00f3: " + s;
             }
@@ -1310,7 +1397,7 @@ public final class BaCayBan extends KhungBan {
                 continue;
             }
             int t = PkVe.kep(d, b.dai), p = PkVe.vao(t);
-            int px = PkVe.giua(diemX(x, b.tu), diemX(x, b.den) + b.lx, p), py = PkVe.giua(diemY(x, b.tu), diemY(x, b.den) + b.ly, p) - VeBan.sin(t * 180 / 1024) * b.cao / 1024;
+            int px = PkVe.giua(diemX(x, b.tu), diemX(x, b.den) + b.lx, p), py = PkVe.giua(diemY(x, c, b.tu, nay), diemY(x, c, b.den, nay) + b.ly, p) - VeBan.sin(t * 180 / 1024) * b.cao / 1024;
             if (b.so < 0) {
                 PkVe.chip(g, px, py, -1 - b.so);
             } else {
@@ -1359,21 +1446,22 @@ public final class BaCayBan extends KhungBan {
         }
         int len = PkVe.nay(PkVe.kep(d, 420)), roi = PkVe.kep(d - TIEN_ROI + 280, 280);
         roi = (int) ((long) roi * roi / 1024);
-        for (int i = 0; i < 4; i++) {
-            int v = c.doi[i], k = oCho(i);
-            if (v == 0 || !c.choi(i)) {
+        for (int i = 0; i < T3Canh.GHE; i++) {
+            int v = c.doi[i], k = c.o(i);
+            if (v == 0 || !c.choi(i) || c.cho[i] < 0) {
                 continue;
             }
             String s = (v > 0 ? "+" : "") + VeBan.so(v);
             boolean vang = v > 0 || !VeBan.hd();    // ban thuong: phong co vien toi cho ca hai
             if (PkVe.rongSo(s, vang) + 12 > x.fw[k]) {
                 s = (v > 0 ? "+" : "") + VeBan.gon(v);
+                vang &= x.so < 5 || PkVe.rongSo(s, true) + 10 <= x.fw[k];       // van khong du: so nho
             }
-            int r = PkVe.rongSo(s, vang) / 2 + 6, fx = x.fx[k];
+            int r = PkVe.rongSo(s, vang) / 2 + (x.so < 5 ? 6 : 5), fx = x.fn[k] == 1 ? x.fx[k] + r : x.fn[k] == 2 ? x.fx[k] - r : x.fx[k];
             if (k == 2 && x.kieu == T3Cho.NGANG && !x.cot && fx + r > x.mx - 3) {
                 fx = x.mx - 3 - r;                  // khong de len 3 la cua minh
             }
-            fx = PkVe.giua(PkVe.giuaMan(fx, r), x.tx[k] + T3Cho.TR / 2, roi);
+            fx = PkVe.giua(PkVe.giuaMan(fx, r), x.tx[k] + x.rt / 2, roi);
             int fy = PkVe.giua(x.fy[k] + 18 - 14 * len / 1024, x.ty[k] + 13, roi);
             if (roi < 700) {
                 PkVe.kinh(g, fx - r, fy - 2, 2 * r, 14, 7);

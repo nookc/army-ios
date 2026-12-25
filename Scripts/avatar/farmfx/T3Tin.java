@@ -10,18 +10,19 @@ final class T3Tin {
     int ghe = -1, viec, them, hu, traLai;
     /** nguoi so bai / ket qua: ghe, 3 la [thu tu * 3 + la], ten bai, chip an / tien doi */
     int k;
-    int[] lg = new int[4], la = new int[12], tien = new int[4];
-    String[] lt = new String[4];
+    int[] lg = new int[T3Canh.GHE], la = new int[T3Canh.GHE * 3], tien = new int[T3Canh.GHE];
+    String[] lt = new String[T3Canh.GHE];
 
     /** trang thai chung (tt = false: goi khong kem) */
     boolean tt;
     int chip;
-    int[] co = new int[4], tv = new int[4], con = new int[4], cuoc = new int[4];
+    int[] co = new int[T3Canh.GHE], tv = new int[T3Canh.GHE], con = new int[T3Canh.GHE], cuoc = new int[T3Canh.GHE];
     int luot = -1, msDay, msCon, luotSo, can, tu, den, x2, nua, ca, buoc;
 
-    private static int ghe(DataInputStream d) throws Exception {
+    /** ghe la: nem loi -> KhungBan.a(jr) bo ca goi, luong mang van chay */
+    static int ghe(DataInputStream d) throws Exception {
         int g = d.readByte();
-        if (g < 0 || g > 3) {
+        if (g < 0 || g >= T3Canh.GHE) {
             throw new Exception("ghe " + g);
         }
         return g;
@@ -78,7 +79,7 @@ final class T3Tin {
 
     private static int so(DataInputStream d) throws Exception {
         int k = d.readByte();
-        if (k < 0 || k > 4) {
+        if (k < 0 || k > T3Canh.GHE) {
             throw new Exception("so " + k);
         }
         return k;
@@ -86,14 +87,14 @@ final class T3Tin {
 
     void trangThai(DataInputStream d) throws Exception {
         chip = d.readInt();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < T3Canh.GHE; i++) {
             co[i] = d.readByte();
             tv[i] = d.readByte();
             con[i] = d.readInt();
             cuoc[i] = d.readInt();
         }
         luot = d.readByte();
-        if (luot > 3) {
+        if (luot >= T3Canh.GHE) {
             throw new Exception("luot " + luot);
         }
         msDay = d.readInt();

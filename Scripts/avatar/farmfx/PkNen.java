@@ -35,12 +35,12 @@ final class PkNen {
         g.setClip(0, 0, w, h);
         for (int i = 0; i < 5; i++) {               // o cho 5 la chung
             int cx = x.cx + i * x.cb;
-            Image o = x.co == 0 ? null : VeBan.anh(x.co == 1 ? "pk_o1" : "pk_o2");
+            Image o = x.co <= 0 ? null : VeBan.anh(x.co == 1 ? "pk_o1" : "pk_o2");
             if (o != null) {
                 g.drawImage(o, cx, x.cy, 0);
             } else {
                 g.setColor(0x3FA37A);
-                g.drawRoundRect(cx, x.cy, PkCho.LR[x.co] - 1, PkCho.LC[x.co] - 1, 8, 8);
+                g.drawRoundRect(cx, x.cy, (x.co < 0 ? PkCho.UR : PkCho.LR[x.co]) - 1, (x.co < 0 ? PkCho.UC : PkCho.LC[x.co]) - 1, x.co < 0 ? 5 : 8, x.co < 0 ? 5 : 8);
             }
         }
         Image v = x.ey > 0 ? VeBan.anh("pk_hoa") : null;

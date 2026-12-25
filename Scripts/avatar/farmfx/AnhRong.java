@@ -55,7 +55,10 @@ public final class AnhRong {
                         }
                     }
                     if (x != null && tuThe >= 0 && tuThe < x.length && x[tuThe] != 0) {
-                        return hinh(x[tuThe]);
+                        if (x[tuThe] != x[0] && mayJava()) {
+                            cham(x[0]);                // dang di / ngoi: giu hinh dung -> dung lai khong mat ao quan
+                        }
+                        return hinh(x[tuThe], 0);
                     }
                 }
             }
@@ -69,11 +72,16 @@ public final class AnhRong {
     private static final Hashtable giuLuc = new Hashtable();
     private static int laApp = -1;
 
-    private static void giu(Integer k, int[] x) {
+    /** may Java that (khong phai app iPhone / Android / PC): it bo nho, co cach don hinh rieng (donJava) */
+    private static boolean mayJava() {
         if (laApp < 0) {
             laApp = System.getProperty("j2n.app") != null ? 1 : 0;
         }
-        if (x == null || laApp == 0) {
+        return laApp == 0;
+    }
+
+    private static void giu(Integer k, int[] x) {
+        if (x == null || mayJava()) {
             return;
         }
         long nay = System.currentTimeMillis();
@@ -99,10 +107,10 @@ public final class AnhRong {
                 return a;
             }
             int[] x = (int[]) bang.get(new Integer(p.g));
-            if (x == null || a >= x.length || x[a] == 0 || x[a] == x[0] || co(hinh(x[a]))) {
+            if (x == null || a >= x.length || x[a] == 0 || x[a] == x[0] || co(hinh(x[a], 0))) {
                 return a;
             }
-            return x[0] != 0 && co(hinh(x[0])) ? 0 : a;
+            return x[0] != 0 && co(hinh(x[0], 0)) ? 0 : a;
         } catch (Throwable t) {
             return a;
         }
@@ -130,7 +138,11 @@ public final class AnhRong {
     }
 
     static f anhMa(int ma) {
-        return ma >= 100000 ? hinh(ma) : fx.b((short) ma);
+        return anhMa(ma, 6);
+    }
+
+    private static f anhMa(int ma, int them) {
+        return ma >= 100000 ? hinh(ma, them) : fx.b((short) ma);
     }
 
     /** ban 65: mon nay co danh sach khung dong (may chu gui) khong - HaoQuang hoi de khong chong them hieu ung cua app len hao quang da tu chuyen dong */
@@ -168,14 +180,15 @@ public final class AnhRong {
             du = new long[2];
             dongDu.put(k, du);
         }
+        int buoc = mayJava() ? buocKhung : 1;
         if (du[1] == 0) {
             if (nay - du[0] < 400 && nay >= du[0]) {
                 return null;
             }
             du[0] = nay;
             boolean ok = true;
-            for (int i = 1; i < d.length; i++) {
-                if (!co(anhMa(d[i]))) {
+            for (int i = 1; i < d.length; i += buoc) {
+                if (!co(anhMa(d[i], 0))) {
                     ok = false;                 // van goi het cac khung de app hoi tai ca loat
                 }
             }
@@ -185,6 +198,9 @@ public final class AnhRong {
             du[1] = 1;
         }
         int n = d.length - 1, v = (int) ((nay / d[0]) % n);
+        if (laApp == 0) {
+            return khungJava(d, du, nay, v - v % buoc);
+        }
         if (n >= 8 && thieuCho(nay)) {
             v &= ~1;                            // ban 72: kho anh cua app dang het cho -> chi dung khung chan
         }
@@ -197,8 +213,141 @@ public final class AnhRong {
         return a;
     }
 
+    // ------------------------------------------------------------------ may Java: giu bo nho hinh trong muc
+    /** may Java: 1 = ve du khung, 2 / 4 = chi giu va ve 1/2, 1/4 so khung (rieng hinh DANG ve tren man da qua nhieu) */
+    private static int buocKhung = 1;
+    /** so lan hoi may chu, so hinh da bo, byte hinh dang giu (de do) */
+    static int soHoi, soBo, byteGiu;
+    private static long gcLuc, quenLuc, veLuc;
+    private static boolean het;
+
+    /** khung v cua 1 vong da tai du ; khung vua bi bo / vua tang lai so khung: hoi lai, trong luc cho ve khung gan nhat truoc do (khong quay ve hinh tinh) */
+    private static f khungJava(int[] d, long[] du, long nay, int v) {
+        du[0] = nay;                            // lan ve gan nhat: donJava giu moi khung cua mon con dang ve, ke ca khi may cham ve sot khung
+        f a = anhMa(d[1 + v], 0);
+        for (int n = d.length - 1, i = 1; !co(a) && i < n; i++) {
+            int ma = d[1 + (v - i + n) % n];
+            if (ma >= 100000) {
+                a = (f) anh.get(new Integer(ma));
+            }
+        }
+        if (!co(a)) {
+            du[1] = 0;
+            du[0] = 0;
+            return null;
+        }
+        return a;
+    }
+
+    private static void cham(int ma) {
+        f a = (f) anh.get(new Integer(ma));
+        if (a != null && a.d >= 0) {
+            a.d = Math.max(a.d, (int) (System.currentTimeMillis() / 1000L));
+        }
+    }
+
+    /** cac mon dong dang ve (2 giay gan day): cham het khung cua no -> khong bao gio bo hinh dang hien tren man */
+    private static void chamKhung(Hashtable dong, Hashtable dongDu, long nay) {
+        java.util.Enumeration e = dongDu.keys();
+        while (e.hasMoreElements()) {
+            Object k = e.nextElement();
+            long[] du = (long[]) dongDu.get(k);
+            int[] d = (int[]) dong.get(k);
+            if (du != null && d != null && du[1] != 0 && nay - du[0] < 2000L) {
+                for (int i = 1; i < d.length; i += buocKhung) {
+                    if (d[i] >= 100000) {
+                        cham(d[i]);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void chamHet(long nay) {
+        chamKhung(dong, dongDu, nay);
+        chamKhung(dongDi, dongDiDu, nay);
+        chamKhung(dongDung, dongDungDu, nay);
+    }
+
+    private static boolean sapHet() {
+        Runtime r = Runtime.getRuntime();
+        return r.freeMemory() < r.totalMemory() / 6;
+    }
+
+    /** bo hinh khong ve trong 'giay' giay gan day */
+    private static void bo(int giay) {
+        int nay = (int) (System.currentTimeMillis() / 1000L);
+        java.util.Vector bo = new java.util.Vector();
+        java.util.Enumeration e = anh.keys();
+        while (e.hasMoreElements()) {
+            Object k = e.nextElement();
+            f a = (f) anh.get(k);
+            if (a != null && a.d > 0 && nay - a.d >= giay) {
+                bo.addElement(k);
+            }
+        }
+        for (int i = 0; i < bo.size(); i++) {
+            anh.remove(bo.elementAt(i));
+        }
+        soBo += bo.size();
+    }
+
+    /**
+     * May Java, 3 giay 1 lan: cong so byte (rong x cao x 4) cua moi hinh dang giu. Qua 5 MB: bo hinh 6 giay khong ve ; qua 8 MB hoac may sap het bo nho:
+     * 3 giay. May nhieu bo nho thi muc tang theo (1/6 bo nho). Rieng hinh dang ve ma da qua 8 MB (dong nguoi mac do SSSSS): bot con 1/2, 1/4 so khung.
+     */
+    private static void donJava(long nay) {
+        if (quenLuc != 0 && nay > quenLuc) {    // co hinh tao khong noi vi het bo nho: 10 giay sau cho hoi lai
+            quenLuc = 0;
+            quenCho();
+        }
+        chamHet(nay);
+        int giay = (int) (nay / 1000L), tong = 0, dung = 0;
+        java.util.Enumeration e = anh.elements();
+        while (e.hasMoreElements()) {
+            f a = (f) e.nextElement();
+            if (co(a)) {
+                int b = a.b * a.c * 4;
+                tong += b;
+                if (giay - a.d < 3) {
+                    dung += b;
+                }
+            }
+        }
+        byteGiu = tong;
+        if (!sapHet()) {
+            het = false;
+        } else if (nay - gcLuc > 10000L || nay < gcLuc) {
+            gcLuc = nay;
+            System.gc();                        // freeMemory tinh ca rac: don rac roi moi ket luan, giu ket luan do toi lan sau
+            het = sapHet();
+        }
+        int muc = (int) Math.max(5000000L, Runtime.getRuntime().totalMemory() / 6);
+        if (het || tong > muc / 5 * 8) {
+            bo(3);
+        } else if (tong > muc) {
+            bo(6);
+        }
+        if (buocKhung < 4 && dung > (het ? 1000000 : muc / 5 * 8)) {
+            buocKhung *= 2;
+        } else if (buocKhung > 1 && !het && dung < muc / 5 * 2) {
+            buocKhung /= 2;
+        }
+    }
+
     /** hinh ma rong lau khong dung (2 phut) thi bo khoi bo nho - khung dong nhieu hinh, de mai se day may yeu */
     private static void don(long nay) {
+        if (mayJava()) {
+            if (nay - veLuc > 1500L) {
+                donLuc = nay;                   // vua ngung ve (doi khu, co cuoc goi): cho ve lai 3 giay roi moi xet, khong bo nham hinh sap ve
+            }
+            veLuc = nay;
+            if (nay - donLuc >= 3000L || nay < donLuc) {
+                donLuc = nay;
+                donJava(nay);
+            }
+            return;
+        }
         if (nay - donLuc < 30000L && nay >= donLuc) {
             return;
         }
@@ -233,7 +382,7 @@ public final class AnhRong {
             }
             for (int k = 0; k < x.length; k++) {
                 if (x[k] != 0) {
-                    return hinh(x[k]);
+                    return hinh(x[k], 0);
                 }
             }
         } catch (Throwable t) {
@@ -264,7 +413,12 @@ public final class AnhRong {
         return thieu ? null : r;
     }
 
+    /** goi tu lop khac (thu bay, sieu xe: 5 giay moi cham het khung 1 lan): may Java giu them 6 giay */
     static f hinh(int ma) {
+        return hinh(ma, 6);
+    }
+
+    private static f hinh(int ma, int them) {
         try {
             don(System.currentTimeMillis());
         } catch (Throwable t) {
@@ -277,6 +431,9 @@ public final class AnhRong {
             hoi(ma);
         } else if (a.d >= 0) {
             a.d = (int) (System.currentTimeMillis() / 1000L);
+            if (laApp == 0) {
+                a.d += them;
+            }
         }
         return a;
     }
@@ -301,6 +458,7 @@ public final class AnhRong {
     }
 
     private static void hoi(int ma) {
+        soHoi++;
         try {
             jr m = new jr((byte) 119);
             DataOutputStream o = m.c();
@@ -308,6 +466,32 @@ public final class AnhRong {
             o.writeInt(ma);
             kt.a().a(m);
         } catch (Throwable t) {
+        }
+    }
+
+    /** tao hinh vua tai ve. May Java het bo nho: bo moi hinh khong ve trong 1 giay, thu lai 1 lan ; van thieu thi bo qua hinh nay (10 giay sau hoi lai), luong mang khong chet */
+    private static f tao(DataInputStream d, int len) throws java.io.IOException {
+        byte[] b = null;
+        for (int lan = 0;; lan++) {
+            try {
+                if (b == null) {
+                    byte[] c = new byte[len];
+                    d.readFully(c);
+                    b = c;
+                }
+                return new f(aw.a(b));
+            } catch (OutOfMemoryError e) {
+                if (!mayJava()) {
+                    throw e;
+                }
+                if (lan > 0) {
+                    quenLuc = System.currentTimeMillis() + 10000L;
+                    throw e;
+                }
+                chamHet(System.currentTimeMillis());
+                bo(2);                          // giay lam tron: 2 = chac chan hon 1 giay khong ve
+                System.gc();
+            }
         }
     }
 
@@ -371,9 +555,7 @@ public final class AnhRong {
                 int ma = d.readInt();
                 int len = d.readInt();
                 if (len > 0 && len < 2000000) {
-                    byte[] b = new byte[len];
-                    d.readFully(b);
-                    f a = new f(aw.a(b));
+                    f a = tao(d, len);
                     a.d = (int) (System.currentTimeMillis() / 1000L);
                     anh.put(new Integer(ma), a);
                 }

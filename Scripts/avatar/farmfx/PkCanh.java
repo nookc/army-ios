@@ -8,20 +8,23 @@ final class PkCanh {
     /** luc bat dau chia bai, so nguoi, thu tu chia tung ghe (-1 = khong choi) */
     long chiaLuc;
     int soNguoi;
-    int[] thu = {-1, -1, -1, -1};
+    int[] thu = {-1, -1, -1, -1, -1, -1, -1};
     /** ai ngoi ghe nay luc bat dau van: ma, ten (roi ban roi co nguoi khac / may vao ngoi thi the ten van la nguoi cu) */
-    int[] ma = {-1, -1, -1, -1};
-    String[] nguoi = {"", "", "", ""};
+    int[] ma = {-1, -1, -1, -1, -1, -1, -1};
+    String[] nguoi = {"", "", "", "", "", "", ""};
+    /** ghe -> cho tren man (-1 = khong choi van nay), cho -> ghe (-1 = trong) ; chot luc bat dau van. dung: kieu xep (PkCho.dung) */
+    int[] cho = new int[PkTin.N], o = new int[PkTin.N];
+    int dung;
 
     /** hu da gom: so moi, so cu, luc doi */
     int hu, huCu;
     long huLuc;
-    int[] co = new int[4], viec = new int[4], con = new int[4], cuoc = new int[4], cuocCu = new int[4];
-    long[] viecLuc = new long[4], cuocLuc = new long[4];
-    int[] viecSo = new int[4];
+    int[] co = new int[7], viec = new int[7], con = new int[7], cuoc = new int[7], cuocCu = new int[7];
+    long[] viecLuc = new long[7], cuocLuc = new long[7];
+    int[] viecSo = new int[7];
     /** nuoc cuoi cung cua vong: may chu xoa ngay khi mo la moi -> giu nhan lai toi luc nhanHet cho kip doc */
-    int[] nhanCu = new int[4];
-    long[] nhanLuc = new long[4], nhanHet = new long[4];
+    int[] nhanCu = new int[7];
+    long[] nhanLuc = new long[7], nhanHet = new long[7];
     /** luc vao van: nguoi truot tu cho ngoi o phong cho toi cho choi */
     long vaoLuc;
 
@@ -37,12 +40,12 @@ final class PkCanh {
     long tenLuc;
 
     /** bai nguoi khac da lat */
-    int[] lat1 = {-1, -1, -1, -1}, lat2 = {-1, -1, -1, -1}, pt = {-1, -1, -1, -1}, nam = new int[4], thang = new int[4];
-    long[] latLuc = new long[4];
+    int[] lat1 = {-1, -1, -1, -1, -1, -1, -1}, lat2 = {-1, -1, -1, -1, -1, -1, -1}, pt = {-1, -1, -1, -1, -1, -1, -1}, nam = new int[7], thang = new int[7];
+    long[] latLuc = new long[7];
     /** co hoi thang truoc khi la moi mo ra : hien toi luc ptLuc */
-    int[] ptCu = {-1, -1, -1, -1};
+    int[] ptCu = {-1, -1, -1, -1, -1, -1, -1};
     long ptLuc;
-    String[] tenLat = {"", "", "", ""};
+    String[] tenLat = {"", "", "", "", "", "", ""};
     /** luc lam sang 5 la + nguoi thang ; 0 = chua */
     long soLuc;
     /** ghe an hu ma khong phai lat bai */
@@ -51,7 +54,7 @@ final class PkCanh {
     int loaiThang;
     /** ket qua: -1 chua co ; tien doi tung ghe */
     int ket = -1;
-    int[] doi = new int[4];
+    int[] doi = new int[7];
     long ketLuc;
 
     PkCanh chep() {
@@ -70,6 +73,9 @@ final class PkCanh {
         m.thu = thu;
         m.ma = ma;
         m.nguoi = nguoi;
+        m.cho = cho;
+        m.o = o;
+        m.dung = dung;
         m.hu = hu;
         m.huCu = huCu;
         m.huLuc = huLuc;
@@ -112,7 +118,8 @@ final class PkCanh {
         m.nam = c(nam);
         m.thang = c(thang);
         m.latLuc = c(latLuc);
-        m.tenLat = new String[]{tenLat[0], tenLat[1], tenLat[2], tenLat[3]};
+        m.tenLat = new String[tenLat.length];
+        System.arraycopy(tenLat, 0, m.tenLat, 0, tenLat.length);
         m.soLuc = soLuc;
         m.an = an;
         m.loaiThang = loaiThang;

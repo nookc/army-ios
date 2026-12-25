@@ -1,7 +1,9 @@
 /**
- * To 3 Cay (ban 68): xep cho tren man hinh (tinh lai khi doi co man). Cho 0 tren, 1 trai, 2 minh, 3 phai (nhu kx.x). Don vi = diem.
- * Cung y voi PkCho (Poker): 3 kieu NGANG (rong), DOC (cao), THAP (gan vuong) + may nho dang bat ban phim ao (nho). Khac: khong co bai chung,
- * giua ban la dong chip cua hu ; moi nguoi 3 la.
+ * To 3 Cay (ban 68): xep cho tren man hinh (tinh lai khi doi co man, doi so nguoi). Don vi = diem.
+ * Tu 4 nguoi tro xuong: cho 0 tren, 1 trai, 2 minh, 3 phai. Cung y voi PkCho (Poker): 3 kieu NGANG (rong), DOC (cao), THAP (gan vuong) + may nho dang bat
+ * ban phim ao (nho). Khac: khong co bai chung, giua ban la dong chip cua hu ; moi nguoi 3 la.
+ * Ban 72, 5 - 7 nguoi (dong()): 3 phai duoi, 4 phai tren, 5 tren phai, 6 tren trai, 0 trai tren, 1 trai duoi (nhu KhungBan.ghe7 / xepGhe). Man ngang: moi ben 2
+ * nguoi, hang tren 2 ; man dung: 3 hang x 2 cot. 6 nguoi: khong co cho 6, cho 5 ra giua ; 5 nguoi: khong co cho 0, 4.
  */
 final class T3Cho {
     static final int NGANG = 0, DOC = 1, THAP = 2;
@@ -11,7 +13,13 @@ final class T3Cho {
     static final int UR = 20, UC = 27, UB = 7, TR = 66, TC = 25, BO = 64;
     /** rong 3 la up */
     static final int UW = UR + 2 * UB;
+    /** thay toan than ke ca mu / tu dau toi chan ; nguoi that cao 34 diem */
+    private static final int VT = 46, VN = 36;
 
+    /** so nguoi trong van: tu 5 nguoi thi xep kieu 7 cho */
+    final int so;
+    /** rong the ten (hep: 50..66) ; 3 la up cach nhau */
+    int rt = TR, ub = UB;
     final int W, H, kieu;
     final boolean hd;
     /** mep trai / phai dung duoc */
@@ -23,15 +31,29 @@ final class T3Cho {
     /** ruy bang ten bai thang: tam ngang, dinh, rong nhat ; vong elip quanh hu, hoa van 3 la: tam (0 = khong co cho) */
     int rx, ry, rw = 176, vx0, vy0, vong, ex, ey;
     /** cho dung (chan), the ten (goc), la up (goc), la lat (goc), cuoc (tam chong chip), chu canh chip: 0 ben phai, 1 ben trai */
-    final int[] px = new int[4], py = new int[4], tx = new int[4], ty = new int[4], ux = new int[4], uy = new int[4], lx = new int[4], ly = new int[4],
-            qx = new int[4], qy = new int[4], qn = {0, 0, 0, 1};
+    final int[] px = new int[7], py = new int[7], tx = new int[7], ty = new int[7], ux = new int[7], uy = new int[7], lx = new int[7], ly = new int[7],
+            qx = new int[7], qy = new int[7], qn = {0, 0, 0, 1, 1, 0, 1};
+    /** cat hinh nguoi tu y nay tro xuong (dung sau mep ban / sau the ten) ; thu tu ve nguoi: sau ra truoc */
+    final int[] cat = new int[7];
+    int[] sau = {0, 1, 2, 3};
+    /** nhan viec vua lam (Theo, To...): tam, dinh ; nhan ten bai da lat: tam, dinh ; tenThe = nhan do nam de len dong ten cua the */
+    final int[] vnx = new int[7], vny = new int[7], tnx = new int[7], tny = new int[7];
+    boolean tenThe;
+    /** vnx la: 0 tam, 1 mep trai, 2 mep phai cua nhan ; ten bai dai hon 3 la: 0 thua deu hai ben, 1 / 2 thua ve phia trai / phai (phia nguoi, khong lan vao giua ban) */
+    final int[] vn = new int[7], tn = new int[7];
+    /** man rat nho: bai lat nam tren dong ten cua the, khong ghi ten bai */
+    boolean baiThe;
+    /** dong chu cua hu luc mo khung to ; luc so bai (truot xuong giua 2 the ten, nhuong cho bai lat) ; 0 = khong doi */
+    int hyMo, hySo;
     /** bai lat nhac len toi da ; dong tien thang / thua bay len: tam ngang, dinh, rong bao nhieu */
-    final int[] ln = new int[4], fx = new int[4], fy = new int[4];
-    final int[] fw = {999, 999, 999, 999};
+    final int[] ln = new int[7], fx = new int[7], fy = new int[7];
+    final int[] fw = {999, 999, 999, 999, 999, 999, 999};
+    /** fx la: 0 tam, 1 mep trai, 2 mep phai cua dong tien */
+    final int[] fn = new int[7];
     /** nhan ten bai tren 3 la da lat: chu rong nhat ; ha xuong bao nhieu */
-    final int[] nr = {92, 92, 92, 92}, nd = new int[4];
+    final int[] nr = {92, 92, 92, 92, 92, 92, 92}, nd = new int[4];
     int nc = 5;
-    /** bai lat cua nguoi khac: co, buoc */
+    /** bai lat cua nguoi khac: co (-1 = la nho bang la up: PkVe.laNho), buoc */
     int cl, lb = 16;
     boolean nho;
     /** 3 la cua minh: co, goc, buoc ngang ; dong "Ban co" (tam ngang, dinh) */
@@ -51,14 +73,28 @@ final class T3Cho {
     private boolean lunRuy;
 
     T3Cho(int w, int h, boolean hd, int leT, int leP, int nang) {
+        this(w, h, hd, leT, leP, nang, 4, 14);
+    }
+
+    /** so = so nguoi trong van ; goc = mep trai cum nut goc tren (HdUi.gocT) */
+    T3Cho(int w, int h, boolean hd, int leT, int leP, int nang, int so, int goc) {
         W = w;
+        this.so = so;
         this.hd = hd;
         tr = hd ? leT : 3;
         ph = w - (hd ? leP : 3);
         H = h - nang;
         nho = w < 300 && H < (hd ? 304 : w < 240 ? 285 : 253);
         kieu = nho ? THAP : w * 5 >= H * 6 ? NGANG : H >= (hd ? 460 : 430) ? DOC : THAP;
-        if (nho) {
+        if (so > 4) {
+            if (nho && W >= 230 && H < 200) {
+                bep7();
+            } else if (kieu == NGANG && !nho) {
+                ngang7(hd ? goc + 84 : 102);
+            } else {
+                doc7(goc + 114);
+            }
+        } else if (nho) {
             nho();
         } else if (kieu == NGANG) {
             ngang();
@@ -75,6 +111,9 @@ final class T3Cho {
         bh += du == 0 ? 0 : 8 - du;
         if (bh < 2 * BO) {
             bh = 2 * BO;
+        }
+        if (so > 4) {
+            return;
         }
         int giua = lx[3] - lx[1];                               // 2 nhan hai ben khong de len nhau
         if (giua > 0 && giua - 6 < nr[1]) {
@@ -106,7 +145,515 @@ final class T3Cho {
             if (fy[i] < 1) {
                 fy[i] = 1;
             }
+            cat[i] = i == 0 ? by : 9999;                        // nguoi ngoi tren dung SAU ban
+            vnx[i] = tx[i] + TR / 2;
+            vny[i] = ty[i] - 11;
+            tnx[i] = lx[i] + lw() / 2;
+            tny[i] = ly[i] + LC[cl] - 11 + nd[i];
         }
+    }
+
+    // ------------------------------------------------------------------ 5 - 7 nguoi
+
+    /** cao la lat cua nguoi khac */
+    int lc() {
+        return cl < 0 ? UC : LC[cl];
+    }
+
+    /** rong 3 la up cua nguoi khac */
+    int uw() {
+        return UR + 2 * ub;
+    }
+
+    /**
+     * 1 ghe kieu dung: nguoi o mep NGOAI cua the ten (chan ngay tren the), bai o phia trong ngay canh nguoi -> bai up nam gon trong be ngang the ten.
+     * t = ben trai man ; x, y = goc the ten ; v = nguoi thay duoc bao nhieu diem tren the (duoi VN: chan chim sau the, bai lat de len mep tren the)
+     */
+    private void dung(int i, boolean t, int x, int y, int v) {
+        int che = v >= VN ? 0 : VN - v, ha = v >= UC + 2 ? 0 : UC + 2 - v;
+        px[i] = t ? x + 14 : x + rt - 14;
+        py[i] = y - 2 + che;
+        cat[i] = che > 0 ? y + 2 : 9999;
+        tx[i] = x;
+        ty[i] = y;
+        ux[i] = t ? px[i] + 14 : px[i] - 14 - uw();
+        uy[i] = y - 2 - UC + ha;
+        lx[i] = t ? px[i] + 14 : px[i] - 14 - lw();
+        ly[i] = y - 2 - lc() + ha;
+        qx[i] = t ? x + rt + 8 : x - 8;
+        qy[i] = y + 14;
+        qn[i] = t ? 0 : 1;
+        fn[i] = t ? 1 : 2;
+        fx[i] = t ? x + rt + 1 : x - 1;
+        fy[i] = y - 1;
+        vn[i] = che < 8 ? 0 : t ? 1 : 2;                        // chi thay nua nguoi: nhan sang phia bai, khong che mat
+        vnx[i] = che < 8 ? x + rt / 2 : t ? px[i] + 9 : px[i] - 9;
+        vny[i] = y - 11;
+    }
+
+    /** ghe hang tren cua man ngang: nguoi dung sau mep ban, the ten ben phai, bai nam tren ban ngay duoi ; x = mep trai cua khoi rong 28 + rt */
+    private void tren7(int i, int x, int dinh, boolean canh) {
+        int giua = x + (28 + rt) / 2;
+        px[i] = x + 13;
+        py[i] = by + 7;
+        cat[i] = by;
+        tx[i] = x + 28;
+        ty[i] = dinh;
+        ux[i] = giua - uw() / 2;
+        uy[i] = dinh + TC + 3;
+        lx[i] = giua - lw() / 2;
+        ly[i] = uy[i];
+        qn[i] = i == 6 ? 1 : 0;                                 // chip ben canh bai up, phia ngoai ; khong du cho: ngay duoi bai
+        qx[i] = i == 6 ? giua - (canh ? uw() / 2 : 0) - 10 : giua + (canh ? uw() / 2 : 0) + 10;
+        qy[i] = uy[i] + (canh ? 20 : UC + 13);
+        fx[i] = tx[i] + rt / 2;
+        fy[i] = dinh - 16 < 1 ? 1 : dinh - 16;
+        vnx[i] = tx[i] + rt / 2;
+        vny[i] = dinh - 11;
+    }
+
+    /** phan chung cuoi cung cua 2 kieu: nhan ten bai, nhac bai, thu tu ve nguoi */
+    private void xong7() {
+        tenThe = cl < 0;
+        int n = 0;
+        int[] s = new int[7];
+        for (int i = 0; i < 7; i++) {
+            if (i != 2) {
+                tnx[i] = tenThe ? tx[i] + rt / 2 : lx[i] + lw() / 2;
+                tn[i] = tenThe ? 0 : fn[i];
+                tny[i] = tenThe ? ty[i] - 1 : ly[i] + lc() - 11;
+                if (tenThe && nr[i] > 0) {
+                    nr[i] = baiThe ? 0 : rt - 10;
+                }
+            }
+            ln[i] = 3;
+            if (!coCho(i)) {
+                continue;
+            }
+            int j = n++;
+            while (j > 0 && py[s[j - 1]] > py[i]) {
+                s[j] = s[j - 1];
+                j--;
+            }
+            s[j] = i;
+        }
+        sau = new int[n];
+        System.arraycopy(s, 0, sau, 0, n);
+        if (cat[2] == 0) {
+            cat[2] = 9999;
+        }
+        vnx[2] = tx[2] + rt / 2;
+        vny[2] = cat[2] < 9999 ? ty[2] - 1 : ty[2] - 11;        // chi thay nua nguoi: nhan de len dong ten (ten minh minh biet)
+        if (hy + 9 > gy && hx + 50 > gx && hx - 50 < gx + gw) {                         // ban rat thap: luc mo khung to thi so cua hu len tren khung (chip hang tren luc do khong ve)
+            hyMo = gy - 10;
+        }
+    }
+
+    /** van co 'so' nguoi thi cho k co nguoi ngoi khong (KhungBan.xepGhe) */
+    boolean coCho(int k) {
+        return so > 6 || (so == 6 ? k != 6 : so == 5 ? k != 0 && k != 4 : k < 4);
+    }
+
+    /** dau minh con thay duoc tu y tro xuong (dang duoi la the ten cua cho 1): thieu cho thi chan chim sau the ten cua minh */
+    private void lunMinh(int y) {
+        int che = y + VN - 2 - py[2];
+        if (che > 0) {
+            py[2] += che > 16 ? 16 : che;
+            cat[2] = ty[2] + 2;
+        }
+    }
+
+    /** man ngang, 5 - 7 nguoi. goc = het cum nut goc tren trai */
+    private void ngang7(int goc) {
+        int u = ph - tr, c = giua(), n = so == 5 ? 1 : 2;
+        boolean hep = u < 440, lun = H < 235, det = H < 214;
+        by = det ? 30 : lun ? 34 : 46 + (H - 244) / 7;
+        cm = hep && lun ? 2 : 3;
+        my = H - 4 - LC[cm];
+        bh = my + 12 - by;
+        bx = tr + (hep ? 26 : 62);
+        bw = 2 * (c - bx);
+        bcy = my - (lun ? 15 : 17);
+        rt = !hd ? 50 : u < 370 ? 58 : u < 410 ? 62 : TR;
+        ub = hd ? UB : 4;
+        cl = !hd || u < 410 ? -1 : 0;
+        lb = !hd ? 14 : cl < 0 ? 17 : 16;
+        // cot trai: tu 'dinh' xuong toi dau minh, chia cho n nguoi. to = the ten cho 3 thap nhat ma khung chon muc to con du cho o duoi no
+        int dinh = hd ? 30 : 50, to = H - 41 - 48 - TC - 4, v = VT, b1, b0;
+        boolean chat = false;                                   // khung to khong nam duoi cho 3 duoc
+        if (hep) {
+            datMinh();
+            int day = ty[2] - n * (TC + 2) - dinh;
+            v = day / (n + 1);
+            int du = v > VT ? v - VT : 0;
+            v -= du;
+            b1 = dinh + n * (v + du) + (n - 1) * (TC + 2);
+            b0 = b1 - v - du - TC - 2;
+        } else {
+            px[2] = tr + 22;
+            py[2] = H - 9;
+            tx[2] = tr + 42;
+            ty[2] = H - TC - 6;
+            int day = my - 16;                                  // the ten cho 1 cao hon 3 la cua minh: chip, tien khong cham bai
+            chat = n == 2 && to < dinh + 2 * 41 + TC + 2;
+            if (!chat && day > to) {
+                day = to;
+            }
+            v = (day - dinh - (n - 1) * (TC + 2)) / n;
+            v = v > VT ? VT : v;
+            b1 = day;
+            b0 = b1 - TC - 2 - v - (day - dinh - n * v - (n - 1) * (TC + 2)) / 2;
+        }
+        if (n == 1) {
+            int g = (by + my) / 2;
+            b1 = g < b1 ? g : b1;
+        }
+        int p1 = hep && b1 > my - 3 - TC ? my - 3 - TC : b1, p0 = b0 - (b1 - p1);      // cot nut o goc phai duoi cao hon minh mot chut
+        dung(1, true, tr, b1, v);
+        dung(3, false, ph - rt, p1, v);
+        if (n == 2) {
+            dung(0, true, tr, b0, v);
+            dung(4, false, ph - rt, p0, v);
+            if (hep && !lun) {                                  // chip cua 2 cho nay thap xuong: chip cua hang tren nam ngang the ten
+                qy[0] = qy[4] = b0 + 31;
+            }
+        }
+        if (hep) {
+            lunMinh(b1 + TC);
+        }
+        // hang tren
+        int k = 28 + rt, yt = by - TC - 2 < 12 ? 12 : by - TC - 2;
+        if (so == 6) {
+            tren7(5, c - k / 2 < goc ? goc : c - k / 2, yt, true);
+        } else {
+            int d = u * 16 / 100, m = ph - 32 - lw() - c - k / 2;
+            d = d < m ? d : m;
+            m = cl < 0 ? d : u / 2 - rt - 93;                   // nhan ten bai cua hang tren khong cham dong tien cua cho 0, 4
+            d = d < m ? d : m;
+            d = d > k / 2 + 2 ? d : k / 2 + 2;
+            int lech = c - d - k / 2 < goc ? goc - (c - d - k / 2) : 0;
+            tren7(6, c - d - k / 2 + lech, yt, !hep);
+            tren7(5, c + d - k / 2 + lech, yt, !hep);
+        }
+        int duoi = yt + TC + 3 + UC + 3;                        // duoi bai up cua hang tren
+        if (lun) {
+            if (n == 2) {                                       // ben phai nhan "Theo, To..", tren dong "Ban co"
+                qx[1] = tr + 28 + uw() + 30;
+                qx[3] = ph - 28 - uw() - 30;
+                qy[1] = b1 + (det ? 3 : 6);
+                qy[3] = p1 + (det ? 3 : 6);
+                qy[0] = b0 + 16;
+                qy[4] = p0 + (det ? 26 : 18);
+            } else {
+                qx[1] -= 2;
+                qx[3] += 2;
+            }
+            if (so != 6) {
+                qn[5] = 1;                                      // so ben trai chip, khong cham the ten cho 4
+                qx[6] += det ? 20 : 0;
+                lx[5] -= 8;
+            }
+        }
+        if (hep) {
+            int tren = my - 4 - (lun ? 48 : 54);                // dinh khung chon muc to
+            hu(c, duoi + (lun ? 13 : 0), tren - 1);
+            if (lun && hy < duoi + 23) {
+                hy = duoi + 23;
+            }
+            vong = 0;
+            hw = u - 2 * (28 + lw()) - 8;
+            rw = 112;
+            mx = tr + rt + 5;
+            mb = (ph - mx - LR[cm] - 8 - 112) / 2;
+            mb = mb > 34 ? 34 : mb < 25 ? 25 : mb;
+            bcx = mx + mb + LR[cm] / 2;
+            qx[2] = bcx - 6 + (lun ? 32 : 0);
+            qy[2] = bcy - 3;
+            int x0 = mx + 2 * mb + LR[cm] + 8;
+            cotNut(x0, my, ph - x0, H - 3 - my);
+            if (lun) {                                          // ban thap: ruy bang xuong cho 3 nut
+                lunRuy = true;
+                nc = 1;
+                rx = (x0 + ph) / 2;
+                ry = my + 24;
+                rw = ph - x0 < 176 ? ph - x0 : 176;
+            } else if (ry < yt + TC + 3 + lc() + 4) {
+                ry = yt + TC + 3 + lc() + 4;                    // duoi bai da lat cua hang tren
+            }
+            int g0 = tr + rt + (lun ? 31 : 5), g1 = ph - rt - (lun ? 31 : 5);        // man thap: chua cho nhan (Theo, To..) cua 2 nguoi hai ben
+            khungTo(g0, tren, g1 - g0, lun ? 48 : 54, 1);
+            fx[2] = nx[1] + nw[1] / 2;
+            fy[2] = my + (lunRuy ? 3 : 24);
+            fw[2] = nw[1] + 8;
+        } else {
+            hu(c, duoi, bcy - 2);
+            hw = u - 2 * (28 + lw()) - 60 > 200 ? 200 : u - 2 * (28 + lw()) - 60;
+            int r = yt + TC + 3 + lc() + 6;
+            ry = ry < r ? r : ry;
+            mx = tx[2] + rt + 7;
+            mb = (ph - 1 - 204 - 9 - mx - LR[3]) / 2;
+            mb = mb > LR[3] + 3 ? LR[3] + 3 : mb < 27 ? 27 : mb;
+            if (chat && mb > 30) {
+                mb = 30;
+            }
+            bcx = mx + mb + LR[3] / 2;
+            qx[2] = mx + 14;
+            qy[2] = bcy - 3;
+            int x0 = mx + 2 * mb + LR[3] + 9, x1 = ph - 1;
+            if (x1 - x0 > 262) {
+                x0 = x1 - 262;
+            }
+            hangNut(x0, H - 37, x1 - x0, 33);
+            int gt = ty[3] + TC + 4;
+            gt = gt < H - 41 - 60 ? H - 41 - 60 : gt;
+            if (!chat) {
+                khungTo(x0, gt, x1 - x0, H - 41 - gt, 1);
+            } else {                                            // man thap: khung nam giua 3 la cua minh va the ten cho 3
+                int g1 = ph - rt - 5, g0 = mx + 2 * mb + LR[3] + 4;
+                khungTo(g0 < g1 - 204 ? g1 - 204 : g0, H - 41 - 52, g1 - (g0 < g1 - 204 ? g1 - 204 : g0), 52, 1);
+            }
+            fx[2] = tx[2] + rt / 2;                             // tren the ten cua minh, canh nguoi
+            fy[2] = ty[2] - 18;
+            fw[2] = 2 * (mx - 3 - fx[2]);
+        }
+        int f = (lunRuy ? c : rx - rw / 2) - tr - rt - 3;       // dong tien hai ben: tu the ten toi ruy bang
+        fw[0] = fw[1] = fw[3] = fw[4] = f;
+        fw[5] = fw[6] = rt + 20;
+        if (lun) {                                              // sat mep tren: tien thang / thua de len dong tien cua the
+            fy[5] = fy[6] = yt + 10;
+            fw[5] = fw[6] = rt + 6;
+        }
+        xong7();
+    }
+
+    /** man dung, 5 - 7 nguoi: 3 hang x 2 cot (5 nguoi: 2 hang ; 6 nguoi: hang tren 1 nguoi o giua). goc = het cum nut goc tren trai */
+    private void doc7(int goc) {
+        int u = ph - tr, c = giua(), n = so == 5 ? 2 : 3, yn = 0;
+        boolean cao = kieu == DOC;
+        if (cao) {                                              // duoi: hang nut, khung chon muc to, 3 la + the ten cua minh
+            int thua = H - ((hd ? 34 : 0) + 426), nhac = !hd ? 0 : thua > 40 ? 14 : 4 + thua / 4;
+            yn = H - 42 - nhac;
+            my = yn - 64 - LC[3];
+        } else {
+            cm = nho ? H < 200 || W < 221 ? 1 : 2 : !hd && (H < 292 || W < 240) ? 2 : 3;
+            my = H - (nho ? 3 : 4) - LC[cm];
+        }
+        rt = !cao && hd && u < 330 ? 60 : u >= 246 ? TR : u >= 230 ? 58 : 50;
+        ub = u >= 230 ? UB : u >= 200 ? 3 : 4;
+        // hang: the ten cuoi cung cach 3 la cua minh 28 (cho cho "Ban co", ruy bang) ; man rat thap: sat nhau
+        int trai = tr, dinh = hd ? 31 : 2, day = nho ? my - 3 : my - 28, v = (day - dinh) / n - TC - 2;
+        boolean hop = false;                                    // goc tren trai co cum nut: cho 6 lui sang phai, sat cho 5
+        if (!hd && W >= 200 || hd && v < 34) {
+            hop = true;
+            trai = hd ? goc : 102;
+            dinh = hd ? 3 : 2;
+            v = (day - dinh) / n - TC - 2;
+        }
+        if (nho && hd) {                                        // dau minh ngay duoi the ten cho 1
+            day -= 6;
+            v -= 2;
+        }
+        int buoc = (day - dinh) / n, d = v > VT ? v - VT : 0;
+        v -= d;
+        cl = v >= 40 && u >= 240 ? 0 : -1;
+        lb = cl == 0 ? u >= 330 ? 16 : 14 : u < 240 ? 14 : 17;
+        int[] y = new int[3];
+        for (int i = 0; i < n; i++) {                           // du chieu cao: hang tren cung khong sat mep
+            y[i] = day - (n - 1 - i) * buoc - TC - (i < n - 1 ? d / 3 : 0);
+        }
+        by = y[0] + 10;
+        bh = my + (cao ? 14 : 10) - by;
+        bx = tr < 8 ? tr + (cao ? 3 : 2) : tr - (cao ? 4 : 5);
+        bw = 2 * (c - bx);
+        int h0 = y[0] + 19, h1 = y[1] - 2;                      // hu: tu duoi chip cua hang tren toi chan bai cua hang giua
+        dung(1, true, tr, y[n - 1], v);
+        dung(3, false, ph - rt, y[n - 1], v);
+        if (n == 3) {
+            dung(0, true, tr, y[1], v);
+            dung(4, false, ph - rt, y[1], v);
+        }
+        if (so == 6) {
+            dung(5, true, (hop ? (trai + ph) / 2 : c) - rt / 2, y[0], v);
+            if (hop) {                                          // chip, tien: ben trai the, duoi cum nut
+                qn[5] = 1;
+                qx[5] = tx[5] - 9;
+                qy[5] = y[0] + 14 > (hd ? 42 : 63) ? y[0] + 14 : hd ? 42 : 63;
+                fn[5] = 2;
+                fx[5] = tx[5] - 1;
+                fy[5] = y[0] - 1 > (hd ? 28 : 49) ? y[0] - 1 : hd ? 28 : 49;
+            }
+        } else {
+            dung(6, true, trai, y[0], v);
+            dung(5, false, ph - rt, y[0], v);
+            if (hop && ph - rt - (trai + rt) < 106) {           // 2 cho tren sat nhau
+                fn[5] = fn[6] = 0;                              // dong tien nam ngay tren dong tien cua the
+                fx[6] = tx[6] + rt / 2;
+                fx[5] = tx[5] + rt / 2;
+                fy[5] = fy[6] = y[0] + 10;
+                qn[6] = 1;                                      // chip cho 6: ben trai the, duoi cum nut ; cho 5: duoi the, phia trong
+                qx[6] = trai - 9;
+                qy[6] = (y[0] + 14 > (hd ? 42 : 63) ? y[0] + 14 : hd ? 42 : 63);
+                qx[5] = ph - rt - 13;
+                qy[5] = y[0] + TC + 14;
+                h0 = y[0] + TC + 17;
+                if (lx[5] < lx[6] + lw() + 3) {                 // 2 bo bai lat khong dung canh nhau duoc: bai cho 6 xuong duoi the ten
+                    lx[6] = tr + 28 + lw() + 3;
+                    ly[6] = y[0] + TC + 3;
+                    nr[6] = lw() - 12;
+                    if (W < 230) {                              // qua hep: bai lat nam ngay tren dong ten cua the
+                        for (int i = 5; i < 7; i++) {
+                            lx[i] = tx[i] + (rt - lw()) / 2;
+                            ly[i] = y[0] - 12;
+                            nr[i] = 0;
+                        }
+                    }
+                }
+            }
+        }
+        hw = 2 * (c - tr - rt) - 4;
+        if (nho) {                                              // khong ve chip dat cuoc: so cua hu nam giua 2 the ten cua hang giua
+            hu(c, y[1], y[1] + TC);
+            hy = y[1] + 13;
+        } else if (h1 - lc() - 2 - h0 >= 52) {                  // man cao: hu nam han tren bai lat cua hang giua
+            hu(c, h0, h1 - lc() - 2);
+        } else {
+            hu(c, h0, h1);
+            hySo = y[1] + 13;
+        }
+        rw = u - 2 < 176 ? u - 2 : 176;
+        if (nho) {
+            ry = y[1] - 28;                                     // (chi khi moi nguoi bo het: luc do khong con bai nao o day)
+        } else if (n == 3 && y[2] - 2 - lc() - (y[1] + TC) >= 42) {
+            ry = (y[2] - 2 - lc() + y[1] + TC) / 2 - 13;        // giua hang 2 va bai lat cua hang 3
+        } else {
+            ry = my - 27;
+            nc = 1;                                             // ngay tren 3 la cua minh la ruy bang
+        }
+        vong = 0;
+        if (cao) {
+            bcy = my - 17;
+            px[2] = tr + TR / 2 - 2;
+            py[2] = my + LC[3] - TC - 2;
+            tx[2] = px[2] - TR / 2;
+            ty[2] = py[2] + 2;
+            mx = tx[2] + rt + 5;
+            mb = (ph + 3 - mx - LR[3]) / 2;
+            if (mb > LR[3] + 3) {
+                mb = LR[3] + 3;
+                int g = c - (2 * mb + LR[3]) / 2 + 18;
+                mx = g > mx ? g : mx;
+            }
+            bcx = mx + mb + LR[3] / 2;
+            hangNut(tr, yn, ph - tr, 36);
+            khungTo(tr, my + LC[3] + 4, ph - tr, yn - 4 - (my + LC[3] + 4), 1);
+            fx[2] = tx[2] + rt / 2;
+            fy[2] = ty[2] + TC + 2;
+        } else {
+            datMinh();
+            mx = tr + rt + 4;
+            mb = (ph - mx - LR[cm] - 6 - (nho ? 46 : 58)) / 2;
+            mb = mb > 34 ? 34 : mb < 15 ? 15 : mb;
+            bcx = mx + mb + LR[cm] / 2;
+            bcy = nho ? H - 3 - 14 : my - 15;
+            int x0 = mx + 2 * mb + LR[cm] + 6;
+            cotNut(x0, my, ph - x0, H - 3 - my);
+            nc = nho ? 1 : nc;
+            khungTo(tr + rt + 5, my - 4 - 72, u - 2 * rt - 10, 72, 2);
+            fx[2] = nx[1] + nw[1] / 2;
+            fy[2] = my + (nho ? 8 : 24);
+            fw[2] = nw[1] + 8 > 2 * (W - fx[2]) ? 2 * (W - fx[2]) : nw[1] + 8;
+            lunMinh(y[n - 1] + TC);
+        }
+        qx[2] = bcx - 14;
+        qy[2] = nho ? H - 32 : bcy - 3;
+        if (cao && n == 3) {
+            int g = y[2] + TC + 4, t = qy[2] - 14 - g;
+            if (t >= 60) {
+                ex = c;
+                ey = g + t / 2;
+            }
+        }
+        for (int i = 0; i < 7; i++) {
+            if (i != 2 && fn[i] != 0) {
+                fw[i] = c - tr - rt - 1;
+                if (nho) {                                      // rat chat: tien thang / thua de len dong tien cua the
+                    fn[i] = 0;
+                    fx[i] = tx[i] + rt / 2;
+                    fy[i] = ty[i] + 10;
+                }
+            }
+            if (i != 2 && fn[i] == 0) {
+                fw[i] = rt + 6;
+            }
+        }
+        xong7();
+    }
+
+    /** DANG BAT ban phim ao, chi con 240 x 179 .. 240 x 199: hang tren 2 nguoi (canh hinh ban phim + chat), hang duoi 4 nguoi: 1, 0, 4, 3 */
+    private void bep7() {
+        int c = giua();
+        cot = true;
+        nc = 1;
+        cm = 1;
+        rt = (ph - tr - 6) / 4;
+        ub = 4;
+        cl = -1;
+        lb = 14;
+        my = H - 3 - LC[1];
+        int y1 = my - 3 - TC, v = y1 - 72, y0;                  // so cua hu nam duoi hinh ban phim + chat (50), tren hang duoi
+        v = v > VT ? VT : v;
+        y0 = y1 - v - 2 - TC;
+        int v0 = y0 - 2 > VT ? VT : y0 - 2;
+        dung(1, true, tr, y1, v);
+        dung(0, true, tr + rt + 2, y1, v);
+        dung(4, false, ph - 2 * rt - 2, y1, v);
+        dung(3, false, ph - rt, y1, v);
+        if (so == 6) {
+            dung(5, true, (102 + ph - rt) / 2, y0, v0);
+        } else {
+            dung(6, true, 104, y0, v0);
+            dung(5, false, ph - rt, y0, v0);
+        }
+        by = y0 + 10;
+        bh = my + 6 - by;
+        bx = tr + 2;
+        bw = 2 * (c - bx);
+        dong = false;
+        hx = 52;
+        hy = 61;
+        hw = 94;
+        rx = c;
+        ry = y1 - 26;
+        rw = 176;
+        datMinh();
+        mx = tr + TR + 4;
+        mb = (ph - mx - LR[1] - 5 - 58) / 2;
+        mb = mb > 26 ? 26 : mb < 16 ? 16 : mb;
+        bcx = mx + mb + LR[1] / 2;
+        bcy = H - 3 - 14;
+        qx[2] = tr + 44;
+        qy[2] = H - 32;
+        int x0 = mx + 2 * mb + LR[1] + 5;
+        cotNut(x0, my, ph - x0, H - 3 - my);
+        khungTo(tr + 20, my - 2 - 54, ph - tr - 40, 54, 1);
+        fx[2] = nx[1] + nw[1] / 2;
+        fy[2] = my + 8;
+        fw[2] = nw[1] + 8;
+        for (int i = 0; i < 7; i++) {
+            if (i != 2) {                                       // bai lat: de len dong ten cua the (khong con cho nao khac), khong che mat
+                lx[i] = tx[i] + (rt - lw()) / 2;
+                ly[i] = ty[i] - 13;
+                vn[i] = 0;
+                vnx[i] = tx[i] + rt / 2;
+                fn[i] = 0;
+                fx[i] = tx[i] + rt / 2;
+                fy[i] = ty[i] + 10;
+                fw[i] = rt + 2;
+            }
+        }
+        lunMinh(y1 + TC);
+        baiThe = true;
+        xong7();
     }
 
     private int giua() {
@@ -115,7 +662,7 @@ final class T3Cho {
 
     /** rong 3 la lat cua nguoi khac */
     int lw() {
-        return LR[cl] + 2 * lb;
+        return (cl < 0 ? UR : LR[cl]) + 2 * lb;
     }
 
     /** hu o giua vung (y0, y1): dong chip 34 + tam nen 19 */
@@ -463,6 +1010,11 @@ final class T3Cho {
         oy = od ? ny[2] : ny[0];
         ow = w;
         oh = od ? 2 * nh + 3 : nh;
+    }
+
+    /** nut nguoi chia bai: goc duoi phia NGOAI cua the ten (phia trong la cho cua chip) */
+    int dx(int k) {
+        return so > 4 && (k < 2 || (k == 6 || k == 5 && so == 6) && kieu != NGANG) ? tx[k] < 4 ? 0 : tx[k] - 4 : tx[k] + rt - 11;
     }
 
     /** khung chon muc to (ke ca so tien noi len tren mep khung) che chip cuoc cua cho k ? */

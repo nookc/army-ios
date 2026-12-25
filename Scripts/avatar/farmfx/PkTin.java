@@ -2,6 +2,8 @@ import java.io.DataInputStream;
 
 /** Poker: 1 goi tin da doc xong (luong mang doc, vong lap game lam theo thu tu). Mo ta tung goi: dau lop Poker cua may chu */
 final class PkTin {
+    /** so ghe cua ban (ban 72: 7) ; so ghe trong goi la byte 0..6 */
+    static final int N = 7;
     static final int DI = 1, MO = 2, LAT = 3, SO = 4, AN = 5, ROI = 6, LUOT = 7, KET = 51;
 
     int loai;
@@ -15,18 +17,18 @@ final class PkTin {
     int chinh;
     /** nguoi lat bai / so bai / ket qua: ghe, 2 la, ten bai, phan tram hoac 5 la, chip an / tien doi */
     int k;
-    int[] lg = new int[4], la1 = new int[4], la2 = new int[4], so = new int[4], tien = new int[4];
-    String[] lt = new String[4];
+    int[] lg = new int[N], la1 = new int[N], la2 = new int[N], so = new int[N], tien = new int[N];
+    String[] lt = new String[N];
 
     /** trang thai chung (tt = false: goi khong kem) */
     boolean tt;
     int chip;
-    int[] co = new int[4], tv = new int[4], con = new int[4], cuoc = new int[4];
+    int[] co = new int[N], tv = new int[N], con = new int[N], cuoc = new int[N];
     int luot = -1, msDay, msCon, luotSo, can, tu, den, x2, nua, ca, buoc;
 
-    private static int ghe(DataInputStream d) throws Exception {
+    static int ghe(DataInputStream d) throws Exception {
         int g = d.readByte();
-        if (g < 0 || g > 3) {
+        if (g < 0 || g >= N) {
             throw new Exception("ghe " + g);
         }
         return g;
@@ -100,7 +102,7 @@ final class PkTin {
 
     private static int so(DataInputStream d) throws Exception {
         int k = d.readByte();
-        if (k < 0 || k > 4) {
+        if (k < 0 || k > N) {
             throw new Exception("so " + k);
         }
         return k;
@@ -119,14 +121,14 @@ final class PkTin {
 
     void trangThai(DataInputStream d) throws Exception {
         chip = d.readInt();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < N; i++) {
             co[i] = d.readByte();
             tv[i] = d.readByte();
             con[i] = d.readInt();
             cuoc[i] = d.readInt();
         }
         luot = d.readByte();
-        if (luot > 3) {
+        if (luot >= N) {
             throw new Exception("luot " + luot);
         }
         msDay = d.readInt();

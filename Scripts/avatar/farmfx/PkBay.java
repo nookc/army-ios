@@ -1,7 +1,7 @@
 /** Poker: 1 vat dang bay (chip). Diem dau / cuoi la MA cho (PokerBan.diemX / diemY) nen xoay man giua chung van dung */
 final class PkBay {
-    /** ma diem: 0..3 the ten cua cho, 4..7 cho dat cuoc, 8 hu */
-    static final int THE = 0, CUOC = 4, HU = 8;
+    /** ma diem: 0..6 the ten cua cho, 7..13 cho dat cuoc, 14 hu */
+    static final int THE = 0, CUOC = 7, HU = 14;
 
     int tu, den;
     long t0;
