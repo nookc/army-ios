@@ -47,6 +47,7 @@ final class CtHud {
             banDo(g, t, b, nay);
             dongTren(g, t, b, nay);
             haGuc(g, t, b, nay);
+            nhanT = nhanD = 0;
             if (t.doi2) {
                 oDongDoi(g, t, b, nay);
             }
@@ -59,6 +60,9 @@ final class CtHud {
             if (b.cham) {
                 nut(g, o, t, b, nay);
             }
+        }
+        if (!t.cho && t.doi2 && t.kq == null && t.dongDoi() != null) {      // sau can dieu khien: cau dai 3 dong khong bi vong tron che
+            nhanTin(g, t, b, t.dongDoi(), nay);
         }
         CtHinh.giua(g, "nho", 0, 28, b.xX, b.xY);
         if (CtVe3.co()) {
@@ -162,6 +166,75 @@ final class CtHud {
         g.fillRect(x + 2, y + 17, h, 3);
     }
 
+    /** cac cau nhan dang hien trong tran: mep tren, mep duoi, mep phai (nhanD = 0: khong co cau nao). Mui ten tim dong doi ve truoc nen dung so cua khung truoc */
+    static int nhanT, nhanD, nhanP;
+
+    /**
+     * Cau vua nhan cua dong doi va cua minh: dong doi o sau lung hay o xa van doc duoc, nguoi gui cung thay cau cua minh. Khong de len nguoi minh:
+     * man ngang nam duoi o dong doi, ben trai nguoi minh ; man doc nam sat tren thanh mau, duoi chan nguoi minh, chua nut Cuu.
+     */
+    private static void nhanTin(Graphics g, CtTran t, CtBo b, CtNv v, long nay) {
+        nhanT = nhanD = nhanP = 0;
+        if (b.cham && b.w < 200) {                                   // 176 x 220 cham: canh chi cao 92 diem, het cho
+            return;
+        }
+        CtNv m = t.t, cu = v.noiT < m.noiT ? v : m, moi = cu == v ? m : v;
+        int x = b.dgX - 2, w = (b.doc ? (b.cham ? b.uX - b.kU / 2 - 6 : b.vw - 6) : Math.min(230, b.vw / 2 - (t.phang ? 22 : b.hep ? 62 : 100))) - x - 12;
+        int y = b.bang ? b.mcY + b.mcC + 4 : b.dgY + 28, con = b.doc ? 5 : Math.max(3, ((b.cham ? b.cY - 46 * b.co / 100 : b.h - 50) - y) / 13);
+        String[] s2 = dongNhan(moi, m, b.doc, w, Math.min(3, con), nay), s1 = dongNhan(cu, m, b.doc, w, Math.min(3, con - s2.length), nay);
+        if (s1.length + s2.length == 0) {
+            return;
+        }
+        if (b.doc) {
+            y = b.mY - 6 - (t.dangGuc() ? 24 : 0) - (s1.length > 0 ? s1.length * 12 + 5 : 0) - (s2.length > 0 ? s2.length * 12 + 5 : 0) + 2;
+        }
+        nhanT = y;
+        y = oNhan(g, s1, x, y, cu == m);
+        nhanD = oNhan(g, s2, x, y, moi == m);
+    }
+
+    /** cau cua nguoi nay ngat thanh cac dong rong toi da w (khong qua n dong) ; khong co cau nao vua nhan thi mang rong */
+    private static String[] dongNhan(CtNv v, CtNv minh, boolean ten, int w, int n, long nay) {
+        long d = nay - v.noiT;
+        if (v.noi == null || d < 0 || d > 5200 || n <= 0) {
+            return new String[0];
+        }
+        String s = v == minh ? "Bạn: " + v.noi : ten ? v.ten + ": " + v.noi : v.noi;
+        String[] r = new String[n];
+        int k = 0;
+        while (k < n - 1 && CtHinh.rong(s, 1) > w) {
+            int e = s.length();
+            while (e > 1 && CtHinh.rong(s.substring(0, e), 1) > w) {
+                int c = s.lastIndexOf(' ', e - 1);
+                e = c > 3 ? c : e - 1;
+            }
+            r[k++] = s.substring(0, e);
+            s = s.substring(e).trim();
+        }
+        r[k++] = CtHinh.gon(s, 1, w);
+        String[] a = new String[k];
+        System.arraycopy(r, 0, a, 0, k);
+        return a;
+    }
+
+    private static int oNhan(Graphics g, String[] s, int x, int y, boolean minh) {
+        if (s.length == 0) {
+            return y;
+        }
+        int w = 0, h = s.length * 12 + 3;
+        for (int i = 0; i < s.length; i++) {
+            w = Math.max(w, CtHinh.rong(s[i], 1) + 12);
+        }
+        CtHinh.mo(g, x, y, w, h, 0xB0101820);
+        g.setColor(minh ? 0xAEB9C0 : 0x7BE495);
+        g.fillRect(x, y, 2, h);
+        for (int i = 0; i < s.length; i++) {
+            CtHinh.chu(g, s[i], x + 7, y + 2 + i * 12, 0, 1);
+        }
+        nhanP = Math.max(nhanP, x + w);
+        return y + h + 2;
+    }
+
     /** dong doi dang o ngoai man (hoac khuat): mui ten + khoang cach o mep man ; trong man thi ten da co o tren dau */
     private static void timDongDoi(Graphics g, CtTran t, CtBo b, long nay) {
         CtNv v = t.dongDoi();
@@ -174,10 +247,19 @@ final class CtHud {
             return;
         }
         float h = (float) CtNv.at2(dx, dz) - (t.phang ? 0 : t.cyaw), si = (float) Math.sin(h), co = (float) Math.cos(h);
-        int rx = b.vw / 2 - (b.doc ? 26 : 74), ry = b.vh / 2 - (b.doc ? co > 0 ? 84 : 40 : 58), px = b.vx + b.vw / 2 + (int) (si * rx), py = Math.min(b.vy + b.vh / 2 - (int) (co * ry), b.doc ? b.vy + b.vh - 38 : b.h - 74);      // khong de len thanh mau
+        int rx = b.vw / 2 - (b.doc ? 26 : 74), ry = b.vh / 2 - (b.doc ? co > 0 ? 84 : 40 : 58), px = b.vx + b.vw / 2 + (int) (si * rx), py = Math.min(b.vy + b.vh / 2 - (int) (co * ry), Math.min(b.doc ? b.vy + b.vh - 38 : b.h - 74, b.mY - (t.dangGuc() ? 50 : 24)));      // khong de len thanh mau, dong "Bạn bị gục"
         int le = b.doc && b.chatX(2) > 0 ? b.chatX(2) + 28 : b.dgX + b.dgW + 16;      // cot trai: ban do, nut loa mic, chat, o dong doi
         if (px < le && py < (b.doc ? Math.max(b.chatY(2) + 28, b.dgY + 40) : b.dgY + 40)) {
             px = le;
+        }
+        if (nhanD > 0 && b.doc) {                                    // dang co cau nhan o do (cho cua khung truoc)
+            py = Math.min(py, nhanT - 24);
+        } else if (nhanD > 0 && px < nhanP + 14 && py > nhanT - 24 && py < nhanD + 10) {
+            px = nhanP + 14;
+        }
+        int minh = t.t.sx;
+        if (!t.phang && minh > -9000 && py > b.vy + b.vh / 2 && px > minh - 32 && px < minh + 32) {      // dong doi o ngay sau lung: mui ten nam canh nguoi minh, khong de len mat
+            px = px < minh ? minh - 32 : minh + 32;
         }
         CtHinh.giua(g, "tenb", (int) (h / .3926991f + 32.5f) & 15, 20, px, py);
         boolean guc = v.tt == CtTran.T_GUC;
@@ -281,7 +363,7 @@ final class CtHud {
                 if (guc) {
                     CtHinh.giua(g, "dau2", 2, 16, v.sx, y - 23);
                 }
-                if (l >= 0) {
+                if (l >= 0 && t.cho) {                               // trong tran: cau nhan co cho rieng (nhanTin), bong tren dau de len thanh mau boss, can dieu khien
                     bong(g, v, v.sx, y - 16, b, nay);
                 }
             }
@@ -600,12 +682,16 @@ final class CtHud {
 
     /** hang cua dong tin lon va vach cuu: man ngang tren dau nhan vat ; man doc duoi chan (tren dau da co ban do, nut loa mic, o dong doi) */
     private static int yTin(CtBo b) {
-        return b.doc ? b.w < 200 ? 62 : b.nho ? 48 : b.vh - 82 : b.hep ? 76 : b.h * 25 / 100;
+        int y = b.nho ? b.mY - 42 : b.vh - 82;
+        return b.doc ? b.w < 200 ? 62 : nhanD > 0 ? Math.min(y, nhanT - 38) : y : b.hep ? 76 : b.h * 25 / 100;
     }
 
     private static void tin(Graphics g, CtTran t, CtBo b, long nay) {
         long d = nay - t.tinT;
-        int gx = b.vw / 2, y = yTin(b);
+        int gx = b.vw / 2, y = yTin(b) - (b.doc && b.nho && t.dangGuc() ? 26 : 0);
+        if (!b.doc && t.conSong() && t.t.tt == CtTran.T_DU) {        // dang treo du (man ngang): khong che nguoi minh - giua tan du va dau ; may Java man nho thi tren tan du
+            y = !t.phang ? b.h * 39 / 100 : b.hep ? 48 : y;
+        }
         if (d >= 0 && d < 3200 && t.cuuMs == 0) {
             int w = Math.max(CtHinh.rong(t.tin, 0), CtHinh.rong(t.tin2, 1)) + 26, h = t.tin2.length() > 0 ? 34 : 20, m = d < 200 ? (int) d * w / 200 : w;
             CtHinh.mo(g, gx - m / 2, y, m, h, 0xA0101820);

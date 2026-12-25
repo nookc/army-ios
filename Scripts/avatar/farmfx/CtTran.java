@@ -77,6 +77,8 @@ final class CtTran {
     /** goc ngam len / xuong (may nhin chi nguoc theo mot phan, tam ngam di len tren man: nhan vat luon o trong man) */
     float npitch;
     private float ycs, rung, rungLuc;
+    /** dung suon doc: cui them bao nhieu, mo rong truong nhin bao nhieu (da lam muot) */
+    private float docMem, moRong;
     float giat;
     // ---- dich trong tam ngam + diem ngam
     CtNv muc, mucGan;
@@ -176,6 +178,9 @@ final class CtTran {
             yaw = yawD = (float) CtNv.at2(320 - x, 320 - z);
             pitch = pitchD = duY > 0 ? -.30f : -.10f;
             docTran(d);
+            if (t.tt == T_DU) {                                     // vao thang tran vua mo: cung bao nhu luc khu cho nhay
+                baoNhay(nay);
+            }
         }
         ha = t.ha;
         nhanLuc = nay;
@@ -311,6 +316,15 @@ final class CtTran {
         return a * a + c * c < TAM_CUU * TAM_CUU && e < 2.2f && e > -2.2f;
     }
 
+    /** nguoi ma v dang quy cuu (null = khong cuu ai): may ve cho v cui xuong, quay mat ve nguoi do */
+    CtNv dangCuuAi(CtNv v, long nay) {
+        if (v.cuuAi < 0 || v.tt != T_THUONG || nay > v.cuuDen || v == t && !giuCuu) {
+            return null;
+        }
+        CtNv k = nv(v.cuuAi);
+        return k == null || k.tt != T_GUC ? null : k;
+    }
+
     /** dang giu nut Cuu va dang o canh: dung yen, khong ban */
     boolean dangCuu() {
         return giuCuu && cuuDuoc();
@@ -355,7 +369,7 @@ final class CtTran {
             hu[i].on = false;
         }
         nhanLuc = nay;
-        bao("Nhảy dù", doi2 ? "Tìm súng dưới đất, đi cùng đồng đội" : "Tìm súng dưới đất", 0xFFD75E, nay);
+        baoNhay(nay);
         CtAm.keu(CtAm.COI, 70);
     }
 
@@ -612,6 +626,11 @@ final class CtTran {
                 case 16: {
                     CtNv b = nv(d.readByte()), v = nv(d.readByte());
                     int ms = d.readShort();
+                    if (b != null && v != null) {
+                        b.cuuAi = ms > 0 ? v.id : -1;
+                        b.cuuBd = nay;
+                        b.cuuDen = nay + ms + 700;
+                    }
                     if (b != null && v != null && (v == t || cungDoi(v))) {
                         cuuMs = ms;
                         cuuT = nay;
@@ -627,6 +646,9 @@ final class CtTran {
                     }
                     v.hp = hp;
                     v.dat(T_THUONG, nay);
+                    if (b != null) {
+                        b.cuuAi = -1;
+                    }
                     if (v == t || cungDoi(v)) {
                         cuuMs = 0;
                         cuuAi = -1;
@@ -1057,6 +1079,10 @@ final class CtTran {
         return h;
     }
 
+    private void baoNhay(long nay) {
+        bao("Nhảy dù", doi2 ? "Tìm súng dưới đất, đi cùng đồng đội" : "Tìm súng dưới đất", 0xFFD75E, nay);
+    }
+
     private void bao(String a, String b, int mau, long nay) {
         tin = a;
         tin2 = b;
@@ -1334,7 +1360,14 @@ final class CtTran {
         wn = gan(wn, ngam && conSong() ? 1 : 0, dt * 10);
         boolean chet = v.tt == T_CHET, guc = v.tt == T_GUC;
         // ngam xa: may nhin lao vao mat minh (nguoi, canh tu mo di) cho khong gi che ; tha ra thi lui lai
-        float l = du ? 8.6f : chet ? 5.4f : (doc_ ? 5.0f : 6.4f) * (1 - wn) + .35f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.25f) * (1 - wn), len = du ? 1.9f : chet ? 1.2f : guc ? 1.45f : (doc_ ? 1.92f : 1.80f) - .35f * wn, p = pitch + giat * .012f;
+        float l = chet ? 5.4f : (doc_ ? 5.0f : 6.4f) * (1 - wn) + .35f * wn, phai = chet ? 0 : (doc_ ? .72f : 1.25f) * (1 - wn), len = chet ? 1.2f : guc ? 1.45f : (doc_ ? 1.92f : 1.80f) - .35f * wn, p = pitch + giat * .012f;
+        if (du) {                                                   // dang treo du: lui xa, nang tam nhin cho thay ca tan du lan nguoi ; sap cham dat thi keo dan ve cho cu, khong giat
+            float k = Math.min(1, duY / 10);
+            k = k * k * (3 - 2 * k);
+            l += ((doc_ ? 8.6f : 9.8f) - l) * k;
+            len += ((doc_ ? 2.2f : 2.6f) - len) * k;
+            phai *= 1 - k;
+        }
         if (chet) {
             yawD += dt * .22f;
             p = Math.min(p, -.60f);                                 // nhin tu tren cao: da, bui canh ben khong che mat nguoi dang nam
@@ -1355,6 +1388,9 @@ final class CtTran {
             q = Math.max(.35f, Math.min(l, map.tia(px, py, pz, dx, dy, dz, l + .45f) - .45f));
         }
         map.boCay = false;
+        if (!du && q < 1.05f && wn < .1f && !map.day(px + dx * .55f, py, pz + dz * .55f, .3f) && !map.day(px + dx * 1.05f, py, pz + dz * 1.05f, .3f)) {
+            q = 1.05f;                                              // sau lung chi la suon dat (khong phai tuong, da): giu khoang cach nay, may nhin nhich len khoi mat dat, nguoi minh van hien
+        }
         lui = q < lui ? q : gan(lui, q, dt * 5);
         cx = px + dx * lui;
         cy = py + dy * lui;
@@ -1363,10 +1399,22 @@ final class CtTran {
         if (cy < san) {
             cy = san;
         }
-        if (!du && lui > 1.2f) {                                    // suon doc: dat day may nhin len cao hon nguoi -> cui them cho nguoi con trong man (tam ngam di len theo, van trong man) ; may da sat lung thi thoi
-            float ex = vx1 - cx, ez = vz1 - cz, ta = (float) Math.tan(cfov / 2), thap = (float) (CtNv.at2(vy1 + .75f - cy, Math.max(.3f, (float) Math.sqrt(ex * ex + ez * ez))) + CtNv.at2(ta * (doc_ ? 1.05f : .40f), 1)), toi = npitch - (float) CtNv.at2(ta * (doc_ ? .95f : .31f), 1);
-            lp += (Math.max(Math.min(lp, thap), Math.min(lp, toi)) - lp) * Math.min(1, lui - 1.2f);
+        float bu = 0, noi = 0;
+        if (!du && lui > .6f) {                                     // suon doc: dat sau lung day may len cao hon nguoi -> cui them ; chua du thi mo rong truong nhin mot chut, sao cho ca nguoi minh lan tam ngam con trong man
+            float ex = vx1 - cx, ez = vz1 - cz, duoi = (float) CtNv.at2(vy1 + .72f - cy, Math.max(.3f, (float) Math.sqrt(ex * ex + ez * ez))), kt = doc_ ? .95f : .31f, kd = doc_ ? .86f : .34f, nen = doc_ ? .92f : 1.33f, ta = 0;
+            for (noi = 0; noi < (doc_ ? .20f : .30f); noi += .04f) {
+                ta = (float) Math.tan((nen + noi) / 2);
+                if (lp - duoi <= (float) CtNv.at2(ta * kd, 1) || npitch - duoi <= (float) (CtNv.at2(ta * kt, 1) + CtNv.at2(ta * kd, 1))) {
+                    break;
+                }
+            }
+            float thap = duoi + (float) CtNv.at2(ta * kd, 1), toi = npitch - (float) CtNv.at2(ta * kt, 1), manh = Math.min(1, (lui - .6f) * 2.5f) * (1 - wn);
+            bu = (Math.max(Math.min(lp, thap), Math.min(lp, toi)) - lp) * manh;
+            noi *= manh;
         }
+        docMem = gan(docMem, bu, dt * 6);
+        moRong = gan(moRong, noi, dt * 2.5f);
+        lp += docMem;
         if (rungDen != 0 && nay >= rungDen) {
             rung = Math.max(rung, rungCho);
             rungDen = 0;
@@ -1381,7 +1429,7 @@ final class CtTran {
             rung -= rung * Math.min(1, dt * 7);
         }
         float rong = doc_ ? .92f : 1.33f, zom = doc_ ? .56f : .80f;
-        cfov = rong + (zom - rong) * wn + (t.tt == T_THUONG && conSong() ? Math.min(.05f, Math.max(0, (float) Math.sqrt(vx * vx + vz * vz) - 5.4f) * .035f) : 0);
+        cfov = rong + moRong + (zom - rong) * wn + (t.tt == T_THUONG && conSong() ? Math.min(.05f, Math.max(0, (float) Math.sqrt(vx * vx + vz * vz) - 5.4f) * .035f) : 0);
     }
 
     /** dich nam trong tam ngam (co noi rong nhe cho tay cham) + diem dan se toi */

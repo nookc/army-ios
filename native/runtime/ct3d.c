@@ -1054,8 +1054,9 @@ typedef struct {
     float th, sx, quan, ao, dau, nhun, xoay, nang, tho, goc, lech;        /* goc = huong mat so voi may, da lam muot ; lech = nghieng khoi mat phang truoc / sau: 0 = nhin thang, PI/2 = nhin ngang ; nhun = than len xuong */
     float nhac, bep, hong, vai, cx[2], cy[2], dx, dy;                     /* nhac = ca hai chan roi dat ; bep = than nen xuong (1 = thuong) ; hong / vai xoay nguoc nhau khi chay ; cx cy = tung ban chan dua toi lui, nhac len ; dx dy = dau tre so voi than */
     float ep, vep, gk, vgk, tx, vtx, ty, vty, cn, vcn, vrc;               /* lo xo: dap dat, giat sung, toc tre ngang / doc, canh nghieng tre */
-    float doi, bancu, gam, tamx, cup, nhoc, dam, vuon, thu, lao, bo, nhip, day, hien, vung; int dtay, truoc, phai, co, nam, truoc2, phai2, ttcu;      /* tamx = tam xoay cua xoay (cao, logic) ; dam = con bao nhieu giay cua cu dam, vuon = tay vuon ra (logic), thu = tay kia thu ve, lao = than lao theo cu dam, day = dang chong day (giay con lai), hien = canh hien ro 0..1, vung = tay khong thi vung tay theo buoc chay (-1..1), dtay = lan nay tay nao ; bo = dang bo (0..1), nhip = pha bo ; nhoc = nhac len luc lon nguoc dau (lan) cho dinh dau khong lun xuong dat ; cup = canh cup lai 0..1 ; doi = con bao nhieu giay nua thi xong viec doi hinh (hinh cu: truoc2, phai2) */
+    float doi, bancu, gam, tamx, cup, nhoc, dam, vuon, thu, lao, bo, nhip, day, hien, vung, cuu; int dtay, truoc, phai, co, nam, truoc2, phai2, ttcu;      /* tamx = tam xoay cua xoay (cao, logic) ; dam = con bao nhieu giay cua cu dam, vuon = tay vuon ra (logic), thu = tay kia thu ve, lao = than lao theo cu dam, day = dang chong day (giay con lai), hien = canh hien ro 0..1, vung = tay khong thi vung tay theo buoc chay (-1..1), cuu = dang quy cuu dong doi (0..1), dtay = lan nay tay nao ; bo = dang bo (0..1), nhip = pha bo ; nhoc = nhac len luc lon nguoc dau (lan) cho dinh dau khong lun xuong dat ; cup = canh cup lai 0..1 ; doi = con bao nhieu giay nua thi xong viec doi hinh (hinh cu: truoc2, phai2) */
 } c3quay; static c3quay c3_q[C3_NVAI];
+#define D_CUU 7                      /* dang cuu dong doi (Java gui tt = 7, huong mat = ve phia nguoi dang nam): khuyu goi, cui xuong, hai tay an tung nhip, sung cat di */
 #define D_GUC 6                      /* trang thai nguoi bi ha guc (chua chet): Java gui tt = 6, tg = giay tu luc guc ; nam sap, bo cham theo toc do that, tho */
 #define C3_DAM .36f                  /* giay 1 cu dam tay khong */
 #define C3_DOI .15f                  /* giay doi hinh truoc / sau, trai / phai */
@@ -1086,9 +1087,13 @@ static void c3_dang_av(int id, c3vai *S) {
     S->thay = S->sung >= 0 && S->tt != D_DU && S->tt != D_ROI && S->tt != D_CHET && S->tt != D_MUNG && S->tt != D_LAN && S->tt != D_GUC;
     { float h = S->tt == D_CHET || S->tt == D_GUC ? 0 : 1; Q->hien += h > Q->hien ? c3_dt * 3.2f : h < Q->hien ? -c3_dt * 5 : 0; if (Q->hien > 1) Q->hien = 1; if (Q->hien < 0) Q->hien = 0; }
     if (Q->day > 0) { if (S->tt == D_THUONG) { float q = Q->day / .34f; Q->tamx = 2; Q->xoay = 1.05f * q * q * (Q->phai ? -1 : 1); Q->nhun -= 2.2f * q; Q->bep -= .06f * q; if (Q->day > .10f) S->thay = 0; } Q->day -= c3_dt; if (Q->day < 0) Q->day = 0; }
+    Q->cuu = c3_tien(Q->cuu, S->tt == D_CUU, S->tt == D_CUU ? 7 : 9); if (Q->cuu < .02f || S->tt != D_CUU && S->tt != D_THUONG) Q->cuu = 0; if (Q->cuu > .35f) S->thay = 0;
     /* dam: lay da (tay rut ve, vai quay ra sau) -> tung thang, ca than lao theo -> thu ve. Hai lan lien tiep doi tay: tay truoc nhanh, tay sau xoay nguoi manh hon */
     Q->vung = khong && Q->dam <= 0 ? -s1 * w * (.55f + .45f * ch) : 0; Q->vuon = Q->thu = Q->lao = 0; if (!khong && Q->dam > .08f) Q->dam = .08f; if (Q->dam > 0) { Q->dam -= c3_dt; if (Q->dam < 0) Q->dam = 0; float q = 1 - Q->dam / C3_DAM, da = c3_em(0, .16f, q) * (1 - c3_em(.18f, .30f, q)), tung = c3_em(.18f, .36f, q) * (1 - c3_em(.56f, 1, q)), ng_ = ngang, h = Q->phai ? 1 : -1, man = Q->dtay ? 1.25f : 1, xo = sinf(C3_PI * c3_em(.30f, .62f, q)); Q->vuon = (4.6f * tung + .7f * xo * tung - 1.3f * da) * man; Q->thu = 1.6f * tung;
         Q->ao += h * (.17f * tung - .07f * da) * (.35f + .65f * ng_) * man; Q->dau += h * (.10f * tung - .05f * da) * (.35f + .65f * ng_); Q->vai += (.34f * tung - .22f * da) * (Q->dtay ? -1 : 1); Q->nhun -= .9f * tung + .5f * da; Q->bep -= .035f * tung; Q->dx += h * 1.0f * tung * ng_; Q->lao = h * (2.6f * tung - .7f * da) * ng_ * man; Q->dy -= .5f * tung; Q->cx[0] += 1.6f * tung * ng_; Q->cx[1] -= 1.2f * tung * ng_; Q->tx -= h * .8f * da; }
+    if (Q->cuu > 0) {        /* nhin ngang: cui han ve phia truoc ; nhin tu truoc / sau: than ngan lai, dau thap xuong */ float q = Q->cuu, n = sinf(K.t * 7.2f), a = n > 0 ? n : 0, h = Q->phai ? 1 : -1, g = .22f + .78f * ngang, t_ = 1 - ngang;
+        Q->ao += h * (.42f + .09f * a) * g * q; Q->dau += h * (.17f + .05f * a) * g * q; Q->nhac *= 1 - q; Q->nhun -= (3.1f + .9f * a) * q; Q->bep -= (.05f + .03f * a + .08f * t_) * q; Q->dy -= (.9f + 2.3f * t_ + .5f * a) * q; Q->dx += h * 1.5f * ngang * q;
+        Q->cx[0] += 2.6f * ngang * q; Q->cx[1] -= 2.2f * ngang * q; Q->vuon = (1.2f + 1.9f * a) * q; Q->vung = 0; Q->tho *= 1 - q; }
     if (S->tt == D_LAN) { float q = S->tg / .52f; q = q > 1 ? 1 : q; Q->xoay = 2 * C3_PI * c3_em(0, 1, q) * (fabsf(vr) > 1.2f ? vr > 0 ? 1 : -1 : Q->phai ? 1 : -1); Q->nhoc = 12.5f * (1 - cosf(Q->xoay)) * .5f; Q->nhun = Q->nhac = 1.5f * sinf(C3_PI * q); Q->bep = 1 - .16f * sinf(C3_PI * q); Q->dy = -3.0f * sinf(C3_PI * q); }
     else if (S->tt == D_GUC) {        /* guc: nga xuong nhu bi ha, roi nam sap chong tay ; bo thi truon toi tung nhip, dung yen thi tho nang */ float q = S->tg / .26f, b = c3_em(.06f, .5f, v), dich = b; Q->bo = c3_tien(Q->bo, dich, 6); Q->nhip += c3_dt * (.55f + .75f * (v > 1.6f ? 1.6f : v)) * Q->bo; Q->nhip -= floorf(Q->nhip); Q->bep = 1; Q->dy = 0;
         if (q < 1) { Q->xoay = 1.25f * q * q * (Q->phai ? -1 : 1); Q->nhun = 1.5f * q; Q->nhac = Q->nhun; } else { Q->nam = 2; float r = (S->tg - .26f) / .22f; Q->nhun = r < 1 ? 1.8f * sinf(C3_PI * r) : 0; Q->tho = sinf(K.t * 3.1f + S->tex * 1.7f); } }
@@ -1096,13 +1101,13 @@ static void c3_dang_av(int id, c3vai *S) {
     else if (S->tt == D_DU || S->tt == D_ROI) { Q->quan = .10f * sinf(t * 2.1f + .8f); Q->ao = .05f * sinf(t * 1.6f) + nga * .6f; Q->dau = .05f * sinf(t * 1.6f - .5f); Q->nhun = Q->nhac = Q->dy = 0; Q->bep = 1; for (int i = 0; i < 2; i++) { Q->cx[i] = 1.3f * sinf(t * 2.6f + i * 2.4f); Q->cy[i] = .8f + .8f * sinf(t * 2.1f + i * 1.9f); } }
     else if (S->tt == D_MUNG) { float q = fabsf(sinf(t * 5)); Q->nhun = 5.5f * q; Q->nhac = Q->nhun; Q->bep = q < .2f ? .90f + .5f * q : 1.02f; Q->dy = 0; Q->ao = Q->dau = .06f * sinf(t * 5); }
 }
-static int c3_h_ao(const c3vai *S) { if (c3_q[S - c3_vai].dam > 0) return H_AO7; return S->tt == D_DU || S->tt == D_MUNG || S->tt == D_ROI ? H_AO8 : S->sung >= 0 && S->tt != D_CHET && S->tt != D_GUC ? H_AO7 : H_AO0; }
+static int c3_h_ao(const c3vai *S) { if (c3_q[S - c3_vai].dam > 0 || c3_q[S - c3_vai].cuu > .35f) return H_AO7; return S->tt == D_DU || S->tt == D_MUNG || S->tt == D_ROI ? H_AO8 : S->sung >= 0 && S->tt != D_CHET && S->tt != D_GUC ? H_AO7 : H_AO0; }
 /* nhin ngang (ngang > ,55) thi dung hinh chan sai o giua buoc, con lai hinh chan dung + tung chan tu nhac */
-static int c3_h_quan(const c3vai *S, float ngang) { if (S->tt == D_ROI) return H_QUAN2; if (S->tt == D_DU) return sinf(K.t * 1.3f + S->lx) > .3f ? H_QUAN2 : H_QUAN0; if (S->tt == D_CHET || S->tt == D_MUNG || S->v < .35f && S->tt != D_LAN || ngang < .55f) return H_QUAN0; float f = S->pha * 2; f -= floorf(f); return f < .30f || f > .80f ? H_QUAN2 : S->pha < .5f ? H_QUAN1 : H_QUAN0; }
+static int c3_h_quan(const c3vai *S, float ngang) { if (S->tt == D_ROI || c3_q[S - c3_vai].cuu > .35f && ngang >= .55f) return H_QUAN2; if (S->tt == D_DU) return sinf(K.t * 1.3f + S->lx) > .3f ? H_QUAN2 : H_QUAN0; if (S->tt == D_CHET || S->tt == D_MUNG || S->v < .35f && S->tt != D_LAN || ngang < .55f) return H_QUAN0; float f = S->pha * 2; f -= floorf(f); return f < .30f || f > .80f ? H_QUAN2 : S->pha < .5f ? H_QUAN1 : H_QUAN0; }
 static void c3_ve_du(int l, const c3vai *S);
 /* luot ve 3D: chi sung va du ; nguoi + canh ve sau, o do net man that (a8b.c) */
 static void c3_ve_av(int l, int id) {
-    c3vai *S = &c3_vai[id]; int cho = S->tex; if (cho < 0 || cho >= C3_NAV || !c3_avt[cho].co || S->xa > 380 || !c3_thay(S->x, S->y + .8f, S->z, 2.4f)) return;
+    c3vai *S = &c3_vai[id]; int cho = S->tex; if (cho < 0 || cho >= C3_NAV || !c3_avt[cho].co || S->xa > 380 || !(S->tt == D_DU ? c3_thay(S->x, S->y + 2.5f, S->z, 4.4f) : c3_thay(S->x, S->y + .8f, S->z, 2.4f))) return;
     if (S->thay && S->xa < 90) c3_ve_sung(l, S, K.coBong && c3_trong_bong(S->x, S->y + 1, S->z, 1.2f)); if (S->tt == D_DU) c3_ve_du(l, S);
 }
 /* bong do cua nguoi + canh: tam dung quay mat ve phia mat troi */
@@ -1287,16 +1292,40 @@ static void c3_ve_bo(void) {                    /* tuong nang luong cua bo: rem 
             for (int lop = 0; lop < 3; lop++) { c3hat *h = c3_hat(); if (!h) return; h->d = d - lop * .01f; h->tex = T_BO; h->kieu = V_TRON | 16; for (int k = 0; k < 4; k++) { int e = k == 1 || k == 2, t = k >= 2; c3v *v = &h->v[k]; float y = (e ? g1 : g0) + YY[lop + t]; c3_nhin(v, e ? x1 : x0, y, e ? z1 : z0); v->u = e ? u1 : u0; v->v = -y / 9 - K.t * .05f; float m = lop == 0 && !t ? 1.25f : 1; c3_mauv(v, .30f * m, .58f * m, 1.18f * m, AA[lop + t] * dd, d * .35f); } }
             if (d < 170) { float A[3] = {x0, g0 + .14f, z0}, B[3] = {x1, g1 + .14f, z1}; c3_dai(A, B, .20f, .20f, 0, 1, T_TIA, V_CONG, .55f, 1.0f, 1.7f, dd, dd); } } }
 }
-/* du: vom vai soc + day */
+/* ------------------------------------------------------------------ du
+ * Canh du phong gio 7 mui: hai mat (tren phong, duoi phang), cong ngang, hoi ngua ra sau nen may dung sau lung thay mat tren an nang, mieng truoc ho nen toi. Bung ra trong nua giay, lac theo gio, nghieng theo
+ * huong dang lai. Day noi mep duoi canh du voi hai tay: c3_day_du (ve o luot hieu ung nen min). */
+#define C3_MUI 7
+typedef struct { float cy, sy, lac, nga, mo; } c3ddu;
+static c3ddu c3_dang_du(const c3vai *S) {
+    c3ddu G; G.cy = cosf(S->ngam); G.sy = sinf(S->ngam); float vr = S->vx * G.cy - S->vz * G.sy, vf = S->vx * G.sy + S->vz * G.cy; vr = vr > 8 ? 8 : vr < -8 ? -8 : vr; vf = vf > 8 ? 8 : vf < -8 ? -8 : vf;
+    G.lac = .055f * sinf(K.t * 1.5f + S->tex * 1.7f) + .018f * vr; G.nga = .030f * sinf(K.t * 1.1f + S->tex) + .010f * vf; G.mo = S->tg < .55f ? c3_em(0, .55f, S->tg) : 1; return G;
+}
+/* a = goc doc sai canh, c = 0 mep truoc .. 1 mep sau, d = cao hon mat duoi (m) -> toa do the gioi */
+static void c3_diem_du(const c3vai *S, const c3ddu *G, float a, float c, float d, float *o) {
+    float A = a * (.22f + .78f * G->mo), R = 2.95f + d * (1 - .35f * a * a) * G->mo, z = (.5f - c) * 2.0f * (1 - .20f * a * a) * (.5f + .5f * G->mo), x = sinf(A) * R, y = cosf(A) * R + .10f + .85f * G->mo + z * .36f, h = y - 1; x += h * G->lac; z += h * G->nga;
+    o[0] = S->x + x * G->cy + z * G->sy; o[1] = S->y + y; o[2] = S->z - x * G->sy + z * G->cy;
+}
 static void c3_ve_du(int l, const c3vai *S) {
-    c3kho *q = &c3_kho[l]; c3nhap *h = &c3_nh[l]; int nu = 10, nv = 4, g0 = q->nv; if (g0 + 200 > q->mv) return; float yaw = S->ngam, cy = cosf(yaw), sy = sinf(yaw), lac = .10f * sinf(K.t * 1.7f + S->lx), f0 = c3_mu(S->xa) * 64, kh = S->tg < .5f ? c3_em(0, .5f, S->tg) : 1; static const float MU[4][3] = {{.75f, .22f, .16f}, {.86f, .84f, .78f}, {.20f, .36f, .62f}, {.92f, .62f, .18f}};
-    for (int j = 0; j <= nv; j++) for (int i = 0; i <= nu; i++) { float a = (i / (float)nu - .5f) * 2.35f, b = (j / (float)nv - .5f), x = sinf(a) * 2.9f * kh, y = 2.2f + cosf(a) * 2.35f * (.4f + .6f * kh) - b * b * .9f + .05f * sinf(K.t * 7 + i * 1.7f + j), z = b * 2.6f * kh + .12f * sinf(K.t * 3 + i), px = x + lac * y, wx = S->x + px * cy + z * sy, wy = S->y + y + 1.0f, wz = S->z - px * sy + z * cy; c3v *v = q->v + q->nv++; c3_nhin(v, wx, wy, wz); v->u = i * .5f; v->v = j * .5f; v->s = v->t = v->d = 0; v->f = f0; float n[3] = {sinf(a) * cy, cosf(a), -sinf(a) * sy}, su = n[0] * C3_NANG[0] + n[1] * C3_NANG[1] + n[2] * C3_NANG[2]; su = su * .5f + .5f; const float *m = MU[(i / 2 + S->tex) & 3]; for (int c = 0; c < 3; c++) { float A = (.55f + c3_mau_nang[c] * su * .8f) * m[2 - c] * 13500; v->a[c] = v->n[c] = A > 16400 ? 16400 : A; } }
-    c3_chieu_luoi(q, g0, (nu + 1) * (nv + 1), h); for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) { int p = j * (nu + 1) + i; c3_tg(q, h, g0, p, p + 1, p + nu + 2, V_DAC, 28, 28, 0, 1); c3_tg(q, h, g0, p, p + nu + 2, p + nu + 1, V_DAC, 28, 28, 0, 1); }
+    c3kho *q = &c3_kho[l]; c3nhap *h = &c3_nh[l]; int g0 = q->nv; if (g0 + 200 > q->mv) return; const c3ddu G = c3_dang_du(S); float f0 = c3_mu(S->xa) * 64;
+    static const float MU[6][3] = {{.70f, .17f, .12f}, {.15f, .33f, .58f}, {.84f, .45f, .10f}, {.20f, .42f, .22f}, {.80f, .62f, .16f}, {.34f, .24f, .48f}}, KEM[3] = {.86f, .83f, .76f}, C[7] = {0, .22f, .60f, 1, 1, .5f, .02f}, D[7] = {.10f, .34f, .26f, .02f, 0, 0, 0}, N[7] = {.95f, .22f, -.26f, -.45f, 0, 0, 0};        /* 4 hang mat tren (truoc -> sau), 3 hang mat duoi (sau -> truoc) */
+    for (int m = 0; m < C3_MUI; m++) { const float *M = m == 2 || m == 4 ? KEM : MU[S->tex % 6]; for (int i = 0; i < 3; i++) for (int j = 0; j < 7; j++) {
+        float a = ((m + i * .5f) / C3_MUI - .5f) * 1.84f, o[3], A = a * (.22f + .78f * G.mo), n[3] = {sinf(A) + (i - 1) * .30f, cosf(A), N[j] - .36f}; int tren = j < 4; c3_diem_du(S, &G, a, C[j], D[j] + (i == 1 ? tren ? j == 3 ? .02f : .075f : -.04f : 0), o); c3v *v = q->v + q->nv++; c3_nhin(v, o[0], o[1], o[2]); v->u = .05f + .19f * i; v->v = (m & 1 ? .06f : .54f) + .38f * C[j]; v->s = v->t = v->d = 0; v->f = f0; c3_chuanh(n);
+        float su = (n[0] * G.cy + n[2] * G.sy) * C3_NANG[0] + n[1] * C3_NANG[1] + (n[2] * G.cy - n[0] * G.sy) * C3_NANG[2], nen = tren ? .30f + .12f * n[1] : j == 6 ? .12f : .26f, nang = tren ? su > 0 ? su * .80f : 0 : j == 6 ? 0 : su > 0 ? su * .34f : 0, vach = i == 1 ? 1 : .76f;        /* mat duoi: nang xuyen qua vai */
+        for (int c = 0; c < 3; c++) { float x = (nen + c3_mau_nang[c] * nang) * M[2 - c] * vach * 13500; v->a[c] = v->n[c] = x > 16400 ? 16400 : x; } } }
+    c3_chieu_luoi(q, g0, C3_MUI * 21, h);
+#define C3_O4(a, b, c, d) { c3_tg(q, h, g0, a, b, c, V_DAC, 18, 18, 0, 1); c3_tg(q, h, g0, a, c, d, V_DAC, 18, 18, 0, 1); }
+    for (int m = 0; m < C3_MUI; m++) for (int i = 0; i < 2; i++) { int p = m * 21 + i * 7; for (int j = 0; j < 6; j++) if (j != 3) C3_O4(p + j, p + j + 7, p + j + 8, p + j + 1); C3_O4(p + 6, p + 13, p + 7, p); }
+#undef C3_O4
+}
+static void c3_day_du(void) {
+    for (int i = 0; i < c3_nds2; i++) { const c3vai *S = &c3_vai[c3_dsv[i]]; if (S->loai < 100 || S->tt != D_DU || S->xa > 70 || S->tex < 0) continue; const c3ddu G = c3_dang_du(S); float ro = (1 - c3_em(40, 70, S->xa)) * G.mo, w = fmaxf(.015f, .92f * S->xa / K.F);        /* mong nhat gan 2 diem anh: khong dut doan */
+        for (int b = -1; b < 2; b += 2) { float T[3] = {S->x + b * .34f * G.cy, S->y + .90f, S->z - b * .34f * G.sy}, o[3]; for (int k = 0; k < 4; k++) for (int e = 0; e < 2; e++) { c3_diem_du(S, &G, b * (.92f - k * .263f), e ? .82f : .14f, -.02f, o); c3_dai(T, o, w, w, .5f, .5f, T_KHOI, V_TRON, 1.0f, .97f, .88f, ro * .82f, ro * .70f); } } }
 }
 static int c3_ssh(const void *a, const void *b) { int i = *(const int *)a, j = *(const int *)b; float x = c3_h_[i].d, y = c3_h_[j].d; return x > y ? -1 : x < y ? 1 : i - j; }        /* cung do sau: giu thu tu (qsort moi may moi khac) */
 static void c3_hu_sd(void);      /* a8c.c */
 static void c3_hieu_ung(void) {
-    c3_nh_ = 0; c3_ve_bo(); c3_hu_sd(); for (int i = 0; i < c3_nhu; i++) { const c3hu *E = &c3_hu[i]; switch (E->loai) { case 1: c3_hu_tia(E); break; case 2: c3_hu_no(E); break; case 3: c3_hu_loe(E); break; case 4: c3_hu_vung(E); break; case 5: c3_hu_song(E); break; case 6: c3_hu_dan(E); break; case 7: c3_hu_phun(E); break; case 8: c3_hu_chieu(E); break; case 9: c3_hu_khoi(E); break; case 10: c3_dom(E->x, E->y, E->z, E->r, 0, T_SANG, V_CONG, (E->mau >> 16 & 255) / 170.0f, (E->mau >> 8 & 255) / 170.0f, (E->mau & 255) / 170.0f, .8f); break; } }
+    c3_nh_ = 0; c3_ve_bo(); c3_hu_sd(); c3_day_du(); for (int i = 0; i < c3_nhu; i++) { const c3hu *E = &c3_hu[i]; switch (E->loai) { case 1: c3_hu_tia(E); break; case 2: c3_hu_no(E); break; case 3: c3_hu_loe(E); break; case 4: c3_hu_vung(E); break; case 5: c3_hu_song(E); break; case 6: c3_hu_dan(E); break; case 7: c3_hu_phun(E); break; case 8: c3_hu_chieu(E); break; case 9: c3_hu_khoi(E); break; case 10: c3_dom(E->x, E->y, E->z, E->r, 0, T_SANG, V_CONG, (E->mau >> 16 & 255) / 170.0f, (E->mau >> 8 & 255) / 170.0f, (E->mau & 255) / 170.0f, .8f); break; } }
     if (!c3_nh_) return; static int *th; static int mt; if (mt < c3_nh_) { mt = c3_nh_ + 512; th = (int *)realloc(th, (size_t)mt * 4); } for (int i = 0; i < c3_nh_; i++) th[i] = i; qsort(th, (size_t)c3_nh_, 4, c3_ssh);
     c3kho *q = &c3_kho[0]; c3nhap *n = &c3_nh[0]; q->viec = c3_nv; q->mv += C3_DU; q->mt += C3_DU; for (int i = 0; i < c3_nh_; i++) { c3hat *h = &c3_h_[th[i]]; if (q->nv + 24 > q->mv) break; int g = q->nv; memcpy(q->v + g, h->v, sizeof h->v); q->nv += 4; c3_chieu_luoi(q, g, 4, n); int k = h->kieu & 7; c3_tg(q, n, g, 0, 1, 2, k, h->tex, h->kieu >> 3, 0, 1); c3_tg(q, n, g, 0, 2, 3, k, h->tex, h->kieu >> 3, 0, 1); } q->mv -= C3_DU; q->mt -= C3_DU;
 }

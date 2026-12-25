@@ -47,6 +47,7 @@ public final class AnhRong {
                 }
                 if (coBang) {
                     int[] x = (int[]) bang.get(k);
+                    giu(k, x);
                     if (x != null && !dongDung.isEmpty() && tuThe >= 0 && tuThe < x.length && x[tuThe] == x[0] && dongDung.containsKey(k)) {
                         f a = khungDong(k, dongDung, dongDungDu);
                         if (a != null) {
@@ -61,6 +62,62 @@ public final class AnhRong {
         } catch (Throwable t) {
         }
         return fx.b(ThuMuot.anh(p.c[tuThe], g));
+    }
+
+    /** ban 72: Integer ma mon -> long[] {lan giu gan nhat}. Hinh tu the (di, ngoi, gio tay...) cua mon dang thay tren man hinh: hoi ngay luc gap, 30 giay cham lai 1 lan
+     * de don() khong bo -> buoc di dau khong mat ao quan. CHI app: may Java it bo nho, o do chi ve tam hinh dung trong luc cho (tuThe) */
+    private static final Hashtable giuLuc = new Hashtable();
+    private static int laApp = -1;
+
+    private static void giu(Integer k, int[] x) {
+        if (laApp < 0) {
+            laApp = System.getProperty("j2n.app") != null ? 1 : 0;
+        }
+        if (x == null || laApp == 0) {
+            return;
+        }
+        long nay = System.currentTimeMillis();
+        long[] l = (long[]) giuLuc.get(k);
+        if (l == null) {
+            l = new long[1];
+            giuLuc.put(k, l);
+        } else if (nay - l[0] < 30000L && nay >= l[0]) {
+            return;
+        }
+        l[0] = nay;
+        for (int i = 0; i < x.length; i++) {
+            if (x[i] != 0 && (i == 0 || x[i] != x[i - 1])) {
+                hinh(x[i]);
+            }
+        }
+    }
+
+    /** ban 72: tu the a (tru nam 5) chua tai xong ma tu the dung da co: ve tam tu the dung */
+    static int tuThe(ld p, int a) {
+        try {
+            if (a <= 1 || a == 5 || bang.isEmpty() || !(p instanceof fa)) {
+                return a;
+            }
+            int[] x = (int[]) bang.get(new Integer(p.g));
+            if (x == null || a >= x.length || x[a] == 0 || x[a] == x[0] || co(hinh(x[a]))) {
+                return a;
+            }
+            return x[0] != 0 && co(hinh(x[0])) ? 0 : a;
+        } catch (Throwable t) {
+            return a;
+        }
+    }
+
+    private static long thieuLuc;
+    private static boolean thieu;
+
+    /** ban 72: app HD bao kho anh net cao het cho (qua nhieu canh, hao quang khac nhau tren man hinh) ; hoi 2 lan / giay. May Java: luon false */
+    private static boolean thieuCho(long nay) {
+        if (nay - thieuLuc > 500 || nay < thieuLuc) {
+            thieuLuc = nay;
+            thieu = "1".equals(System.getProperty("j2n.khodoi"));
+        }
+        return thieu;
     }
 
     /** ban 69: PetFx ghi ma hinh rong cua pet tien hoa (goi gon hon S_BANG) */
@@ -127,8 +184,11 @@ public final class AnhRong {
             }
             du[1] = 1;
         }
-        int n = d.length - 1;
-        f a = anhMa(d[1 + (int) ((nay / d[0]) % n)]);     // cung 1 dong ho cho moi mon: 2 lop (truoc / sau) cua 1 hao quang luon khop khung
+        int n = d.length - 1, v = (int) ((nay / d[0]) % n);
+        if (n >= 8 && thieuCho(nay)) {
+            v &= ~1;                            // ban 72: kho anh cua app dang het cho -> chi dung khung chan
+        }
+        f a = anhMa(d[1 + v]);     // cung 1 dong ho cho moi mon: 2 lop (truoc / sau) cua 1 hao quang luon khop khung
         if (!co(a)) {                           // khung bi don khoi bo nho: tai lai, trong luc cho ve nhu cu
             du[1] = 0;
             du[0] = 0;
@@ -276,6 +336,7 @@ public final class AnhRong {
             if (sub == S_BANG) {
                 if (d.readByte() != 0) {
                     bang.clear();
+                    giuLuc.clear();
                     quenCho();
                 }
                 int n = d.readShort();

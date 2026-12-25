@@ -2281,6 +2281,7 @@ public final class HdUi {
     }
 
     static void vePhan0(ld p, Graphics g, int a, int x, int y, int d) {
+        a = AnhRong.tuThe(p, a);                    // ban 72: hinh tu the chua tai xong thi ve tam hinh dung
         boolean hq = HaoQuang.la(p);                // ban 38: hao quang co khung cung chuyen dong + sao lap lanh
         boolean hqTet = ThuMuot.laHqTet(p);         // ban 60: hao quang duoi chan 12 khung (bo Tet) da du hieu ung -> ve nguyen ban, khong them sao / phap phong
         if (hqTet) {

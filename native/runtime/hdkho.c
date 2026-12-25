@@ -231,6 +231,22 @@ static int hd_room(size_t need, uint32_t tuoi) {
     return hd_bytes + hd_pend + need <= hd_budget;
 }
 
+/* ban 72: kho het cho ma moi hinh deu vua ve trong 2 giay (30 nguoi mac 30 canh 5S khac nhau) -> hinh moi cu phai ve tam ban goc, rat cham (3 - 12 khung / giay).
+ * Bao cho game (System.getProperty("j2n.khodoi") = "1"): canh / hao quang chi dung khung CHAN, bot nua bo nho. Het 10 giay thu lai du khung ; lai thieu
+ * ngay thi keo dai gap 4 (toi da 5 phut) de khong giat tung hoi. */
+static uint32_t hd_thieu_luc, hd_thieu_den, hd_thieu_dai = 300;
+static int hd_thieu_n;
+static void hd_thieu(void) {                    /* dang giu khoa */
+    if (hd_frame_no - hd_thieu_luc > 30) {
+        hd_thieu_luc = hd_frame_no;
+        hd_thieu_n = 0;
+    }
+    if (++hd_thieu_n < 12 || (int32_t)(hd_thieu_den - hd_frame_no) > 0) return;
+    hd_thieu_dai = hd_thieu_den && hd_frame_no - hd_thieu_den < 600 ? (hd_thieu_dai >= 2250 ? 9000 : hd_thieu_dai * 4) : 300;
+    hd_thieu_den = hd_frame_no + hd_thieu_dai;
+    hd_thieu_n = 0;
+}
+
 struct O_javax_microedition_lcdui_Image;
 static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq);
 
@@ -425,6 +441,7 @@ int gfx_hd_info(int what) {
     case 1: return (int)(hd_bytes >> 20);
     case 2: return hd_nready;
     case 3: return (int)(hd_budget >> 20);
+    case 13: return hd_thieu_den && (int32_t)(hd_thieu_den - hd_frame_no) > 0;
     default: return 0;
     }
 }

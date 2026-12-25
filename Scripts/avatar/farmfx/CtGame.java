@@ -50,6 +50,9 @@ public final class CtGame extends Canvas implements Runnable {
     CtNv banNv;
     /** loi moi dang hien trong sanh */
     int moiUid = -1;
+    /** loi moi hien len man tu luc nao (0 = chua hien) ; hai nut cua no */
+    private long moiHien;
+    final int[] m1 = new int[4], m2 = new int[4];
     String moiTen = "";
     private long moiT;
     // ---- bang ban be dang online
@@ -68,6 +71,8 @@ public final class CtGame extends Canvas implements Runnable {
     int hangKieu, hangCuon, hangMax, hX, hY;
     int[] hangId = new int[0], hangA = new int[0], hangB = new int[0];
     String[] hangTen = new String[0];
+    /** so cua minh trong bang dang xem: hang (0 = chua co), top 1, ha guc */
+    int[] hangToi = new int[3];
     // ---- nut chu (x y w h), ngon tay
     final int[] r1 = new int[4], r2 = new int[4], r3 = new int[4], r4 = new int[4], r5 = new int[4], r6 = new int[4], r7 = new int[4];
     boolean banDoTo, hoiThoat, xemTiep;
@@ -210,7 +215,10 @@ public final class CtGame extends Canvas implements Runnable {
             int uid = d.readInt();
             String ten = d.readUTF();
             if (o == null) {                                        // dang o cho khac trong game: hop Co / Khong cua game
-                main.a.a(ten + " mời bạn vào đội Chiến Trường Sinh Tồn. Vào chung?", new CtMoi(uid));
+                java.util.Vector v = new java.util.Vector();
+                v.addElement(new by(kf.o, new CtMoi(uid, true)));
+                v.addElement(new by(kf.p, new CtMoi(uid, false)));
+                main.a.a(ten + " mời bạn vào đội Chiến Trường Sinh Tồn. Vào chung?", v);
             } else {
                 o.moiTen = ten;
                 o.moiT = System.currentTimeMillis();
@@ -262,7 +270,7 @@ public final class CtGame extends Canvas implements Runnable {
             }
             case S_NHAY:
                 if (tr != null && tr.cho) {
-                    o.nhaHet();
+                    o.giuDi();
                     o.tatGo = true;
                     tr.nhay(d);
                 }
@@ -328,12 +336,17 @@ public final class CtGame extends Canvas implements Runnable {
                 for (int i = 0; i < 5; i++) {
                     k2[i] = d.readInt();
                 }
+                int[] m = {k2[4], k2[1], k2[2]};                    // dong "Bạn" cua dung bang nay: hang, top 1, ha guc
+                for (int i = 0; i < 3 && d.available() > 3; i++) {
+                    m[i] = d.readInt();
+                }
                 if (kieu == o.hangKieu) {
                     o.hangId = new int[0];
                     o.hangTen = ten;
                     o.hangA = a;
                     o.hangB = c;
                     o.hangId = id;
+                    o.hangToi = m;
                     o.hangCo = true;
                     o.tk = k2;
                 }
@@ -373,16 +386,22 @@ public final class CtGame extends Canvas implements Runnable {
             if (v == null || uid != banUid) {
                 v = new CtNv(1, 101);
             }
-            if (!giong(v.mac, m) && m.size() > 0) {                 // doi do: dung lai hinh
+            if (!giong(v.mac, m) && m.size() > 0) {                 // doi do: giu hinh cu toi khi do moi tai du roi dung lai
                 v.mac = m;
-                v.hinhLan = v.hinhDu = 0;
+                v.hinhLan = Math.min(v.hinhLan, 1);
+                v.hinhDu = 0;
+                v.hinhT = 0;
+                v.macTam = null;
+                v.vaoT = sanhT;
             }
             v.ten = ten.length() > 0 || v.ten.length() == 0 ? ten : v.ten;
             banUid = uid;
             banNv = v;
             banTT = tt;
-            CtLoa.ten((co & 2) != 0 ? 1 : 0, v.ten);
-            if (!coDoi) {
+            if (tran == null) {                                     // dang trong tran (vua dang nhap lai): so 0, 1 la nguoi khac trong tran
+                CtLoa.ten((co & 2) != 0 ? 1 : 0, v.ten);
+            }
+            if (!coDoi && tran == null) {
                 CtAm.keu(CtAm.THUONG, 70);
                 banMo = false;
                 moiUid = -1;
@@ -549,8 +568,14 @@ public final class CtGame extends Canvas implements Runnable {
             if (lk != loaKieu) {
                 loaKieu = lk;
                 CtLoa.vao(lk);
+                CtNv k = banNv;
                 if (lk == 0 && toiNv != null) {
                     CtLoa.ten(coDoi && !laChu ? 1 : 0, toiNv.ten);
+                    toiNv.hinhLan = toiNv.hinhDu = 0;
+                }
+                if (lk == 0 && k != null) {                         // o hinh cua may ve vua dung cho nguoi trong tran: nap lai hinh dong doi
+                    CtLoa.ten(laChu ? 1 : 0, k.ten);
+                    k.hinhLan = k.hinhDu = 0;
                 }
             }
             CtLoa.nhip(nay);
@@ -632,6 +657,7 @@ public final class CtGame extends Canvas implements Runnable {
         CtTran t = tran;
         if (CtLoa.rong(b.mcC) > 0 && !hangMo && !banMo && !banDoTo && (t != null ? t.kq == null || t.doi2 && !b.doc : coDoi)) {      // bang ket qua cua tran doi: van noi chuyen duoc
             int s = t == null ? 0 : t.cho ? 1 : 2;
+            CtLoa.choTen(s == 2 && b.bang && CtHud.nhanD > 0 ? b.dgX : -1, CtHud.nhanD);      // may tinh bang ngang: dang co cau nhan ngay duoi nut loa, ten nguoi dang noi nam duoi nua
             CtLoa.ve(g, b.micX(s), b.micY(s), b.mcC);
         }
         if (go.mo) {
@@ -686,6 +712,12 @@ public final class CtGame extends Canvas implements Runnable {
         if (moiUid >= 0 && (nay - moiT > 85000 || coDoi)) {
             moiUid = -1;
         }
+        if (!coMoi()) {
+            moiHien = 0;
+        } else if (moiHien == 0) {
+            moiHien = nay;
+            nhaHet();
+        }
         CtSanh.ve(g, this, b, toiNv, k, nay);
     }
 
@@ -696,13 +728,14 @@ public final class CtGame extends Canvas implements Runnable {
     private static java.util.Vector doMac() {
         java.util.Vector v = DxNguoi.chep(main.GameMidlet.i);
         macThieu = false;
-        int[][] md = {{10, 89}, {20, 88}, {30, 0}, {40, 4}, {50, 14}};
+        int[][] md = CtVe3.MAC_DINH;
         for (int i = 0; i < md.length; i++) {
             boolean co = false;
             for (int k = 0; k < v.size(); k++) {
                 ld p = fx.a(((hx) v.elementAt(k)).a);
-                macThieu |= p == null;
-                co |= p == null || p.j == md[i][0];
+                boolean chua = p == null || p.g < 0;                // may chu chua gui mo ta mon nay
+                macThieu |= chua;
+                co |= chua || p.j == md[i][0];
             }
             if (!co) {
                 v.addElement(new hx((short) md[i][1]));
@@ -727,6 +760,17 @@ public final class CtGame extends Canvas implements Runnable {
         return false;
     }
 
+    /** loi moi dang hien (o sanh, khong trong luc go chu): nam tren cung, nuot moi cham, moi phim */
+    boolean coMoi() {
+        return moiUid >= 0 && tran == null && !go.mo;
+    }
+
+    /** loi moi vua hien len: cham, phim dang bam do dang khong duoc tinh la tra loi */
+    private boolean moiVuaHien() {
+        long d = System.currentTimeMillis() - moiHien;
+        return moiHien == 0 || d >= 0 && d < 350;
+    }
+
     private void nhaHet() {
         vai[0] = vai[1] = V_KHONG;
         kLen = kXuong = kTrai = kPhai = kBan = kXoayT = kXoayP = false;
@@ -734,6 +778,20 @@ public final class CtGame extends Canvas implements Runnable {
         CtTran t = tran;
         if (t != null) {
             t.canX = t.canY = 0;
+            t.ban = t.giuCuu = false;
+        }
+    }
+
+    /** khu cho -> nhay du: ngon dang day can, dang xoay nguoi va phim huong dang giu thi giu nguyen, chi tha nut ban, cuu, nut nho */
+    private void giuDi() {
+        for (int k = 0; k < 2; k++) {
+            if (vai[k] == V_BAN || vai[k] == V_NUT || vai[k] == V_CUU || vai[k] == V_CUON) {
+                vai[k] = V_KHONG;
+            }
+        }
+        kBan = false;
+        CtTran t = tran;
+        if (t != null) {
             t.ban = t.giuCuu = false;
         }
     }
@@ -765,6 +823,10 @@ public final class CtGame extends Canvas implements Runnable {
             vai[k] = V_KHONG;
             return;
         }
+        if (coMoi()) {
+            vai[k] = moiVuaHien() ? V_KHONG : V_NUT;
+            return;
+        }
         if (nap && c != null && CtLoa.nhan(x, y)) {
             vai[k] = V_LOA;
             return;
@@ -779,11 +841,12 @@ public final class CtGame extends Canvas implements Runnable {
         if (hoiThoat || t.kq != null || banDoTo || nutNho(x, y) != 0 || !t.cho && VeBan.trong(x, y, c.dX, c.dY, c.dC, c.dC)) {
             return;
         }
-        if (!t.conSong()) {
+        boolean song = t.conSong();
+        if (!song && t.hoiLuc == 0) {                               // bi loai
             return;
         }
-        boolean du = t.t.tt == CtTran.T_DU, guc = t.dangGuc();
-        for (int i = 0; i < 2 && !t.cho; i++) {
+        boolean du = t.t.tt == CtTran.T_DU, guc = t.dangGuc();      // cho nhay du lai (khong con song): dat san ngon vao can duoc, khoi phai nhac tay dat lai
+        for (int i = 0; i < 2 && !t.cho && song; i++) {
             if (VeBan.trong(x, y, c.gX + i * (c.gW + c.gC), c.gY - 5, c.gW + c.gC, c.gH + 10)) {
                 if (!guc) {
                     t.doiTay(i);
@@ -791,7 +854,7 @@ public final class CtGame extends Canvas implements Runnable {
                 return;
             }
         }
-        if (t.sungDoi >= 0 && VeBan.trong(x, y, c.eX - 2, c.gY - 9, c.eW + 6, c.gH + 16)) {
+        if (song && t.sungDoi >= 0 && VeBan.trong(x, y, c.eX - 2, c.gY - 9, c.eW + 6, c.gH + 16)) {
             t.doiSung();
             return;
         }
@@ -800,7 +863,7 @@ public final class CtGame extends Canvas implements Runnable {
             t.giuCuu = true;
             return;
         }
-        if (!du && !guc) {
+        if (song && !du && !guc) {
             if (t.sung != CtTran.DAM && !t.cho && CtBo.trong(x, y, c.sX, c.sY, 29 * c.co / 100)) {
                 chieuBam = nay;
                 t.chieu(nay);
@@ -1006,10 +1069,10 @@ public final class CtGame extends Canvas implements Runnable {
             return;
         }
         if (t == null) {
-            if (moiUid >= 0) {
-                if (trongCa(k, x, y, r1)) {
+            if (coMoi()) {
+                if (trongCa(k, x, y, m1)) {
                     traLoiMoi(true);
-                } else if (trongCa(k, x, y, r2)) {
+                } else if (trongCa(k, x, y, m2)) {
                     traLoiMoi(false);
                 }
                 return;
@@ -1150,6 +1213,7 @@ public final class CtGame extends Canvas implements Runnable {
         doi(vao ? V_NHAN : V_TU_CHOI, moiUid);
         moiUid = -1;
         if (vao) {
+            hangMo = banMo = false;
             datKieu(1);
         }
         CtAm.keu(CtAm.NUT, 60);
@@ -1218,10 +1282,18 @@ public final class CtGame extends Canvas implements Runnable {
         CtTran t = tran;
         long nay = System.currentTimeMillis();
         n = n == -21 ? -6 : n == -22 ? -7 : n == -38 ? -1 : n == -39 ? -2 : n == 10 ? -5 : n;      // may khac hang: nhu main.a
+        if (coMoi()) {
+            if (on && !moiVuaHien()) {
+                if (n == -7 || n == -11 || n == 27) {
+                    traLoiMoi(false);
+                } else if (n == -5 || n == '5' || n == -6) {
+                    traLoiMoi(true);
+                }
+            }
+            return;
+        }
         if (on && (n == -7 || n == -11 || n == 27)) {               // phim mem phai / Back
-            if (moiUid >= 0 && t == null) {
-                traLoiMoi(false);
-            } else if (hangMo || banMo) {
+            if (hangMo || banMo) {
                 hangMo = banMo = false;
             } else if (t == null) {
                 dong();
@@ -1243,11 +1315,7 @@ public final class CtGame extends Canvas implements Runnable {
                 return;
             }
             boolean chon = n == -5 || n == '5' || n == 10, len = n == -1 || n == '2', xuong = n == -2 || n == '8', ngang = n == -3 || n == '4' || n == -4 || n == '6';
-            if (moiUid >= 0) {
-                if (chon || n == -6) {
-                    traLoiMoi(true);
-                }
-            } else if (hangMo) {
+            if (hangMo) {
                 hangCuon += xuong ? 38 : len ? -38 : 0;
                 if (ngang) {
                     moHang(1 - hangKieu);

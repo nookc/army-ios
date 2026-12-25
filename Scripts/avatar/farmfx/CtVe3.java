@@ -116,16 +116,24 @@ final class CtVe3 {
     }
 
     private static final int[] KHUNG = {0, 0, 0, 0, 0, 7, 8, 0, 1, 2, 5};
+    /** nguoi moi vao: cho hinh do toi da bao lau (ms), qua han thi mac tam do mac dinh - ve ngay thi chi thay cai dau troc lo lung ; du mo khi con cach dat bao nhieu m */
+    static final int CHO_HINH = 3000, MO_DU = 66;
 
     /** hinh cua mon nay (tu the khung) da tai ve chua (chua thi hoi may chu luon) */
     private static boolean du(ld p, int khung) {
         try {
-            if (!(p instanceof fa) || p.g < 2000) {
-                return true;                                        // hinh nam trong bo hinh chung cua game
+            if (p.g < 0) {
+                return false;                                       // moi la cho giu san (fx.a): may chu chua gui mo ta mon nay, chua biet hinh nao
+            }
+            if (!(p instanceof fa)) {
+                return true;
             }
             fa q = (fa) p;
             if (q.c == null || q.c.length == 0) {
                 return true;
+            }
+            if (p.g < 2000) {                                       // do co san: cat tu tam hinh lon chung cua game
+                return fx.c(fx.a[q.c[khung < q.c.length ? khung : 0]].b).d != -1;
             }
             return p.j == 5 ? AnhRong.canhMo(q, new int[1]) != null : AnhRong.co(AnhRong.lay(q, khung < q.c.length ? khung : 0, null));
         } catch (Throwable e) {
@@ -133,22 +141,52 @@ final class CtVe3 {
         }
     }
 
+    /** mon nay da co du moi tu the can dung chua (hoi may chu luon nhung hinh con thieu) */
+    private static boolean duMon(ld p) {
+        if (p == null || p.g < 0) {
+            return false;
+        }
+        boolean du = true;
+        for (int k = 0; k < KHUNG.length; k++) {
+            if (oCo(k, p.j) || k == 0 && p.j == 5) {
+                du &= du(p, KHUNG[k]);
+            }
+        }
+        return du;
+    }
+
     /** moi mon nguoi nay mac da tai du hinh chua */
     private static boolean duHet(Vector mac) {
         boolean du = true;
         for (int i = 0; i < mac.size(); i++) {
-            ld p = fx.a(((hx) mac.elementAt(i)).a);
-            if (p == null) {
-                du = false;
-                continue;
-            }
-            for (int k = 0; k < KHUNG.length; k++) {
-                if (oCo(k, p.j) || k == 0 && p.j == 5) {
-                    du &= du(p, KHUNG[k]);
-                }
-            }
+            du &= duMon(fx.a(((hx) mac.elementAt(i)).a));
         }
         return du;
+    }
+
+    /** lop do bat buoc -> mon mac dinh co san trong game: quan, ao, dau, mat, toc */
+    static final int[][] MAC_DINH = {{10, 89}, {20, 88}, {30, 0}, {40, 4}, {50, 14}};
+
+    /** mang cham, do chua toi: bo nhung mon chua co hinh, lop nao trong thi mac tam do mac dinh - khong thanh cai dau troc lo lung */
+    private static Vector tam(Vector mac, boolean dungYen) {
+        Vector r = new Vector();
+        boolean[] co = new boolean[MAC_DINH.length];
+        for (int i = 0; i < mac.size(); i++) {
+            ld p = fx.a(((hx) mac.elementAt(i)).a);
+            if (dungYen ? p == null || !du(p, 0) : !duMon(p)) {
+                continue;
+            }
+            r.addElement(mac.elementAt(i));
+            for (int k = 0; k < co.length; k++) {
+                co[k] |= p.j == MAC_DINH[k][0];
+            }
+        }
+        for (int k = 0; k < co.length; k++) {
+            if (!co[k]) {
+                r.addElement(new hx((short) MAC_DINH[k][1]));
+            }
+        }
+        return r;
     }
 
     /** canh: ve khung mo rong nhat (may ve tu vay 2 ben), chua tai du thi ve khung dang co */
@@ -217,13 +255,47 @@ final class CtVe3 {
         }
     }
 
-    /** moi khung toi da 1 nguoi: nguoi chua co hinh truoc, roi dung lai nguoi con thieu mon khi mon do da tai xong */
+    /** ban may Java: do de ve nguoi nay luc nay ; null = vua vao, hinh do chua toi thi khoan ve (toi da CHO_HINH, qua han thi mac tam) */
+    static Vector doVe(CtNv v, long nay) {
+        if (v.mac == null || v.hinhDu != 0) {
+            return v.mac;
+        }
+        if (v.macTam == null || Math.abs(nay - v.macTamT) > 700) {
+            v.macTamT = nay;
+            boolean du = true;
+            for (int i = 0; i < v.mac.size(); i++) {
+                ld p = fx.a(((hx) v.mac.elementAt(i)).a);
+                du &= p != null && du(p, 0);
+            }
+            if (du) {
+                v.hinhDu = 1;
+                v.macTam = null;
+                return v.mac;
+            }
+            if (nay >= v.vaoT && nay - v.vaoT < CHO_HINH) {
+                return null;
+            }
+            v.macTam = tam(v.mac, true);
+        }
+        return v.macTam;
+    }
+
+    /** moi khung toi da 1 nguoi: nguoi chua co hinh truoc (du mon moi hien, cho toi da CHO_HINH), roi dung lai nguoi con thieu mon khi mon do da tai xong */
     void lamHinh(Graphics g, CtNv[] ng, long nay) {
         int c = -1;
-        for (int i = 0; i < ng.length && c < 0; i++) {
-            if (ng[i].mac != null && ng[i].hinhLan == 0) {
-                c = i;
+        for (int i = 0; i < ng.length; i++) {
+            int k = (choKe + i) % ng.length;
+            CtNv v = ng[k];
+            if (v.mac == null || v.hinhLan != 0) {
+                continue;
             }
+            choKe = k + 1;                                          // moi khung chi hoi 1 nguoi dang cho
+            boolean du = duHet(v.mac);
+            if (du || v.loai == 100 || nay < v.vaoT || nay - v.vaoT > CHO_HINH) {
+                v.hinhDu = du ? 1 : 0;
+                c = k;
+            }
+            break;
         }
         for (int i = 0; i < ng.length && c < 0; i++) {
             int k = (hinhKe + i) % ng.length;
@@ -247,7 +319,7 @@ final class CtVe3 {
         hinhKe = c + 1;
         CtNv v = ng[c];
         try {
-            hinh(g, v.id, v.mac);
+            hinh(g, v.id, v.hinhDu > 0 || v.loai == 100 ? v.mac : tam(v.mac, false));
         } catch (Throwable e) {
             System.out.println("[Ct] hinh nguoi: " + e);
         }
@@ -257,6 +329,7 @@ final class CtVe3 {
     }
 
     long nhapNghi;
+    private int choKe;
 
     // ------------------------------------------------------------------ khung hinh
 
@@ -367,9 +440,16 @@ final class CtVe3 {
                 } else {
                     boolean du = v.tt == CtTran.T_DU, guc = v.tt == CtTran.T_GUC, tay = v.sung == CtTran.DAM, ng = !guc && (nay - v.banT < (tay ? 420 : 1300) && nay >= v.banT || minh && (t.ngam || t.ban));
                     float cao = du ? v.y - t.map.cao(v.x, v.z) : 0;
-                    int tt = du ? cao > 46 ? 4 : 3 : guc ? 6 : v.tt == CtTran.T_THUONG && t.het && !v.biLoai && t.kq != null ? 5 : v.tt;       // 6 = nam guc, bo (a5.c: D_GUC)
-                    float ban = (nay - v.banT) / (v.sung == 1 ? 180f : 130f);
-                    nguoi(v.id, v.loai, v.id, du || guc || tay || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, v.yaw, v.doc, du ? tt == 3 ? Math.max(0, (46 - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam && !tay ? .5f : 1);
+                    int tt = du ? cao > MO_DU ? 4 : 3 : guc ? 6 : v.tt == CtTran.T_THUONG && t.het && !v.biLoai && t.kq != null ? 5 : v.tt;       // 6 = nam guc, bo (a5.c: D_GUC)
+                    float ban = (nay - v.banT) / (v.sung == 1 ? 180f : 130f), huong = v.yaw;
+                    CtNv k = guc || du ? null : t.dangCuuAi(v, nay);
+                    if (k != null) {                                // 7 = quy cuu (a5.c: D_CUU), mat huong ve nguoi dang nam
+                        tt = 7;
+                        ng = false;
+                        tg = (nay - v.cuuBd) * .001f;
+                        huong = (float) CtNv.at2(k.x - v.x, k.z - v.z);
+                    }
+                    nguoi(v.id, v.loai, v.id, du || guc || tay || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, huong, v.doc, du ? tt == 3 ? Math.max(0, (MO_DU - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam && !tay ? .5f : 1);
                 }
                 v.moi = false;
                 ds[n++] = v;

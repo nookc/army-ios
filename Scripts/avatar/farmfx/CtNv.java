@@ -34,7 +34,14 @@ final class CtNv {
     /** da dua hinh vao may 3D may lan, lan toi vao luc nao */
     /** so lan da dung hinh cho may ve 3D (0 = chua co hinh) ; hinhDu: 1 = da dung voi du mon, 2 = dung lai lan cuoi (ban net cao) */
     int hinhLan, hinhDu;
-    long hinhT;
+    /** vaoT: nguoi nay hien ra o cho nay tu luc nao (cho tai du hinh do roi moi ve) */
+    long hinhT, vaoT = System.currentTimeMillis();
+    /** ban may Java: do mac tam (mon chua tai kip thay bang do mac dinh) va lan soat gan nhat */
+    Vector macTam;
+    long macTamT;
+    /** dang cuu ai (ma nguoi dang guc, -1 = khong), tu luc nao toi luc nao */
+    int cuuAi = -1;
+    long cuuBd, cuuDen;
     /** boss: don dang danh huong ve dau */
     float dx, dz;
 
@@ -126,12 +133,15 @@ final class CtNv {
         mac = mac1;
         doi = doi1;
         hinhLan = hinhDu = 0;
+        vaoT = System.currentTimeMillis();
+        macTam = null;
         ha = 0;
         noi = null;
         sung = CtTran.DAM;
         banT = trungT = -99999;
         hpHien = 1;
         biLoai = co = false;
+        cuuAi = -1;
         sx = -9999;
         xoaAnh();
     }

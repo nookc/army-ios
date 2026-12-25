@@ -66,12 +66,15 @@ final class CtSanh {
 
     static void ve(Graphics g, CtGame o, CtBo b, CtNv toi, CtNv ban, long nay) {
         int w = rong(b), x = b.doc ? 10 : b.w - Math.max(b.leP, 6) - w, y;
-        if (o.hangMo) {
-            hang(g, o, b, nay);
-            return;
-        }
-        if (o.banMo) {
-            banBe(g, o, b, nay);
+        if (o.hangMo || o.banMo) {
+            if (o.hangMo) {
+                hang(g, o, b, nay);
+            } else {
+                banBe(g, o, b, nay);
+            }
+            if (o.coMoi()) {
+                loiMoi(g, o, b);
+            }
             return;
         }
         boolean nho = nho(b), hai = o.kieu == 1 || o.coDoi, bo = boTieuDe(b, hai, o.doiBat);
@@ -137,15 +140,15 @@ final class CtSanh {
         if (nay - o.baoT < 3500 && o.bao != null && nay >= o.baoT) {
             CtHud.thanh(g, o.bao, b.doc ? b.w / 2 : Math.max(CtHinh.rong(o.bao, 0) / 2 + 16, (x - b.leT) / 2 + b.leT), b.h / 3, 0);
         }
-        if (o.moiUid >= 0) {
-            loiMoi(g, o, b);
-        }
         CtHinh.giua(g, "nho", 0, 28, b.xX, b.xY);
         if (CtVe3.co()) {
             CtHinh.giua(g, "nho", CtAm.bat ? 1 : 2, 28, b.aX, b.aY);
         }
         if (o.coDoi && b.cham) {
             CtHinh.giua(g, "nhom", 0, 28, b.chatX(0), b.chatY(0));
+        }
+        if (o.coMoi()) {
+            loiMoi(g, o, b);
         }
     }
 
@@ -212,8 +215,8 @@ final class CtSanh {
         g.drawRect(x, y, w - 1, h - 1);
         CtHinh.chu(g, CtHinh.gon(o.moiTen, 0, w - 20), x + w / 2, y + 9, 2, 2);
         CtHinh.chu(g, "mời bạn vào đội", x + w / 2, y + 26, 2, 0);
-        CtHud.nutChu(g, o.r1, x + 10, y + h - 38, w / 2 - 14, 28, "Vào đội", true, o.bam(o.r1));
-        CtHud.nutChu(g, o.r2, x + w / 2 + 4, y + h - 38, w / 2 - 14, 28, "Để sau", false, o.bam(o.r2));
+        CtHud.nutChu(g, o.m1, x + 10, y + h - 38, w / 2 - 14, 28, "Vào đội", true, o.bam(o.m1));
+        CtHud.nutChu(g, o.m2, x + w / 2 + 4, y + h - 38, w / 2 - 14, 28, "Để sau", false, o.bam(o.m2));
     }
 
     /** bang ban be: dong dau tien nam o banY, cao banH, moi dong BAN_CAO */
@@ -300,6 +303,9 @@ final class CtSanh {
         if (n == 0) {
             CtHinh.chu(g, o.hangCo ? "Chưa có ai" : "Đang tải...", x + w / 2, y0 + 20, 2, 0);
         }
-        CtHinh.chu(g, "Bạn: " + (o.tk[4] > 0 ? "hạng " + o.tk[4] + ", " : "") + o.tk[1] + " lần Top 1, " + o.tk[2] + " hạ gục", x + w / 2, y + h - 21, 2, 2);
+        if (o.hangCo) {
+            int[] k = o.hangToi;
+            CtHinh.chu(g, "Bạn: " + (k[0] > 0 ? "hạng " + k[0] + ", " : "") + k[1] + " lần Top 1, " + k[2] + " hạ gục", x + w / 2, y + h - 21, 2, 2);
+        }
     }
 }

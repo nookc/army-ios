@@ -181,7 +181,7 @@ final class CtVe2 {
                     continue;
                 }
                 int a = mx(v.x), b = my(v.z, 0);
-                if (a < x - 120 || a > x + w + 120 || b < y - 120 || b > y + h + 160) {
+                if (a < x - 120 || a > x + w + 120 || b < y - 120 || b > y + h + (v.tt == CtTran.T_DU ? 460 : 160)) {      // dang treo du: chan bong o xa phia duoi man, nguoi van o giua man
                     continue;
                 }
                 int k = n++;
@@ -304,10 +304,17 @@ final class CtVe2 {
         }
     }
 
+    private static final int[] MAU_DU = {0xB8322A, 0x2F62A8, 0xD67A22, 0x3F7D46, 0xC79A2C, 0x5C4590};
+
     private void nguoi(Graphics g, CtTran t, CtNv v, long nay) {
         int sx = mx(v.x), sy = my(v.z, 0), len = 0;
         if (v.tt == CtTran.T_CHET) {
             CtHinh.giua(g, "dau", 1, 16, sx, sy - 6 - (int) Math.min(18, (nay - v.ttT) / 60));
+            return;
+        }
+        java.util.Vector mac = v == t.t ? v.mac : CtVe3.doVe(v, nay);
+        if (mac == null) {                                           // vua vao, hinh do chua tai du: khoan ve (khong thi chi thay cai dau)
+            v.sx = -9999;
             return;
         }
         v.sx = sx;
@@ -328,8 +335,8 @@ final class CtVe2 {
         }
         int huong = Math.sin(v.yaw) < 0 ? 2 : 0;
         if (guc) {                                                   // guc: nam sap, nhich theo buoc bo
-            if (v.mac != null) {
-                than(g, v.mac, KHUNG_GUC, sx, sy + (nay - v.hinhT < 160 ? (int) (nay / 180 & 1) : 0), huong);
+            if (mac != null) {
+                than(g, mac, KHUNG_GUC, sx, sy + (nay - v.hinhT < 160 ? (int) (nay / 180 & 1) : 0), huong);
             }
             if (v == t.t || t.cungDoi(v)) {
                 CtHinh.giua(g, "dau2", 2, 16, sx, sy - 32 - (int) (nay / 260 & 1));
@@ -344,28 +351,41 @@ final class CtVe2 {
             sy -= (int) (Math.cos(v.yaw) * q * .8);
         }
         int khung = du ? 0 : dangDam ? 7 : nay - v.hinhT < 160 ? 1 + (int) ((nay / 120 + v.id) & 1) : 0;
+        CtNv cuu = du ? null : t.dangCuuAi(v, nay);
+        if (cuu != null) {                                           // dang cuu: quay ve nguoi nam, cui xuong, hai tay an tung nhip, cat sung
+            int nhip = (int) (nay / 210 & 1);
+            huong = cuu.x < v.x ? 2 : 0;
+            khung = nhip == 0 ? 7 : 0;
+            sy += 2 + nhip;
+        }
         if (v.tt == CtTran.T_LAN && nay - v.ttT < 500) {
             int k = (int) (nay - v.ttT);
             sy -= (k < 250 ? k : 500 - k) / 16;
             huong = (k / 125 & 1) == 0 ? huong : 2 - huong;
         }
         boolean sau = Math.cos(v.yaw) > .35;                         // quay len tren: sung nam sau lung nguoi
-        if (!du && sau) {
+        if (!du && sau && cuu == null) {
             veSung(g, v, sx, sy, nay);
         }
         if (du) {
-            g.setColor(0xD8452A);
-            g.fillArc(sx - 26, sy - 86, 52, 44, 0, 180);
-            g.setColor(0xF2C230);
-            g.fillArc(sx - 13, sy - 86, 26, 44, 0, 180);
+            int m = MAU_DU[v.id % MAU_DU.length];                     // tan du soc nhu ban app, day cham vao hai vai
             g.setColor(0xE8E0D0);
-            g.drawLine(sx - 25, sy - 64, sx, sy - 30);
-            g.drawLine(sx + 25, sy - 64, sx, sy - 30);
+            for (int i = -2; i < 3; i++) {
+                if (i != 0) {
+                    g.drawLine(sx + i * 12 + (i < 0 ? -1 : 1), sy - 65, sx + (i < 0 ? -7 : 7), sy - 18);
+                }
+            }
+            g.setColor(m);
+            g.fillArc(sx - 26, sy - 86, 52, 44, 0, 180);
+            g.setColor(0xE9DFC6);
+            g.fillArc(sx - 17, sy - 86, 34, 44, 0, 180);
+            g.setColor(m);
+            g.fillArc(sx - 7, sy - 86, 14, 44, 0, 180);
         }
-        if (v.mac != null) {
-            than(g, v.mac, khung, sx, sy, huong);
+        if (mac != null) {
+            than(g, mac, khung, sx, sy, huong);
         }
-        if (!du && !sau) {
+        if (!du && !sau && cuu == null) {
             veSung(g, v, sx, sy, nay);
         }
         if (dangDam && dam < 150) {                                  // nam dam: ba net gio ngan theo huong dam
@@ -618,8 +638,9 @@ final class CtVe2 {
             int x = cx + (i == 0 ? -c : c);
             sanhX[i] = x;
             CtHinh.mo(g, x - 30, y - 58, 60, 64, 0x70101820);
-            if (v != null && v.mac != null) {
-                than(g, v.mac, 0, x, y, i == 0 ? 0 : 2);
+            java.util.Vector mac = v == null ? null : i == 0 ? v.mac : CtVe3.doVe(v, nay);
+            if (mac != null) {
+                than(g, mac, 0, x, y, i == 0 ? 0 : 2);
             }
         }
     }

@@ -29,6 +29,9 @@ public final class Sys {
         if (key.equals("j2n.3d")) {
             return "1";                             // ban 72: co may ve 3D (Graphics.drawRGB voi off = 0x43543344)
         }
+        if (key.equals("j2n.khodoi")) {
+            return Disp.hdTin(13) != 0 ? "1" : null;    // ban 72: kho anh net cao dang het cho -> game dung nua so khung cua canh, hao quang
+        }
         if (key.equals("avt.mic")) {
             int k = LoaMic.kn();                    // ban 72: loa mic (Connector.open("avtmic:")): 1 nghe, 3 nghe + noi
             return k > 0 ? String.valueOf(k) : null;

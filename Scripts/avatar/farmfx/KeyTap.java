@@ -478,14 +478,62 @@ public final class KeyTap {
         return dp.d >= 300 * gy.Y ? 48 : 0;
     }
 
+    /** ban 72 (PatchHoSo72): ruong do (fz) va dang mac (e) tu them "ao ", "quan "... truoc ten mon ; ten mon moi da co san chu do -> bo chu trong ten, khong lap "ao Ao Long Van" */
+    public static String tenRuong(ld p) {
+        return boLoai(p, p.j == 20 ? kf.aC : p.j == 10 ? kf.aB : null);
+    }
+
+    public static String tenMac(ld p) {
+        return boLoai(p, p.j == 20 ? kf.aC : p.j == 10 ? kf.aB : p.j == 40 ? kf.aE : p.j == 50 ? kf.aD : null);
+    }
+
+    private static String boLoai(ld p, String loai) {
+        String t = fx.a(p);
+        try {
+            String w = loai == null ? "" : loai.trim();
+            if (w.length() > 0 && t.length() > w.length() + 1 && t.charAt(w.length()) == ' ' && t.substring(0, w.length()).toLowerCase().equals(w.toLowerCase())) {
+                return t.substring(w.length() + 1);
+            }
+        } catch (Throwable e) {
+        }
+        return t;
+    }
+
+    private static int themCao;
+
+    /** ban 72 (PatchHoSo72): fj.a goi thay hn.a(Graphics, x, y, boolean). Nguoi mac do cao hon cho trong tren dau (canh 5S co bieu tuong) thi ha nguoi, thu, chu xuong them */
+    public static void veNguoiHoSo(hn h, javax.microedition.lcdui.Graphics g, int x, int y, boolean b) {
+        int cao = 0;
+        try {
+            for (int i = 0; i < h.e.size(); i++) {
+                ld p = fx.a(((hx) h.e.elementAt(i)).a);
+                if (p instanceof fa && p.g >= 2000 && ((fa) p).e != null && ((fa) p).e.length > 0) {
+                    cao = Math.max(cao, -((fa) p).e[0]);
+                }
+            }
+        } catch (Throwable e) {
+        }
+        int san = 37 + haHoSo();                                               // tu chan len mep tren khung khi chua ha them
+        boolean hd = HdUi.hd();
+        themCao = Math.max(0, Math.min(dp.d >= (hd ? 180 : 210) * gy.Y ? 42 : dp.d >= 180 * gy.Y ? 18 : 8, cao + 2 - san));       // app man ngang: duoi 6 dong chu con trong hon 42 diem
+        int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight(), len = hd ? 24 * gy.Y : 0;
+        if (len > 0) {
+            g.setClip(cx, cy - len, cw, ch + len);                             // ngon canh trum len dai tieu de cua khung, khong bi cat ngang
+        }
+        h.a(g, x, yNguoi() * gy.Y, b);
+        if (len > 0) {
+            g.setClip(cx, cy, cw, ch);
+        }
+    }
+
     /** cho dat chan nguoi (goc 37) */
     public static int yNguoi() {
-        return 37 + haHoSo();
+        return 37 + haHoSo() + themCao;
     }
 
     /** dong chu dau tien (goc 40) */
     public static int yChu() {
-        return 40 + haHoSo();
+        return 40 + haHoSo() + themCao;
     }
 
     /** fj.a: thu CUOI ve theo kieu thu cung thi de kin nguoi, bi cat ngang -> ve hinh con thu vua 1 o ben canh. Thu cung thuong: nhu goc */

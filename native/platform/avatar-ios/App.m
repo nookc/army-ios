@@ -651,9 +651,9 @@ static void ios_kb_hook(int show, int area);
     j2n_set_hd_k(gHdK);
     j2n_set_hd_anh(1);
     {
-        /* han muc bo nho kho anh net cao theo RAM may: 1/16 RAM, 96..320 MB */
-        long long mb = (long long)(NSProcessInfo.processInfo.physicalMemory / 16 / (1024 * 1024));
-        j2n_set_hd_budget((int)MAX(96, MIN(320, mb)));
+        /* han muc bo nho kho anh net cao theo RAM may: 1/13 RAM, 96..448 MB (ban 72: canh 5S 16 khung) */
+        long long mb = (long long)(NSProcessInfo.processInfo.physicalMemory / 13 / (1024 * 1024));
+        j2n_set_hd_budget((int)MAX(96, MIN(448, mb)));
     }
     plat_log([[NSString stringWithFormat:@"[app] vao game HD: man %dx%d net x%d (tran man %.0fx%.0f diem)",
                gW, gH, gHdK, sw, sh] UTF8String]);

@@ -455,12 +455,12 @@ public final class MainActivity extends Activity {
         Native.setHd("FishGame", 2);
         Native.setHdK(hdK);
         Native.setHdAnh(true);
-        // han muc bo nho kho anh net cao theo RAM may: 1/16 RAM, 96..320 MB
+        // han muc bo nho kho anh net cao theo RAM may: 1/13 RAM, 96..448 MB (ban 72: canh 5S 16 khung)
         int kho = 192;
         try {
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
             ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
-            kho = (int) Math.max(96, Math.min(320, mi.totalMem / 16 / (1024 * 1024)));
+            kho = (int) Math.max(96, Math.min(448, mi.totalMem / 13 / (1024 * 1024)));
         } catch (Throwable e) {
         }
         Native.setHdKho(kho);

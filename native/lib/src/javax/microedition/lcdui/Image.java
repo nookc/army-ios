@@ -219,6 +219,9 @@ public class Image {
         int d = heSoHd(data, off, len);
         if (d > 1 && i.w % d == 0 && i.h % d == 0) {
             i.hd = d;           // anh HD cua may chu (x2): kich thuoc logic = diem anh / d, ve net o man net cao
+            if (minHd(data, off, len)) {
+                i.smooth = 2;   // ban 72: hinh ve min (canh, hao quang): phong to bang bo loc min o moi khung, van co khoi noi va bong (chi smooth = 1 moi tat)
+            }
         }
         if (j2n.Disp.hdK() > 1) {
             // May HD: anh nay co ban ve lai trong bo thay the (hdx/) -> dung ban do. Rong logic phai khop anh goc (cao duoc
@@ -265,6 +268,25 @@ public class Image {
             p += 12 + n;
         }
         return 0;
+    }
+
+    /** ban 72: chunk "apHd" cua may chu lan 289+ co byte thu hai = 2 -> hinh ve min */
+    static boolean minHd(byte[] b, int off, int len) {
+        int p = off + 8, het = off + len;
+        for (int k = 0; k < 8 && p + 8 <= het; k++) {
+            int n = ((b[p] & 0xFF) << 24) | ((b[p + 1] & 0xFF) << 16) | ((b[p + 2] & 0xFF) << 8) | (b[p + 3] & 0xFF);
+            if (n < 0 || p + 12 + n > het) {
+                return false;
+            }
+            if (b[p + 4] == 'a' && b[p + 5] == 'p' && b[p + 6] == 'H' && b[p + 7] == 'd') {
+                return n >= 2 && b[p + 9] == 2;
+            }
+            if (b[p + 4] == 'I' && b[p + 5] == 'D' && b[p + 6] == 'A' && b[p + 7] == 'T') {
+                return false;
+            }
+            p += 12 + n;
+        }
+        return false;
     }
 
     /* C tao doi tuong qua ham nay */

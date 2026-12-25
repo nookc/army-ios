@@ -372,6 +372,18 @@ public final class NgoiNgang {
         boG.fillRect(0, 0, w, h);
         p.a(boG, 0, (BW / 2) * s, (BH - 8) * s, 0);
         bo.getRGB(boPx, 0, w, 0, 0, w, h);
+        // ban 72: ve lan 2 tren nen xanh la; diem khac nhau giua 2 nen = diem mo (lua, tan sang, vien mem) -> bo, khong de mau nen hong tim lot vao mau than
+        boG.setColor(0x00FF00);
+        boG.fillRect(0, 0, w, h);
+        p.a(boG, 0, (BW / 2) * s, (BH - 8) * s, 0);
+        int[] px2 = new int[w * h];
+        bo.getRGB(px2, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px2.length; i++) {
+            int c = boPx[i], e = px2[i], dr = ((c >> 16) & 255) - ((e >> 16) & 255), dg = ((c >> 8) & 255) - ((e >> 8) & 255), db = (c & 255) - (e & 255);
+            if ((dr < 0 ? -dr : dr) + (dg < 0 ? -dg : dg) + (db < 0 ? -db : db) > 36) {
+                boPx[i] = 0xFF00FF;
+            }
+        }
         int y0 = -1, y1 = -1;
         for (int i = 0; i < boPx.length; i++) {
             if (!nenBo(boPx[i])) {
