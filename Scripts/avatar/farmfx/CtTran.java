@@ -929,7 +929,7 @@ final class CtTran {
         }
         wn = gan(wn, ngam && conSong() ? 1 : 0, dt * 10);
         boolean chet = v.tt == T_CHET;
-        float l = du ? 8.6f : chet ? 5.4f : (doc_ ? 5.0f : 5.7f) - 2.4f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.25f) - .30f * wn, len = du ? 1.9f : chet ? 1.2f : (doc_ ? 1.92f : 1.80f) - .05f * wn, p = pitch + giat * .012f;
+        float l = du ? 8.6f : chet ? 5.4f : (doc_ ? 5.0f : 6.4f) - 2.4f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.25f) - .30f * wn, len = du ? 1.9f : chet ? 1.2f : (doc_ ? 1.92f : 1.80f) - .05f * wn, p = pitch + giat * .012f;
         if (chet) {
             yawD += dt * .22f;
             p = Math.min(p, -.60f);                                 // nhin tu tren cao: da, bui canh ben khong che mat nguoi dang nam

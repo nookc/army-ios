@@ -369,7 +369,7 @@ final class CtVe3 {
                     float cao = du ? v.y - t.map.cao(v.x, v.z) : 0;
                     int tt = du ? cao > 46 ? 4 : 3 : v.tt == CtTran.T_THUONG && t.het && !v.biLoai && t.kq != null ? 5 : v.tt;
                     float ban = (nay - v.banT) / (v.sung == 1 ? 180f : 130f);
-                    nguoi(v.id, v.loai, v.id, du || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, v.yaw, v.doc, du ? tt == 3 ? Math.max(0, (46 - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, ng && !du ? 1 : 0);
+                    nguoi(v.id, v.loai, v.id, du || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, v.yaw, v.doc, du ? tt == 3 ? Math.max(0, (46 - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam ? .5f : 1);
                 }
                 v.moi = false;
                 ds[n++] = v;
