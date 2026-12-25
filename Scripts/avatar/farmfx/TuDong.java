@@ -67,7 +67,7 @@ public final class TuDong implements ii {
             return;
         }
         try {
-            if (sub >= CtGame.C_VAO && sub <= CtGame.C_HANG) {     // ban 72: Dao San Boss
+            if (sub >= CtGame.C_VAO && sub <= CtGame.S_MO) {       // ban 72: Chien Truong Sinh Ton
                 CtGame.tin(sub, d);
             } else if (sub == S_CAI_DAT) {
                 int t = d.readByte();

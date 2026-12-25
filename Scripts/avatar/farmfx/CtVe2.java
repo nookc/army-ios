@@ -4,7 +4,7 @@ import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
 /**
- * Dao San Boss tren MAY JAVA (jar, khong co may ve 3D): nhin tu tren xuong 53 do, bac o tren. Nen dao, cay, nha, boss, sung la hinh dung san tu chinh mo hinh
+ * Chien Truong Sinh Ton tren MAY JAVA (jar, khong co may ve 3D): nhin tu tren xuong 53 do, bac o tren. Nen dao, cay, nha, boss, sung la hinh dung san tu chinh mo hinh
  * 3D cua app (8 diem / met, chieu doc x 0,8 ; do cao x 0,6) ; nguoi choi la nhan vat that cua game.
  */
 final class CtVe2 {
@@ -148,7 +148,7 @@ final class CtVe2 {
             t.nhinDuoi = h * .42f / 6.4f + 1.5f;
             float hm = m.tt == CtTran.T_DU ? cao(m.x, m.y, m.z) : 0;
             camX = (int) (m.x * 8) - w / 2;
-            camY = (int) ((640 - m.z) * 6.4f - Math.min(hm, 20) * 4.8f) - h * 58 / 100;
+            camY = (int) ((640 - m.z) * 6.4f - Math.max(Math.min(hm, 20) * 4.8f, Math.min(hm, 60) * 4.8f - h * .58f + 104)) - h * 58 / 100;      // man thap: van thay nguoi + du
             camX = camX < 0 ? 0 : camX > DAI - w ? DAI - w : camX;
             camY = camY < 0 ? 0 : camY > CAO - h ? CAO - h : camY;
             veNen(g, nay);
@@ -266,6 +266,7 @@ final class CtVe2 {
     // ------------------------------------------------------------------ nguoi choi
 
     static void than(Graphics g, Vector mac, int khung, int x, int y, int huong) {
+        CtNv.xep(mac);
         for (int i = 0; i < mac.size(); i++) {
             ld p = fx.a(((hx) mac.elementAt(i)).a);
             if (p != null && (p.j == 5 || p.j >= 10 && p.j <= 60)) {
@@ -553,7 +554,7 @@ final class CtVe2 {
                 g.drawRegion(vat, vX[v], vY[v], vW[v], vH[v], 0, a, c, 0);
             }
         }
-        if (toi.mac != null) {
+        if (toi.mac != null && b.h >= 240) {                       // man 176 x 220: khong du cho dung nguoi
             int x = b.doc ? b.w / 2 : b.w / 4, y = b.doc ? b.h * 52 / 100 : b.h * 66 / 100;
             CtHinh.mo(g, x - 34, y - 62, 68, 74, 0x70101820);
             than(g, toi.mac, 0, x, y, 0);

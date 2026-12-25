@@ -1,6 +1,6 @@
 import java.util.Vector;
 
-/** Dao San Boss: 1 nguoi choi hoac 1 boss. Giu vai anh chup gan nhat cua may chu, noi suy ra cho dung luc ve (tre 130 ms) nen di chuyen muot. */
+/** Chien Truong Sinh Ton: 1 nguoi choi hoac 1 boss. Giu vai anh chup gan nhat cua may chu, noi suy ra cho dung luc ve (tre 130 ms) nen di chuyen muot. */
 final class CtNv {
     private static final int N = 6;
     final int id;
@@ -27,7 +27,8 @@ final class CtNv {
     int sx = -9999, sy;
     float xa = 9999;
     /** da dua hinh vao may 3D may lan, lan toi vao luc nao */
-    int hinhLan;
+    /** so lan da dung hinh cho may ve 3D (0 = chua co hinh) ; hinhDu: 1 = da dung voi du mon, 2 = dung lai lan cuoi (ban net cao) */
+    int hinhLan, hinhDu;
     long hinhT;
     /** boss: don dang danh huong ve dau */
     float dx, dz;
@@ -49,6 +50,22 @@ final class CtNv {
 
     float cao() {
         return boss ? CtTran.CAO[loai - 2] : 1.55f;
+    }
+
+    /** atan2 (CLDC 1.1 khong co Math.atan2: may Java dung chuan se bao thieu ham) ; sai toi da 0,0003 rad */
+    static double at2(double y, double x) {
+        double a = Math.abs(x), b = Math.abs(y);
+        if (a < 1e-12 && b < 1e-12) {
+            return 0;
+        }
+        double k = Math.min(a, b) / Math.max(a, b), s = k * k, r = ((-.0464964749 * s + .15931422) * s - .327622764) * s * k + k;
+        if (b > a) {
+            r = 1.5707963267948966 - r;
+        }
+        if (x < 0) {
+            r = Math.PI - r;
+        }
+        return y < 0 ? -r : r;
     }
 
     static float goc(float a) {
@@ -134,5 +151,25 @@ final class CtNv {
             tt = tt1;
             ttT = nay;
         }
+    }
+
+    /** xep do mac theo lop (quan, ao, dau, mat, toc, mu...): may chu / game gui theo thu tu luc mac, ve sai thu tu thi da dau de len toc */
+    static void xep(java.util.Vector mac) {
+        for (int i = 1; i < mac.size(); i++) {
+            Object o = mac.elementAt(i);
+            int j = lop(o), k = i;
+            while (k > 0 && lop(mac.elementAt(k - 1)) > j) {
+                mac.setElementAt(mac.elementAt(k - 1), k);
+                k--;
+            }
+            if (k != i) {
+                mac.setElementAt(o, k);
+            }
+        }
+    }
+
+    private static int lop(Object o) {
+        ld p = fx.a(((hx) o).a);
+        return p == null ? 999 : p.j;
     }
 }

@@ -3,7 +3,7 @@ import java.io.DataInputStream;
 import java.io.InputStream;
 
 /**
- * Dao San Boss: ban do dung CHUNG cho may chu va app (cung 1 tep nguon, chi khac dong package). Do cao dat, vat can (cay, da, nha...),
+ * Chien Truong Sinh Ton: ban do dung CHUNG cho may chu va app (cung 1 tep nguon, chi khac dong package). Do cao dat, vat can (cay, da, nha...),
  * day nguoi ra khoi vat can, ban tia tim cho cham dau tien. Don vi met, dao 640 x 640. Chi dung API CLDC 1.1.
  */
 public final class BanDo3D {
@@ -12,16 +12,20 @@ public final class BanDo3D {
     /** cac hinh can cua tung loai vat (thu tu ten_vat.py): moi hinh 6 so: 0 tron / 1 hop, ox, oz, hx (ban kinh), hz, cao */
     private static final float[][] CAN = {
         {0, 0, 0, .32f, 0, 6}, {0, 0, 0, .30f, 0, 5.5f}, {0, 0, 0, .55f, 0, 10}, {0, 0, 0, .30f, 0, 8}, {0, 0, 0, .24f, 0, 7}, {0, 0, 0, .30f, 0, 3.4f}, {}, {0, 0, 0, .62f, 0, .7f}, {0, 0, 0, 1.75f, 0, 2.0f}, {0, 0, 0, 4.1f, 0, 5.2f},
-        {1, 0, 0, 3.75f, 4.55f, 5}, {1, 0, 0, 4.3f, 4.0f, 7.2f}, {1, 0, 0, 2.05f, 2.35f, 3}, {1, -8, 0, .2f, 12, 5.4f, 1, 8, 0, .2f, 12, 5.4f, 1, -5.6f, 12, 2.4f, .2f, 5.4f, 1, 5.6f, 12, 2.4f, .2f, 5.4f, 1, -5.6f, -12, 2.4f, .2f, 5.4f, 1, 5.6f, -12, 2.4f, .2f, 5.4f, 1, -5.6f, -6.2f, .8f, 1.6f, 1.6f, 1, 5.2f, 7, .9f, 1.7f, 1.6f},
+        {1, 0, 0, 3.75f, 4.55f, 5}, {1, 0, 0, 4.3f, 4.0f, 7.2f}, {1, 0, 0, 2.05f, 2.35f, 3}, {1, -8, 0, .2f, 12, 5.4f, 1, 8, 0, .2f, 12, 5.4f, 1, -5.6f, 12, 2.4f, .2f, 5.4f, 1, 5.6f, 12, 2.4f, .2f, 5.4f, 1, -5.6f, -12, 2.4f, .2f, 5.4f, 1, 5.6f, -12, 2.4f, .2f, 5.4f, 1, -5.6f, -6.2f, .8f, 1.6f, 1.6f, 1, -5.6f, -6.2f, .75f, .75f, 3.1f, 1, 5.2f, 7, .9f, 1.7f, 1.6f},
         {0, -1.25f, -1.25f, .16f, 0, 7, 0, 1.25f, -1.25f, .16f, 0, 7, 0, -1.25f, 1.25f, .16f, 0, 7, 0, 1.25f, 1.25f, .16f, 0, 7}, {1, 0, 0, 3.1f, 1.28f, 2.65f}, {1, 0, 0, .63f, .63f, 1.24f}, {0, 0, 0, .33f, 0, .92f}, {1, 0, 0, 1.55f, .30f, .92f}, {1, 0, 0, 1.55f, .12f, 1.1f}, {1, 0, 0, 2.05f, .26f, 1.95f},
         {1, 0, 0, 1.15f, 3.1f, 2.4f}, {0, 0, 0, .72f, 0, 3.6f}, {1, -2.2f, 0, .78f, .78f, 5, 1, 2.2f, 0, .78f, .78f, 5}, {1, 0, 0, 17, 17, 1.75f, 1, 0, 0, 15.2f, 15.2f, 3.5f, 1, 0, 0, 13.5f, 13.5f, 5.25f, 1, 0, 0, 11.8f, 11.8f, 7, 1, 0, 0, 10, 10, 8.75f, 1, 0, 0, 8.3f, 8.3f, 10.5f, 1, 0, 0, 6.6f, 6.6f, 12.2f, 1, 0, 0, 4.8f, 4.8f, 14, 1, 0, 0, 3.1f, 3.1f, 15.7f},
         {1, 0, 0, .46f, .14f, 1.2f}, {1, -4.3f, 0, .32f, 8.5f, 4.4f, 1, 4.3f, 0, .32f, 8.5f, 3.6f, 1, -2.95f, -8.2f, 1.65f, .35f, 5.6f, 1, 2.95f, -8.2f, 1.65f, .35f, 5.6f, 1, 0, 8.2f, 4.6f, .35f, 3}, {}, {1, 0, 0, 1.0f, 3.0f, 1.0f}, {1, 0, 0, 1.5f, 1.8f, 1.8f}, {0, 0, 0, 1.2f, 0, 2.4f}, {0, 0, 0, .6f, 0, 2}, {0, 0, 0, .10f, 0, 4.5f}, {}};
     static final int CAU = 27;
     public boolean ok;
+    /** true = tia() bo qua than cay (may nhin: than cay chan giua da khong ve) */
+    public boolean boCay;
     private final short[] h = new short[N * N];
     int nv;
     private byte[] loai;
-    private float[] vx, vz, co, si, tl;
+    private float[] vx, vz, vy, co, si, tl;
+    /** da nho, vua, to: ban kinh + cao cua hinh goc (canh.bin) - tren suon doc may ve ha da xuong cho day khong ho, vat can phai ha theo */
+    private static final float[] DA_R = {.8466f, 2.1284f, 4.7326f}, DA_CAO = {.7150f, 2.1196f, 5.0949f};
     private final int[] o0 = new int[O * O + 1];
     private int[] ov;
     /** ket qua cua day() va tia() */
@@ -63,6 +67,19 @@ public final class BanDo3D {
             ov = new int[nv];
             for (int i = 0; i < nv; i++) {
                 ov[dem[oCua(vx[i], vz[i])]++] = i;
+            }
+            vy = new float[nv];
+            for (int i = 0; i < nv; i++) {
+                float y = dat(vx[i], vz[i]);
+                int l = loai[i] - 7;
+                if (l >= 0 && l < 3) {
+                    float r = DA_R[l] * .62f * tl[i], th = y, m = DA_CAO[l] * .5f * tl[i];
+                    for (int k = 0; k < 8; k++) {
+                        th = Math.min(th, dat(vx[i] + (float) Math.cos(k * .7853982) * r, vz[i] + (float) Math.sin(k * .7853982) * r));
+                    }
+                    y -= Math.min(m, y - th);
+                }
+                vy[i] = y;
             }
             ok = true;
         } catch (Throwable e) {
@@ -129,7 +146,7 @@ public final class BanDo3D {
                             continue;
                         }
                         for (int q = 0; q < c.length; q += 6) {
-                            if (y > dat(vx[v], vz[v]) + c[q + 5] * s - .5f) {
+                            if (y > vy[v] + c[q + 5] * s - .5f) {
                                 continue;
                             }
                             float cx = vx[v] + (c[q + 1] * co[v] + c[q + 2] * si[v]) * s, cz = vz[v] + (-c[q + 1] * si[v] + c[q + 2] * co[v]) * s;
@@ -228,14 +245,14 @@ public final class BanDo3D {
 
     private float chamVat(int v, float x, float y, float z, float dx, float dy, float dz, float m) {
         float[] c = CAN[loai[v]];
-        if (c.length == 0) {
+        if (c.length == 0 || boCay && loai[v] <= 5) {
             return m;
         }
         float s = tl[v], ex = vx[v] - x, ez = vz[v] - z, doc = ex * dx + ez * dz, ngang = ex * dz - ez * dx;
         if (doc < -26 || doc > m + 26 || ngang > 26 || ngang < -26) {
             return m;
         }
-        float nen = dat(vx[v], vz[v]);
+        float nen = vy[v];
         for (int q = 0; q < c.length; q += 6) {
             float cx = vx[v] + (c[q + 1] * co[v] + c[q + 2] * si[v]) * s, cz = vz[v] + (-c[q + 1] * si[v] + c[q + 2] * co[v]) * s, t = -1;
             ex = x - cx;

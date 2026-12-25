@@ -5,7 +5,7 @@ F=/tmp/hd/Scripts/avatar/farmfx; P=${P:-/tmp/b72/pt}; APP=${APP:-/tmp/b72/Avatar
 [ -n "$NHANH" ] || { cp /tmp/b71/Avatar258.jar $APP; cp /tmp/b71/j/Avatar250-ban71.jar $JAR; }
 rm -rf $P/s $P/c1 $P/c2 $P/r; mkdir -p $P/s $P/c1 $P/c2 $P/r/ct $P/r/ct4 $P/r1 $P/r2
 j() { javac -nowarn "$@" 2>&1 | grep -v "^Picked\|^Note\|warning"; }
-L="TuDong DauTruong $(cd $F && ls Ct*.java BanDo3D.java | sed 's/\.java//')"
+L="TuDong DauTruong AnhRong $(cd $F && ls Ct*.java BanDo3D.java | sed 's/\.java//')"
 cp $F/*.java $P/s/; S=""; for c in $L; do S="$S $P/s/$c.java"; done
 j --release 8 -g -cp $APP:/tmp/hd/native/lib/out:/tmp/b66/stubcls -d $P/c1 $S; for c in $L; do [ -f $P/c1/$c.class ] || { echo "LOI BIEN DICH app ($c) - dung"; exit 1; }; done; (cd $P/c1 && zip -q -r $APP .)
 sed "s#-cp /tmp/b66/goc.jar#-cp $APP:/tmp/b66/stubcls#" /tmp/b66/j/lam.sh > $P/lam_j.sh; chmod +x $P/lam_j.sh; $P/lam_j.sh $P/s $P/c2 $L 2>&1 | grep -v "PatchH2\|Exception\|^ *[0-9]\|Picked"; for c in $L; do [ -f $P/c2/$c.class ] || { echo "LOI BIEN DICH jar ($c) - dung"; exit 1; }; done; (cd $P/c2 && zip -q -r $JAR .)

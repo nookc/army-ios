@@ -3,7 +3,7 @@ import javax.microedition.media.Manager;
 import javax.microedition.media.Player;
 import javax.microedition.media.control.VolumeControl;
 
-/** Dao San Boss - am thanh (tu tong hop, tep /ct/am/N.wav). Moi tieng co vai "tay phat" de keu chong len nhau ; tat duoc bang nut loa. */
+/** Chien Truong Sinh Ton - am thanh (tu tong hop, tep /ct/am/N.wav). Moi tieng co vai "tay phat" de keu chong len nhau ; tat duoc bang nut loa. */
 final class CtAm {
     static final int BAN0 = 0, TRUNG = 4, NO = 5, DAP = 6, HA = 7, DAU = 8, CHET = 9, GAM = 10, COI = 11, THUONG = 12, THANG = 13, CHAM = 14, LAN = 15, CHIEU0 = 16, MAY = 20, LUA = 21, PHUN = 22, CHEM = 23, NUT = 24, SO = 25;
     private static final int[] TAY = {3, 3, 2, 3, 3, 3, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1};
@@ -27,26 +27,34 @@ final class CtAm {
         if (loi || !CtVe3.co()) {
             return;
         }
-        for (int k = 0; k < SO; k++) {
-            if (p[k] != null) {
-                continue;
-            }
-            try {
-                Player[] q = new Player[TAY[k]];
-                for (int i = 0; i < q.length; i++) {
+        // Android chi cho moi app 40 tay phat (truoc Android 9: 14), xin qua la hong: luot dau moi tieng 1 tay, luot sau them tay cho tieng hay keu chong ; het cho thi dung so da xin duoc
+        int tong = 0;
+        for (int luot = 0; luot < 3; luot++) {
+            for (int k = 0; k < SO && tong < 34; k++) {
+                Player[] cu = p[k];
+                int co = cu == null ? 0 : cu.length;
+                if (co != luot || TAY[k] <= luot) {
+                    continue;
+                }
+                try {
                     InputStream in = CtHinh.tep("/ct/am/" + k + ".wav");
                     if (in == null) {
                         loi = true;
                         return;
                     }
-                    q[i] = Manager.createPlayer(in, "audio/x-wav");
-                    q[i].realize();
-                    q[i].prefetch();
+                    Player x = Manager.createPlayer(in, "audio/x-wav");
+                    x.realize();
+                    x.prefetch();
+                    Player[] q = new Player[co + 1];
+                    if (co > 0) {
+                        System.arraycopy(cu, 0, q, 0, co);
+                    }
+                    q[co] = x;
+                    p[k] = q;
+                    tong++;
+                } catch (Throwable e) {
+                    return;                                         // het tay phat cua may: khong danh dau loi, lan sau vao van co tieng
                 }
-                p[k] = q;
-            } catch (Throwable e) {
-                loi = true;
-                return;
             }
         }
     }

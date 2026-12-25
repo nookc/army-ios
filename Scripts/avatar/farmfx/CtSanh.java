@@ -1,28 +1,33 @@
 import javax.microedition.lcdui.Graphics;
 
-/** Dao San Boss - sanh cho: ten, thanh tich, nut Tim tran, bang xep hang */
+/** Chien Truong Sinh Ton - sanh cho: ten, thanh tich, nut Tim tran, bang xep hang */
 final class CtSanh {
     private CtSanh() {
     }
 
+    /** ten che do, x = giua */
+    static void tieuDe(Graphics g, boolean hep, int x, int y) {
+        if (hep) {
+            CtHinh.goc(g, "tieude_n", 0, 77, x - 102, y);
+        } else {
+            CtHinh.goc(g, "tieude", 0, 98, x - 130, y);
+        }
+    }
+
     static void ve(Graphics g, CtGame o, CtBo b, long nay) {
-        int w = b.doc ? b.w - 20 : Math.min(290, b.w * 48 / 100), x = b.doc ? 10 : b.w - Math.max(b.leP, 6) - w, y;
+        int w = b.doc ? b.w - 20 : Math.min(290, Math.max(190, b.w * 48 / 100)), x = b.doc ? 10 : b.w - Math.max(b.leP, 6) - w, y;
         if (o.hangMo) {
             hang(g, o, b, nay);
             return;
         }
         if (b.doc) {
-            if (b.w < 264) {
-                CtHinh.goc(g, "tieude_n", 0, 58, (b.w - 204) / 2 - (b.nho ? 12 : 0), b.nho ? 2 : 30);
-            } else {
-                CtHinh.goc(g, "tieude", 0, 74, (b.w - 260) / 2, 30);
-            }
+            tieuDe(g, b.w < 264, b.w / 2 - (b.nho ? 12 : 0), b.nho ? 2 : 54);
             y = b.h - b.leD - (b.nho ? 122 : 150);
             CtHinh.mo(g, 0, y - 8, b.w, b.h - y + 8, 0x90101820);
         } else {
-            y = Math.max(4, b.h / 2 - 118);
-            CtHinh.goc(g, "tieude", 0, 74, x + w / 2 - 130, y);
-            y += 82;
+            y = Math.max(4, b.h / 2 - 126);
+            tieuDe(g, b.hep, b.hep ? b.w - b.leP - 136 : Math.min(x + w / 2, b.w - 132), y);
+            y += b.hep ? 84 : 104;
         }
         int[] k = o.tk;
         String[] c = {"Trận", "Top 1", "Hạ gục", "Boss", "Hạng"};
@@ -36,7 +41,7 @@ final class CtSanh {
         }
         y += 42;
         boolean tim = o.toiTim;
-        CtHud.nutChu(g, o.r1, x, y, w, 34, o.bat == 0 ? "Đang tạm đóng" : tim ? "Đang tìm trận " + o.dang + "/" + o.can + "   " + CtHud.gio(Math.max(0, o.conGiay - (int) ((nay - o.sanhT) / 1000))) : "TÌM TRẬN", !tim && o.bat != 0, o.bam(o.r1));
+        CtHud.nutChu(g, o.r1, x, y, w, 34, o.bat == 0 ? "Đang tạm đóng" : tim ? "Đang tìm trận " + o.dang + "/" + o.can + "   " + CtHud.gio(Math.max(0, o.conGiay - (int) ((nay - o.sanhT) / 1000))) : "Tìm trận", !tim && o.bat != 0, o.bam(o.r1));
         if (tim) {                                                  // vach chay: dang tim
             int q = (int) (nay / 6 % (w + 60)) - 60;
             g.setClip(x + 1, y + 1, w - 2, 32);
@@ -45,18 +50,16 @@ final class CtSanh {
             g.setClip(0, 0, b.w, b.h);
         }
         y += 40;
-        int h = b.nho ? 24 : 28, n = (w - 6) / 2;
-        CtHud.nutChu(g, o.r2, x, y, tim ? w : n, h, tim ? "Hủy" : "Bảng xếp hạng", false, o.bam(o.r2));
-        if (tim) {
-            o.r3[2] = 0;
-        } else {
-            CtHud.nutChu(g, o.r3, x + n + 6, y, n, h, "Sân cũ", false, o.bam(o.r3));
-        }
+        int h = b.nho ? 24 : 28;
+        CtHud.nutChu(g, o.r2, x, y, w, h, tim ? "Hủy" : "Bảng xếp hạng", false, o.bam(o.r2));
         if (!b.doc) {
             y += h + 7;
             if (o.choi > 0) {
                 CtHinh.chu(g, o.choi + " người đang trong trận", x + w / 2, y, 2, 1);
             }
+        }
+        if (!b.cham) {
+            CtHinh.chu(g, tim ? "5: hủy tìm" : "5 tìm trận, 0 xếp hạng, phím phải: thoát", b.w / 2, b.h - 15, 2, 1);
         }
         if (nay - o.baoT < 3500 && o.bao != null) {
             CtHud.thanh(g, o.bao, b.w / 2, b.h / 3, 0);
@@ -96,7 +99,7 @@ final class CtSanh {
                 CtHinh.mo(g, x + 6, yy, w - 12, dong - 1, toi ? 0xA0704A16 : 0x50405060);
             }
             CtHinh.chu(g, String.valueOf(i + 1), x + 28, yy + 1, 1, i < 3 ? 3 : 1);
-            CtHinh.chu(g, o.hangTen[i], x + 38, yy + 1, 0, 0);
+            CtHinh.chu(g, CtHinh.gon(o.hangTen[i], 0, w - 128 - CtHinh.rong(String.valueOf(o.hangA[i]), 0)), x + 38, yy + 1, 0, 0);
             CtHinh.chu(g, String.valueOf(o.hangA[i]), x + w - 82, yy + 1, 1, 3);
             CtHinh.chu(g, String.valueOf(o.hangB[i]), x + w - 18, yy + 1, 1, 0);
         }

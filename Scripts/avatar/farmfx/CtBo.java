@@ -1,4 +1,4 @@
-/** Dao San Boss - bo cuc nut theo co man. Man ngang: can tron noi + cum ban ben phai ; man doc: canh 3D o tren, bang phim ao o duoi. */
+/** Chien Truong Sinh Ton - bo cuc nut theo co man. Man ngang: can tron noi + cum ban ben phai ; man doc: canh 3D o tren, bang phim ao o duoi. */
 final class CtBo {
     final int w, h, leT, leP, leD;
     /** nho: man rat be ; hep: man ngang ma hep (320x240) ; be: dung bo hinh nut nho */
@@ -51,7 +51,16 @@ final class CtBo {
             int y0 = gY + gH + 4, giua = (y0 + h - leD) / 2;
             pX = nho ? 10 + pC * 3 / 2 : 8 + pC * 3 / 2;
             pY = cham ? giua : h;
-            if (be) {
+            if (w < 200) {                                          // 176 x 220: cum nut dich sat le phai, khong de len phim mui ten
+                bX = w - 27;
+                bY = giua - 2;
+                sX = w - 55;
+                sY = giua + 30;
+                lX = w - 56;
+                lY = giua - 32;
+                nX = bX;
+                nY = giua - 42;
+            } else if (be) {
                 bX = w - (nho ? 34 : 38);
                 bY = giua + (nho ? 4 : 8);
                 sX = bX - (nho ? 52 : 56);

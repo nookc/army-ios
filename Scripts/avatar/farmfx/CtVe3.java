@@ -5,7 +5,7 @@ import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
 /**
- * Dao San Boss - doi trang thai tran thanh lenh cho may ve 3D trong app (runtime/ct3d.c), goi qua Graphics.drawRGB(int[], 0x43543344, ...).
+ * Chien Truong Sinh Ton - doi trang thai tran thanh lenh cho may ve 3D trong app (runtime/ct3d.c), goi qua Graphics.drawRGB(int[], 0x43543344, ...).
  * May Java (jar) khong co may nay: xem CtVe2.
  */
 final class CtVe3 {
@@ -66,6 +66,7 @@ final class CtVe3 {
 
     boolean napHet(Graphics g) {
         if (!coGoi) {
+            bo(g);                                                  // man truoc vua dong chua kip tra bo nho: bo het roi nap lai tu dau
             coGoi = nap(g, "/ct/canh.bin") && nap(g, "/ct/nv.bin");
         }
         return coGoi;
@@ -89,68 +90,107 @@ final class CtVe3 {
         return Image.createImage(s == null ? 3 << 20 | w : w, h);       // ban do hoa thuong: xin rieng anh nhap net x3
     }
 
-    /** lop do ve vao o k cua tam: 0 dau, 1 dau khong mat, 2 toc + mu, 3-5 ao, 6-8 quan */
+    /** so o cua tam hinh nguoi: 0 dau du mat mui, 1 dau tron, 2 toc, 3 mu, 4-6 ao, 7-9 quan, 10 ca nguoi nam (ct3d.c: O_DAU .. O_NAM) */
+    private static final int SO_O = 11;
+
+    /** lop do j co ve vao o k khong */
     private static boolean oCo(int k, int j) {
         switch (k) {
             case 0:
-                return j == 30 || j == 40 || j >= 50 && j <= 54 || j == 60;
+                return j == 30 || j == 40 || j >= 50 && j <= 54 || j == 60 || j == 65;
             case 1:
-                return j == 30 || j == 50 || j == 60;
+                return j == 30;
             case 2:
-                return j == 50 || j == 60;
+                return j == 50;
             case 3:
+                return j == 60 || j == 65;
             case 4:
             case 5:
+            case 6:
                 return j == 20;
+            case 10:
+                return j == 10 || j == 20 || oCo(0, j);
             default:
                 return j == 10;
         }
     }
 
-    private static final int[] KHUNG = {0, 0, 0, 0, 7, 8, 0, 1, 2};
+    private static final int[] KHUNG = {0, 0, 0, 0, 0, 7, 8, 0, 1, 2, 5};
 
-    /** hinh cua mon nay (tu the khung) da tai ve chua */
+    /** hinh cua mon nay (tu the khung) da tai ve chua (chua thi hoi may chu luon) */
     private static boolean du(ld p, int khung) {
         try {
-            if (!(p instanceof fa)) {
+            if (!(p instanceof fa) || p.g < 2000) {
+                return true;                                        // hinh nam trong bo hinh chung cua game
+            }
+            fa q = (fa) p;
+            if (q.c == null || q.c.length == 0) {
                 return true;
             }
-            short[] c = ((fa) p).c;
-            if (c == null || c.length == 0) {
-                return true;
-            }
-            f h = fx.b(c[khung < c.length ? khung : 0]);
-            return h != null && h.d != -1 && h.a != null;
+            return p.j == 5 ? AnhRong.canhMo(q, new int[1]) != null : AnhRong.co(AnhRong.lay(q, khung < q.c.length ? khung : 0, null));
         } catch (Throwable e) {
             return true;
         }
     }
 
-    /** dung hinh 1 nguoi choi (tat ca lop do dang mac) cho may ve. Tra ve true neu moi mon da tai du */
-    private boolean hinh(Graphics g, int cho, Vector mac) {
+    /** moi mon nguoi nay mac da tai du hinh chua */
+    private static boolean duHet(Vector mac) {
         boolean du = true;
+        for (int i = 0; i < mac.size(); i++) {
+            ld p = fx.a(((hx) mac.elementAt(i)).a);
+            if (p == null) {
+                du = false;
+                continue;
+            }
+            for (int k = 0; k < KHUNG.length; k++) {
+                if (oCo(k, p.j) || k == 0 && p.j == 5) {
+                    du &= du(p, KHUNG[k]);
+                }
+            }
+        }
+        return du;
+    }
+
+    /** canh: ve khung mo rong nhat (may ve tu vay 2 ben), chua tai du thi ve khung dang co */
+    private static void veCanh(ld p, Graphics n, int x, int y) {
+        try {
+            if (p instanceof fa && p.g >= 2000) {
+                fa q = (fa) p;
+                int[] t = new int[1];
+                f h = AnhRong.canhMo(q, t);
+                if (h != null) {
+                    n.drawRegion(h.a, 0, 0, h.b, h.c, 0, x + q.d[t[0]] * gy.Y, y + q.e[t[0]] * gy.Y, 0);
+                    return;
+                }
+            }
+        } catch (Throwable e) {
+        }
+        HdUi.vePhanAn(p, n, 0, x, y, 0);
+    }
+
+    /** dung hinh 1 nguoi choi (tat ca lop do dang mac) cho may ve */
+    private void hinh(Graphics g, int cho, Vector mac) {
+        CtNv.xep(mac);
         if (nhap == null) {
-            nhap = tao(9 * 64, 144);
+            nhap = tao(SO_O * 64, 144);
         }
         Graphics n = nhap.getGraphics();
         boolean canh = false;
         for (int nua = 0; nua < 2; nua++) {
-            n.setClip(0, nua * 72, 9 * 64, 72);
+            n.setClip(0, nua * 72, SO_O * 64, 72);
             n.setColor(nua == 0 ? 0xFFFFFF : 0);
-            n.fillRect(0, nua * 72, 9 * 64, 72);
-            for (int k = 0; k < 9; k++) {
+            n.fillRect(0, nua * 72, SO_O * 64, 72);
+            for (int k = 0; k < SO_O; k++) {
                 n.setClip(k * 64, nua * 72, 64, 72);
                 for (int i = 0; i < mac.size(); i++) {
                     ld p = fx.a(((hx) mac.elementAt(i)).a);
                     if (p == null) {
-                        du = false;
                         continue;
                     }
                     if (p.j == 5) {
                         canh = true;
                     }
                     if (oCo(k, p.j)) {
-                        du &= du(p, KHUNG[k]);
                         HdUi.vePhanAn(p, n, KHUNG[k], k * 64 + 32, nua * 72 + 64, 0);
                     }
                 }
@@ -169,17 +209,15 @@ final class CtVe3 {
                 for (int i = 0; i < mac.size(); i++) {
                     ld p = fx.a(((hx) mac.elementAt(i)).a);
                     if (p != null && p.j == 5) {
-                        du &= du(p, 0);
-                        HdUi.vePhanAn(p, n, 0, 150, nua * 220 + 150, 0);
+                        veCanh(p, n, 150, nua * 220 + 150);
                     }
                 }
             }
             g.drawRegion(nhapC, cho, 3, 1, 1, MAANH, 150, 150, 0);
         }
-        return du;
     }
 
-    /** moi khung toi da 1 nguoi: nguoi chua co hinh truoc, roi ve lai nguoi con thieu mon (dang tai) */
+    /** moi khung toi da 1 nguoi: nguoi chua co hinh truoc, roi dung lai nguoi con thieu mon khi mon do da tai xong */
     void lamHinh(Graphics g, CtNv[] ng, long nay) {
         int c = -1;
         for (int i = 0; i < ng.length && c < 0; i++) {
@@ -190,8 +228,17 @@ final class CtVe3 {
         for (int i = 0; i < ng.length && c < 0; i++) {
             int k = (hinhKe + i) % ng.length;
             CtNv v = ng[k];
-            if (v.mac != null && v.hinhLan > 0 && v.hinhLan < 14 && nay - v.hinhT > (v.hinhLan < 5 ? 700 : 2500)) {
+            if (v.mac == null || v.hinhLan == 0 || v.hinhDu > 1 || Math.abs(nay - v.hinhT) < (v.hinhDu == 1 ? 2500 : v.hinhLan < 40 ? 700 : 4000)) {
+                continue;
+            }
+            if (v.hinhDu == 1 || duHet(v.mac)) {
+                v.hinhDu++;                                         // du mon roi van dung lai 1 lan sau 2,5 giay: ban net cao toi sau ban thuong
                 c = k;
+            } else {
+                v.hinhT = nay;
+                if (++v.hinhLan % 6 == 0 && v.hinhLan < 40) {
+                    c = k;                                          // tai lau: thinh thoang dung voi nhung mon da co
+                }
             }
         }
         if (c < 0) {
@@ -200,12 +247,11 @@ final class CtVe3 {
         hinhKe = c + 1;
         CtNv v = ng[c];
         try {
-            boolean du = hinh(g, v.id, v.mac);
-            v.hinhLan = du && v.hinhLan > 1 ? 99 : v.hinhLan + 1;     // du mon van ve them 1 lan sau do: ban net cao toi sau ban thuong
+            hinh(g, v.id, v.mac);
         } catch (Throwable e) {
-            v.hinhLan++;
             System.out.println("[Ct] hinh nguoi: " + e);
         }
+        v.hinhLan = Math.max(1, v.hinhLan);
         v.hinhT = nay;
         nhapNghi = nay;
     }
@@ -296,14 +342,15 @@ final class CtVe3 {
         int n = 0;
         synchronized (t) {
             tamY = t.tamY();
-            dau(t.cx, t.cy, t.cz, t.cyaw, t.cpitch, t.cfov, (nay & 0xFFFFFF) * .001f, dt, t.t.x, t.t.y, t.t.z);
+            CtNv nx = t.nhinAi();
+            dau(t.cx, t.cy, t.cz, t.cyaw, t.cpitch, t.cfov, (nay & 0xFFFFFF) * .001f, dt, nx.x, nx.y, nx.z);
             a[15] = f(t.bx);
             a[16] = f(t.bz);
             a[17] = f(Math.max(t.br, .5f));
             long d = nay - t.dauT;
-            a[18] = f(d >= 0 && d < 420 ? .55f * (420 - d) / 420f : t.t.tt == CtTran.T_CHET ? .25f : t.conSong() && t.t.hp * 4 < t.mauMax ? .16f + .06f * (float) Math.sin(nay * .008) : 0);
-            float bx = t.t.x - t.bx, bz = t.t.z - t.bz;
-            a[19] = f((float) Math.sqrt(bx * bx + bz * bz) > t.br && t.t.tt != CtTran.T_CHET ? .5f : 0);
+            a[18] = f(d >= 0 && d < 420 ? .55f * (420 - d) / 420f : nx != t.t ? 0 : t.t.tt == CtTran.T_CHET ? .25f : t.conSong() && t.t.hp * 4 < t.mauMax ? .16f + .06f * (float) Math.sin(nay * .008) : 0);
+            float bx = nx.x - t.bx, bz = nx.z - t.bz;
+            a[19] = f((float) Math.sqrt(bx * bx + bz * bz) > t.br && nx.tt != CtTran.T_CHET ? .5f : 0);
             for (int i = 0; i < t.ng.length + t.bo.length; i++) {
                 CtNv v = i < t.ng.length ? t.ng[i] : t.bo[i - t.ng.length];
                 v.sx = -9999;
@@ -311,7 +358,7 @@ final class CtVe3 {
                 if (!minh && !v.co || v.biLoai && nay - v.ttT > 4000 || !v.boss && v.hinhLan == 0) {
                     continue;
                 }
-                if (v.tt == CtTran.T_CHET && nay - v.ttT > (v.boss ? 5000 : 4500) || minh && t.lui < 1.15f && t.conSong()) {
+                if (v.tt == CtTran.T_CHET && nay - v.ttT > (v.boss ? 5000 : 4500) || minh && t.lui < .9f && t.conSong()) {
                     continue;
                 }
                 float tg = (nay - v.ttT) * .001f, gt = nay - v.trungT < 130 && nay >= v.trungT ? 1 - (nay - v.trungT) / 130f : 0;

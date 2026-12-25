@@ -170,6 +170,29 @@ public final class AnhRong {
         return null;
     }
 
+    /**
+     * Ban 72 (Chien Truong Sinh Ton: may ve 3D tu vay canh tu MOT hinh): khung mo rong nhat cua canh. tuThe[0] = tu the chua khung do (lay do lech).
+     * null = con khung chua tai ve (da hoi may chu).
+     */
+    static f canhMo(fa p, int[] tuThe) {
+        Integer k = new Integer(p.g);
+        int[] d = (int[]) dong.get(k), x = (int[]) bang.get(k);
+        boolean theoGio = d != null && d.length >= 3;
+        int n = theoGio ? d.length - 1 : p.c.length;
+        f r = null;
+        boolean thieu = false;
+        for (int i = 0; i < n; i++) {
+            f a = theoGio ? anhMa(d[1 + i]) : x != null && i < x.length && x[i] != 0 ? hinh(x[i]) : fx.b(p.c[i]);
+            if (!co(a)) {
+                thieu = true;
+            } else if (r == null || a.b > r.b) {
+                r = a;
+                tuThe[0] = theoGio ? 0 : i;
+            }
+        }
+        return thieu ? null : r;
+    }
+
     static f hinh(int ma) {
         try {
             don(System.currentTimeMillis());

@@ -1,7 +1,7 @@
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
-/** Dao San Boss: tra bo nho cua may ve 3D sau khi roi man (chay o luong ve) */
+/** Chien Truong Sinh Ton: tra bo nho cua may ve 3D sau khi roi man (chay o luong ve) */
 final class CtDon implements Runnable {
     private final CtVe3 v;
 
@@ -11,6 +11,9 @@ final class CtDon implements Runnable {
 
     public void run() {
         try {
+            if (CtGame.inst != null) {
+                return;                                             // da mo lai man moi: goi dang dung la cua man moi, no tu tra khi dong
+            }
             CtHinh.dong();
             if (v != null) {
                 Graphics g = Image.createImage(4, 4).getGraphics();

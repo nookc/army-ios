@@ -2,7 +2,7 @@ import java.util.Hashtable;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
-/** Dao San Boss - hinh giao dien (/ct/<ten>.png ; app lay ban net x4 trong /ct4/), chu, o mo */
+/** Chien Truong Sinh Ton - hinh giao dien (/ct/<ten>.png ; app lay ban net x4 trong /ct4/), chu, o mo */
 final class CtHinh {
     private static final Hashtable KHO = new Hashtable();
     private static final Object KHONG = new Object();
@@ -115,6 +115,18 @@ final class CtHinh {
         if (mau) {
             g.setStrokeStyle(0x49000000);
         }
+    }
+
+    /** cat bot chu cho vua w diem */
+    static String gon(String s, int f, int w) {
+        if (rong(s, f) <= w) {
+            return s;
+        }
+        int n = s.length();
+        while (n > 1 && rong(s.substring(0, n) + "..", f) > w) {
+            n--;
+        }
+        return s.substring(0, n) + "..";
     }
 
     static int rong(String s, int f) {

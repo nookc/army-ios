@@ -1,7 +1,7 @@
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
-/** Dao San Boss - moi thu ve de len canh trong tran: tam ngam, ten, so sat thuong, ban do, thanh mau, o sung, nut, tin, bang ket qua */
+/** Chien Truong Sinh Ton - moi thu ve de len canh trong tran: tam ngam, ten, so sat thuong, ban do, thanh mau, o sung, nut, tin, bang ket qua */
 final class CtHud {
     private CtHud() {
     }
@@ -61,6 +61,10 @@ final class CtHud {
         if (t.kq == null && nay - t.nhanLuc > 2500) {
             thanh(g, "Mạng yếu, đang nối lại" + "...".substring(0, (int) (nay / 350 % 4)), b.w / 2, b.vh / 2 - 60, 0);
         }
+        if (!b.cham && song && t.t.tt == CtTran.T_DU && !o.banDoTo) {     // may chi co phim: luc nhay du chi cach bam
+            thanh(g, "2 4 6 8 đi, 5 bắn, 7 chiêu, 9 lăn", b.w / 2, b.vh * 66 / 100, 1);
+            thanh(g, "sao đổi súng, 0 bản đồ, phím phải rời", b.w / 2, b.vh * 66 / 100 + 20, 1);
+        }
         if (o.banDoTo) {
             banDoTo(g, t, b, nay);
         }
@@ -94,14 +98,15 @@ final class CtHud {
                 float ex = v.x - t.cx, ey = v.y + v.cao() * .8f - t.cy, ez = v.z - t.cz, l = (float) Math.sqrt(ex * ex + ey * ey + ez * ez);
                 v.thay = t.phang || l < 3 || t.map.tia(t.cx, t.cy, t.cz, ex / l, ey / l, ez / l, l) > l - (v.boss ? 3 : 1.2f);
             }
-            if (!v.thay || v.sy < -20 || v.sy > b.vy + b.vh + 20) {
+            if (!v.thay || v.sy < -20 || v.sy > b.vy + b.vh + 20 || v.boss && !t.phang && v.sy < b.vy + (b.doc ? 96 : 62)) {     // boss sat mep tren: da co thanh mau lon
                 continue;
             }
             int w = v.boss ? 54 : 34, x = v.sx - w / 2, y = v.sy - 8, p = (int) (v.hpHien * w);
             CtHinh.mo(g, x - 1, y - 1, w + 2, 5, 0xA0000000);
             g.setColor(v.boss ? 0xE8622A : 0xE24A3A);
             g.fillRect(x, y, p < 0 ? 0 : p > w ? w : p, 3);
-            if (v.xa < (v.boss ? 60 : 30)) {
+            boolean de = !t.phang && v.sy < b.vy + (b.doc ? 96 : 62) && (b.doc || Math.abs(v.sx - b.vw / 2) < 135);      // sat mep tren: ten nam duoi dong "Còn / Bo" va thanh mau boss, chu de nhau
+            if (v.xa < (v.boss ? 60 : 30) && !de) {
                 CtHinh.chu(g, v.ten, v.sx, y - 14, 2, 1);
             }
         }
@@ -140,7 +145,8 @@ final class CtHud {
     }
 
     private static void banDo(Graphics g, CtTran t, CtBo b, long nay) {
-        int c = b.dC, x = b.dX, y = b.dY, ox = x + c / 2 - bx(t.t.x), oy = y + c / 2 - bz(t.t.z);
+        CtNv m = t.nhinAi();
+        int c = b.dC, x = b.dX, y = b.dY, ox = x + c / 2 - bx(m.x), oy = y + c / 2 - bz(m.z);
         CtHinh.mo(g, x - 2, y - 2, c + 4, c + 4, 0xB0101820);
         g.setClip(x, y, c, c);
         g.setColor(0x24505F);
@@ -156,24 +162,24 @@ final class CtHud {
         }
         for (int i = 0; i < t.bo.length; i++) {
             CtNv v = t.bo[i];
-            float a = v.x - t.x, e = v.z - t.z;
+            float a = v.x - m.x, e = v.z - m.z;
             if (v.song() && v.co && a * a + e * e < 95 * 95) {
                 CtHinh.giua(g, "dau", 1, 16, ox + bx(v.x), oy + bz(v.z));
             }
         }
         for (int i = 0; i < t.ng.length; i++) {
             CtNv v = t.ng[i];
-            float a = v.x - t.x, e = v.z - t.z;
-            if (v != t.t && v.song() && v.co && nay - v.banT < 1600 && a * a + e * e < 100 * 100) {
+            float a = v.x - m.x, e = v.z - m.z;
+            if (v != m && v.song() && v.co && nay - v.banT < 1600 && a * a + e * e < 100 * 100) {
                 CtHinh.giua(g, "dau", 0, 16, ox + bx(v.x), oy + bz(v.z));
             }
         }
-        CtHinh.giua(g, "ten", (int) (t.t.yaw / .3926991f + 32.5f) & 15, 20, x + c / 2, y + c / 2);
+        CtHinh.giua(g, "ten", (int) (m.yaw / .3926991f + 32.5f) & 15, 20, x + c / 2, y + c / 2);
         // ngoai vong trang: mui ten chi huong chay
         float ax = t.tx - t.x, az = t.tz - t.z, l = (float) Math.sqrt(ax * ax + az * az);
         if (l > t.tr && t.pha < 5 && t.conSong() && nay / 400 % 2 == 0) {
             int q = c / 2 - 8;
-            CtHinh.giua(g, "ten", (int) (Math.atan2(ax, az) / .3926991f + 32.5f) & 15, 20, x + c / 2 + (int) (ax / l * q), y + c / 2 - (int) (az / l * q));
+            CtHinh.giua(g, "ten", (int) (CtNv.at2(ax, az) / .3926991f + 32.5f) & 15, 20, x + c / 2 + (int) (ax / l * q), y + c / 2 - (int) (az / l * q));
         }
         g.setClip(0, 0, b.w, b.h);
     }
@@ -192,27 +198,34 @@ final class CtHud {
         } else {
             x = b.hep ? b.dX + b.dC + 9 : b.vw / 2 - w / 2;
         }
-        CtHinh.mo(g, x, y, w, 18, 0x90101820);
-        CtHinh.chu(g, a, x + 8, y + 2, 0, 0);
-        CtHinh.chu(g, c, x + 20 + wa, y + 2, 0, t.thu ? 3 : 0);
-        CtHinh.chu(g, e, x + 32 + wa + wc, y + 2, 0, 0);
+        if (b.w < 200) {                                             // 176 x 220: 2 dong, khong chui duoi nut X
+            CtHinh.mo(g, x, y, Math.max(wa, wc) + 10, 32, 0x90101820);
+            CtHinh.chu(g, a, x + 5, y + 2, 0, 0);
+            CtHinh.chu(g, c, x + 5, y + 16, 0, t.thu ? 3 : 0);
+        } else {
+            CtHinh.mo(g, x, y, w, 18, 0x90101820);
+            CtHinh.chu(g, a, x + 8, y + 2, 0, 0);
+            CtHinh.chu(g, c, x + 20 + wa, y + 2, 0, t.thu ? 3 : 0);
+            CtHinh.chu(g, e, x + 32 + wa + wc, y + 2, 0, 0);
+        }
         long d = nay - t.khuT;
         if (d >= 0 && d < 2600 && t.khu.length() > 0) {
-            CtHinh.chu(g, t.khu, b.dX + b.dC / 2, b.dY + b.dC + 5, 2, 0);
+            CtHinh.chu(g, t.khu, Math.max(b.dX + b.dC / 2, CtHinh.rong(t.khu, 0) / 2 + 3), b.dY + b.dC + 5, 2, 0);
         }
     }
 
     private static void haGuc(Graphics g, CtTran t, CtBo b, long nay) {
         int x = b.w - Math.max(4, b.leP) - 2, y = b.doc && b.nho ? 52 : b.doc ? 84 : b.xY + (b.hep ? 58 : 20), n = b.doc || b.hep ? 2 : b.doc || b.h < 230 ? 3 : 4;
-        if (b.doc && b.nho && nay - t.tinT < 3200 && nay >= t.tinT) {  // man be: nhuong cho cho tin lon
+        if ((b.nho || b.hep || b.doc && b.vh < 260) && nay - t.tinT < 3200 && nay >= t.tinT) {  // man be: nhuong cho cho tin lon
             return;
         }
         for (int i = 0; i < n; i++) {
             if (t.dP[i] == null || nay - t.dL[i] > 5200) {
                 break;
             }
-            String s = t.dT[i].length() == 0 ? t.dP[i] + (t.dS[i] == 101 ? " chết ngoài bo" : " đã rời trận") : "Bo".equals(t.dT[i]) ? t.dP[i] + " chết ngoài bo" : t.dT[i] + " hạ " + t.dP[i];
-            int f = (t.dK[i] & 3) != 0 ? 2 : 1, w = CtHinh.rong(s, f) + 8;
+            int f = (t.dK[i] & 3) != 0 ? 2 : 1, m = (Math.min(b.w - 30, 260) - 30) / 2;
+            String p = CtHinh.gon(t.dP[i], f, m), s = t.dT[i].length() == 0 ? p + (t.dS[i] == 101 ? " chết ngoài bo" : " đã rời trận") : "Bo".equals(t.dT[i]) ? p + " chết ngoài bo" : CtHinh.gon(t.dT[i], f, m) + " hạ " + p;
+            int w = CtHinh.rong(s, f) + 8;
             CtHinh.mo(g, x - w, y, w, 14, (t.dK[i] & 3) != 0 ? 0xA04A2A10 : 0x70101820);
             CtHinh.chu(g, s, x - 4, y + 1, 1, f);
             y += 15;
@@ -364,11 +377,11 @@ final class CtHud {
     static final int[] rTo = new int[3];
 
     private static void banDoTo(Graphics g, CtTran t, CtBo b, long nay) {
-        int c = Math.min(256, Math.min(b.w, b.doc ? b.vh : b.h) - 8), x = (b.w - c) / 2, y = ((b.doc ? b.vh : b.h) - c) / 2, lech = (256 - c) / 2, ox = x - lech, oy = y - lech;
+        int c = Math.min(256, Math.min(b.w, b.h) - 8), x = (b.w - c) / 2, y = (Math.max(c + 8, b.doc ? b.vh : b.h) - c) / 2, lech = (256 - c) / 2, ox = x - lech, oy = y - lech;
         rTo[0] = x;
         rTo[1] = y;
         rTo[2] = c;
-        CtHinh.mo(g, 0, 0, b.w, b.doc ? b.vh : b.h, 0x90080C10);
+        CtHinh.mo(g, 0, 0, b.w, Math.max(c + 8, b.doc ? b.vh : b.h), 0x90080C10);
         g.setClip(x, y, c, c);
         Image im = CtHinh.a("bando");
         if (im != null) {
@@ -412,7 +425,10 @@ final class CtHud {
         CtHinh.mo(g, x, y, w, h, 0xF0182026);
         g.setColor(0x4A5862);
         g.drawRect(x, y, w - 1, h - 1);
-        CtHinh.chu(g, "Rời trận này?", x + w / 2, y + 12, 2, 0);
+        CtHinh.chu(g, "Rời trận này?", x + w / 2, y + (b.cham ? 12 : 8), 2, 0);
+        if (!b.cham) {
+            CtHinh.chu(g, "Phím trái: rời,  5: chơi tiếp", x + w / 2, y + 25, 2, 1);
+        }
         nutChu(g, o.r1, x + 12, y + h - 36, w / 2 - 18, 26, "Rời trận", false, o.bam(o.r1));
         nutChu(g, o.r2, x + w / 2 + 6, y + h - 36, w / 2 - 18, 26, "Chơi tiếp", true, o.bam(o.r2));
     }
@@ -424,8 +440,9 @@ final class CtHud {
             t.doiXem(1);
             return;
         }
-        thanh(g, "Đang xem " + v.ten, gx, y, 0);
-        int w = CtHinh.rong("Đang xem " + v.ten, 0) / 2 + 28;
+        String s = "Đang xem " + CtHinh.gon(v.ten, 0, b.vw - 88 - CtHinh.rong("Đang xem ", 0));
+        thanh(g, s, gx, y, 0);
+        int w = CtHinh.rong(s, 0) / 2 + 28;
         CtHinh.giua(g, "nho", 4, 28, gx - w, y + 9);
         CtHinh.giua(g, "nho", 5, 28, gx + w, y + 9);
     }
@@ -461,10 +478,10 @@ final class CtHud {
         }
         boolean con = !t.het && !top;
         int n = con ? 3 : 2, bw = (w - 16 - (n - 1) * 6) / n, by = y + h - 36;
-        nutChu(g, o.r1, x + 8, by, bw, 28, "Trận mới", true, o.bam(o.r1));
+        nutChu(g, o.r1, x + 8, by, bw, 28, b.cham ? "Trận mới" : "5 Trận mới", true, o.bam(o.r1));
         nutChu(g, o.r2, x + 8 + bw + 6, by, bw, 28, "Về sảnh", false, o.bam(o.r2));
         if (con) {
-            nutChu(g, o.r3, x + 8 + 2 * (bw + 6), by, bw, 28, "Xem tiếp", false, o.bam(o.r3));
+            nutChu(g, o.r3, x + 8 + 2 * (bw + 6), by, bw, 28, b.cham ? "Xem tiếp" : "6 Xem tiếp", false, o.bam(o.r3));
         } else {
             o.r3[2] = 0;
         }

@@ -15,6 +15,7 @@
 #include <arpa/inet.h>
 #include <poll.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #endif
@@ -112,6 +113,20 @@ static void jar_load(void) {
         jar_len = ml;
     } else {
         const char *path = plat_jar_path();
+#if !defined(_WIN32)
+        /* anh xa tep, khong chep ca jar (~100 MB) vao RAM: trang sach, he dieu hanh tu bo khi thieu bo nho */
+        int fd = path ? open(path, O_RDONLY) : -1;
+        struct stat st;
+        if (fd >= 0) {
+            void *m = fstat(fd, &st) == 0 && st.st_size > 22 ? mmap(0, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
+            close(fd);
+            if (m != MAP_FAILED) {
+                jar = (uint8_t *)m;
+                jar_len = (size_t)st.st_size;
+                goto doc_muc;
+            }
+        }
+#endif
         FILE *f = path ? u8fopen(path, "rb") : 0;
         if (!f) {
             rt_log("[jar] khong mo duoc %s", path ? path : "(null)");
@@ -130,6 +145,9 @@ static void jar_load(void) {
         fclose(f);
         jar_len = (size_t)n;
     }
+#if !defined(_WIN32)
+doc_muc:;
+#endif
     /* tim end of central directory */
     long e = (long)jar_len - 22;
     while (e >= 0 && !(jar[e] == 'P' && jar[e + 1] == 'K' && jar[e + 2] == 5 && jar[e + 3] == 6)) e--;
