@@ -1,0 +1,389 @@
+import java.io.DataInputStream;
+import java.io.InputStream;
+import java.util.Vector;
+import javax.microedition.lcdui.Graphics;
+import javax.microedition.lcdui.Image;
+
+/**
+ * Dao San Boss - doi trang thai tran thanh lenh cho may ve 3D trong app (runtime/ct3d.c), goi qua Graphics.drawRGB(int[], 0x43543344, ...).
+ * May Java (jar) khong co may nay: xem CtVe2.
+ */
+final class CtVe3 {
+    private static final int MA = 0x43543344, MAANH = 0x435433, E0 = 24, ME = 40, MH = 130, MP = 24;
+    private static int co = -1;
+    private final int[] a = new int[E0 + ME * 16 + MH * 13 + MP * 3];
+    private boolean coGoi;
+    private Image nhap, nhapC;
+    private int hinhKe;
+    /** so lieu may ve tra ve: be ngang dang ve, ms trung binh */
+    int rong;
+    float ms;
+
+    static boolean co() {
+        if (co < 0) {
+            String s = null;
+            try {
+                s = System.getProperty("j2n.3d");
+            } catch (Throwable e) {
+            }
+            co = "1".equals(s) ? 1 : 0;
+        }
+        return co == 1;
+    }
+
+    /** nap 1 goi tai nguyen vao may ve ; goi tu luong ve */
+    static boolean nap(Graphics g, String ten) {
+        try {
+            InputStream in = CtHinh.tep(ten);
+            DataInputStream d = new DataInputStream(in);
+            int n = d.available();
+            byte[] b;
+            if (n > 0) {
+                b = new byte[n];
+                d.readFully(b);
+            } else {
+                return false;
+            }
+            d.close();
+            int[] q = new int[2 + (n + 3) / 4 + 2];
+            q[0] = 1;
+            q[1] = n;
+            int m = n / 4;
+            for (int i = 0, p = 0; i < m; i++, p += 4) {
+                q[2 + i] = b[p] & 255 | (b[p + 1] & 255) << 8 | (b[p + 2] & 255) << 16 | b[p + 3] << 24;
+            }
+            for (int i = m * 4; i < n; i++) {
+                q[2 + m] |= (b[i] & 255) << (i & 3) * 8;
+            }
+            b = null;
+            g.drawRGB(q, MA, 0, 0, 0, 1, 1, false);
+            return q[3] != 0;
+        } catch (Throwable e) {
+            System.out.println("[Ct] nap " + ten + ": " + e);
+            return false;
+        }
+    }
+
+    boolean napHet(Graphics g) {
+        if (!coGoi) {
+            coGoi = nap(g, "/ct/canh.bin") && nap(g, "/ct/nv.bin");
+        }
+        return coGoi;
+    }
+
+    void bo(Graphics g) {
+        a[0] = 4;
+        g.drawRGB(a, MA, 0, 0, 0, 1, 1, false);
+        coGoi = false;
+        nhap = nhapC = null;
+    }
+
+    private static int f(float v) {
+        return Float.floatToIntBits(v);
+    }
+
+    // ------------------------------------------------------------------ hinh nhan vat
+
+    private static Image tao(int w, int h) {
+        String s = System.getProperty("j2n.hdk");
+        return Image.createImage(s == null ? 3 << 20 | w : w, h);       // ban do hoa thuong: xin rieng anh nhap net x3
+    }
+
+    /** lop do ve vao o k cua tam: 0 dau, 1 dau khong mat, 2 toc + mu, 3-5 ao, 6-8 quan */
+    private static boolean oCo(int k, int j) {
+        switch (k) {
+            case 0:
+                return j == 30 || j == 40 || j >= 50 && j <= 54 || j == 60;
+            case 1:
+                return j == 30 || j == 50 || j == 60;
+            case 2:
+                return j == 50 || j == 60;
+            case 3:
+            case 4:
+            case 5:
+                return j == 20;
+            default:
+                return j == 10;
+        }
+    }
+
+    private static final int[] KHUNG = {0, 0, 0, 0, 7, 8, 0, 1, 2};
+
+    /** hinh cua mon nay (tu the khung) da tai ve chua */
+    private static boolean du(ld p, int khung) {
+        try {
+            if (!(p instanceof fa)) {
+                return true;
+            }
+            short[] c = ((fa) p).c;
+            if (c == null || c.length == 0) {
+                return true;
+            }
+            f h = fx.b(c[khung < c.length ? khung : 0]);
+            return h != null && h.d != -1 && h.a != null;
+        } catch (Throwable e) {
+            return true;
+        }
+    }
+
+    /** dung hinh 1 nguoi choi (tat ca lop do dang mac) cho may ve. Tra ve true neu moi mon da tai du */
+    private boolean hinh(Graphics g, int cho, Vector mac) {
+        boolean du = true;
+        if (nhap == null) {
+            nhap = tao(9 * 64, 144);
+        }
+        Graphics n = nhap.getGraphics();
+        boolean canh = false;
+        for (int nua = 0; nua < 2; nua++) {
+            n.setClip(0, nua * 72, 9 * 64, 72);
+            n.setColor(nua == 0 ? 0xFFFFFF : 0);
+            n.fillRect(0, nua * 72, 9 * 64, 72);
+            for (int k = 0; k < 9; k++) {
+                n.setClip(k * 64, nua * 72, 64, 72);
+                for (int i = 0; i < mac.size(); i++) {
+                    ld p = fx.a(((hx) mac.elementAt(i)).a);
+                    if (p == null) {
+                        du = false;
+                        continue;
+                    }
+                    if (p.j == 5) {
+                        canh = true;
+                    }
+                    if (oCo(k, p.j)) {
+                        du &= du(p, KHUNG[k]);
+                        HdUi.vePhanAn(p, n, KHUNG[k], k * 64 + 32, nua * 72 + 64, 0);
+                    }
+                }
+            }
+        }
+        g.drawRegion(nhap, cho, 2, 1, 1, MAANH, 0, 0, 0);
+        if (canh) {
+            if (nhapC == null) {
+                nhapC = tao(300, 440);
+            }
+            n = nhapC.getGraphics();
+            for (int nua = 0; nua < 2; nua++) {
+                n.setClip(0, nua * 220, 300, 220);
+                n.setColor(nua == 0 ? 0xFFFFFF : 0);
+                n.fillRect(0, nua * 220, 300, 220);
+                for (int i = 0; i < mac.size(); i++) {
+                    ld p = fx.a(((hx) mac.elementAt(i)).a);
+                    if (p != null && p.j == 5) {
+                        du &= du(p, 0);
+                        HdUi.vePhanAn(p, n, 0, 150, nua * 220 + 150, 0);
+                    }
+                }
+            }
+            g.drawRegion(nhapC, cho, 3, 1, 1, MAANH, 150, 150, 0);
+        }
+        return du;
+    }
+
+    /** moi khung toi da 1 nguoi: nguoi chua co hinh truoc, roi ve lai nguoi con thieu mon (dang tai) */
+    void lamHinh(Graphics g, CtNv[] ng, long nay) {
+        int c = -1;
+        for (int i = 0; i < ng.length && c < 0; i++) {
+            if (ng[i].mac != null && ng[i].hinhLan == 0) {
+                c = i;
+            }
+        }
+        for (int i = 0; i < ng.length && c < 0; i++) {
+            int k = (hinhKe + i) % ng.length;
+            CtNv v = ng[k];
+            if (v.mac != null && v.hinhLan > 0 && v.hinhLan < 14 && nay - v.hinhT > (v.hinhLan < 5 ? 700 : 2500)) {
+                c = k;
+            }
+        }
+        if (c < 0) {
+            return;
+        }
+        hinhKe = c + 1;
+        CtNv v = ng[c];
+        try {
+            boolean du = hinh(g, v.id, v.mac);
+            v.hinhLan = du && v.hinhLan > 1 ? 99 : v.hinhLan + 1;     // du mon van ve them 1 lan sau do: ban net cao toi sau ban thuong
+        } catch (Throwable e) {
+            v.hinhLan++;
+            System.out.println("[Ct] hinh nguoi: " + e);
+        }
+        v.hinhT = nay;
+        nhapNghi = nay;
+    }
+
+    long nhapNghi;
+
+    // ------------------------------------------------------------------ khung hinh
+
+    private int ne, nh, np;
+
+    private void dau(float cx, float cy, float cz, float yaw, float pitch, float fov, float t, float dt, float px, float py, float pz) {
+        ne = nh = np = 0;
+        a[0] = 2;
+        a[3] = 0;
+        a[4] = f(cx);
+        a[5] = f(cy);
+        a[6] = f(cz);
+        a[7] = f(yaw);
+        a[8] = f(pitch);
+        a[9] = f(fov);
+        a[10] = f(t);
+        a[11] = f(dt);
+        a[12] = f(px);
+        a[13] = f(py);
+        a[14] = f(pz);
+        a[15] = a[16] = a[17] = a[18] = a[19] = 0;
+    }
+
+    private void nguoi(int cho, int loai, int tex, int sung, int tt, boolean moi, float x, float y, float z, float yaw, float doc, float tg, float ban, float gt, float ngam) {
+        if (ne >= ME) {
+            return;
+        }
+        int p = E0 + ne++ * 16;
+        a[p] = cho;
+        a[p + 1] = loai;
+        a[p + 2] = tex;
+        a[p + 3] = sung;
+        a[p + 4] = tt;
+        a[p + 5] = moi ? 1 : 0;
+        a[p + 6] = f(x);
+        a[p + 7] = f(y);
+        a[p + 8] = f(z);
+        a[p + 9] = f(yaw);
+        a[p + 10] = f(doc);
+        a[p + 11] = f(tg);
+        a[p + 12] = 0;
+        a[p + 13] = f(ban);
+        a[p + 14] = f(gt);
+        a[p + 15] = f(ngam);
+    }
+
+    private void hieu(int loai, int kieu, int cho, float x, float y, float z, float x2, float y2, float z2, float r, float t, int s) {
+        if (nh >= MH) {
+            return;
+        }
+        int p = E0 + ne * 16 + nh++ * 13;
+        a[p] = loai;
+        a[p + 1] = kieu;
+        a[p + 2] = cho;
+        a[p + 3] = 0xFFFFFF;
+        a[p + 4] = f(x);
+        a[p + 5] = f(y);
+        a[p + 6] = f(z);
+        a[p + 7] = f(x2);
+        a[p + 8] = f(y2);
+        a[p + 9] = f(z2);
+        a[p + 10] = f(r);
+        a[p + 11] = f(t);
+        a[p + 12] = s;
+    }
+
+    private void xong(Graphics g, int x, int y, int w, int h) {
+        a[1] = ne;
+        a[2] = nh;
+        a[20] = np;
+        g.drawRGB(a, MA, 0, x, y, w, h, false);
+        rong = a[21];
+        ms = Float.intBitsToFloat(a[22]);
+    }
+
+    private final CtNv[] ds = new CtNv[ME];
+
+    /** ve 1 khung cua tran vao vung x y w h (diem) ; xong thi ghi cho tren man cua ten, so sat thuong vao CtNv.sx / CtTran.sPx */
+    boolean ve(Graphics g, CtTran t, int x, int y, int w, int h, long nay, float dt) {
+        int n = 0;
+        synchronized (t) {
+            dau(t.cx, t.cy, t.cz, t.cyaw, t.cpitch, t.cfov, (nay & 0xFFFFFF) * .001f, dt, t.t.x, t.t.y, t.t.z);
+            a[15] = f(t.bx);
+            a[16] = f(t.bz);
+            a[17] = f(Math.max(t.br, .5f));
+            long d = nay - t.dauT;
+            a[18] = f(d >= 0 && d < 420 ? .55f * (420 - d) / 420f : t.t.tt == CtTran.T_CHET ? .25f : t.conSong() && t.t.hp * 4 < t.mauMax ? .16f + .06f * (float) Math.sin(nay * .008) : 0);
+            float bx = t.t.x - t.bx, bz = t.t.z - t.bz;
+            a[19] = f((float) Math.sqrt(bx * bx + bz * bz) > t.br && t.t.tt != CtTran.T_CHET ? .5f : 0);
+            for (int i = 0; i < t.ng.length + t.bo.length; i++) {
+                CtNv v = i < t.ng.length ? t.ng[i] : t.bo[i - t.ng.length];
+                v.sx = -9999;
+                boolean minh = v == t.t;
+                if (!minh && !v.co || v.biLoai && nay - v.ttT > 4000 || !v.boss && v.hinhLan == 0) {
+                    continue;
+                }
+                if (v.tt == CtTran.T_CHET && nay - v.ttT > (v.boss ? 5000 : 4500) || minh && t.lui < 1.15f && t.conSong()) {
+                    continue;
+                }
+                float tg = (nay - v.ttT) * .001f, gt = nay - v.trungT < 130 && nay >= v.trungT ? 1 - (nay - v.trungT) / 130f : 0;
+                if (v.boss) {
+                    nguoi(v.id, v.loai, 84 + v.loai - 2, -1, v.tt, v.moi, v.x, v.y, v.z, v.yaw, 0, tg, 0, gt, 0);
+                } else {
+                    boolean du = v.tt == CtTran.T_DU, ng = nay - v.banT < 1300 && nay >= v.banT || minh && (t.ngam || t.ban);
+                    float cao = du ? v.y - t.map.cao(v.x, v.z) : 0;
+                    int tt = du ? cao > 46 ? 4 : 3 : v.tt == CtTran.T_THUONG && t.het && !v.biLoai && t.kq != null ? 5 : v.tt;
+                    float ban = (nay - v.banT) / (v.sung == 1 ? 180f : 130f);
+                    nguoi(v.id, v.loai, v.id, du || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, v.yaw, v.doc, du ? tt == 3 ? Math.max(0, (46 - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, ng && !du ? 1 : 0);
+                }
+                v.moi = false;
+                ds[n++] = v;
+            }
+            for (int i = 0; i < t.hu.length; i++) {
+                CtHu e = t.hu[i];
+                if (!e.on || nay < e.bd) {
+                    continue;
+                }
+                float s = (nay - e.bd) * .001f;
+                if (nay - e.bd >= e.dai) {
+                    e.on = false;
+                    continue;
+                }
+                float ex = e.x - t.cx, ez = e.z - t.cz;
+                if (ex * ex + ez * ez > 230 * 230) {
+                    continue;
+                }
+                if (e.loai == 6) {                                  // dan boss: vi tri + van toc tren duong bay
+                    float k = s * 1000 / e.dai, T = e.dai * .001f, vx = (e.x2 - e.x) / T, vz = (e.z2 - e.z) / T, vy = (e.y2 - e.y) / T + e.h * 4 * (1 - 2 * k) / T;
+                    hieu(6, e.kieu, -1, e.x + (e.x2 - e.x) * k, e.y + (e.y2 - e.y) * k + e.h * 4 * k * (1 - k), e.z + (e.z2 - e.z) * k, vx, vy, vz, e.r, s, e.seed);
+                } else if (e.loai == 7) {                           // boss phun: may ve lay dau boss lam goc, huong ve cho nhin
+                    CtNv b = t.nv(e.cho);
+                    if (b == null || !b.song()) {
+                        e.on = false;
+                        continue;
+                    }
+                    float yx = (float) Math.sin(b.yaw), yz = (float) Math.cos(b.yaw), do_ = b.loai == 7 ? Math.max(1.5f, b.y - t.map.dat(b.x, b.z)) : .3f, l = (float) Math.sqrt(144 + do_ * do_);
+                    hieu(7, e.kieu, e.cho, b.x, b.y + 1.4f, b.z, yx * 12 / l, -do_ / l, yz * 12 / l, e.r, s, e.seed);
+                } else {
+                    hieu(e.loai, e.kieu, e.cho, e.x, e.y, e.z, e.x2, e.y2, e.z2, e.r, e.loai == 4 ? s * 1000 / e.dai : s, e.seed);
+                }
+            }
+            int p = E0 + ne * 16 + nh * 13;
+            for (int i = 0; i < CtTran.NS; i++) {
+                a[p++] = f(t.sX[i]);
+                a[p++] = f(t.sY[i] + Math.min(1f, (nay - t.sT[i]) * .0011f));
+                a[p++] = f(t.sZ[i]);
+            }
+            np = CtTran.NS;
+        }
+        xong(g, x, y, w, h);
+        for (int i = 0; i < n; i++) {
+            int p = E0 + i * 16;
+            CtNv v = ds[i];
+            v.sx = a[p + 6] == -9999 ? -9999 : a[p + 6] + x;
+            v.sy = a[p + 7] + y;
+            v.xa = Float.intBitsToFloat(a[p + 8]);
+        }
+        int p = E0 + ne * 16 + nh * 13;
+        for (int i = 0; i < CtTran.NS; i++, p += 3) {
+            t.sPx[i] = a[p] == -9999 ? -9999 : a[p] + x;
+            t.sPy[i] = a[p + 1] + y;
+        }
+        return a[3] != 0;
+    }
+
+    /** sanh cho: minh dung tren mom nui, sau lung la rung va nui lua, rong bay xa xa ; may nhin dua nhe */
+    void sanh(Graphics g, CtNv toi, BanDo3D map, int x, int y, int w, int h, long nay, float dt, boolean doc) {
+        float t = (nay & 0xFFFFFF) * .001f, X = 186, Z = 234, yw = 1.972f + .022f * (float) Math.sin(t * .3f), sx = (float) Math.sin(yw), sz = (float) Math.cos(yw), Y = map.cao(X, Z);
+        float lech = doc ? -.05f : 1.75f, xa = doc ? 5.0f : 5.2f, cx = X - sx * xa + sz * lech, cz = Z - sz * xa - sx * lech, cy = Math.max(Y + (doc ? 2.3f : 2.0f), map.dat(cx, cz) + .5f);
+        dau(cx, cy, cz, yw, doc ? -.27f : -.12f, doc ? .74f : 1.08f, t, dt, X, Y, Z);
+        nguoi(0, 100, 0, -1, 0, false, X, Y, Z, yw + 2.60f, 0, 1, 0, 0, 0);
+        float k = (float) Math.sin(t * .16f), gx = cx + sx * 150 + sz * (k * 46 - 26), gz = cz + sz * 150 - sx * (k * 46 - 26);
+        nguoi(1, 7, 89, -1, 0, false, gx, cy + 33 + 4 * (float) Math.sin(t * .45f), gz, yw + ((float) Math.cos(t * .16f) > 0 ? 1.57f : -1.57f), 0, 0, 0, 0, 0);
+        xong(g, x, y, w, h);
+    }
+}

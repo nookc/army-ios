@@ -568,6 +568,7 @@ public final class DauTruong {
             coTT = false;
             hoiLuc = 0;
             vaoSan = sanMoi();
+            CtGame.vao();                   // ban 72: may chu mo Dao San Boss thi hien sanh cho
         }
         if (vaoSan) {
             // dau truong moi khong co cua: app tu dat o goc tren trai (0, 1) -> (3, 4), sat Trong tai: Tu danh khong chay (dang
@@ -2279,6 +2280,7 @@ public final class DauTruong {
             the0x = cx - (THE_W * 4 + 12) / 2;
             veThe(g);
         }
+        CtGame.veNutDao(g, gon ? ccX : cx - 116, gon ? ccY - 30 : chY + 20);        // ban 72: nut quay lai Dao San Boss
         // ---- nut chieu tron (tren bang, ben phai)
         int kx = W - 24, ky = pY - 26;
         if (gon) {
@@ -2559,6 +2561,9 @@ public final class DauTruong {
             } else if (x < bnX || x > bnX + bnW || y < bnY || y > bnY + bnH) {
                 bangNang = false;
             }
+            return true;
+        }
+        if (CtGame.chamNutDao(x, y)) {
             return true;
         }
         boolean gon = gon();

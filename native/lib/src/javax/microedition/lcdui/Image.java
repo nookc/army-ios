@@ -30,6 +30,12 @@ public class Image {
         if (w <= 0 || h <= 0) {
             throw new IllegalArgumentException();
         }
+        if (w >= 0x100000) {                     // ban 72 (Dao San Boss): w = he so << 20 | be ngang: anh nhap net cao o MOI che do
+            int k = w >> 20, w1 = (w & 0xFFFFF) * k, h1 = h * k;
+            Image im = createRaw(w1, h1);
+            im.hd = k;
+            return im;
+        }
         int k = j2n.Disp.hdK();
         if (k > 1 && (long) w * k * h * k <= 40000000L) {
             // May HD: bo dem ngoai man hinh cua game cung net cao - kich thuoc logic w x h, diem anh that gap k lan
@@ -89,6 +95,15 @@ public class Image {
                 i3.smooth = 1;
                 cachePut(r3, i3);
                 return i3;
+            }
+        }
+        if (r.startsWith("ct/") && r.endsWith(".png")) {          // ban 72 (Dao San Boss): ban net x4 trong ct4/, dung o moi che do do hoa
+            byte[] b4 = j2n.Res.read("ct4/" + r.substring(3));
+            if (b4 != null) {
+                Image i4 = decode(b4, 0, b4.length);
+                i4.hd = 4;
+                i4.smooth = 1;
+                return i4;
             }
         }
         byte[] b = j2n.Res.read(r);

@@ -37,6 +37,8 @@ public class Graphics {
     /** Avatar ban 66: moi lan ve ANH ke tiep deu phong hdVq / 256 quanh diem (hdVx, hdVy) - ca nhan vat (boss dau truong to gap doi) ve thang bang
      *  hinh net cao tung manh, khong phai dung lai anh. 0 = tat */
     int hdVq, hdVx, hdVy;
+    /** ban 72: mau nhuom cho cac lan ve anh (0 = khong) */
+    int hdMau;
 
     Graphics(Image target) {
         img = target;
@@ -70,6 +72,7 @@ public class Graphics {
         hdChan = Integer.MIN_VALUE;
         hdChanK = 0;
         hdVq = 0;
+        hdMau = 0;
         font = Font.getDefaultFont();
     }
 
@@ -219,6 +222,10 @@ public class Graphics {
             hdCanh(16 + (s - 0x4870));
             return;
         }
+        if ((s >>> 24) == 0x49) {
+            hdMau = s & 0xFFFFFF;                // ban 72: cac lan ve anh ke tiep nhuom mau nay (chu trang vien toi -> chu mau) ; 0 = thoi
+            return;
+        }
         if ((s >>> 24) == 0x47) {
             // Avatar ban 61: lan drawRegion ke tiep phong / thu theo he so (16 bit thap) / 256 - o do trong ruong, cua hang (OAnh)
             hdPhong = s & 0xFFFF;
@@ -351,6 +358,10 @@ public class Graphics {
     private native void drawRegion0(Image src, int xs, int ys, int w, int h, int transform, int xd, int yd, int anchor);
 
     public void drawRegion(Image src, int xs, int ys, int w, int h, int transform, int xd, int yd, int anchor) {
+        if (transform == 0x435433 && src != null) {         // ban 72: dua hinh nhan vat cho may ve 3D (ct3d.c)
+            drawRegion0(src, xs, ys, w, h, transform, xd, yd, anchor);
+            return;
+        }
         if (src == null) {
             throw new NullPointerException();
         }

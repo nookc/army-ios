@@ -1,0 +1,1097 @@
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.util.Vector;
+
+/**
+ * Dao San Boss - 1 TRAN o phia app: danh sach nguoi, boss, bo, hieu ung ; minh di chuyen, ngam, ban ngay tren may (khong doi mang), may chu kiem va
+ * quyet dinh trung dan. Luong mang goi tin(), luong ve goi buoc() roi doc: ca hai deu synchronized (this).
+ */
+final class CtTran {
+    static final int T_THUONG = 0, T_LAN = 1, T_CHET = 2, T_DU = 3, B_DAP = 10, B_NEM = 11, B_DAM = 12, B_PHUN = 13, BOSS0 = 40;
+    static final float[] CAO = {4.2f, 4.4f, 4.6f, 2.8f, 4.8f, 3.5f}, TO = {1.3f, 1.2f, 1.7f, 2.0f, 1.6f, 2.4f}, TAM = {70, 120, 80, 27};
+    static final String[] TEN_BOSS = {"Xác ướp khổng lồ", "Vua xương", "Người đá", "Nhện chúa", "Rô-bốt chiến", "Rồng lửa"};
+    static final String[] TEN_SUNG = {"Bong bóng", "Laser", "Sấm sét", "Rồng lửa"}, TEN_CHIEU = {"Mưa bong bóng", "Pháo laser", "Lôi thần giáng", "Rồng lửa thiêu"};
+    static final String[] KHU = {"Núi Lửa", "Núi Đá", "Căn Cứ Bỏ Hoang", "Sa Mạc Cổ", "Rừng Già", "Nghĩa Địa", "Làng Biển"};
+    static final int[][] KHU_O = {{470, 150, 84}, {170, 165, 86}, {434, 440, 74}, {140, 455, 84}, {318, 300, 84}, {548, 318, 62}, {292, 560, 62}};
+
+    final int so, toi, mauMax, dai, hetHoi, chieuGiay;
+    final int[] cap = new int[4], cd = new int[4];
+    final CtNv[] ng, bo;
+    final CtNv t;                       // minh
+    final BanDo3D map;
+    // ---- gio
+    private long lech;
+    private boolean coLech;
+    long nhanLuc;
+    // ---- bo
+    float bx = 320, bz = 320, br = 350, tx = 320, tz = 320, tr = 215;
+    int pha, con;
+    boolean thu, cuoi, het;
+    private long conDen;
+    // ---- minh
+    float x, y, z, vx, vy, vz, duY = 74, yaw, pitch, yawD, pitchD;
+    /** can di: phai, toi (-1..1) ; ngon keo nhin (diem, cong don) ; dang bop co, dang ngam */
+    float canX, canY;
+    int keoX, keoY;
+    boolean ban, ngam;
+    int sung;
+    final long[] banT = {-9999, -9999, -9999, -9999};
+    long chieuT = -99999, lanT = -99999, chetT, hoiLuc, manhDen, dauT = -99999, trungDichT = -99999, haT = -99999, guiT, xacNhan;
+    boolean haCrit;
+    private float lanX, lanZ;
+    /** nguoi ha minh, nguoi minh vua ha ; so nguoi / boss ha duoc */
+    String biAi = "", vuaHa = "";
+    int ha, haBoss;
+    float huongDau;                     // huong (goc the gioi) cua don vua trung minh
+    // ---- may nhin
+    float cx, cy, cz, cyaw, cpitch, cfov, wn, lui = 4.7f;
+    private float ycs, rung, rungLuc;
+    float giat;
+    // ---- dich trong tam ngam + diem ngam
+    CtNv muc, mucGan;
+    long mucGanT = -99999;
+    float ngX, ngY, ngZ;
+    boolean doc_;                       // man doc: truong nhin hep
+    /** may Java (jar): nhin tu tren xuong, bac o tren ; mat = huong nguoi quay ve (3D: = yaw) */
+    boolean phang;
+    /** ban may Java: tam nhin thay tren man (met) - chi tu ngam dich dang nhin thay */
+    float nhinX = 40, nhinTren = 40, nhinDuoi = 40;
+    float mat;
+    /** nguoi dang xem (khi bi loai) */
+    int xem = -1;
+    // ---- hieu ung, so bay, tin
+    final CtHu[] hu = new CtHu[110];
+    private int huK, hat = 7;
+    static final int NS = 24;
+    final float[] sX = new float[NS], sY = new float[NS], sZ = new float[NS];
+    final int[] sV = new int[NS], sK = new int[NS], sPx = new int[NS], sPy = new int[NS];
+    final long[] sT = new long[NS];
+    private int sN;
+    /** dong ha guc: chu trai, sung, chu phai, kieu (1 = co minh) */
+    final String[] dT = new String[5], dP = new String[5];
+    final int[] dS = new int[5], dK = new int[5];
+    final long[] dL = new long[5];
+    /** bang chu lon giua man */
+    String tin = "", tin2 = "";
+    int tinMau;
+    long tinT = -99999, khuT = -99999;
+    String khu = "";
+    // ---- ket qua
+    int[] kq;                           // hang, tong, ha, boss, dame, ms, xu, luong, top1, hangTong
+    long kqT;
+
+    CtTran(DataInputStream d, BanDo3D map) throws java.io.IOException {
+        this.map = map;
+        long nay = System.currentTimeMillis();
+        so = d.readInt();
+        toi = d.readByte();
+        mauMax = d.readInt();
+        lech = nay - d.readInt();
+        coLech = true;
+        dai = d.readInt();
+        hetHoi = d.readInt();
+        for (int k = 0; k < 4; k++) {
+            cap[k] = d.readByte();
+            cd[k] = d.readShort();
+        }
+        chieuGiay = d.readShort();
+        ng = new CtNv[d.readByte()];
+        for (int i = 0; i < ng.length; i++) {
+            int id = d.readByte();
+            CtNv n = new CtNv(id, id == toi ? 100 : 101);
+            n.ten = d.readUTF();
+            int m = d.readByte();
+            n.mac = new Vector();
+            for (int k = 0; k < m; k++) {
+                n.mac.addElement(new hx(d.readShort()));
+            }
+            n.x = d.readUnsignedShort() * .01f;
+            n.z = d.readUnsignedShort() * .01f;
+            n.biLoai = d.readByte() != 0;
+            n.ha = d.readByte();
+            n.max = n.hp = mauMax;
+            n.tt = T_DU;
+            n.ttT = nay;
+            ng[id] = n;
+        }
+        bo = new CtNv[d.readByte()];
+        for (int i = 0; i < bo.length; i++) {
+            int id = d.readByte();
+            bo[i] = new CtNv(id, d.readByte());
+            bo[i].max = d.readInt();
+            bo[i].hp = 1000;
+            bo[i].ten = TEN_BOSS[bo[i].loai - 2];
+        }
+        for (int i = 0; i < hu.length; i++) {
+            hu[i] = new CtHu();
+        }
+        t = ng[toi];
+        x = t.x;
+        z = t.z;
+        y = ycs = map.cao(x, z) + duY;
+        yaw = yawD = (float) Math.atan2(320 - x, 320 - z);
+        pitch = pitchD = -.30f;
+        ha = t.ha;
+        nhanLuc = nay;
+    }
+
+    // ------------------------------------------------------------------ tin tu may chu (luong mang)
+
+    long gio(long nay) {
+        return nay - lech;
+    }
+
+    int conGiay(long nay) {
+        return (int) Math.max(0, (conDen - nay + 999) / 1000);
+    }
+
+    synchronized void anh(DataInputStream d) throws java.io.IOException {
+        long nay = System.currentTimeMillis(), g = d.readInt(), l = nay - g;
+        nhanLuc = nay;
+        if (!coLech || l < lech || l - lech > 1500) {
+            lech = l;
+            coLech = true;
+        } else {
+            lech += (l - lech) / 60;                        // tre mang tang dan: theo tu tu
+        }
+        bx = d.readUnsignedShort() * .01f;
+        bz = d.readUnsignedShort() * .01f;
+        br = d.readUnsignedShort() * .01f;
+        tx = d.readUnsignedShort() * .01f;
+        tz = d.readUnsignedShort() * .01f;
+        tr = d.readUnsignedShort() * .01f;
+        int p = d.readByte();
+        pha = p & 63;
+        thu = (p & 64) != 0;
+        conDen = nay + d.readShort() * 1000L;
+        con = d.readByte();
+        int n = d.readByte();
+        for (int i = 0; i < n; i++) {
+            int id = d.readByte();
+            float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f, ay = d.readShort() * .01f, aw = d.readByte() / 40.7437f;
+            int b1 = d.readByte(), b2 = d.readByte(), hp = d.readUnsignedShort();
+            CtNv v = nv(id);
+            if (v == null) {
+                continue;
+            }
+            v.hp = hp;
+            if (v.boss) {
+                v.dat(b2, nay);
+                v.anh(g, ax, ay, az, aw, 0);
+                continue;
+            }
+            int tt = b2 & 15;
+            if (id != toi) {
+                v.sung = b2 >> 4 & 3;
+                if (tt != v.tt) {
+                    if (v.tt == T_CHET) {
+                        v.xoaAnh();
+                    }
+                    v.dat(tt, nay);
+                }
+                v.anh(g, ax, ay, az, aw, b1 / 80f);
+                continue;
+            }
+            if (tt == T_DU && v.tt == T_DU) {                 // minh dang du: may chu giu do cao
+                float h = ay - map.cao(ax, az);
+                duY += (h - duY) * (Math.abs(h - duY) > 6 ? 1 : .12f);
+            }
+            if (tt == T_CHET || v.tt == T_CHET || v.tt == T_DU && tt != T_DU || tt == T_DU && v.tt != T_DU) {
+                if (tt != v.tt) {
+                    if (v.tt == T_DU && tt == T_THUONG) {
+                        pitchD = Math.max(pitchD, -.10f);
+                    }
+                    if (v.tt == T_CHET && tt == T_DU) {
+                        nhayToi(ax, az, ay - map.cao(ax, az), nay);
+                    }
+                    v.dat(tt, nay);
+                }
+            }
+        }
+    }
+
+    CtNv nv(int id) {
+        return id >= BOSS0 && id < BOSS0 + bo.length ? bo[id - BOSS0] : id >= 0 && id < ng.length ? ng[id] : null;
+    }
+
+    private void nhayToi(float ax, float az, float h, long nay) {
+        x = ax;
+        z = az;
+        vx = vz = vy = 0;
+        duY = h;
+        y = ycs = map.cao(x, z) + duY;
+        t.moi = true;
+        t.dat(T_DU, nay);
+        pitchD = -.30f;
+        ngam = false;
+    }
+
+    synchronized void suKien(DataInputStream d) throws java.io.IOException {
+        int n = d.readShort();
+        long nay = System.currentTimeMillis();
+        for (int i = 0; i < n; i++) {
+            switch (d.readByte()) {
+                case 1:
+                    skBan(d, nay);
+                    break;
+                case 2:
+                    skTrung(d, nay);
+                    break;
+                case 3:
+                    skChet(d, nay);
+                    break;
+                case 4: {
+                    CtNv v = nv(d.readByte());
+                    float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f;
+                    int ms = d.readShort();
+                    if (v == null) {
+                        break;
+                    }
+                    v.xoaAnh();
+                    v.hp = mauMax;
+                    v.hpHien = 1;
+                    v.dat(T_DU, nay);
+                    if (v == t) {
+                        nhayToi(ax, az, ms * .0062f, nay);
+                    }
+                    break;
+                }
+                case 5:
+                    skDon(d, nay);
+                    break;
+                case 6: {
+                    CtNv b = nv(d.readByte());
+                    int k = d.readByte();
+                    float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f;
+                    int nem = d.readShort(), bay = d.readShort();
+                    if (b == null) {
+                        break;
+                    }
+                    float a = (float) Math.atan2(ax - b.x, az - b.z), f = b.loai == 7 ? 4.2f : 1.4f;
+                    CtHu h = them(6, k, nay + nem, bay);
+                    h.x = b.x + (float) Math.sin(a) * f;
+                    h.z = b.z + (float) Math.cos(a) * f;
+                    h.y = b.y + (b.loai == 7 ? 1.2f : b.cao() * .95f);
+                    h.x2 = ax;
+                    h.z2 = az;
+                    h.y2 = map.cao(ax, az) + .3f;
+                    h.r = k == 1 ? .75f : k == 3 ? .7f : .5f;
+                    h.h = b.loai == 7 ? 0 : 2.4f;
+                    h = them(2, k == 1 ? 4 : k == 3 ? 3 : 6, nay + nem + bay, 1300);
+                    h.x = ax;
+                    h.z = az;
+                    h.y = map.cao(ax, az) + .3f;
+                    h.r = 3;
+                    CtAm.den(k == 1 ? CtAm.DAP : CtAm.NO, ax, az, this, nay + nem + bay);
+                    rung(ax, az, 26, .16f, nay + nem + bay);
+                    break;
+                }
+                case 7:
+                    skChieu(d, nay);
+                    break;
+                case 8: {
+                    int ma = d.readByte();
+                    String s = d.readUTF();
+                    if (ma == 1) {
+                        bao("Bo đang thu nhỏ!", "Chạy vào vòng trắng", 0x9FD0FF, nay);
+                        CtAm.keu(CtAm.COI, 80);
+                    } else if (ma == 2) {
+                        bao("Vòng bo mới", "Xem vòng trắng trên bản đồ", 0xFFFFFF, nay);
+                    } else if (ma == 3) {
+                        cuoi = true;
+                        bao("Vòng cuối", "Từ giờ ai bị hạ là bị loại", 0xFF8A6A, nay);
+                        CtAm.keu(CtAm.COI, 100);
+                    } else if (ma == 9) {
+                        het = true;
+                        if (!t.ten.equals(s)) {
+                            bao(s + " giành Top 1", "", 0xFFD75E, nay);
+                        }
+                    }
+                    break;
+                }
+                case 9: {
+                    CtNv b = nv(d.readByte());
+                    float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f;
+                    if (b != null) {
+                        b.xoaAnh();
+                        b.hp = 1000;
+                        b.hpHien = 1;
+                        b.dat(0, nay);
+                        String k = tenKhu(ax, az);
+                        bao(b.ten + " xuất hiện", k.length() > 0 ? k : "", 0xFFB45E, nay);
+                        CtAm.keu(CtAm.GAM, 45);
+                    }
+                    break;
+                }
+                case 13: {                                           // nguoi choi that vao thay nguoi ao
+                    CtNv v = nv(d.readByte());
+                    String s = d.readUTF();
+                    Vector m = new Vector();
+                    for (int k = d.readByte(); k > 0; k--) {
+                        m.addElement(new hx(d.readShort()));
+                    }
+                    if (v != null) {
+                        v.ten = s;
+                        v.mac = m;
+                        v.hinhLan = 0;
+                        v.ha = 0;
+                        v.co = false;
+                        v.xoaAnh();
+                    }
+                    break;
+                }
+                case 11: {
+                    CtNv v = nv(d.readByte());
+                    int s = d.readByte();
+                    d.readShort();
+                    if (v == t) {
+                        manhDen = nay + s * 1000L;
+                        bao("Hạ boss: hồi máu, mạnh hơn " + s + " giây", "", 0x8BF06A, nay);
+                        CtAm.keu(CtAm.THUONG, 90);
+                    }
+                    break;
+                }
+                case 12: {
+                    CtNv v = nv(d.readByte());
+                    float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f;
+                    if (v == t) {
+                        x = ax;
+                        z = az;
+                        if (t.tt != T_DU) {
+                            y = ycs = map.cao(x, z);
+                        }
+                    }
+                    break;
+                }
+                default:
+                    return;                                         // su kien la (may chu moi hon): bo phan con lai cua goi
+            }
+        }
+    }
+
+    private void skBan(DataInputStream d, long nay) throws java.io.IOException {
+        int ai = d.readByte(), g = d.readByte() & 3, dich = d.readByte();
+        float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f, ay = d.readShort() * .01f;
+        CtNv v = nv(ai);
+        if (v == null || v == t) {
+            return;                                                 // phat ban cua minh da ve luc bam
+        }
+        CtNv p = nv(dich);
+        if (p != null) {                                            // trung: dan bay dung toi nguoi dang ve tren man nay
+            ax = p == t ? x : p.x;
+            az = p == t ? z : p.z;
+            if (p == t) {
+                ay = y + .8f;
+            }
+        }
+        v.banT = nay;
+        if (!v.boss) {
+            v.sung = g;
+        }
+        phat(ai, v.boss ? 3 : g, v.x, v.y + 1, v.z, ax, ay, az, p != null ? g : 4, nay);
+        CtAm.xa(v.boss ? CtAm.MAY : CtAm.BAN0 + g, v.x, v.z, this, 70);
+    }
+
+    /** ve 1 phat ban: tia + loe nong + cham noi trung (sau khi dan bay toi) */
+    private void phat(int ai, int g, float ax, float ay, float az, float bx1, float by, float bz1, int kieuNo, long nay) {
+        CtHu h = them(1, g, nay, g == 1 ? 170 : g == 2 ? 210 : 1700);
+        h.cho = ai;
+        h.x = ax;
+        h.y = ay;
+        h.z = az;
+        h.x2 = bx1;
+        h.y2 = by;
+        h.z2 = bz1;
+        float l = (float) Math.sqrt((ax - bx1) * (ax - bx1) + (ay - by) * (ay - by) + (az - bz1) * (az - bz1));
+        int bay = g == 0 ? (int) (l * 21.7f) : g == 3 ? (int) (l * 26.3f) : 0;
+        if (g == 0 || g == 3) {
+            h.dai = bay + 140;
+        }
+        int hs = h.seed;
+        h = them(3, g, nay, 90);
+        h.cho = ai;
+        h.seed = hs;
+        h = them(2, kieuNo, nay + bay, kieuNo == 4 ? 700 : 900);
+        h.x = bx1;
+        h.y = by;
+        h.z = bz1;
+        h.r = kieuNo == 4 ? .55f : g == 3 ? .95f : .75f;
+    }
+
+    private void skTrung(DataInputStream d, long nay) throws java.io.IOException {
+        CtNv v = nv(d.readByte());
+        int ai = d.readByte(), dm = d.readInt(), hp = d.readUnsignedShort();
+        boolean crit = d.readByte() != 0;
+        if (v == null) {
+            return;
+        }
+        v.hp = hp;
+        v.trungT = nay;
+        if (ai == toi) {
+            trungDichT = nay;
+            haCrit = crit;
+            mucGan = v;
+            mucGanT = nay;
+            soBay(v, dm, crit ? 1 : 0, nay);
+            CtAm.keu(CtAm.TRUNG, crit ? 80 : 55);
+        }
+        if (v == t) {
+            dauT = nay;
+            CtNv a = nv(ai);
+            if (a != null) {
+                huongDau = (float) Math.atan2(a.x - x, a.z - z);
+            } else {
+                huongDau = 99;
+            }
+            soBay(v, dm, 2, nay);
+            rung = Math.max(rung, dm > 120 ? .10f : .035f);
+            CtAm.keu(CtAm.DAU, ai < 0 ? 40 : 75);
+        }
+    }
+
+    private void soBay(CtNv v, int dm, int kieu, long nay) {
+        if (dm <= 0) {
+            return;
+        }
+        int o = -1;
+        for (int i = 0; i < NS; i++) {                              // sung ban nhanh: don cac so cua cung 1 dich trong 0,22 giay thanh 1 so
+            if (sK[i] == (kieu | v.id << 4) && nay - sT[i] < 220) {
+                o = i;
+            }
+        }
+        if (o >= 0) {
+            sV[o] += dm;
+            return;
+        }
+        o = sN++ % NS;
+        sV[o] = dm;
+        sK[o] = kieu | v.id << 4;
+        sT[o] = nay;
+        hat = hat * 1103515245 + 12345;
+        float r = (hat >> 16 & 255) / 255f - .5f;
+        sX[o] = (v == t ? x : v.x) + r * (v.boss ? 2.2f : .7f);
+        sY[o] = (v == t ? y : v.y) + (v.boss ? v.cao() * .8f : 1.6f);
+        sZ[o] = (v == t ? z : v.z) + r * .4f;
+    }
+
+    private void skChet(DataInputStream d, long nay) throws java.io.IOException {
+        CtNv v = nv(d.readByte());
+        int ai = d.readByte(), g = d.readByte();
+        boolean han = d.readByte() != 0;
+        CtNv a = nv(ai);
+        if (v == null) {
+            return;
+        }
+        v.hp = 0;
+        v.dat(T_CHET, nay);
+        String ta = a == null ? g == 101 ? "Bo" : "" : a.ten;
+        for (int i = 4; i > 0; i--) {
+            dT[i] = dT[i - 1];
+            dP[i] = dP[i - 1];
+            dS[i] = dS[i - 1];
+            dK[i] = dK[i - 1];
+            dL[i] = dL[i - 1];
+        }
+        dT[0] = ta;
+        dP[0] = v.ten;
+        dS[0] = g;
+        dK[0] = (ai == toi ? 1 : 0) | (v == t ? 2 : 0) | (han ? 4 : 0) | (v.boss ? 8 : 0);
+        dL[0] = nay;
+        if (a != null && !a.boss && a != v && !v.boss) {
+            a.ha++;
+        }
+        if (ai == toi && v != t) {
+            vuaHa = v.ten;
+            haT = nay;
+            if (v.boss) {
+                haBoss++;
+            } else {
+                ha++;
+            }
+            CtAm.keu(CtAm.HA, 100);
+        }
+        if (v == t) {
+            biAi = ta;
+            chetT = nay;
+            hoiLuc = han ? 0 : nay + 5000;
+            ngam = ban = false;
+            CtAm.keu(CtAm.CHET, 100);
+        }
+        if (v.boss) {
+            CtHu h = them(2, 4, nay + 700, 1300);
+            h.x = v.x;
+            h.y = v.y + .4f;
+            h.z = v.z;
+            h.r = 3.2f;
+            CtAm.xa(CtAm.GAM, v.x, v.z, this, 160);
+        }
+        if (han) {
+            v.biLoai = !v.boss;
+        }
+    }
+
+    private void skDon(DataInputStream d, long nay) throws java.io.IOException {
+        CtNv b = nv(d.readByte());
+        int k = d.readByte();
+        float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f, r = d.readUnsignedShort() * .01f;
+        int ms = d.readUnsignedShort(), them = d.readByte();
+        if (b == null) {
+            return;
+        }
+        if (k == B_PHUN) {
+            CtHu h = them(7, b.loai == 7 ? 3 : 5, nay + 420, 1850);
+            h.cho = b.id;
+            h.r = b.loai == 7 ? 15 : 8;
+            h.x = ax;
+            h.z = az;
+            h.y = map.cao(ax, az);
+            CtAm.xa(b.loai == 7 ? CtAm.LUA : CtAm.PHUN, b.x, b.z, this, 90);
+            return;
+        }
+        if (r <= 0) {
+            return;                                                 // sung may cua ro-bot: tung vien di theo lenh ban
+        }
+        float ay = map.cao(ax, az);
+        CtHu h = them(4, k == B_NEM ? 1 : 0, nay, ms);
+        h.x = ax;
+        h.z = az;
+        h.y = ay;
+        h.r = r;
+        long luc = nay + ms;
+        if (them == 4) {                                            // ten lua tu tren troi
+            h = them(6, 4, luc - 650, 650);
+            h.x = ax + 3;
+            h.y = ay + 34;
+            h.z = az + 2;
+            h.x2 = ax;
+            h.y2 = ay + .2f;
+            h.z2 = az;
+            h.r = .5f;
+            no(ax, ay, az, 3, 3.2f, luc);
+            CtAm.den(CtAm.NO, ax, az, this, luc);
+            rung(ax, az, 24, .14f, luc);
+        } else if (k == B_DAP || k == B_DAM) {
+            h = them(5, b.loai == 5 ? 2 : 0, luc, 720);
+            h.x = ax;
+            h.z = az;
+            h.y = ay;
+            h.r = r * 1.25f;
+            no(ax, ay, az, 4, r * .55f, luc);
+            CtAm.den(CtAm.DAP, ax, az, this, luc);
+            rung(ax, az, 30, k == B_DAM ? .22f : .17f, luc);
+        } else if (b.loai == 3) {
+            no(ax, ay + .8f, az, 6, 1.6f, luc);
+            CtAm.den(CtAm.CHEM, ax, az, this, luc);
+        }
+    }
+
+    private void no(float ax, float ay, float az, int kieu, float r, long luc) {
+        CtHu h = them(2, kieu, luc, 1300);
+        h.x = ax;
+        h.y = ay + .3f;
+        h.z = az;
+        h.r = r;
+    }
+
+    private void skChieu(DataInputStream d, long nay) throws java.io.IOException {
+        int ai = d.readByte(), g = d.readByte() & 3, dich = d.readByte();
+        float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f, ay = d.readShort() * .01f;
+        CtNv v = nv(ai);
+        if (v == null || v == t) {
+            return;
+        }
+        v.banT = nay;
+        v.sung = g;
+        veChieu(ai, g, v.x, v.y, v.z, ax, ay, az, nay);
+        CtAm.xa(CtAm.CHIEU0 + g, ax, az, this, 130);
+    }
+
+    private void veChieu(int ai, int g, float x0, float y0, float z0, float ax, float ay, float az, long nay) {
+        CtHu h = them(8, g, nay, g == 1 ? 1450 : 2100);
+        h.cho = ai;
+        if (g == 0 || g == 2) {
+            h.x = ax;
+            h.y = map.cao(ax, az);
+            h.z = az;
+            h.r = 5;
+        } else {
+            h.x = x0;
+            h.y = y0 + 1;
+            h.z = z0;
+            h.r = g == 1 ? .55f : 3.2f;
+        }
+        h.x2 = ax;
+        h.y2 = ay;
+        h.z2 = az;
+        rung(ax, az, 40, .10f, nay + 450);
+    }
+
+    synchronized void ketQua(DataInputStream d) throws java.io.IOException {
+        int[] a = new int[10];
+        for (int i = 0; i < 4; i++) {
+            a[i] = d.readUnsignedByte();
+        }
+        for (int i = 4; i < 10; i++) {
+            a[i] = d.readInt();
+        }
+        kq = a;
+        kqT = System.currentTimeMillis();
+        if (a[0] == 1) {
+            CtAm.keu(CtAm.THANG, 100);
+        } else {
+            t.biLoai = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ hieu ung
+
+    private CtHu them(int loai, int kieu, long bd, int dai) {
+        CtHu h = hu[huK++ % hu.length];
+        for (int i = 0; i < 6 && h.on && (h.loai == 4 || h.loai == 6 || h.loai == 8); i++) {      // dung de len canh bao, dan boss, chieu
+            h = hu[huK++ % hu.length];
+        }
+        hat = hat * 1103515245 + 12345;
+        h.loai = loai;
+        h.kieu = kieu;
+        h.bd = bd;
+        h.dai = dai;
+        h.cho = -1;
+        h.seed = hat >>> 8 | 1;
+        h.x = h.y = h.z = h.x2 = h.y2 = h.z2 = h.h = 0;
+        h.r = 1;
+        h.on = true;
+        return h;
+    }
+
+    private void bao(String a, String b, int mau, long nay) {
+        tin = a;
+        tin2 = b;
+        tinMau = mau;
+        tinT = nay;
+    }
+
+    private long rungDen;
+    private float rungCho;
+
+    private void rung(float ax, float az, float xa, float manh, long luc) {
+        float q = (float) Math.sqrt((ax - x) * (ax - x) + (az - z) * (az - z));
+        if (q < xa) {
+            rungDen = luc;
+            rungCho = manh * (1 - q / xa);
+        }
+    }
+
+    // ------------------------------------------------------------------ moi khung hinh (luong ve)
+
+    private static float gan(float a, float b, float k) {
+        return a + (b - a) * (k > 1 ? 1 : k);
+    }
+
+    boolean conSong() {
+        return t.song() && kq == null;
+    }
+
+    synchronized void buoc(long nay, float dt) {
+        long ts = gio(nay) - 130;
+        for (int i = 0; i < ng.length; i++) {
+            CtNv v = ng[i];
+            if (v != t) {
+                v.noi(ts);
+            }
+            v.hpHien = gan(v.hpHien, v.hp / (float) mauMax, dt * 9);
+        }
+        for (int i = 0; i < bo.length; i++) {
+            bo[i].noi(ts);
+            bo[i].hpHien = gan(bo[i].hpHien, bo[i].hp / 1000f, dt * 7);
+        }
+        if (phang) {
+            yaw = yawD = 0;
+            pitch = pitchD = 0;
+            keoX = keoY = 0;
+        }
+        // ---- goc nhin
+        float nh = (doc_ ? .0082f : .0062f) * (ngam ? .5f : 1) * (muc != null ? .66f : 1);
+        yawD = yawD + keoX * nh;
+        pitchD -= keoY * nh * .82f;
+        keoX = keoY = 0;
+        if (muc != null && ban && conSong() && !phang) {             // dang bop co ma tam o tren dich: tay ngam nuong theo nhe
+            float ex = muc.x - cx, ez = muc.z - cz, l = (float) Math.sqrt(ex * ex + ez * ez), a = CtNv.goc((float) Math.atan2(ex, ez) - yawD), b = (float) Math.atan2(muc.y + muc.cao() * .55f - cy, l) - pitchD;
+            yawD += (a > .06f ? .06f : a < -.06f ? -.06f : a) * Math.min(1, dt * 3.2f);
+            pitchD += (b > .06f ? .06f : b < -.06f ? -.06f : b) * Math.min(1, dt * 2.4f);
+        }
+        pitchD = pitchD < -1.05f ? -1.05f : pitchD > .72f ? .72f : pitchD;
+        float k = Math.min(1, dt * 30);
+        yaw = CtNv.goc(yaw + CtNv.goc(yawD - yaw) * k);
+        yawD = CtNv.goc(yawD);
+        pitch += (pitchD - pitch) * k;
+        if (conSong()) {
+            di(nay, dt);
+        } else if (t.tt == T_CHET) {
+            float g = Math.max(map.cao(x, z), -.95f);
+            y = y > g ? Math.max(g, y - 6 * dt) : g;
+        }
+        ycs = gan(ycs, y, dt * 13);
+        t.x = x;
+        t.y = y;
+        t.z = z;
+        t.sung = sung;
+        if (phang) {
+            ngamPhang(nay, dt);
+        } else {
+            mat = yaw;
+            nhin(nay, dt);
+            ngamDich();
+        }
+        t.yaw = mat;
+        t.doc = pitch;
+        if (conSong() && t.tt != T_DU) {
+            if (ban) {
+                banDi(nay);
+            }
+        }
+        if (nay - guiT >= 95 || nay < guiT) {
+            guiT = nay;
+            if (conSong()) {
+                guiCho();
+            }
+        }
+        // ---- ten khu vuc
+        String kh = tenKhu(x, z);
+        if (!kh.equals(khu)) {
+            khu = kh;
+            if (kh.length() > 0 && t.tt != T_DU) {
+                khuT = nay;
+            }
+        }
+        if (giat > 0) {
+            giat = Math.max(0, giat - dt * 7);
+        }
+    }
+
+    static String tenKhu(float x, float z) {
+        for (int i = 0; i < KHU.length; i++) {
+            float a = x - KHU_O[i][0], b = z - KHU_O[i][1];
+            if (a * a + b * b < KHU_O[i][2] * KHU_O[i][2]) {
+                return KHU[i];
+            }
+        }
+        return "";
+    }
+
+    private void di(long nay, float dt) {
+        boolean du = t.tt == T_DU;
+        float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw), rx = fz, rz = -fx, a = canX, b = canY, m = (float) Math.sqrt(a * a + b * b);
+        if (m > 1) {
+            a /= m;
+            b /= m;
+            m = 1;
+        }
+        float day_ = map.dat(x, z);
+        boolean boi = !du && map.cao(x, z) < -.80f;
+        float toc = du ? 8 : boi ? 3 : ngam ? 3.2f : b > .5f && m > .93f && nay - banT[sung] > 500 ? 6.8f : 5.3f;
+        if (b < -.3f) {
+            toc *= .85f;
+        }
+        float mx = (rx * a + fx * b) * toc, mz = (rz * a + fz * b) * toc;
+        long l = nay - lanT;
+        if (l >= 0 && l < 500 && !du) {
+            float q = 9.4f - 5 * l / 500f;
+            vx = lanX * q;
+            vz = lanZ * q;
+            t.dat(T_LAN, nay);
+        } else {
+            if (t.tt == T_LAN) {
+                t.dat(T_THUONG, nay);
+            }
+            vx = gan(vx, mx, dt * (du ? 2.6f : 12));
+            vz = gan(vz, mz, dt * (du ? 2.6f : 12));
+        }
+        float nx = x + vx * dt, nz = z + vz * dt;
+        if (!du) {
+            float d2 = (float) Math.sqrt((nx - x) * (nx - x) + (nz - z) * (nz - z));
+            if (d2 > .0005f && !boi) {                              // suon qua doc: truot ngang theo suon, khong leo thang len
+                float gx = (map.dat(x + .6f, z) - map.dat(x - .6f, z)) / 1.2f, gz = (map.dat(x, z + .6f) - map.dat(x, z - .6f)) / 1.2f, g2 = (float) Math.sqrt(gx * gx + gz * gz);
+                if (g2 > 1.15f && day_ > 0) {
+                    float len = (vx * gx + vz * gz) / g2;
+                    if (len > 0) {
+                        nx -= gx / g2 * len * dt;
+                        nz -= gz / g2 * len * dt;
+                    }
+                }
+            }
+            map.day(nx, y, nz, .42f);
+            nx = map.kx;
+            nz = map.kz;
+        }
+        x = nx < 4 ? 4 : nx > 636 ? 636 : nx;
+        z = nz < 4 ? 4 : nz > 636 ? 636 : nz;
+        float g = Math.max(map.cao(x, z), -.95f);
+        if (du) {
+            duY = Math.max(0, duY - 6.2f * dt);
+            y = g + duY;
+            if (duY <= 0 && nay - t.ttT > 2000) {
+                t.dat(T_THUONG, nay);
+                pitchD = Math.max(pitchD, -.10f);
+                CtAm.keu(CtAm.CHAM, 60);
+            }
+        } else if (y > g + .4f) {
+            vy -= 18 * dt;
+            y = Math.max(g, y + vy * dt);
+        } else {
+            y = gan(y, g, dt * 16);
+            vy = 0;
+        }
+    }
+
+    boolean dangLan(long nay) {
+        return nay - lanT < 1150;
+    }
+
+    /** nut lan: lan theo huong can dang day, khong day thi lan toi truoc */
+    synchronized void lan(long nay) {
+        if (!conSong() || t.tt == T_DU || dangLan(nay)) {
+            return;
+        }
+        float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw), a = canX, b = canY, m = (float) Math.sqrt(a * a + b * b);
+        if (m < .2f) {
+            a = 0;
+            b = m = 1;
+        }
+        lanX = (fz * a + fx * b) / m;
+        lanZ = (-fx * a + fz * b) / m;
+        lanT = nay;
+        guiT = 0;
+        CtAm.keu(CtAm.LAN, 55);
+    }
+
+    private void nhin(long nay, float dt) {
+        boolean du = t.tt == T_DU && conSong();
+        CtNv v = t;
+        float vx1 = x, vy1 = ycs, vz1 = z;
+        if (!conSong() && xem >= 0 && xem < ng.length && ng[xem].co) {                   // bi loai: xem nguoi khac choi
+            v = ng[xem];
+            vx1 = v.x;
+            vy1 = v.y;
+            vz1 = v.z;
+            yawD = yawD + CtNv.goc(v.yaw - yawD) * Math.min(1, dt * 3);
+            pitchD = gan(pitchD, -.16f, dt * 3);
+        }
+        wn = gan(wn, ngam && conSong() ? 1 : 0, dt * 10);
+        boolean chet = v.tt == T_CHET;
+        float l = du ? 7.6f : chet ? 5.6f : 5.0f - 2.3f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.15f) - .30f * wn, len = du ? 2.7f : chet ? 1.6f : 1.92f - .08f * wn, p = pitch + giat * .012f;
+        if (chet) {
+            yawD += dt * .22f;
+            p = Math.min(p, -.35f);
+        }
+        float lp = p > 0 ? p * .55f : p, sy = (float) Math.sin(yaw), cw = (float) Math.cos(yaw), cp = (float) Math.cos(lp), sp = (float) Math.sin(lp), px = vx1, py = vy1 + len, pz = vz1;       // nhin len: may khong tut sat dat
+        if (phai > 0) {
+            float q = map.tia(px, py, pz, cw, 0, -sy, phai + .4f);
+            q = Math.max(0, Math.min(phai, q - .4f));
+            px += cw * q;
+            pz -= sy * q;
+        }
+        float dx = -sy * cp, dy = -sp, dz = -cw * cp, q = map.tia(px, py, pz, dx, dy, dz, l + .45f) - .45f;
+        q = Math.max(.35f, Math.min(l, q));
+        lui = q < lui ? q : gan(lui, q, dt * 5);
+        cx = px + dx * lui;
+        cy = py + dy * lui;
+        cz = pz + dz * lui;
+        float san = Math.max(map.dat(cx, cz) + .35f, -.15f);
+        if (cy < san) {
+            cy = san;
+        }
+        if (rungDen != 0 && nay >= rungDen) {
+            rung = Math.max(rung, rungCho);
+            rungDen = 0;
+        }
+        rungLuc += dt;
+        cyaw = yaw;
+        cpitch = p;
+        if (rung > .002f) {
+            cy += (float) Math.sin(rungLuc * 61) * rung;
+            cyaw += (float) Math.sin(rungLuc * 47) * rung * .05f;
+            cpitch += (float) Math.sin(rungLuc * 53 + 1) * rung * .05f;
+            rung -= rung * Math.min(1, dt * 7);
+        }
+        float rong = doc_ ? .92f : 1.24f, zom = doc_ ? .56f : .78f;
+        cfov = rong + (zom - rong) * wn + (t.tt == T_THUONG && conSong() ? Math.min(.05f, Math.max(0, (float) Math.sqrt(vx * vx + vz * vz) - 5.4f) * .035f) : 0);
+    }
+
+    /** dich nam trong tam ngam (co noi rong nhe cho tay cham) + diem dan se toi */
+    private void ngamDich() {
+        float cp = (float) Math.cos(cpitch), dx = (float) Math.sin(cyaw) * cp, dy = (float) Math.sin(cpitch), dz = (float) Math.cos(cyaw) * cp, h2 = dx * dx + dz * dz, tam = TAM[sung] + lui;
+        CtNv g = null;
+        float gt = 1e9f, gl = 1e9f;
+        if (h2 > .01f && conSong()) {
+            for (int i = 0; i < ng.length + bo.length; i++) {
+                CtNv v = i < ng.length ? ng[i] : bo[i - ng.length];
+                if (v == t || !v.co || !v.song() || v.tt == T_DU) {
+                    continue;
+                }
+                float ex = v.x - cx, ez = v.z - cz, s = (ex * dx + ez * dz) / h2;
+                if (s < lui + .3f || s > tam + 4) {
+                    continue;
+                }
+                float lech = Math.abs(ex * dz - ez * dx) / (float) Math.sqrt(h2), yy = cy + dy * s, to = v.boss ? TO[v.loai - 2] : .42f, noi = .20f + s * (doc_ ? .013f : .010f);
+                if (lech > to + noi || yy < v.y - noi || yy > v.y + v.cao() + noi) {
+                    continue;
+                }
+                float dem = Math.max(0, lech - to) * 3 + s * .02f;
+                if (dem < gl && map.tia(cx, cy, cz, dx, dy, dz, s) > s - to - .8f) {
+                    gl = dem;
+                    gt = s;
+                    g = v;
+                }
+            }
+        }
+        muc = g;
+        if (g != null) {
+            float yy = cy + dy * gt;
+            ngX = g.x + (cx + dx * gt - g.x) * .4f;
+            ngZ = g.z + (cz + dz * gt - g.z) * .4f;
+            ngY = Math.max(g.y + g.cao() * .18f, Math.min(g.y + g.cao() * .88f, yy));
+        } else {
+            float s = map.tia(cx, cy, cz, dx, dy, dz, tam);
+            ngX = cx + dx * s;
+            ngY = cy + dy * s;
+            ngZ = cz + dz * s;
+        }
+    }
+
+    /** may Java: tu chon dich gan nhat thay duoc trong tam sung (uu tien dich dang ban va dich truoc mat), khong co thi ban thang truoc mat */
+    private void ngamPhang(long nay, float dt) {
+        cx = x;
+        cy = y + 1.1f;
+        cz = z;
+        CtNv g = null;
+        float gl = 1e9f, tam = TAM[sung];
+        for (int i = 0; conSong() && i < ng.length + bo.length; i++) {
+            CtNv v = i < ng.length ? ng[i] : bo[i - ng.length];
+            if (v == t || !v.co || !v.song() || v.tt == T_DU) {
+                continue;
+            }
+            float ex = v.x - x, ez = v.z - z, l = (float) Math.sqrt(ex * ex + ez * ez);
+            if (l > tam || l < .1f || ex > nhinX || ex < -nhinX || ez > nhinTren || ez < -nhinDuoi) {
+                continue;
+            }
+            float dem = l + Math.abs(CtNv.goc((float) Math.atan2(ex, ez) - mat)) * 7 - (v == muc ? 6 : 0);
+            if (dem < gl) {
+                float ey = v.y + v.cao() * .55f - cy, m = (float) Math.sqrt(l * l + ey * ey);
+                if (l < 3 || map.tia(x, cy, z, ex / m, ey / m, ez / m, m) > m - (v.boss ? TO[v.loai - 2] : .4f) - 1.2f) {
+                    gl = dem;
+                    g = v;
+                }
+            }
+        }
+        muc = g;
+        float h = mat;
+        if (g != null && (ban || nay - banT[sung] < 700)) {
+            h = (float) Math.atan2(g.x - x, g.z - z);
+        } else if (vx * vx + vz * vz > .6f) {
+            h = (float) Math.atan2(vx, vz);
+        }
+        mat = CtNv.goc(mat + CtNv.goc(h - mat) * Math.min(1, dt * 14));
+        if (g != null) {
+            ngX = g.x;
+            ngY = g.y + g.cao() * .55f;
+            ngZ = g.z;
+        } else {
+            float sx = (float) Math.sin(mat), sz = (float) Math.cos(mat), l = map.tia(x, cy, z, sx, 0, sz, tam);
+            ngX = x + sx * l;
+            ngY = cy;
+            ngZ = z + sz * l;
+        }
+    }
+
+    private void banDi(long nay) {
+        int g = sung;
+        if (nay - banT[g] < cd[g] || nay - lanT < 420 && nay >= lanT) {
+            return;
+        }
+        banT[g] = nay;
+        t.banT = nay;
+        float ox = x, oy = y + 1.1f, oz = z, ax = ngX - ox, ay = ngY - oy, az = ngZ - oz, l = (float) Math.sqrt(ax * ax + az * az);
+        float bx1 = ngX, by1 = ngY, bz1 = ngZ;
+        int kieu = muc != null ? g : 4;
+        float q = (float) Math.sqrt(l * l + ay * ay);
+        if (q > TAM[g]) {                                           // qua tam sung: dan tan giua troi
+            bx1 = ox + ax / q * TAM[g];
+            by1 = oy + ay / q * TAM[g];
+            bz1 = oz + az / q * TAM[g];
+            kieu = g;
+        }
+        phat(toi, g, ox, oy, oz, bx1, by1, bz1, kieu, nay);
+        giat = Math.min(1.6f, giat + (g == 2 ? .9f : g == 1 ? .4f : .25f));
+        int gy = (int) (Math.atan2(ax, az) * 10000), gd = (int) (Math.atan2(ay, Math.max(.05f, l)) * 10000);
+        try {
+            ByteArrayOutputStream bo1 = new ByteArrayOutputStream(8);
+            DataOutputStream o = new DataOutputStream(bo1);
+            o.writeByte(g);
+            o.writeByte(muc == null ? -1 : muc.id);
+            o.writeShort(gy);
+            o.writeShort(gd);
+            CtGame.gui(CtGame.C_BAN, bo1.toByteArray());
+        } catch (Throwable e) {
+        }
+        CtAm.keu(CtAm.BAN0 + g, 70);
+    }
+
+    /** con bao nhieu phan nghin hoi chieu (0 = xong) */
+    int hoiChieu(long nay) {
+        long c = chieuGiay * 1000L, d = nay - chieuT;
+        return d >= c || d < 0 ? 0 : (int) ((c - d) * 1000 / c);
+    }
+
+    synchronized void chieu(long nay) {
+        if (!conSong() || t.tt == T_DU || hoiChieu(nay) > 0) {
+            return;
+        }
+        chieuT = nay;
+        t.banT = nay;
+        float ax = ngX - x, az = ngZ - z, l = (float) Math.sqrt(ax * ax + az * az), bx1 = ngX, bz1 = ngZ;
+        if (l > 55) {
+            bx1 = x + ax * 55 / l;
+            bz1 = z + az * 55 / l;
+        }
+        float by = muc != null ? ngY : map.cao(bx1, bz1) + .8f;
+        veChieu(toi, sung, x, y, z, bx1, by, bz1, nay);
+        try {
+            ByteArrayOutputStream bo1 = new ByteArrayOutputStream(8);
+            DataOutputStream o = new DataOutputStream(bo1);
+            o.writeByte(sung);
+            o.writeByte(muc == null ? -1 : muc.id);
+            o.writeShort((int) (bx1 * 100));
+            o.writeShort((int) (bz1 * 100));
+            CtGame.gui(CtGame.C_CHIEU, bo1.toByteArray());
+        } catch (Throwable e) {
+        }
+        CtAm.keu(CtAm.CHIEU0 + sung, 100);
+    }
+
+    private void guiCho() {
+        try {
+            ByteArrayOutputStream b = new ByteArrayOutputStream(12);
+            DataOutputStream o = new DataOutputStream(b);
+            o.writeShort((int) (x * 100));
+            o.writeShort((int) (z * 100));
+            o.writeShort((int) (y * 100));
+            o.writeByte((int) (mat * 40.7437f));
+            o.writeByte((int) (pitch * 80));
+            o.writeByte((t.tt == T_LAN ? 1 : 0) | sung << 4);
+            CtGame.gui(CtGame.C_DI, b.toByteArray());
+        } catch (Throwable e) {
+        }
+    }
+
+    /** xem nguoi con song ke tiep (luc bi loai) */
+    void doiXem(int buoc) {
+        for (int i = 1; i <= ng.length; i++) {
+            int k = ((xem < 0 ? toi : xem) + i * buoc + ng.length * 4) % ng.length;
+            if (k != toi && !ng[k].biLoai && ng[k].co) {
+                xem = k;
+                return;
+            }
+        }
+    }
+}

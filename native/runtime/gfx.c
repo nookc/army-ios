@@ -53,6 +53,7 @@ typedef struct tgt {
 
 /* Avatar: khung nay co ve anh net cao (anh dt3/, hd > 1) -> j2n.Ui ve khung sau o man net cao */
 volatile int gfx_hd_seen;
+volatile int gfx_3d_khung;         /* ban 72: khung nay co ve 3D */
 
 /* ------------------------------------------------------------ may HD (ban "Avatar 250 HD")
  * gfx_hdk = K (2..4): moi dich ve (man hinh, anh mutable) co K diem anh that cho 1 diem logic; game van ve theo toa do
@@ -1257,8 +1258,28 @@ static void ve_ghim(tgt *o, hd_ent *pin, const uint32_t *src, int stride, int sc
 
 /* ve 1 vung anh (da lay bo dem qua img_px) kem cac hieu ung cua may HD: bong do theo huong nang, chuyen dong song (canh,
  * thu cung, hao quang), cay lay theo gio. Tha ghim neu co. */
+/* ban 72: ve nhuom mau (chu mau trong Dao San Boss): mau trang cua hinh -> mau 'm', vien toi giu toi. src: net sc, dich net o->k */
+static void ve_mau(tgt *o, const uint32_t *src, int stride, int sc, int xs, int ys, int w, int h, int px, int py, uint32_t m) {
+    int k = o->k, x0 = px > o->x0 ? px : o->x0, y0 = py > o->y0 ? py : o->y0, x1 = px + w < o->x1 ? px + w : o->x1, y1 = py + h < o->y1 ? py + h : o->y1;
+    uint32_t mr = m >> 16 & 255, mg = m >> 8 & 255, mb = m & 255;
+    for (int y = y0 * k; y < y1 * k && y < o->h; y++) {
+        const uint32_t *s = src + (size_t)(ys * sc + (y - py * k) * sc / k) * stride;
+        uint32_t *d = o->px + (size_t)y * o->w;
+        for (int x = x0 * k; x < x1 * k && x < o->w; x++) {
+            uint32_t c = s[xs * sc + (x - px * k) * sc / k];
+            if (!(c >> 24)) continue;
+            d[x] = blend((c & 0xFF000000u) | (c >> 16 & 255) * mr / 255 << 16 | (c >> 8 & 255) * mg / 255 << 8 | (c & 255) * mb / 255, d[x]);
+        }
+    }
+}
+
 static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *im, hd_ent *pin, const uint32_t *src, int stride,
                     int sc, int kind, int xs, int ys, int w, int h, int tr, int px, int py) {
+    if (G(self)->f_hdMau_I && tr == 0) {
+        if (!pin || !pin->rl || hd_rl_doi(pin, 0)) ve_mau(o, pin ? pin->px : src, stride, sc, xs, ys, w, h, px, py, (uint32_t)G(self)->f_hdMau_I);
+        if (pin) hd_put(pin);
+        return;
+    }
     if (pin && sc == o->k && gfx_hd_fx >= 1) {
         int lac = G(self)->f_hdLac_I, chan = G(self)->f_hdChan_I, ck = G(self)->f_hdChanK_I;
         tgt o2;
@@ -1781,9 +1802,35 @@ static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im,
     return 1;
 }
 
+#include "ct3d.c"            /* ban 72: may ve 3D cua Dao San Boss (CPU, nhieu luong) */
 void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj img, int32_t xs, int32_t ys, int32_t w,
                                                      int32_t h, int32_t tr, int32_t xd, int32_t yd, int32_t anchor) {
     struct O_javax_microedition_lcdui_Image *im = IMG(img);
+    if (tr == C3_MAANH) {                    /* ban 72: hinh nhan vat cho may ve 3D: xs = cho, ys = 0 tam do / 1 canh, (xd, yd) = goc canh trong anh */
+        if (im->f_argb__5b) {
+            const uint32_t *p = AD(im->f_argb__5b, uint32_t);
+            int k = im->f_hd_I > 1 ? im->f_hd_I : 1, W = im->f_w_I, H = im->f_h_I;
+            uint32_t *q = 0;
+            if (ys & 2) {                        /* nua tren ve tren nen TRANG, nua duoi cung hinh do tren nen DEN -> tinh ra do trong that */
+                H /= 2;
+                q = (uint32_t *)malloc((size_t)W * H * 4);
+                for (int i = 0; i < W * H; i++) {
+                    uint32_t t1 = p[i], d = p[i + W * H];
+                    int a = 255 - ((int)(t1 >> 8 & 255) - (int)(d >> 8 & 255)), b1 = 255 - ((int)(t1 & 255) - (int)(d & 255)), r1 = 255 - ((int)(t1 >> 16 & 255) - (int)(d >> 16 & 255));
+                    a = (a + b1 + r1 + 1) / 3;
+                    if (a <= 2) { q[i] = 0; continue; }
+                    if (a > 255) a = 255;
+                    int r = (int)(d >> 16 & 255) * 255 / a, g = (int)(d >> 8 & 255) * 255 / a, b = (int)(d & 255) * 255 / a;
+                    q[i] = (uint32_t)a << 24 | (uint32_t)(r > 255 ? 255 : r) << 16 | (uint32_t)(g > 255 ? 255 : g) << 8 | (uint32_t)(b > 255 ? 255 : b);
+                }
+                p = q;
+            }
+            if ((ys & 1) == 0) c3_av_dat(xs, p, W, H, k);
+            else c3_av_canh(xs, p, W, H, k, (float)xd, (float)yd);
+            free(q);
+        }
+        return;
+    }
     tgt o;
     int ok = target(t, self, &o);
     if (t->exc) return;
@@ -1825,6 +1872,15 @@ void N_javax_microedition_lcdui_Graphics_drawRGB(jctx *t, jobj self, jobj rgb, i
                                                  int32_t y, int32_t w, int32_t h, int32_t alpha) {
     if (!rgb) {
         rt_npe(t);
+        return;
+    }
+    if (off == C3_MA) {                      /* ban 72: lenh ve 3D (xem ct3d.c) ; x y w h = vung nhin (diem logic) */
+        tgt o;
+        if (w <= 0 || h <= 0 || !target(t, self, &o)) { if (AD(rgb, int32_t)[0] == 2) return; o.px = 0; o.k = 1; o.w = 0; o.h = 0; o.tx = o.ty = 0; }
+        int k = o.k, x0 = (x + o.tx) * k, y0 = (y + o.ty) * k, x1 = x0 + w * k, y1 = y0 + h * k;
+        if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > o.w) x1 = o.w; if (y1 > o.h) y1 = o.h;
+        if (AD(rgb, int32_t)[0] == 2) { gfx_3d_khung = 1; if (gfx_hd_seen < 3) gfx_hd_seen = 3; }      /* ban thuong: khung sau ve tren man net x3 */
+        AD(rgb, int32_t)[3] = c3_lenh(AD(rgb, int32_t), (int)ALEN(rgb), o.px, o.w, x0, y0, x1 - x0, y1 - y0, k);
         return;
     }
     if (w <= 0 || h <= 0) return;

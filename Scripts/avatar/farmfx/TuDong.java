@@ -67,7 +67,9 @@ public final class TuDong implements ii {
             return;
         }
         try {
-            if (sub == S_CAI_DAT) {
+            if (sub >= CtGame.C_VAO && sub <= CtGame.C_HANG) {     // ban 72: Dao San Boss
+                CtGame.tin(sub, d);
+            } else if (sub == S_CAI_DAT) {
                 int t = d.readByte();
                 qsToc = t < 1 ? 1 : t > 3 ? 3 : t;
                 if (d.available() > 0) {                    // ban 38 (may chu lan 116): hieu ung vao khu, hao quang chuyen dong

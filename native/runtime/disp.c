@@ -266,7 +266,10 @@ void N_j2n_Disp_hdMoc(jctx *t, int32_t pha) {
     } else if (hdm_t0) {
         int64_t d = hdm_now() - hdm_t0;
         hdm_t0 = 0;
-        if (gfx_hd_info(0) == 0) {          /* khong tinh khung dang ban phong to anh (luong phu tranh CPU) */
+        extern volatile int gfx_3d_khung;   /* ban 72: khung co ve 3D (ct3d.c tu chinh co ve) khong tinh vao viec ha do net cua game */
+        int co3d = gfx_3d_khung;
+        gfx_3d_khung = 0;
+        if (gfx_hd_info(0) == 0 && !co3d) { /* khong tinh khung dang ban phong to anh (luong phu tranh CPU) */
             hdm_sum += d;
             hdm_d[hdm_n++] = d > 1000000 ? 1000000 : (int)d;
             hdm_tot++;
