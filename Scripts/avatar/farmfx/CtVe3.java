@@ -215,6 +215,8 @@ final class CtVe3 {
     // ------------------------------------------------------------------ khung hinh
 
     private int ne, nh, np;
+    /** tam ngam nam o may phan nghin chieu cao vung ve */
+    private int tamY = 500;
 
     private void dau(float cx, float cy, float cz, float yaw, float pitch, float fov, float t, float dt, float px, float py, float pz) {
         ne = nh = np = 0;
@@ -281,6 +283,7 @@ final class CtVe3 {
         a[1] = ne;
         a[2] = nh;
         a[20] = np;
+        a[21] = tamY;
         g.drawRGB(a, MA, 0, x, y, w, h, false);
         rong = a[21];
         ms = Float.intBitsToFloat(a[22]);
@@ -292,6 +295,7 @@ final class CtVe3 {
     boolean ve(Graphics g, CtTran t, int x, int y, int w, int h, long nay, float dt) {
         int n = 0;
         synchronized (t) {
+            tamY = t.tamY();
             dau(t.cx, t.cy, t.cz, t.cyaw, t.cpitch, t.cfov, (nay & 0xFFFFFF) * .001f, dt, t.t.x, t.t.y, t.t.z);
             a[15] = f(t.bx);
             a[16] = f(t.bz);
@@ -380,6 +384,7 @@ final class CtVe3 {
     void sanh(Graphics g, CtNv toi, BanDo3D map, int x, int y, int w, int h, long nay, float dt, boolean doc) {
         float t = (nay & 0xFFFFFF) * .001f, X = 186, Z = 234, yw = 1.972f + .022f * (float) Math.sin(t * .3f), sx = (float) Math.sin(yw), sz = (float) Math.cos(yw), Y = map.cao(X, Z);
         float lech = doc ? -.05f : 1.75f, xa = doc ? 5.0f : 5.2f, cx = X - sx * xa + sz * lech, cz = Z - sz * xa - sx * lech, cy = Math.max(Y + (doc ? 2.3f : 2.0f), map.dat(cx, cz) + .5f);
+        tamY = 500;
         dau(cx, cy, cz, yw, doc ? -.27f : -.12f, doc ? .74f : 1.08f, t, dt, X, Y, Z);
         nguoi(0, 100, 0, -1, 0, false, X, Y, Z, yw + 2.60f, 0, 1, 0, 0, 0);
         float k = (float) Math.sin(t * .16f), gx = cx + sx * 150 + sz * (k * 46 - 26), gz = cz + sz * 150 - sx * (k * 46 - 26);

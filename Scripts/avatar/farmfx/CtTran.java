@@ -46,6 +46,8 @@ final class CtTran {
     float huongDau;                     // huong (goc the gioi) cua don vua trung minh
     // ---- may nhin
     float cx, cy, cz, cyaw, cpitch, cfov, wn, lui = 4.7f;
+    /** goc ngam len / xuong (may nhin chi nguoc theo mot phan, tam ngam di len tren man: nhan vat luon o trong man) */
+    float npitch;
     private float ycs, rung, rungLuc;
     float giat;
     // ---- dich trong tam ngam + diem ngam
@@ -688,6 +690,17 @@ final class CtTran {
         return a + (b - a) * (k > 1 ? 1 : k);
     }
 
+    /** tam ngam o may phan nghin chieu cao vung ve (luc nhin ngang) */
+    int tamY() {
+        return doc_ || phang ? 500 : 440;
+    }
+
+    /** tam ngam dang cao hon cho do bao nhieu diem, vung ve rong w */
+    int ngamCao(int w) {
+        float d = npitch - cpitch;
+        return d < .001f ? 0 : (int) (w / 2 / Math.tan(cfov / 2) * Math.tan(d));
+    }
+
     boolean conSong() {
         return t.song() && kq == null;
     }
@@ -879,12 +892,13 @@ final class CtTran {
         }
         wn = gan(wn, ngam && conSong() ? 1 : 0, dt * 10);
         boolean chet = v.tt == T_CHET;
-        float l = du ? 7.6f : chet ? 5.6f : 5.0f - 2.3f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.15f) - .30f * wn, len = du ? 2.7f : chet ? 1.6f : 1.92f - .08f * wn, p = pitch + giat * .012f;
+        float l = du ? 8.6f : chet ? 5.8f : (doc_ ? 5.0f : 5.7f) - 2.4f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.25f) - .30f * wn, len = du ? 1.9f : chet ? 1.6f : (doc_ ? 1.92f : 1.80f) - .05f * wn, p = pitch + giat * .012f;
         if (chet) {
             yawD += dt * .22f;
             p = Math.min(p, -.35f);
         }
-        float lp = p > 0 ? p * .55f : p, sy = (float) Math.sin(yaw), cw = (float) Math.cos(yaw), cp = (float) Math.cos(lp), sp = (float) Math.sin(lp), px = vx1, py = vy1 + len, pz = vz1;       // nhin len: may khong tut sat dat
+        npitch = p;
+        float lp = p > 0 ? p * (doc_ ? .70f : .50f) : p, sy = (float) Math.sin(yaw), cw = (float) Math.cos(yaw), cp = (float) Math.cos(lp), sp = (float) Math.sin(lp), px = vx1, py = vy1 + len, pz = vz1;       // ngam len cao: may nhin chi nguoc theo mot phan
         if (phai > 0) {
             float q = map.tia(px, py, pz, cw, 0, -sy, phai + .4f);
             q = Math.max(0, Math.min(phai, q - .4f));
@@ -907,20 +921,20 @@ final class CtTran {
         }
         rungLuc += dt;
         cyaw = yaw;
-        cpitch = p;
+        cpitch = lp;
         if (rung > .002f) {
             cy += (float) Math.sin(rungLuc * 61) * rung;
             cyaw += (float) Math.sin(rungLuc * 47) * rung * .05f;
             cpitch += (float) Math.sin(rungLuc * 53 + 1) * rung * .05f;
             rung -= rung * Math.min(1, dt * 7);
         }
-        float rong = doc_ ? .92f : 1.24f, zom = doc_ ? .56f : .78f;
+        float rong = doc_ ? .92f : 1.33f, zom = doc_ ? .56f : .80f;
         cfov = rong + (zom - rong) * wn + (t.tt == T_THUONG && conSong() ? Math.min(.05f, Math.max(0, (float) Math.sqrt(vx * vx + vz * vz) - 5.4f) * .035f) : 0);
     }
 
     /** dich nam trong tam ngam (co noi rong nhe cho tay cham) + diem dan se toi */
     private void ngamDich() {
-        float cp = (float) Math.cos(cpitch), dx = (float) Math.sin(cyaw) * cp, dy = (float) Math.sin(cpitch), dz = (float) Math.cos(cyaw) * cp, h2 = dx * dx + dz * dz, tam = TAM[sung] + lui;
+        float cp = (float) Math.cos(npitch), dx = (float) Math.sin(cyaw) * cp, dy = (float) Math.sin(npitch), dz = (float) Math.cos(cyaw) * cp, h2 = dx * dx + dz * dz, tam = TAM[sung] + lui;
         CtNv g = null;
         float gt = 1e9f, gl = 1e9f;
         if (h2 > .01f && conSong()) {

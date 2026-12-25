@@ -13,7 +13,7 @@ final class CtHud {
     static void ve(Graphics g, CtGame o, CtTran t, CtBo b, long nay) {
         g.setClip(0, 0, b.w, b.h);
         boolean song = t.conSong();
-        int gx = b.vx + b.vw / 2, gy = b.vy + b.vh / 2;
+        int gx = b.vx + b.vw / 2, gy = t.phang ? b.vy + b.vh / 2 : Math.max(b.vy + 16, b.vy + b.vh * t.tamY() / 1000 - (song ? t.ngamCao(b.vw) : 0));
         g.setClip(b.vx, b.vy, b.vw, b.vh);
         ten(g, t, b, nay);
         so(g, t, nay);
@@ -27,7 +27,7 @@ final class CtHud {
         d = nay - t.dauT;
         if (d >= 0 && d < 800 && t.huongDau < 50 && t.t.tt != CtTran.T_CHET && !t.phang) {
             float a = CtNv.goc(t.huongDau - t.yaw);
-            CtHinh.giua(g, "huong", (int) (a / .3926991f + 32.5f) & 15, 176, gx, gy);
+            CtHinh.giua(g, "huong", (int) (a / .3926991f + 32.5f) & 15, 176, gx, b.vy + b.vh * t.tamY() / 1000);
         }
         g.setClip(0, 0, b.w, b.h);
         if (b.doc && b.cham) {                                       // man doc: nen bang phim

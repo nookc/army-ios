@@ -7,6 +7,10 @@
  */
 #include <math.h>
 #include <pthread.h>
+#include <stdlib.h>
+#include <time.h>
+#include <unistd.h>
+static void *c3_cap16(size_t n) { void *p = 0; return posix_memalign(&p, 16, n) ? 0 : p; }       /* aligned_alloc chi co tu Android 9 */
 #if defined(__SSE2__)
 #include <emmintrin.h>
 #elif defined(__ARM_NEON)
@@ -649,14 +653,15 @@ static void c3_viec_hinh(int l, int i) { const c3viec *v = c3_v + i; switch (v->
 static int c3_so_dong(void); static void c3_bong_dong(void); static void c3_hieu_ung(void);
 static void c3_cap(int W, int H) {
     size_t n = (size_t)(W + 16) * H; if (n > K.cap) { free(K.px); free(K.zb); K.px = (uint32_t *)malloc(n * 4 + 64); K.zb = (float *)malloc(n * 4 + 64); K.cap = n; }
-    if (!c3_kho[0].v) for (int i = 0; i < c3_ho.nl; i++) { c3kho *q = &c3_kho[i]; q->mv = 90000; q->mt = 90000; q->mkh = 9000; q->mbv = 40000; q->v = (c3v *)aligned_alloc(16, (size_t)q->mv * sizeof(c3v)); q->t = (c3tam *)malloc((size_t)q->mt * sizeof(c3tam)); q->kh = (c3khoi *)malloc((size_t)q->mkh * sizeof(c3khoi)); q->bv = (float *)malloc((size_t)q->mbv * 64); }
+    if (!c3_kho[0].v) for (int i = 0; i < c3_ho.nl; i++) { c3kho *q = &c3_kho[i]; q->mv = 90000; q->mt = 90000; q->mkh = 9000; q->mbv = 40000; q->v = (c3v *)c3_cap16((size_t)q->mv * sizeof(c3v)); q->t = (c3tam *)malloc((size_t)q->mt * sizeof(c3tam)); q->kh = (c3khoi *)malloc((size_t)q->mkh * sizeof(c3khoi)); q->bv = (float *)malloc((size_t)q->mbv * 64); }
     if (!K.bd) { K.bd = (uint16_t *)calloc(C3_BN * C3_BN, 2); K.bdT = (uint16_t *)calloc(C3_BN * C3_BN, 2); }
     if (K.mu[255] == 0) for (int i = 0; i < 260; i++) K.mu[i] = 124 * (1 - expf(-powf(i * 2.5f / 380, 1.55f)));
 }
 /* may nhin (x y z yaw pitch), goc mo ngang fov (radian), t giay, (tx ty tz) = cho nguoi choi */
+static float c3_tam_y = .5f;                     /* tam ngam nam o may phan chieu cao man (man ngang: cao hon giua, thay ro nhan vat) */
 static void c3_khung(int W, int H, float x, float y, float z, float yaw, float pitch, float fov, float t, float tx, float ty, float tz) {
     c3_mo_luong(); c3_cap(W, H); K.W = W; K.H = H; K.ox = W > 900 ? 8 : W > 500 ? 6 : 4; K.oy = H > 900 ? 10 : H > 420 ? 5 : 4; if (K.ox * K.oy > C3_NO) K.oy = C3_NO / K.ox;
-    K.cx = W * .5f; K.cy = H * .5f; K.F = W * .5f / tanf(fov * .5f); K.C[0] = x; K.C[1] = y; K.C[2] = z; K.yaw = yaw; K.pitch = pitch; K.t = t; K.tam[0] = tx; K.tam[1] = ty; K.tam[2] = tz; if (K.xa <= 0) K.xa = 1; K.xaNg = sqrtf((tx - x) * (tx - x) + (ty + 1 - y) * (ty + 1 - y) + (tz - z) * (tz - z)); K.xaNg = K.xaNg < 9 ? K.xaNg + .3f : 0;
+    K.cx = W * .5f; K.cy = H * c3_tam_y; K.F = W * .5f / tanf(fov * .5f); K.C[0] = x; K.C[1] = y; K.C[2] = z; K.yaw = yaw; K.pitch = pitch; K.t = t; K.tam[0] = tx; K.tam[1] = ty; K.tam[2] = tz; if (K.xa <= 0) K.xa = 1; K.xaNg = sqrtf((tx - x) * (tx - x) + (ty + 1 - y) * (ty + 1 - y) + (tz - z) * (tz - z)); K.xaNg = K.xaNg < 9 ? K.xaNg + .3f : 0;
     float sy = sinf(yaw), cy = cosf(yaw), sp = sinf(pitch), cp = cosf(pitch); K.R[0] = cy; K.R[1] = 0; K.R[2] = -sy; K.D[0] = sy * cp; K.D[1] = sp; K.D[2] = cy * cp; K.U[0] = -sy * sp; K.U[1] = cp; K.U[2] = -cy * sp;
     K.mauSuongP = 0xFFC9D6DE; K.mauSuong = c3_mo(K.mauSuongP & 0xFFFFFF, 0); K.nuocX = t * -.011f; K.nuocZ = t * .017f; K.nuocX -= floorf(K.nuocX); K.nuocZ -= floorf(K.nuocZ); c3_troi_luoi();
     c3_dat_bong(); c3_bong_dong();
@@ -1031,7 +1036,7 @@ static float c3_ngd(uint32_t *s) { return c3_nn(s) * 2 - 1; }
 static void c3_mauv(c3v *v, float r, float g, float b, float a, float d) { float k = 8192; v->a[0] = b * k > 16400 ? 16400 : b * k; v->a[1] = g * k > 16400 ? 16400 : g * k; v->a[2] = r * k > 16400 ? 16400 : r * k; float mo = 1 - c3_mu(d) / 135; v->f = (a > 1 ? 1 : a) * mo * 127 * 64; v->n[0] = v->n[1] = v->n[2] = 0; v->s = v->t = v->d = 0; }
 /* dom quay ve may nhin: ban kinh r (rx neu > 0 la nua be ngang), goc quay q */
 static void c3_dom(float x, float y, float z, float r, float q, int tex, int kieu, float cr, float cg, float cb, float a) {
-    if (a <= .004f || r <= 0) return; c3v g; c3_nhin(&g, x, y, z); if (g.z < .05f || g.z > 700) return; if (fabsf(g.x) - r > g.z * K.cx / K.F * 1.1f || fabsf(g.y) - r > g.z * K.cy / K.F * 1.1f) return; c3hat *h = c3_hat(); if (!h) return; h->d = g.z; h->tex = (uint8_t)tex; h->kieu = (uint8_t)kieu; float c = cosf(q) * r, s = sinf(q) * r;
+    if (a <= .004f || r <= 0) return; c3v g; c3_nhin(&g, x, y, z); if (g.z < .05f || g.z > 700) return; if (fabsf(g.x) - r > g.z * K.cx / K.F * 1.1f || fabsf(g.y) - r > g.z * (K.H - K.cy > K.cy ? K.H - K.cy : K.cy) / K.F * 1.1f) return; c3hat *h = c3_hat(); if (!h) return; h->d = g.z; h->tex = (uint8_t)tex; h->kieu = (uint8_t)kieu; float c = cosf(q) * r, s = sinf(q) * r;
     static const float W4[4][4] = {{-1, -1, 0, 1}, {1, -1, 1, 1}, {1, 1, 1, 0}, {-1, 1, 0, 0}}; for (int i = 0; i < 4; i++) { c3v *v = &h->v[i]; *v = g; v->x += W4[i][0] * c - W4[i][1] * s; v->y += W4[i][0] * s + W4[i][1] * c; v->u = W4[i][2] * .98f + .01f; v->v = W4[i][3] * .98f + .01f; c3_mauv(v, cr, cg, cb, a, g.z); }
 }
 /* dai tu A toi B, be ngang w0 -> w1, u0..u1 doc theo dai */
@@ -1175,6 +1180,7 @@ static int c3_lenh(int32_t *a, int n, uint32_t *px, int stride, int x0, int y0, 
     for (int i = 0; i < ne; i++) { const int32_t *q = a + e0 + i * 16; int id = q[0]; if (id < 0 || id >= C3_NVAI) continue; c3vai *S = &c3_vai[id]; S->song = 1; S->loai = q[1]; if (S->loai < 100 && (S->loai < 0 || S->loai >= 24)) S->loai = 2; S->tex = q[2]; S->sung = q[3]; if (S->tt != q[4]) S->tt = q[4]; if (q[5]) { S->moi = 1; c3_q[id].co = 0; S->khan = S->khan2 = 0; } S->x = c3_fl(q[6]); S->y = c3_fl(q[7]); S->z = c3_fl(q[8]); S->ngam = c3_fl(q[9]); S->doc = c3_fl(q[10]); S->tg = c3_fl(q[11]); S->co = c3_fl(q[12]); S->ban = c3_fl(q[13]); S->gt = c3_fl(q[14]); S->wngam = c3_fl(q[15]); c3_dsv[c3_nds2++] = id; }
     c3_nhu = 0; for (int i = 0; i < nh && c3_nhu < 256; i++) { const int32_t *q = a + h0 + i * 13; c3hu *E = &c3_hu[c3_nhu++]; E->loai = q[0]; E->kieu = q[1]; E->cho = q[2]; E->mau = (uint32_t)q[3]; E->x = c3_fl(q[4]); E->y = c3_fl(q[5]); E->z = c3_fl(q[6]); E->x2 = c3_fl(q[7]); E->y2 = c3_fl(q[8]); E->z2 = c3_fl(q[9]); E->r = c3_fl(q[10]); E->t = c3_fl(q[11]); E->s = (uint32_t)q[12]; }
     c3_bo.x = c3_fl(a[15]); c3_bo.z = c3_fl(a[16]); c3_bo.r = c3_fl(a[17]); c3_bo.co = c3_bo.r > 0; c3_dau_mau = c3_fl(a[18]); c3_ngoaibo = c3_fl(a[19]); K.xa = 1;
+    c3_tam_y = a[21] >= 200 && a[21] <= 800 ? a[21] * .001f : .5f;
     c3_khung(W, H, c3_fl(a[4]), c3_fl(a[5]), c3_fl(a[6]), c3_fl(a[7]), c3_fl(a[8]), c3_fl(a[9]), c3_fl(a[10]), c3_fl(a[12]), c3_fl(a[13]), c3_fl(a[14])); c3_hau(px, stride, x0, y0, w, h);
     float lw = (float)w / k, lh = (float)h / k; for (int i = 0; i < ne; i++) { int32_t *q = a + e0 + i * 16; int id = q[0]; if (id < 0 || id >= C3_NVAI) continue; const c3vai *S = &c3_vai[id]; float cao = S->loai >= 100 ? (S->tt == D_CHET ? .5f : (S->tex >= 0 && S->tex < C3_NAV && c3_avt[S->tex].co ? c3_avt[S->tex].cao * C3_DL + .16f : 1.75f)) : c3_ng[S->loai].y1 + .3f; c3_chieu_diem(S->x, S->y + cao, S->z, lw, lh, q + 6); }
     for (int i = 0; i < np; i++) { int32_t *q = a + p0 + i * 3; c3_chieu_diem(c3_fl(q[0]), c3_fl(q[1]), c3_fl(q[2]), lw, lh, q); }
