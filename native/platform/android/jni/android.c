@@ -125,6 +125,23 @@ static void clear_exc(JNIEnv *e) {
     }
 }
 
+/* loa mic (Avatar ban 72): lop Java co loa(Z)V + mic(Z)V thi moi dung duoc ; ban Army khong co -> bo qua */
+static jmethodID mLoa, mMic;
+
+static void lm_loa(int bat) {
+    JNIEnv *e = env();
+    if (!e || !mLoa) return;
+    (*e)->CallStaticVoidMethod(e, gBridge, mLoa, bat ? JNI_TRUE : JNI_FALSE);
+    clear_exc(e);
+}
+
+static void lm_mic(int bat) {
+    JNIEnv *e = env();
+    if (!e || !mMic) return;
+    (*e)->CallStaticVoidMethod(e, gBridge, mMic, bat ? JNI_TRUE : JNI_FALSE);
+    clear_exc(e);
+}
+
 static jmethodID mWantKb;
 
 static void kb_hook(int show, int area_bottom) {
@@ -161,6 +178,16 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
         mWantKb = 0;
     }
     if (mWantKb) j2n_set_keyboard_hook(kb_hook);
+    mLoa = (*e)->GetStaticMethodID(e, c, "loa", "(Z)V");
+    if ((*e)->ExceptionCheck(e)) {
+        (*e)->ExceptionClear(e);
+        mLoa = 0;
+    }
+    mMic = mLoa ? (*e)->GetStaticMethodID(e, c, "mic", "(Z)V") : 0;
+    if ((*e)->ExceptionCheck(e)) {
+        (*e)->ExceptionClear(e);
+        mMic = 0;
+    }
     return JNI_VERSION_1_6;
 }
 
@@ -617,4 +644,33 @@ JNIEXPORT void JNICALL JNIFN(setHd)(JNIEnv *e, jclass cls, jstring names, jint s
     const char *s = names ? (*e)->GetStringUTFChars(e, names, 0) : 0;
     j2n_set_hd(s, scale);
     if (s) (*e)->ReleaseStringUTFChars(e, names, s);
+}
+
+/* ---- loa mic (Avatar ban 72): luong am thanh cua Java (AudioTrack / AudioRecord) keo va dua mau 16 kHz mono ; khong dung toi GC cua game */
+JNIEXPORT void JNICALL JNIFN(loaMic)(JNIEnv *e, jclass cls, jint co) {
+    (void)e;
+    (void)cls;
+    if (mLoa && mMic) j2n_set_loa_mic(co, lm_loa, lm_mic);
+}
+
+JNIEXPORT void JNICALL JNIFN(loaLay)(JNIEnv *e, jclass cls, jshortArray a, jint n) {
+    (void)cls;
+    jshort b[960];
+    if (!a || n <= 0 || n > 960 || n > (*e)->GetArrayLength(e, a)) return;
+    j2n_loa_lay(b, n);
+    (*e)->SetShortArrayRegion(e, a, 0, n, b);
+}
+
+JNIEXPORT void JNICALL JNIFN(micDua)(JNIEnv *e, jclass cls, jshortArray a, jint n) {
+    (void)cls;
+    jshort b[960];
+    if (!a || n <= 0 || n > 960 || n > (*e)->GetArrayLength(e, a)) return;
+    (*e)->GetShortArrayRegion(e, a, 0, n, b);
+    j2n_mic_dua(b, n);
+}
+
+JNIEXPORT void JNICALL JNIFN(micTt)(JNIEnv *e, jclass cls, jint tt) {
+    (void)e;
+    (void)cls;
+    j2n_mic_tt(tt);
 }

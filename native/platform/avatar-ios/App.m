@@ -46,6 +46,7 @@ static int gHdK;
 @class GameVC;
 static void log_roots(const char *when);
 static void autotest(void);
+static void lm_khoi_dong(void);
 static __weak GameVC *gVC;
 /* game dang xin ban phim (KbHook: o go chu cua game). 0 = ban phim do nguoi choi tu bat bang nut Aa */
 static int gGameXinPhim = 0;
@@ -584,6 +585,7 @@ static void ios_kb_hook(int show, int area);
     j2n_set_hd(HD_CANVAS, 2);
     plat_log([[NSString stringWithFormat:@"[app] vao game: man %dx%d (vung an toan %.0fx%.0f diem)",
                gW, gH, sw, sh] UTF8String]);
+    lm_khoi_dong();
     gStarted = YES;
     j2n_start(MIDLET, gW, gH);
     log_roots("khoi dong");
@@ -655,6 +657,7 @@ static void ios_kb_hook(int show, int area);
     }
     plat_log([[NSString stringWithFormat:@"[app] vao game HD: man %dx%d net x%d (tran man %.0fx%.0f diem)",
                gW, gH, gHdK, sw, sh] UTF8String]);
+    lm_khoi_dong();
     gStarted = YES;
     j2n_start(MIDLET, gW, gH);
     log_roots("khoi dong");
@@ -1091,6 +1094,247 @@ void plat_sound_close(int h) {
 
 void plat_sound_volume(int h, int level) {
     @autoreleasepool { snd(h).volume = MAX(0, MIN(100, level)) / 100.0f; }
+}
+
+/* ============================================================ loa mic (ban 72, Chien Truong Sinh Ton): thu / phat 16 kHz mono cho runtime/tieng.c
+ *   - Chi nghe: RemoteIO chi co dau ra, phien am thanh giu nguyen Ambient nhu ca game (gat im lang thi cung im nhu tieng game).
+ *   - Bat mic: phien doi sang PlayAndRecord + VoiceChat (loa ngoai, tai nghe Bluetooth, tron voi tieng game), thu va phat cung qua VoiceProcessingIO de
+ *     iPhone tu chong vong, loc on. Tat mic: tra phien ve Ambient ngay.
+ *   - Rieng tu: micro chi mo trong luc nguoi choi bat. Co cuoc goi toi, khoa man, ra khoi app: tat, phai tu bat lai.
+ * Moi viec voi phien am thanh va AudioUnit lam tren hang doi rieng gLmQ (khong chan luong game, khong dam chan nhau). */
+enum { LM_KHONG = 0, LM_NGHE = 1, LM_NOI = 2 };
+static dispatch_queue_t gLmQ;
+static AudioUnit gLmAU;                 /* tu day tro xuong: chi dung tren gLmQ */
+static int gLmDang = LM_KHONG;          /* AudioUnit dang chay kieu nao */
+static BOOL gLmMuonLoa, gLmMuonMic, gLmNen;
+static int gLmLuot;                     /* moi lan bat / tat mic tang 1: tra loi hop hoi quyen cua lan cu thi bo */
+
+static OSStatus lm_phat(void *ref, AudioUnitRenderActionFlags *co, const AudioTimeStamp *ts, UInt32 bus, UInt32 n, AudioBufferList *io) {
+    (void)ref; (void)co; (void)ts; (void)bus;
+    for (UInt32 i = 0; i < io->mNumberBuffers; i++) {
+        AudioBuffer *b = &io->mBuffers[i];
+        UInt32 co_ = b->mDataByteSize / 2;
+        if (!b->mData) continue;
+        if (i == 0) j2n_loa_lay((int16_t *)b->mData, (int)(n < co_ ? n : co_));
+        else memset(b->mData, 0, b->mDataByteSize);
+    }
+    return noErr;
+}
+
+static OSStatus lm_thu(void *ref, AudioUnitRenderActionFlags *co, const AudioTimeStamp *ts, UInt32 bus, UInt32 n, AudioBufferList *io) {
+    (void)bus; (void)io;
+    static int16_t dem[4096];           /* chi luong thu cua he thong dung */
+    if (n == 0 || n > 4096) return noErr;
+    AudioBufferList bl;
+    bl.mNumberBuffers = 1;
+    bl.mBuffers[0].mNumberChannels = 1;
+    bl.mBuffers[0].mDataByteSize = n * 2;
+    bl.mBuffers[0].mData = dem;
+    OSStatus r = AudioUnitRender((AudioUnit)ref, co, ts, 1, n, &bl);
+    if (r == noErr) j2n_mic_dua(dem, (int)n);
+    return r;
+}
+
+static void lm_bo(void) {
+    if (!gLmAU) return;
+    AudioOutputUnitStop(gLmAU);
+    AudioUnitUninitialize(gLmAU);
+    AudioComponentInstanceDispose(gLmAU);
+    gLmAU = NULL;
+}
+
+/* tao va chay AudioUnit ; loi thi tra ve NO, khong de lai gi */
+static BOOL lm_tao(OSType kieu, BOOL mic) {
+    AudioComponentDescription d = {kAudioUnitType_Output, kieu, kAudioUnitManufacturer_Apple, 0, 0};
+    AudioComponent c = AudioComponentFindNext(NULL, &d);
+    AudioUnit u = NULL;
+    if (!c || AudioComponentInstanceNew(c, &u) != noErr || !u) return NO;
+    AudioStreamBasicDescription f;
+    memset(&f, 0, sizeof f);
+    f.mSampleRate = 16000;
+    f.mFormatID = kAudioFormatLinearPCM;
+    f.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+    f.mBytesPerPacket = f.mBytesPerFrame = 2;
+    f.mFramesPerPacket = 1;
+    f.mChannelsPerFrame = 1;
+    f.mBitsPerChannel = 16;
+    UInt32 mot = 1;
+    AURenderCallbackStruct cb;
+    OSStatus r = noErr;
+    if (mic) {
+        r = AudioUnitSetProperty(u, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, &mot, sizeof mot);
+        if (r == noErr) r = AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &f, sizeof f);
+        cb.inputProc = lm_thu;
+        cb.inputProcRefCon = u;
+        if (r == noErr) r = AudioUnitSetProperty(u, kAudioOutputUnitProperty_SetInputCallback, kAudioUnitScope_Global, 0, &cb, sizeof cb);
+    }
+    if (r == noErr) r = AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &f, sizeof f);
+    cb.inputProc = lm_phat;
+    cb.inputProcRefCon = NULL;
+    if (r == noErr) r = AudioUnitSetProperty(u, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &cb, sizeof cb);
+#if defined(__IPHONE_17_0) && __IPHONE_OS_VERSION_MAX_ALLOWED >= __IPHONE_17_0
+    if (r == noErr && kieu == kAudioUnitSubType_VoiceProcessingIO) {
+        if (@available(iOS 17.0, *)) {  /* may tu ha tieng game khi noi chuyen: ha it nhat co the (iOS 15 - 16 khong chinh duoc) */
+            AUVoiceIOOtherAudioDuckingConfiguration nho = {.mEnableAdvancedDucking = false, .mDuckingLevel = kAUVoiceIOOtherAudioDuckingLevelMin};
+            AudioUnitSetProperty(u, kAUVoiceIOProperty_OtherAudioDuckingConfiguration, kAudioUnitScope_Global, 0, &nho, sizeof nho);
+        }
+    }
+#endif
+    if (r == noErr) r = AudioUnitInitialize(u);
+    if (r == noErr) {
+        r = AudioOutputUnitStart(u);
+        if (r != noErr) AudioUnitUninitialize(u);
+    }
+    if (r != noErr) {
+        AudioComponentInstanceDispose(u);
+        plat_log([[NSString stringWithFormat:@"[loa mic] khong mo duoc am thanh (mic %d, loi %d)", mic, (int)r] UTF8String]);
+        return NO;
+    }
+    gLmAU = u;
+    return YES;
+}
+
+/* dua am thanh ve dung kieu dang can ; lai = YES: dung lai tu dau (doi tai nghe, het cuoc goi) */
+static void lm_dat(BOOL lai) {
+    int can = gLmNen ? LM_KHONG : gLmMuonMic ? LM_NOI : gLmMuonLoa ? LM_NGHE : LM_KHONG;
+    if (can == gLmDang && !lai) return;
+    AVAudioSession *s = AVAudioSession.sharedInstance;
+    NSError *e = nil;
+    lm_bo();
+    if (gLmDang == LM_NOI && can != LM_NOI) {
+        [s setCategory:AVAudioSessionCategoryAmbient mode:AVAudioSessionModeDefault options:0 error:&e];
+        plat_log("[loa mic] micro dong");
+    }
+    gLmDang = LM_KHONG;
+    if (can == LM_NOI) {
+        AVAudioSessionCategoryOptions o = AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionMixWithOthers
+            | AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP;
+        BOOL ok = [s setCategory:AVAudioSessionCategoryPlayAndRecord mode:AVAudioSessionModeVoiceChat options:o error:&e];
+        if (ok) {
+            [s setPreferredIOBufferDuration:0.02 error:nil];
+            ok = [s setActive:YES error:&e];
+        }
+        if (ok) ok = lm_tao(kAudioUnitSubType_VoiceProcessingIO, YES) || lm_tao(kAudioUnitSubType_RemoteIO, YES);
+        if (!ok) {
+            plat_log([[NSString stringWithFormat:@"[loa mic] khong mo duoc micro: %@", e.localizedDescription ?: @"?"] UTF8String]);
+            gLmMuonMic = NO;
+            gLmLuot++;
+            [s setCategory:AVAudioSessionCategoryAmbient mode:AVAudioSessionModeDefault options:0 error:nil];
+            j2n_mic_tt(J2N_MIC_LOI);
+            can = gLmMuonLoa ? LM_NGHE : LM_KHONG;
+        } else {
+            gLmDang = LM_NOI;
+            plat_log("[loa mic] micro mo");
+            j2n_mic_tt(J2N_MIC_THU);
+        }
+    }
+    if (can == LM_NGHE) {
+        [s setActive:YES error:nil];    /* sau cuoc goi phien bi tat ; Ambient tron voi nhac cua app khac nen bat lai khong lam ngat ai */
+        if (lm_tao(kAudioUnitSubType_RemoteIO, NO)) gLmDang = LM_NGHE;
+    }
+}
+
+/* cuoc goi toi, khoa man, ra khoi app: tat mic va bao game (nguoi choi phai tu bat lai) */
+static void lm_ngat_mic(void) {
+    if (!gLmMuonMic) return;
+    gLmMuonMic = NO;
+    gLmLuot++;
+    j2n_mic_tt(J2N_MIC_NGAT);
+}
+
+/* hai ham nay goi tu luong game (tieng.c): chi xep viec roi ve ngay */
+static void lm_loa(int bat) {
+    dispatch_async(gLmQ, ^{
+        gLmMuonLoa = bat != 0;
+        lm_dat(NO);
+    });
+}
+
+static void lm_mic(int bat) {
+    dispatch_async(gLmQ, ^{
+        gLmLuot++;
+        gLmMuonMic = NO;
+        if (!bat) {
+            lm_dat(NO);
+            return;
+        }
+        if (gLmNen) {
+            j2n_mic_tt(J2N_MIC_NGAT);
+            return;
+        }
+        int luot = gLmLuot;
+        AVAudioSession *s = AVAudioSession.sharedInstance;
+        AVAudioSessionRecordPermission q = s.recordPermission;
+        if (q == AVAudioSessionRecordPermissionGranted) {
+            gLmMuonMic = YES;
+            lm_dat(NO);
+        } else if (q == AVAudioSessionRecordPermissionDenied) {
+            j2n_mic_tt(J2N_MIC_CAM);
+        } else {                        /* lan dau: hop hoi quyen cua iPhone (cau giai thich: Info.plist NSMicrophoneUsageDescription) */
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [s requestRecordPermission:^(BOOL cho) {
+                    dispatch_async(gLmQ, ^{
+                        if (luot != gLmLuot) return;    /* da doi y trong luc hop con mo */
+                        if (cho && !gLmNen) {
+                            gLmMuonMic = YES;
+                            lm_dat(NO);
+                        } else {
+                            j2n_mic_tt(cho ? J2N_MIC_NGAT : J2N_MIC_CAM);
+                        }
+                    });
+                }];
+            });
+        }
+    });
+}
+
+/* goi truoc j2n_start */
+static void lm_khoi_dong(void) {
+    if (gLmQ) return;
+    gLmQ = dispatch_queue_create("vn.avatar.loamic", DISPATCH_QUEUE_SERIAL);
+    NSNotificationCenter *nc = NSNotificationCenter.defaultCenter;
+    [nc addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
+        BOOL dau = [n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan;
+        dispatch_async(gLmQ, ^{
+            if (dau) lm_ngat_mic();
+            lm_dat(YES);
+        });
+    }];
+    [nc addObserverForName:AVAudioSessionRouteChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
+        NSUInteger vi = [n.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue];
+        if (vi != AVAudioSessionRouteChangeReasonNewDeviceAvailable && vi != AVAudioSessionRouteChangeReasonOldDeviceUnavailable) return;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), gLmQ, ^{
+            if (gLmDang != LM_KHONG) lm_dat(YES);       /* cam / rut tai nghe: mo lai theo duong ra moi */
+        });
+    }];
+    [nc addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
+        dispatch_async(gLmQ, ^{
+            lm_ngat_mic();
+            lm_dat(YES);
+        });
+    }];
+    [nc addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
+        dispatch_sync(gLmQ, ^{          /* cho xong han truoc khi iPhone cho app ngu: micro chac chan da dong */
+            gLmNen = YES;
+            lm_ngat_mic();
+            lm_dat(NO);
+        });
+    }];
+    /* DidBecomeActive: phong khi iPhone khong bao "het cuoc goi" (co luc no khong bao) thi quay lai app van mo lai duoc loa */
+    for (NSNotificationName ten in @[UIApplicationWillEnterForegroundNotification, UIApplicationDidBecomeActiveNotification]) {
+        [nc addObserverForName:ten object:nil queue:nil usingBlock:^(NSNotification *n) {
+            dispatch_async(gLmQ, ^{
+                gLmNen = NO;
+                lm_dat(NO);
+            });
+        }];
+    }
+    int co = J2N_LM_LOA;
+    /* iPhone, iPad nao cung co micro ; chi khi chay tren may Mac moi phai hoi (phien con la Ambient thi inputAvailable co the bao thieu) */
+    BOOL coMic = ![NSProcessInfo.processInfo isiOSAppOnMac] || AVAudioSession.sharedInstance.inputAvailable;
+    /* thieu cau giai thich trong Info.plist ma hoi quyen thi iPhone dong app ngay: khi do coi nhu khong co mic */
+    if (coMic && [NSBundle.mainBundle objectForInfoDictionaryKey:@"NSMicrophoneUsageDescription"]) co |= J2N_LM_MIC;
+    j2n_set_loa_mic(co, lm_loa, lm_mic);
 }
 
 /* ============================================================ tu kiem thu (CI) */

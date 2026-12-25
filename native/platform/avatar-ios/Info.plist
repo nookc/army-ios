@@ -59,6 +59,8 @@
 	<true/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dùng micro để bạn nói chuyện với đồng đội và người ở gần trong Chiến Trường Sinh Tồn. Micro chỉ chạy khi bạn bấm nút mic, tiếng nói không được lưu lại.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kết nối tới máy chủ game Avatar trong mạng Wi-Fi nội bộ.</string>
 	<key>UISupportedInterfaceOrientations</key>

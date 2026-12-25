@@ -994,3 +994,35 @@ void N_j2n_SoundPlayer_start0(jctx *t, int32_t h, int32_t loops) { (void)t; plat
 void N_j2n_SoundPlayer_stop0(jctx *t, int32_t h) { (void)t; plat_sound_stop(h); }
 void N_j2n_SoundPlayer_close0(jctx *t, int32_t h) { (void)t; plat_sound_close(h); }
 void N_j2n_SoundPlayer_volume0(jctx *t, int32_t h, int32_t l) { (void)t; plat_sound_volume(h, l); }
+
+/* ============================================================ loa mic (ban 72): lop j2n.LoaMic, Connector.open("avtmic:") */
+#include "tieng.c"
+
+int32_t N_j2n_LoaMic_kn(jctx *t) {
+    (void)t;
+    return tg_lenh(0, 0);
+}
+
+int32_t N_j2n_LoaMic_doc(jctx *t, jobj b, int32_t off, int32_t len) {
+    if (!b) {
+        rt_npe(t);
+        return 0;
+    }
+    uint8_t *d = AD(b, uint8_t) + off;
+    if (len < 1 || off < 0 || off + len > ALEN(b)) return 0;
+    if (d[0] == 1) return len >= TG_GOI + 2 ? tg_mic_lay(d) : 0;
+    if (d[0] == 2) return tg_tt(d, len);
+    return 0;
+}
+
+int32_t N_j2n_LoaMic_ghi(jctx *t, jobj b, int32_t off, int32_t len) {
+    if (!b) {
+        rt_npe(t);
+        return -1;
+    }
+    const uint8_t *d = AD(b, uint8_t) + off;
+    if (len < 3 || off < 0 || off + len > ALEN(b)) return -1;
+    if (d[0] == 1 && len == 8 + TG_GOI) return tg_ghi((int32_t)se_be32(d + 1), d[5], d[6], d[7], d + 8);
+    if (d[0] == 2) return tg_lenh(d[1], d[2]);
+    return -1;
+}

@@ -39,6 +39,9 @@ public class Connector {
         if (n.startsWith("sms://")) {
             return new j2n.SmsConn(n.substring(6));
         }
+        if (n.startsWith("avtmic:")) {
+            return j2n.LoaMic.open();               // loa mic cua may (ban 72)
+        }
         throw new ConnectionNotFoundException(name);
     }
 

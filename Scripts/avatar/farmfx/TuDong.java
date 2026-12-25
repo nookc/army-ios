@@ -63,11 +63,18 @@ public final class TuDong implements ii {
 
     /** DauTruong.tin: lenh con >= 40 */
     public static void tin(int sub, DataInputStream d) {
+        if (sub == CtLoa.L_TIENG || sub == CtLoa.L_TT) {        // ban 72: loa mic cua Chien Truong Sinh Ton
+            try {
+                CtLoa.tin(sub, d);
+            } catch (Throwable t) {
+            }
+            return;
+        }
         if (AnhRong.tin(sub, d)) {              // ban 63: hinh lon tu ve (truoc ban 67 cho nay do PatchAnhRong chen vao tep lop)
             return;
         }
         try {
-            if (sub >= CtGame.C_VAO && sub <= CtGame.S_MO) {       // ban 72: Chien Truong Sinh Ton
+            if (sub >= CtGame.C_VAO && sub <= CtGame.S_CUOI) {       // ban 72: Chien Truong Sinh Ton (100..113 ; 108, 109 da xet o tren)
                 CtGame.tin(sub, d);
             } else if (sub == S_CAI_DAT) {
                 int t = d.readByte();

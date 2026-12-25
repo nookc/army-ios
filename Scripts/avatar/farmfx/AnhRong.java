@@ -10,7 +10,7 @@ import java.util.Hashtable;
  * va chen AnhRong.tin vao dau TuDong.tin.
  */
 public final class AnhRong {
-    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93, S_THU = 94, S_KHUNG = 95, S_DONG_DI = 96, S_XE = 97, S_PET = 98;     // ban 66: S_THU = thu bay muot (ThuBay) ; ban 69: S_DONG_DI = khung dong luc DANG DI, S_XE = sieu xe trong Dua Xe (DxKieu), S_PET = pet tien hoa (PetFx)
+    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93, S_THU = 94, S_KHUNG = 95, S_DONG_DI = 96, S_XE = 97, S_PET = 98, S_DONG_DUNG = 99;     // ban 66: S_THU = thu bay muot (ThuBay) ; ban 69: S_DONG_DI = khung dong luc DANG DI, S_XE = sieu xe trong Dua Xe (DxKieu), S_PET = pet tien hoa (PetFx)
     private static final Hashtable bang = new Hashtable();      // Integer ma mon -> int[15]
     private static final Hashtable anh = new Hashtable();       // Integer ma hinh -> f
     /**
@@ -22,6 +22,11 @@ public final class AnhRong {
     private static final Hashtable dongDu = new Hashtable();    // Integer ma mon -> long[] {lan kiem gan nhat (ms), 1 = da tai du}
     /** ban 69: nhu 'dong' nhung chi dung luc nhan vat dang di (sieu xe: banh quay, lua phut) ; khong co thi dung vong thuong */
     private static final Hashtable dongDi = new Hashtable(), dongDiDu = new Hashtable();
+    /**
+     * Ban 72: ao / quan co khung dong (vai bay, hoa van sang): chi chay o nhung tu the DUNG CHUNG hinh voi tu the 0 (dung, tho) ;
+     * di, gio tay, ngoi, nam van ve hinh rieng cua tu the do. May chu lan 289+ gui qua 119 muc S_DONG_DUNG.
+     */
+    private static final Hashtable dongDung = new Hashtable(), dongDungDu = new Hashtable();
     /** nhan vat dang ve co dang di khong (ThuMuot.cuoiTruoc dat, cuoiSau xoa) */
     static boolean di;
     private static long donLuc;
@@ -32,7 +37,7 @@ public final class AnhRong {
     public static f lay(fa p, int tuThe, gr g) {
         try {
             boolean coDong = !dong.isEmpty(), coBang = !bang.isEmpty();
-            if (coDong || coBang) {
+            if (coDong || coBang) {                    // dongDung chi co khi da co bang
                 Integer k = new Integer(p.g);          // 1 lan tao khoa cho ca 2 bang (ham nay chay moi lan ve 1 mon do)
                 if (coDong) {
                     f a = khungDong(k);
@@ -42,6 +47,12 @@ public final class AnhRong {
                 }
                 if (coBang) {
                     int[] x = (int[]) bang.get(k);
+                    if (x != null && !dongDung.isEmpty() && tuThe >= 0 && tuThe < x.length && x[tuThe] == x[0] && dongDung.containsKey(k)) {
+                        f a = khungDong(k, dongDung, dongDungDu);
+                        if (a != null) {
+                            return a;
+                        }
+                    }
                     if (x != null && tuThe >= 0 && tuThe < x.length && x[tuThe] != 0) {
                         return hinh(x[tuThe]);
                     }
@@ -258,7 +269,7 @@ public final class AnhRong {
             PetFx.tin(d);
             return true;
         }
-        if (sub != S_BANG && sub != S_ANH && sub != S_DONG && sub != S_DONG_DI) {
+        if (sub != S_BANG && sub != S_ANH && sub != S_DONG && sub != S_DONG_DI && sub != S_DONG_DUNG) {
             return false;
         }
         try {
@@ -276,8 +287,8 @@ public final class AnhRong {
                     }
                     bang.put(new Integer(id), x);
                 }
-            } else if (sub == S_DONG || sub == S_DONG_DI) {
-                Hashtable dong = sub == S_DONG ? AnhRong.dong : dongDi, dongDu = sub == S_DONG ? AnhRong.dongDu : dongDiDu;
+            } else if (sub != S_ANH) {
+                Hashtable dong = sub == S_DONG ? AnhRong.dong : sub == S_DONG_DI ? dongDi : dongDung, dongDu = sub == S_DONG ? AnhRong.dongDu : sub == S_DONG_DI ? dongDiDu : dongDungDu;
                 if (d.readByte() != 0) {
                     dong.clear();
                     dongDu.clear();

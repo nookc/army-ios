@@ -178,6 +178,16 @@ public final class MainActivity extends Activity {
             view.resumeFrames();
         }
         Native.soundPauseAll(false);
+        LoaMic.nen(false);
+    }
+
+    /** ban 72: tra loi hop hoi quyen micro (loa mic trong Chien Truong Sinh Ton, chi hoi khi nguoi choi bam nut mic) */
+    @Override
+    public void onRequestPermissionsResult(int ma, String[] quyen, int[] kq) {
+        super.onRequestPermissionsResult(ma, quyen, kq);
+        if (ma == LoaMic.XIN_MIC) {
+            LoaMic.traLoi(kq != null && kq.length > 0 && kq[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+        }
     }
 
     @Override
@@ -188,6 +198,7 @@ public final class MainActivity extends Activity {
             view.releaseAll();
         }
         Native.soundPauseAll(true);
+        LoaMic.nen(true);
     }
 
     @Override
@@ -453,6 +464,7 @@ public final class MainActivity extends Activity {
         } catch (Throwable e) {
         }
         Native.setHdKho(kho);
+        Native.loaMic(LoaMic.kha(this));
         if (!Native.start(getAssets(), data.getAbsolutePath(), gW, gH)) {
             Log.e(TAG, "khong khoi dong duoc runtime");
             new AlertDialog.Builder(this).setTitle("Lỗi").setMessage("Không khởi động được game (thiếu dữ liệu trong APK).")
@@ -501,6 +513,7 @@ public final class MainActivity extends Activity {
             Native.setServer(server());
         }
         Native.setHd("FishGame", 2);
+        Native.loaMic(LoaMic.kha(this));
         if (!Native.start(getAssets(), data.getAbsolutePath(), gW, gH)) {
             Log.e(TAG, "khong khoi dong duoc runtime");
             new AlertDialog.Builder(this).setTitle("Lỗi").setMessage("Không khởi động được game (thiếu dữ liệu trong APK).")

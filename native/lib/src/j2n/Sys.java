@@ -29,6 +29,10 @@ public final class Sys {
         if (key.equals("j2n.3d")) {
             return "1";                             // ban 72: co may ve 3D (Graphics.drawRGB voi off = 0x43543344)
         }
+        if (key.equals("avt.mic")) {
+            int k = LoaMic.kn();                    // ban 72: loa mic (Connector.open("avtmic:")): 1 nghe, 3 nghe + noi
+            return k > 0 ? String.valueOf(k) : null;
+        }
         if (key.equals("j2n.hd")) {
             return Disp.hdAnh() ? "1" : null;       // Avatar HD: client (HdAnh) xin bo anh HD cua may chu
         }

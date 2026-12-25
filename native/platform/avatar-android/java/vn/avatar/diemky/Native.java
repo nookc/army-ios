@@ -67,6 +67,15 @@ final class Native {
     /** Avatar 250 HD: chep khung nguyen byte (kenh R / B dao, ve bang bo loc mau) - nhanh cho khung net cao */
     static native int copyFrameRaw(Bitmap bmp, int last);
 
+    /** ban 72 - loa mic: kha nang cua may (1 phat, 2 co micro) - goi truoc start ; lay mau de phat ; dua mau vua thu ; bao trang thai micro */
+    static native void loaMic(int co);
+
+    static native void loaLay(short[] b, int n);
+
+    static native void micDua(short[] b, int n);
+
+    static native void micTt(int tt);
+
     /** activity dang hien (cap nhat o onCreate) */
     static volatile MainActivity act;
 
@@ -144,6 +153,15 @@ final class Native {
                 Sound.volume(h, level);
             }
         });
+    }
+
+    /** ban 72: loa mic cua Chien Truong Sinh Ton (goi tu luong game) */
+    static void loa(boolean bat) {
+        LoaMic.loa(bat);
+    }
+
+    static void mic(boolean bat) {
+        LoaMic.mic(bat);
     }
 
     static boolean openUrl(String url) {

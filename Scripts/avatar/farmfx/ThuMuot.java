@@ -706,6 +706,9 @@ public final class ThuMuot {
             if (laHqTet(p)) {
                 return true;                                    // ban 60: hao quang duoi chan (khung cao 90, dy -75) luon nam o mat dat
             }
+            if (f.g >= 28240 && f.g < 28280) {
+                return true;                                    // ban 72: 40 hao quang Tet Dinh Mui (rong, phuong, lan, den, trong... quanh vanh)
+            }
             return f.e != null && a >= 0 && a < f.e.length && f.e[a] >= -31;       // ban 57: -26 -> -31 (hao quang bo suu tap lui 5 diem o may chu lan 200)
         } catch (Throwable e) {
             return false;

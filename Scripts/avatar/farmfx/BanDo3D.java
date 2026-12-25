@@ -87,6 +87,21 @@ public final class BanDo3D {
         }
     }
 
+    /** so vat tren dao (0 = chua doc duoc ban do) */
+    public int soVat() {
+        return ok ? nv : 0;
+    }
+
+    /** vat thu i -> o = {x, z, cos huong, sin huong, ti le} ; tra ve loai (thu tu cua CAN) */
+    public int vat(int i, float[] o) {
+        o[0] = vx[i];
+        o[1] = vz[i];
+        o[2] = co[i];
+        o[3] = si[i];
+        o[4] = tl[i];
+        return loai[i];
+    }
+
     private static int oCua(float x, float z) {
         int i = (int) (x / 16), j = (int) (z / 16);
         i = i < 0 ? 0 : i >= O ? O - 1 : i;

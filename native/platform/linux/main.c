@@ -3,6 +3,7 @@
  *   army2n <jar> <lop MIDlet> <rong> <cao> <tep lenh> <thu muc ra>
  * Lenh: key N | down N | up N | type:abc | sleep MS | shot TEN | tap X Y | drag X1 Y1 X2 Y2 |
  *       text:chuoi (OK hop nhap chu) | textcancel | quit
+ *       micngat (gia lap co cuoc goi toi)
  *       rec TEP.mp4 RONG CAO FPS (quay video bang ffmpeg, dung thoi gian that) | recstop
  * Tep lenh ket thuc ".live": doc tiep dong moi ghi them.
  */
@@ -65,6 +66,7 @@ static void prof_dump(const char *file) {
     prof_n = 0;
 }
 
+static void msleep(int ms);
 static char g_jar[1024], g_out[1024], g_data[1100];
 static int W, H;
 static volatile int textbox_open;
@@ -185,6 +187,149 @@ void plat_sound_volume(int h, int l) { (void)h; (void)l; }
 const uint8_t *plat_jar_mem(size_t *len) {
     (void)len;
     return NULL;
+}
+
+/* ------------------------------------------------------------ loa mic gia (ban 72), chay dung thoi gian that, moi 10 ms mot khoi nhu may that
+ * J2N_MIC=tep.wav[:lap]  mic doc tu tep WAV 16 kHz mono 16 bit (het tep thi im ; ":lap" = lap lai)     J2N_LOA=tep.wav  ghi tieng ra loa vao tep
+ * J2N_LM=0..3            kha nang cua may (1 loa, 2 mic, mac dinh 3 ; khong co tep thi mic im, loa bo di)
+ * J2N_MIC_QUYEN=0        gia lap nguoi choi khong cho dung micro ; so khac = cho sau bay nhieu ms (mac dinh 300)
+ * Tep loa la dong thoi gian lien tuc tu luc mo app (khong ai noi thi la im lang). Gio bat dau (CLOCK_MONOTONIC, ms) in ra "[loa mic]" de do do tre. */
+static struct {
+    int16_t *mic;
+    int nMic, viTri, lap, quyen;
+    volatile int muonMic, muonLoa;
+    pthread_t luong[2];
+    int co[2];
+    FILE *loa;
+    long long t0;
+} lm;
+
+static int16_t *lm_doc_wav(const char *ten, int *n) {
+    FILE *f = fopen(ten, "rb");
+    uint8_t h[12], c[8];
+    int16_t *p = 0;
+    if (!f || fread(h, 1, 12, f) != 12) {
+        fprintf(stderr, "[loa mic] khong doc duoc %s\n", ten);
+        if (f) fclose(f);
+        return 0;
+    }
+    while (fread(c, 1, 8, f) == 8) {
+        uint32_t l = c[4] | c[5] << 8 | c[6] << 16 | (uint32_t)c[7] << 24;
+        if (!memcmp(c, "data", 4)) {
+            p = (int16_t *)malloc((size_t)l + 2);
+            *n = (int)(fread(p, 1, l, f) / 2);
+            break;
+        }
+        fseek(f, (long)(l + (l & 1)), SEEK_CUR);
+    }
+    fclose(f);
+    return p;
+}
+
+static void lm_dau_wav(FILE *f, uint32_t byte) {
+    uint8_t h[44] = {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 1, 0, 0x80, 0x3E, 0, 0, 0, 0x7D, 0, 0, 2, 0, 16, 0, 'd', 'a', 't', 'a'};
+    uint32_t a = byte + 36;
+    memcpy(h + 4, &a, 4);
+    memcpy(h + 40, &byte, 4);
+    fseek(f, 0, SEEK_SET);
+    fwrite(h, 1, 44, f);
+}
+
+/* luong am thanh cua may gia: 10 ms mot nhip, dung gio */
+static void *lm_nhip(void *arg) {
+    int laLoa = arg != 0;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long long k = 0;
+    int16_t b[160];
+    while (laLoa ? lm.muonLoa : lm.muonMic) {
+        ts.tv_nsec += 10000000L;
+        if (ts.tv_nsec >= 1000000000L) {
+            ts.tv_sec++;
+            ts.tv_nsec -= 1000000000L;
+        }
+        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, 0) == EINTR) {
+        }
+        if (laLoa) {
+            j2n_loa_lay(b, 160);
+            if (lm.loa) {
+                if (k == 0) k = (now_ms() - lm.t0) * 16;
+                fseek(lm.loa, 44 + (long)k * 2, SEEK_SET);
+                fwrite(b, 2, 160, lm.loa);
+                k += 160;
+                if (k / 160 % 100 == 0) {
+                    lm_dau_wav(lm.loa, (uint32_t)k * 2);
+                    fflush(lm.loa);
+                }
+            }
+        } else {
+            for (int i = 0; i < 160; i++) {
+                if (lm.viTri >= lm.nMic && lm.lap && lm.nMic > 0) lm.viTri = 0;
+                b[i] = lm.viTri < lm.nMic ? lm.mic[lm.viTri++] : 0;
+            }
+            j2n_mic_dua(b, 160);
+        }
+    }
+    if (laLoa && lm.loa && k > 0) {
+        lm_dau_wav(lm.loa, (uint32_t)k * 2);
+        fflush(lm.loa);
+    }
+    return 0;
+}
+
+static void lm_mo_luong(int k, void *(*f)(void *), void *a) {
+    if (lm.co[k]) pthread_join(lm.luong[k], 0);     /* luong cu dung trong 10 ms */
+    lm.co[k] = pthread_create(&lm.luong[k], 0, f, a) == 0;
+}
+
+static void lm_loa(int bat) {
+    fprintf(stderr, "[loa mic] %lld loa %s\n", now_ms(), bat ? "mo" : "dong");
+    if (bat && lm.muonLoa) return;
+    lm.muonLoa = bat;
+    if (bat) lm_mo_luong(1, lm_nhip, (void *)1);
+}
+
+static void *lm_hoi_quyen(void *arg) {
+    (void)arg;
+    msleep(lm.quyen > 0 ? lm.quyen : 300);
+    if (!lm.muonMic) return 0;
+    if (lm.quyen == 0) {
+        lm.muonMic = 0;
+        j2n_mic_tt(J2N_MIC_CAM);
+        return 0;
+    }
+    j2n_mic_tt(J2N_MIC_THU);
+    fprintf(stderr, "[loa mic] %lld mic thu, tep o mau %d\n", now_ms(), lm.viTri);
+    return lm_nhip(0);
+}
+
+static void lm_mic(int bat) {
+    fprintf(stderr, "[loa mic] %lld mic %s\n", now_ms(), bat ? "bat" : "tat");
+    if (bat && lm.muonMic) return;
+    lm.muonMic = bat;
+    if (bat) lm_mo_luong(0, lm_hoi_quyen, 0);
+}
+
+static void lm_khoi_dong(void) {
+    const char *m = getenv("J2N_MIC"), *l = getenv("J2N_LOA"), *c = getenv("J2N_LM"), *q = getenv("J2N_MIC_QUYEN");
+    if (m && m[0]) {
+        char t[1024];
+        snprintf(t, sizeof t, "%s", m);
+        size_t n = strlen(t);
+        if (n > 4 && !strcmp(t + n - 4, ":lap")) {
+            t[n - 4] = 0;
+            lm.lap = 1;
+        }
+        lm.mic = lm_doc_wav(t, &lm.nMic);
+    }
+    lm.t0 = now_ms();
+    if (l && l[0]) {
+        lm.loa = fopen(l, "wb+");
+        if (lm.loa) lm_dau_wav(lm.loa, 0);
+        fprintf(stderr, "[loa mic] %lld = mau 0 cua %s\n", lm.t0, l);
+    }
+    lm.quyen = q && q[0] ? atoi(q) : 300;
+    j2n_set_loa_mic(c && c[0] ? atoi(c) & 3 : 3, lm_loa, lm_mic);
 }
 
 void plat_log(const char *s) {
@@ -309,6 +454,9 @@ static void run_cmd(char *line) {
         struct timespec t;
         clock_gettime(CLOCK_MONOTONIC, &t);
         fprintf(stderr, "[frames] %d %lld\n", j2n_frames(), (long long)t.tv_sec * 1000LL + t.tv_nsec / 1000000L);
+    } else if (!strcmp(op, "micngat")) {          /* gia lap co cuoc goi toi / khoa man */
+        lm.muonMic = 0;
+        j2n_mic_tt(J2N_MIC_NGAT);
     } else if (!strcmp(op, "quit")) {
         exit(0);
     }
@@ -406,6 +554,7 @@ int main(int argc, char **argv) {
         j2n_set_hd(hb, sc);
     }
     j2n_set_keyboard_hook(kb_hook_log);
+    lm_khoi_dong();
     if (!j2n_start(argv[2], W, H)) {
         fprintf(stderr, "khong khoi dong duoc\n");
         return 1;

@@ -9,7 +9,7 @@ import javax.microedition.lcdui.Image;
  * May Java (jar) khong co may nay: xem CtVe2.
  */
 final class CtVe3 {
-    private static final int MA = 0x43543344, MAANH = 0x435433, E0 = 24, ME = 40, MH = 130, MP = 24;
+    private static final int MA = 0x43543344, MAANH = 0x435433, E0 = 24, ME = 40, MH = 170, MP = 24, SUNG_DAT = 11, NHIN_SUNG = 78;
     private static int co = -1;
     private final int[] a = new int[E0 + ME * 16 + MH * 13 + MP * 3];
     private boolean coGoi;
@@ -355,7 +355,7 @@ final class CtVe3 {
                 CtNv v = i < t.ng.length ? t.ng[i] : t.bo[i - t.ng.length];
                 v.sx = -9999;
                 boolean minh = v == t.t;
-                if (!minh && !v.co || v.biLoai && nay - v.ttT > 4000 || !v.boss && v.hinhLan == 0) {
+                if (v.vang || !minh && !v.co || v.biLoai && nay - v.ttT > 4000 || !v.boss && v.hinhLan == 0) {
                     continue;
                 }
                 if (v.tt == CtTran.T_CHET && nay - v.ttT > (v.boss ? 5000 : 4500) || minh && t.lui < .9f && t.conSong()) {
@@ -365,15 +365,16 @@ final class CtVe3 {
                 if (v.boss) {
                     nguoi(v.id, v.loai, 84 + v.loai - 2, -1, v.tt, v.moi, v.x, v.y, v.z, v.yaw, 0, tg, 0, gt, 0);
                 } else {
-                    boolean du = v.tt == CtTran.T_DU, ng = nay - v.banT < 1300 && nay >= v.banT || minh && (t.ngam || t.ban);
+                    boolean du = v.tt == CtTran.T_DU, guc = v.tt == CtTran.T_GUC, tay = v.sung == CtTran.DAM, ng = !guc && (nay - v.banT < (tay ? 420 : 1300) && nay >= v.banT || minh && (t.ngam || t.ban));
                     float cao = du ? v.y - t.map.cao(v.x, v.z) : 0;
-                    int tt = du ? cao > 46 ? 4 : 3 : v.tt == CtTran.T_THUONG && t.het && !v.biLoai && t.kq != null ? 5 : v.tt;
+                    int tt = du ? cao > 46 ? 4 : 3 : guc ? 6 : v.tt == CtTran.T_THUONG && t.het && !v.biLoai && t.kq != null ? 5 : v.tt;       // 6 = nam guc, bo (a5.c: D_GUC)
                     float ban = (nay - v.banT) / (v.sung == 1 ? 180f : 130f);
-                    nguoi(v.id, v.loai, v.id, du || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, v.yaw, v.doc, du ? tt == 3 ? Math.max(0, (46 - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam ? .5f : 1);
+                    nguoi(v.id, v.loai, v.id, du || guc || tay || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, v.yaw, v.doc, du ? tt == 3 ? Math.max(0, (46 - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam && !tay ? .5f : 1);
                 }
                 v.moi = false;
                 ds[n++] = v;
             }
+            sungDat(t);
             for (int i = 0; i < t.hu.length; i++) {
                 CtHu e = t.hu[i];
                 if (!e.on || nay < e.bd) {
@@ -427,15 +428,64 @@ final class CtVe3 {
         return a[3] != 0;
     }
 
-    /** sanh cho: minh dung tren mom nui, sau lung la rung va nui lua, rong bay xa xa ; may nhin dua nhe */
-    void sanh(Graphics g, CtNv toi, BanDo3D map, int x, int y, int w, int h, long nay, float dt, boolean doc) {
-        float t = (nay & 0xFFFFFF) * .001f, X = 186, Z = 234, yw = 1.972f + .022f * (float) Math.sin(t * .3f), sx = (float) Math.sin(yw), sz = (float) Math.cos(yw), Y = map.cao(X, Z);
-        float lech = doc ? -.05f : 1.75f, xa = doc ? 5.0f : 5.2f, cx = X - sx * xa + sz * lech, cz = Z - sz * xa - sx * lech, cy = Math.max(Y + (doc ? 2.3f : 2.0f), map.dat(cx, cz) + .5f);
-        tamY = 500;
-        dau(cx, cy, cz, yw, doc ? -.27f : -.12f, doc ? .74f : 1.08f, t, dt, X, Y, Z);
-        nguoi(0, 100, 0, -1, 0, false, X, Y, Z, yw + 2.60f, 0, 1, 0, 0, 0);
+    /** sung nam tren dat quanh may nhin: khau that nam nghieng, quang sang nhe (a8c.c). Nhieu qua thi lay 40 khau gan nhat */
+    private void sungDat(CtTran t) {
+        int n = 0;
+        float xa = NHIN_SUNG * NHIN_SUNG;
+        for (int lan = 0; lan < 3; lan++) {
+            n = 0;
+            for (int i = 0; i < t.nS; i++) {
+                float a = t.sGX[i] - t.cx, b = t.sGZ[i] - t.cz;
+                n += a * a + b * b < xa ? 1 : 0;
+            }
+            if (n <= 40) {
+                break;
+            }
+            xa *= .5f;
+        }
+        for (int i = 0; i < t.nS; i++) {
+            float a = t.sGX[i] - t.cx, b = t.sGZ[i] - t.cz;
+            if (a * a + b * b < xa) {
+                hieu(SUNG_DAT, t.sL[i], -1, t.sGX[i], t.sGY[i], t.sGZ[i], 0, 0, 0, i == t.sungDoi ? 1 : 0, 0, t.sId[i]);
+            }
+        }
+    }
+
+    /** cho tren man cua chan (minh, dong doi / o trong) de sanh ghi ten, dat nut Moi ; -9999 = khong thay */
+    final int[] sanhX = new int[2], sanhY = new int[2];
+
+    /** sanh cho: minh (va dong doi neu di doi 2) dung tren mom nui, sau lung la rung va nui lua, rong bay xa xa ; may nhin dua nhe */
+    /** chan: hang diem (y tren man) muon dat ban chan hai nguoi */
+    void sanh(Graphics g, CtNv toi, boolean hai, CtNv ban, BanDo3D map, int x, int y, int w, int h, long nay, float dt, boolean doc, int chan) {
+        float t = (nay & 0xFFFFFF) * .001f, X = 395, Z = 470, yw = 3.051f + .020f * (float) Math.sin(t * .3f), sx = (float) Math.sin(yw), sz = (float) Math.cos(yw), Y = map.cao(X, Z);
+        float lech = doc ? -.05f : w < 420 ? 1.52f : 1.28f, xa = doc ? h < 400 ? 3.9f : 3.3f : 4.2f, cx = X - sx * xa + sz * lech, cz = Z - sz * xa - sx * lech, cy = Math.max(Y + (doc ? 1.5f : 1.55f), map.dat(cx, cz) + .5f);
+        tamY = (int) (1000 * (chan - (doc ? h < 400 ? .218f : .294f : .155f) * w) / h);
+        tamY = tamY < 340 ? 340 : tamY > 640 ? 640 : tamY;
+        dau(cx, cy, cz, yw, doc ? -.20f : -.165f, doc ? .74f : 1.08f, t, dt, X, Y, Z);
+        float c = hai ? doc ? .60f : w < 420 ? .53f : .80f : 0;                      // hai nguoi dung hai ben cho cu ; (sz, -sx) = ben phai man
+        for (int i = 0; i < (hai ? 2 : 1); i++) {
+            float k = i == 0 ? -c : c, ax = X + sz * k, az = Z - sx * k, ay = map.cao(ax, az);
+            if (i == 0) {
+                nguoi(0, 100, 0, -1, 0, false, ax, ay, az, yw + 2.60f, 0, 1, 0, 0, 0);
+            } else if (ban != null && ban.hinhLan > 0) {
+                nguoi(1, 101, 1, -1, 0, ban.moi, ax, ay, az, yw + 3.68f, 0, 1, 0, 0, 0);
+                ban.moi = false;
+            }
+        }
         float k = (float) Math.sin(t * .16f), gx = cx + sx * 150 + sz * (k * 46 - 26), gz = cz + sz * 150 - sx * (k * 46 - 26);
-        nguoi(1, 7, 89, -1, 0, false, gx, cy + 33 + 4 * (float) Math.sin(t * .45f), gz, yw + ((float) Math.cos(t * .16f) > 0 ? 1.57f : -1.57f), 0, 0, 0, 0, 0);
+        nguoi(40, 7, 89, -1, 0, false, gx, cy + 33 + 4 * (float) Math.sin(t * .45f), gz, yw + ((float) Math.cos(t * .16f) > 0 ? 1.57f : -1.57f), 0, 0, 0, 0, 0);
+        int p = E0 + ne * 16 + nh * 13;
+        for (int i = 0; i < 2; i++) {
+            float q = i == 0 ? -c : c, ax = X + sz * q, az = Z - sx * q;
+            a[p + i * 3] = f(ax);
+            a[p + i * 3 + 1] = f(map.cao(ax, az));
+            a[p + i * 3 + 2] = f(az);
+        }
+        np = 2;
         xong(g, x, y, w, h);
+        for (int i = 0; i < 2; i++) {
+            sanhX[i] = a[p + i * 3] == -9999 ? -9999 : a[p + i * 3] + x;
+            sanhY[i] = a[p + i * 3 + 1] + y;
+        }
     }
 }

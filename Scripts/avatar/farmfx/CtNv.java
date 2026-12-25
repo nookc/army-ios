@@ -10,7 +10,12 @@ final class CtNv {
     String ten = "";
     /** do dang mac (hx) de dung nhan vat 3D */
     Vector mac;
-    int max = 1000, hp, sung, tt, ha, hang;
+    int max = 1000, hp, sung = CtTran.DAM, tt, ha, hang;
+    /** so doi trong tran (don: = ma nguoi) ; vang = cho nay chua co ai (khu cho) ; cau vua chat */
+    int doi;
+    boolean vang;
+    String noi;
+    long noiT = -99999;
     /** thanh mau keo muot 0..1 */
     float hpHien = 1;
     /** bi loai han / da co anh chup ; dang nhin thay (khong bi nui, nha che) */
@@ -49,7 +54,7 @@ final class CtNv {
     }
 
     float cao() {
-        return boss ? CtTran.CAO[loai - 2] : 1.55f;
+        return boss ? CtTran.CAO[loai - 2] : tt == CtTran.T_GUC ? .75f : 1.55f;
     }
 
     /** atan2 (CLDC 1.1 khong co Math.atan2: may Java dung chuan se bao thieu ham) ; sai toi da 0,0003 rad */
@@ -112,6 +117,23 @@ final class CtNv {
     void xoaAnh() {
         n = 0;
         moi = true;
+    }
+
+    /** cho nay vua co nguoi moi vao (khu cho, vao thay nguoi ao), hoac vua trong lai (ten = null) */
+    void thayNguoi(String ten1, Vector mac1, int doi1) {
+        vang = ten1 == null;
+        ten = vang ? "" : ten1;
+        mac = mac1;
+        doi = doi1;
+        hinhLan = hinhDu = 0;
+        ha = 0;
+        noi = null;
+        sung = CtTran.DAM;
+        banT = trungT = -99999;
+        hpHien = 1;
+        biLoai = co = false;
+        sx = -9999;
+        xoaAnh();
     }
 
     /** tinh cho dung luc ts (gio tran) */

@@ -102,14 +102,14 @@ final class CtHinh {
         }
     }
 
-    /** can: 0 trai, 1 phai, 2 giua ; f: 0 dam trang vien toi, 1 nho trang, 2 vang, 3 cam (app nhuom mau chu dam ; may Java: de trang) */
+    /** can: 0 trai, 1 phai, 2 giua ; f: 0 dam trang vien toi, 1 nho trang, 2 vang, 3 cam, 4 xanh (dong doi) - app nhuom mau chu dam ; may Java: de trang */
     static void chu(Graphics g, String s, int x, int y, int can, int f) {
         if (s == null) {
             return;
         }
         boolean mau = f >= 2 && CtVe3.co();
         if (mau) {
-            g.setStrokeStyle(f == 2 ? 0x49FFD452 : 0x49FFA04E);
+            g.setStrokeStyle(f == 2 ? 0x49FFD452 : f == 4 ? 0x498CF0A2 : 0x49FFA04E);
         }
         (f == 1 ? main.a.M : main.a.L).a(g, s, x, y, can);
         if (mau) {

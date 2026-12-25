@@ -85,6 +85,18 @@ int j2n_frames(void);
 /* Avatar: nen tang dang ky ham bat/tat ban phim he thong khi game vao/ra o go chu (show 1/0, area_bottom: day vung game
    con dung duoc tinh bang diem anh Canvas, 0 = ca man). Khong dang ky = bo qua */
 void j2n_set_keyboard_hook(void (*fn)(int show, int area_bottom));
+/* ---- loa mic (Avatar ban 72, runtime/tieng.c). Nen tang khong goi j2n_set_loa_mic = may khong co loa mic, app tu an nut.
+   co: J2N_LM_LOA (phat duoc) | J2N_LM_MIC (thu duoc).
+   loa(1 / 0): mo / dong duong phat 16 kHz mono 16 bit, nen tang keo mau bang j2n_loa_lay().
+   mic(1 / 0): bat / tat thu 16 kHz mono 16 bit (tu hoi quyen micro), dua mau bang j2n_mic_dua(), bao ket qua bang j2n_mic_tt().
+   Hai ham nay duoc goi tu luong game: khong duoc cho lau. j2n_loa_lay / j2n_mic_dua goi tu luong am thanh nao cung duoc (khong khoa, khong GC). */
+enum { J2N_LM_LOA = 1, J2N_LM_MIC = 2 };
+enum { J2N_MIC_TAT = 0, J2N_MIC_HOI = 1, J2N_MIC_THU = 2, J2N_MIC_CAM = -1 /* khong co quyen */, J2N_MIC_LOI = -2 /* mic hong, app khac giu */,
+       J2N_MIC_NGAT = -3 /* cuoc goi toi, khoa man, ra khoi app */ };
+void j2n_set_loa_mic(int co, void (*loa)(int bat), void (*mic)(int bat));
+void j2n_loa_lay(int16_t *pcm, int n);
+void j2n_mic_dua(const int16_t *pcm, int n);
+void j2n_mic_tt(int tt);
 /* so vung du lieu tinh GC da xet / da nhan lam goc (iOS: chi giu cua app) */
 void rt_gc_roots_stats(unsigned *seen, unsigned *kept);
 

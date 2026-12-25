@@ -8,27 +8,38 @@ import java.util.Vector;
  * quyet dinh trung dan. Luong mang goi tin(), luong ve goi buoc() roi doc: ca hai deu synchronized (this).
  */
 final class CtTran {
-    static final int T_THUONG = 0, T_LAN = 1, T_CHET = 2, T_DU = 3, B_DAP = 10, B_NEM = 11, B_DAM = 12, B_PHUN = 13, BOSS0 = 40;
-    static final float[] CAO = {4.2f, 4.4f, 4.6f, 2.8f, 4.8f, 3.5f}, TO = {1.3f, 1.2f, 1.7f, 2.0f, 1.6f, 2.4f}, TAM = {70, 120, 80, 27};
+    static final int T_THUONG = 0, T_LAN = 1, T_CHET = 2, T_DU = 3, T_GUC = 4, B_DAP = 10, B_NEM = 11, B_DAM = 12, B_PHUN = 13, BOSS0 = 40;
+    /** "sung" so 4 = tay khong (dam) */
+    static final int DAM = 4;
+    static final float[] CAO = {4.2f, 4.4f, 4.6f, 2.8f, 4.8f, 3.5f}, TO = {1.3f, 1.2f, 1.7f, 2.0f, 1.6f, 2.4f}, TAM = {70, 120, 80, 27, 2.3f};
+    /** khu cho (bai co lang bien): tam x z, ban kinh - trung DaoBoss.CHO_X.. ; cuu dong doi trong tam nay ; thay sung tren ban do nho */
+    static final float CHO_X = 298, CHO_Z = 585, CHO_R = 26, TAM_CUU = 2.5f, TAM_DOI = 2.4f, THAY_SUNG = 45;
     static final String[] TEN_BOSS = {"Xác ướp khổng lồ", "Vua xương", "Người đá", "Nhện chúa", "Rô-bốt chiến", "Rồng lửa"};
     static final String[] TEN_SUNG = {"Bong bóng", "Laser", "Sấm sét", "Rồng lửa"}, TEN_CHIEU = {"Mưa bong bóng", "Pháo laser", "Lôi thần giáng", "Rồng lửa thiêu"};
     static final String[] KHU = {"Núi Lửa", "Núi Đá", "Căn Cứ Bỏ Hoang", "Sa Mạc Cổ", "Rừng Già", "Nghĩa Địa", "Làng Biển"};
     static final int[][] KHU_O = {{470, 150, 84}, {170, 165, 86}, {434, 440, 74}, {140, 455, 84}, {318, 300, 84}, {548, 318, 62}, {292, 560, 62}};
 
-    final int so, toi, mauMax, dai, hetHoi, chieuGiay;
-    final int[] cap = new int[4], cd = new int[4];
-    final CtNv[] ng, bo;
+    final int so, toi, mauMax, chieuGiay, gucGiay, can;
+    final int[] cap = new int[4], cd = new int[5];
+    final CtNv[] ng;
+    CtNv[] bo = new CtNv[0];
     final CtNv t;                       // minh
+    /** doi 2 nguoi ; dang o khu cho: co bao nhieu nguoi, con bao nhieu giay, dem nguoc nhay du (0 = chua) */
+    final boolean doi2;
+    volatile boolean cho;
+    int coNg, demNhay;
+    private long choDen;
+    long nhayLuc = -99999;
     final BanDo3D map;
     // ---- gio
     private long lech;
-    private boolean coLech, coAnhToi;
+    private boolean coLech;
     /** chet bao nhieu giay thi nhay du lai (quan tri chinh) */
     private int hoiGiay = 5;
     long nhanLuc;
     // ---- bo
     float bx = 320, bz = 320, br = 350, tx = 320, tz = 320, tr = 215;
-    int pha, con;
+    int pha, con, conDoi;
     boolean thu, cuoi, het;
     private long conDen;
     // ---- minh
@@ -37,15 +48,28 @@ final class CtTran {
     float canX, canY;
     int keoX, keoY;
     boolean ban, ngam;
-    int sung;
-    final long[] banT = {-9999, -9999, -9999, -9999};
+    /** hai khau dang mang (-1 = trong), dang cam khau nao ; sung = loai dang cam (4 = tay khong) */
+    final int[] tay = {-1, -1};
+    int cam, sung = DAM;
+    final long[] banT = {-9999, -9999, -9999, -9999, -9999};
+    // ---- sung nam tren dat
+    int nS;
+    int[] sId = new int[200];
+    byte[] sL = new byte[200];
+    float[] sGX = new float[200], sGY = new float[200], sGZ = new float[200];
+    /** du 2 khau, dung canh 1 khau khac loai: vi tri trong sId, -1 = khong co */
+    int sungDoi = -1;
+    // ---- guc, cuu: dang giu nut Cuu ; ai dang cuu ai, tu luc nao, het bao nhieu ms (0 = khong)
+    boolean giuCuu;
+    int cuuAi = -1, cuuMs;
+    long cuuT, dayT = -99999;
     /** luc duoc ban phat ke: dung chung cho 4 sung (doi sung khong ban nhanh hon, cung luat voi may chu) */
     private long banKe;
     long chieuT = -99999, lanT = -99999, chetT, hoiLuc, manhDen, dauT = -99999, trungDichT = -99999, haT = -99999, guiT, xacNhan;
     boolean haCrit;
     private float lanX, lanZ;
     /** nguoi ha minh, nguoi minh vua ha ; so nguoi / boss ha duoc */
-    String biAi = "", vuaHa = "";
+    String biAi = "", vuaHa = "", haChu = "Hạ ";
     int ha, haBoss;
     float huongDau;                     // huong (goc the gioi) cua don vua trung minh
     // ---- may nhin
@@ -86,65 +110,262 @@ final class CtTran {
     long tinT = -99999, khuT = -99999;
     String khu = "";
     // ---- ket qua
-    int[] kq;                           // hang, tong, ha, boss, dame, ms, xu, luong, top1, hangTong
+    int[] kq;                           // hang, tong (nguoi / doi), ha, boss, dame, ms, xu, luong, top1, hangTong
+    /** doi 2: ten + {ha, boss, dame} cua dong doi */
+    String kqTen;
+    int[] kqBan;
     long kqT;
 
     CtTran(DataInputStream d, BanDo3D map) throws java.io.IOException {
         this.map = map;
         long nay = System.currentTimeMillis();
         so = d.readInt();
+        int co = d.readByte();
+        cho = (co & 1) != 0;
+        doi2 = (co & 2) != 0;
         toi = d.readByte();
         mauMax = d.readInt();
         lech = nay - d.readInt();
         coLech = true;
-        dai = d.readInt();
-        hetHoi = d.readInt();
+        d.readInt();                                                // tran dai bao lau, het hoi sinh tu luc nao: may chu tu bao
+        d.readInt();
         for (int k = 0; k < 4; k++) {
             cap[k] = d.readByte();
             cd[k] = d.readShort();
         }
+        cd[DAM] = d.readShort();
         chieuGiay = d.readShort();
-        ng = new CtNv[d.readByte()];
-        for (int i = 0; i < ng.length; i++) {
-            int id = d.readByte();
-            CtNv n = new CtNv(id, id == toi ? 100 : 101);
-            n.ten = d.readUTF();
-            int m = d.readByte();
-            n.mac = new Vector();
-            for (int k = 0; k < m; k++) {
-                n.mac.addElement(new hx(d.readShort()));
-            }
-            n.x = d.readUnsignedShort() * .01f;
-            n.z = d.readUnsignedShort() * .01f;
-            n.biLoai = d.readByte() != 0;
-            n.ha = d.readByte();
-            n.max = n.hp = mauMax;
-            n.tt = T_DU;
-            n.ttT = nay;
-            ng[id] = n;
+        hoiGiay = d.readByte();
+        gucGiay = d.readByte();
+        d.readByte();
+        can = d.readByte();
+        ng = new CtNv[can];
+        for (int i = 0; i < can; i++) {
+            ng[i] = new CtNv(i, i == toi ? 100 : 101);
+            ng[i].vang = true;
+            ng[i].max = ng[i].hp = mauMax;
         }
-        bo = new CtNv[d.readByte()];
-        for (int i = 0; i < bo.length; i++) {
-            int id = d.readByte();
-            bo[i] = new CtNv(id, d.readByte());
-            bo[i].max = d.readInt();
-            bo[i].hp = 1000;
-            bo[i].ten = TEN_BOSS[bo[i].loai - 2];
+        for (int i = d.readByte(); i > 0; i--) {
+            docNguoi(d, d.readByte(), nay);
         }
-        if (d.available() > 0) {
-            hoiGiay = d.readByte();
-        }
+        t = ng[toi];
+        tay[0] = d.readByte();
+        tay[1] = d.readByte();
+        cam = d.readByte() & 1;
+        manhDen = nay + d.readByte() * 1000L;
+        chonTay();
         for (int i = 0; i < hu.length; i++) {
             hu[i] = new CtHu();
         }
-        t = ng[toi];
         x = t.x;
         z = t.z;
-        y = ycs = map.cao(x, z) + duY;
-        yaw = yawD = (float) CtNv.at2(320 - x, 320 - z);
-        pitch = pitchD = -.30f;
+        if (cho) {
+            duY = 0;
+            y = ycs = map.cao(x, z);
+            yaw = yawD = (float) CtNv.at2(CHO_X - x, CHO_Z - z);
+            pitch = pitchD = -.12f;
+            t.tt = T_THUONG;
+        } else {
+            if ((co & 4) != 0 && t.tt != T_DU) {                    // vao lai giua tran: dang dung / dang guc o dau thi o do
+                duY = 0;
+            } else {
+                t.tt = T_DU;
+            }
+            t.ttT = nay;
+            y = ycs = map.cao(x, z) + duY;
+            yaw = yawD = (float) CtNv.at2(320 - x, 320 - z);
+            pitch = pitchD = duY > 0 ? -.30f : -.10f;
+            docTran(d);
+        }
         ha = t.ha;
         nhanLuc = nay;
+    }
+
+    /** 1 nguoi: ma, ten, doi, do dang mac, cho dung, trang thai */
+    private CtNv docNguoi(DataInputStream d, int id, long nay) throws java.io.IOException {
+        CtNv n = ng[id];
+        String s = d.readUTF();
+        int doi = d.readByte();
+        Vector m = new Vector();
+        for (int k = d.readByte(); k > 0; k--) {
+            m.addElement(new hx(d.readShort()));
+        }
+        n.thayNguoi(s, m, doi);
+        n.x = d.readUnsignedShort() * .01f;
+        n.z = d.readUnsignedShort() * .01f;
+        n.y = map.cao(n.x, n.z);
+        n.tt = d.readByte();
+        n.ttT = nay;
+        n.biLoai = d.readByte() != 0;
+        n.ha = d.readByte();
+        n.hp = mauMax;
+        n.hpHien = 1;
+        CtLoa.ten(n.id, s);
+        return n;
+    }
+
+    /** phan chi co trong tran: boss, sung tren dat */
+    private void docTran(DataInputStream d) throws java.io.IOException {
+        d.readInt();
+        CtNv[] b = new CtNv[d.readByte()];
+        for (int i = 0; i < b.length; i++) {
+            int id = d.readByte();
+            b[i] = new CtNv(id, d.readByte());
+            b[i].max = d.readInt();
+            b[i].hp = 1000;
+            b[i].ten = TEN_BOSS[b[i].loai - 2];
+        }
+        bo = b;
+        nS = 0;
+        for (int n = d.readShort(); n > 0; n--) {
+            themSung(d);
+        }
+    }
+
+    private void themSung(DataInputStream d) throws java.io.IOException {
+        int id = d.readShort(), l = d.readByte();
+        float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f;
+        matSung(id);
+        if (nS == sId.length) {
+            int n = nS * 2;
+            int[] a = new int[n];
+            byte[] b = new byte[n];
+            float[] c = new float[n], e = new float[n], f = new float[n];
+            System.arraycopy(sId, 0, a, 0, nS);
+            System.arraycopy(sL, 0, b, 0, nS);
+            System.arraycopy(sGX, 0, c, 0, nS);
+            System.arraycopy(sGY, 0, e, 0, nS);
+            System.arraycopy(sGZ, 0, f, 0, nS);
+            sId = a;
+            sL = b;
+            sGX = c;
+            sGY = e;
+            sGZ = f;
+        }
+        sId[nS] = id;
+        sL[nS] = (byte) (l & 3);
+        sGX[nS] = ax;
+        sGZ[nS] = az;
+        sGY[nS++] = map.cao(ax, az);
+    }
+
+    private void matSung(int id) {
+        for (int i = 0; i < nS; i++) {
+            if (sId[i] == id) {
+                nS--;
+                sId[i] = sId[nS];
+                sL[i] = sL[nS];
+                sGX[i] = sGX[nS];
+                sGY[i] = sGY[nS];
+                sGZ[i] = sGZ[nS];
+                sungDoi = -1;
+                return;
+            }
+        }
+    }
+
+    /** cam khau o o dang chon ; o do trong thi cam khau kia ; het ca hai: tay khong */
+    private void chonTay() {
+        if (tay[cam] < 0 && tay[1 - cam] >= 0) {
+            cam = 1 - cam;
+        }
+        sung = tay[cam] < 0 ? DAM : tay[cam];
+    }
+
+    /** doi sang o kia (cham o sung, phim sao) ; o trong thi thoi */
+    void doiTay(int o) {
+        if (tay[o] >= 0 && o != cam) {
+            cam = o;
+            chonTay();
+            CtAm.keu(CtAm.NUT, 50);
+        }
+    }
+
+    /** dong doi (don, khu cho: null) */
+    CtNv dongDoi() {
+        if (doi2 && !cho) {
+            for (int i = 0; i < ng.length; i++) {
+                if (ng[i] != t && ng[i].doi == t.doi && !ng[i].vang) {
+                    return ng[i];
+                }
+            }
+        }
+        return null;
+    }
+
+    boolean cungDoi(CtNv v) {
+        return doi2 && !cho && !v.boss && v != t && v.doi == t.doi;
+    }
+
+    boolean dangGuc() {
+        return t.tt == T_GUC;
+    }
+
+    /** dang dung canh dong doi bi guc: hien nut Cuu */
+    boolean cuuDuoc() {
+        CtNv b = dongDoi();
+        if (b == null || b.tt != T_GUC || !b.co || t.tt != T_THUONG || !conSong()) {
+            return false;
+        }
+        float a = b.x - x, c = b.z - z, e = b.y - y;
+        return a * a + c * c < TAM_CUU * TAM_CUU && e < 2.2f && e > -2.2f;
+    }
+
+    /** dang giu nut Cuu va dang o canh: dung yen, khong ban */
+    boolean dangCuu() {
+        return giuCuu && cuuDuoc();
+    }
+
+    /** het tran cua minh ma dong doi con danh: xem dong doi, chua co bang ket qua */
+    boolean choDongDoi() {
+        CtNv b = t.biLoai && kq == null ? dongDoi() : null;
+        return b != null && !b.biLoai;
+    }
+
+    /** het dem nguoc o khu cho: ca tran nhay du, mang boss + sung toi */
+    synchronized void nhay(DataInputStream d) throws java.io.IOException {
+        long nay = System.currentTimeMillis();
+        cho = false;
+        nhayLuc = nay;
+        tay[0] = tay[1] = -1;
+        cam = 0;
+        sung = DAM;
+        ngam = ban = giuCuu = false;
+        for (int i = d.readByte(); i > 0; i--) {
+            CtNv v = ng[d.readByte()];
+            v.doi = d.readByte();
+            float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f, h = d.readShort() * .01f;
+            v.xoaAnh();
+            v.co = v == t;
+            v.hp = mauMax;
+            v.hpHien = 1;
+            v.ha = 0;
+            v.noi = null;
+            v.x = ax;
+            v.z = az;
+            v.dat(T_DU, nay);
+            v.ttT = nay;
+            if (v == t) {
+                nhayToi(ax, az, h, nay);
+                yaw = yawD = (float) CtNv.at2(320 - x, 320 - z);
+            }
+        }
+        docTran(d);
+        for (int i = 0; i < hu.length; i++) {
+            hu[i].on = false;
+        }
+        nhanLuc = nay;
+        bao("Nhảy dù", doi2 ? "Tìm súng dưới đất, đi cùng đồng đội" : "Tìm súng dưới đất", 0xFFD75E, nay);
+        CtAm.keu(CtAm.COI, 70);
+    }
+
+    synchronized void chat(int id, String s) {
+        CtNv v = nv(id);
+        if (v != null) {
+            v.noi = s;
+            v.noiT = System.currentTimeMillis();
+            CtAm.keu(CtAm.NUT, 40);
+        }
     }
 
     // ------------------------------------------------------------------ tin tu may chu (luong mang)
@@ -166,6 +387,15 @@ final class CtTran {
         } else {
             lech += (l - lech) / 60;                        // tre mang tang dan: theo tu tu
         }
+        boolean oCho = d.readByte() != 0;
+        if (oCho) {
+            coNg = d.readByte();
+            d.readByte();
+            choDen = nay + d.readShort() * 1000L;
+            demNhay = d.readByte();
+            anhNguoi(d, nay, g);
+            return;
+        }
         bx = d.readUnsignedShort() * .01f;
         bz = d.readUnsignedShort() * .01f;
         br = d.readUnsignedShort() * .01f;
@@ -177,13 +407,22 @@ final class CtTran {
         thu = (p & 64) != 0;
         conDen = nay + d.readShort() * 1000L;
         con = d.readByte();
+        conDoi = d.readByte();
+        anhNguoi(d, nay, g);
+    }
+
+    int choGiay(long nay) {
+        return (int) Math.max(0, (choDen - nay + 999) / 1000);
+    }
+
+    private void anhNguoi(DataInputStream d, long nay, long g) throws java.io.IOException {
         int n = d.readByte();
         for (int i = 0; i < n; i++) {
             int id = d.readByte();
             float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f, ay = d.readShort() * .01f, aw = d.readByte() / 40.7437f;
             int b1 = d.readByte(), b2 = d.readByte(), hp = d.readUnsignedShort();
             CtNv v = nv(id);
-            if (v == null) {
+            if (v == null || v.vang) {
                 continue;
             }
             v.hp = hp;
@@ -194,7 +433,7 @@ final class CtTran {
             }
             int tt = b2 & 15;
             if (id != toi) {
-                v.sung = b2 >> 4 & 3;
+                v.sung = (b2 >> 4 & 7) == 0 ? DAM : (b2 >> 4 & 7) - 1;
                 if (tt != v.tt) {
                     if (v.tt == T_CHET) {
                         v.xoaAnh();
@@ -204,15 +443,11 @@ final class CtTran {
                 v.anh(g, ax, ay, az, aw, b1 / 80f);
                 continue;
             }
-            if (!coAnhToi) {                                  // vao lai giua tran: cam dung khau sung truoc do
-                coAnhToi = true;
-                sung = b2 >> 4 & 3;
-            }
             if (tt == T_DU && v.tt == T_DU) {                 // minh dang du: may chu giu do cao
                 float h = ay - map.cao(ax, az);
                 duY += (h - duY) * (Math.abs(h - duY) > 6 ? 1 : .12f);
             }
-            if (tt == T_CHET || v.tt == T_CHET || v.tt == T_DU && tt != T_DU || tt == T_DU && v.tt != T_DU) {
+            if (tt == T_CHET || v.tt == T_CHET || v.tt == T_DU && tt != T_DU || tt == T_DU && v.tt != T_DU || (tt == T_GUC) != (v.tt == T_GUC)) {
                 if (tt != v.tt) {
                     if (v.tt == T_DU && tt == T_THUONG) {
                         pitchD = Math.max(pitchD, -.10f);
@@ -228,6 +463,9 @@ final class CtTran {
                     }
                     if (v.tt == T_CHET && tt == T_DU) {
                         nhayToi(ax, az, ay - map.cao(ax, az), nay);
+                    }
+                    if (tt == T_GUC) {
+                        ngam = ban = giuCuu = false;
                     }
                     v.dat(tt, nay);
                 }
@@ -317,6 +555,7 @@ final class CtTran {
                 case 8: {
                     int ma = d.readByte();
                     String s = d.readUTF();
+                    int doiTop = d.readByte();
                     if (ma == 1) {
                         bao("Bo đang thu nhỏ!", "Chạy vào vòng trắng", 0x9FD0FF, nay);
                         CtAm.keu(CtAm.COI, 80);
@@ -328,7 +567,7 @@ final class CtTran {
                         CtAm.keu(CtAm.COI, 100);
                     } else if (ma == 9) {
                         het = true;
-                        if (!t.ten.equals(s)) {
+                        if (doiTop != t.doi) {
                             bao(s + " giành Top 1", "", 0xFFD75E, nay);
                         }
                     }
@@ -348,21 +587,80 @@ final class CtTran {
                     }
                     break;
                 }
-                case 13: {                                           // nguoi choi that vao thay nguoi ao
+                case 13: {                                           // co nguoi vao: khu cho, hoac vao thay nguoi ao giua tran
+                    int id = d.readByte();
+                    if (id == toi) {
+                        boQuaNguoi(d);
+                        break;
+                    }
+                    CtNv v = docNguoi(d, id, nay);
+                    if (cungDoi(v)) {
+                        bao(v.ten + " vào đội bạn", "", 0x8BF06A, nay);
+                    }
+                    break;
+                }
+                case 14: {
                     CtNv v = nv(d.readByte());
-                    String s = d.readUTF();
-                    Vector m = new Vector();
-                    for (int k = d.readByte(); k > 0; k--) {
-                        m.addElement(new hx(d.readShort()));
+                    if (v != null && v != t) {
+                        v.thayNguoi(null, null, v.doi);
                     }
-                    if (v != null) {
-                        v.ten = s;
-                        v.mac = m;
-                        v.hinhLan = v.hinhDu = 0;
-                        v.ha = 0;
-                        v.co = false;
-                        v.xoaAnh();
+                    break;
+                }
+                case 15:
+                    skGuc(d, nay);
+                    break;
+                case 16: {
+                    CtNv b = nv(d.readByte()), v = nv(d.readByte());
+                    int ms = d.readShort();
+                    if (b != null && v != null && (v == t || cungDoi(v))) {
+                        cuuMs = ms;
+                        cuuT = nay;
+                        cuuAi = ms > 0 ? v.id : -1;
                     }
+                    break;
+                }
+                case 17: {
+                    CtNv v = nv(d.readByte()), b = nv(d.readByte());
+                    int hp = d.readShort();
+                    if (v == null) {
+                        break;
+                    }
+                    v.hp = hp;
+                    v.dat(T_THUONG, nay);
+                    if (v == t || cungDoi(v)) {
+                        cuuMs = 0;
+                        cuuAi = -1;
+                        giuCuu = false;
+                        dayT = nay;
+                        CtAm.keu(CtAm.THUONG, 80);
+                    }
+                    ghiHa(b == null ? "" : b.ten, v.ten, 0, (v == t || b == t ? 1 : 0) | 32, nay);
+                    break;
+                }
+                case 18: {
+                    CtNv v = nv(d.readByte());
+                    int a0 = d.readByte(), a1 = d.readByte(), c = d.readByte();
+                    if (v == t) {
+                        boolean them = a0 >= 0 && a0 != tay[0] || a1 >= 0 && a1 != tay[1];
+                        if (them) {
+                            CtAm.keu(CtAm.NHAT, 85);
+                        }
+                        tay[0] = a0;
+                        tay[1] = a1;
+                        if (tay[cam] < 0) {
+                            cam = c & 1;
+                        }
+                        chonTay();
+                    }
+                    break;
+                }
+                case 19:
+                    themSung(d);
+                    break;
+                case 20: {
+                    int id = d.readShort();
+                    d.readByte();
+                    matSung(id);
                     break;
                 }
                 case 11: {
@@ -394,14 +692,63 @@ final class CtTran {
         }
     }
 
+    /** goi co minh trong do (may chu gui chung cho ca khu cho): bo qua dung so byte */
+    private void boQuaNguoi(DataInputStream d) throws java.io.IOException {
+        d.readUTF();
+        d.readByte();
+        for (int k = d.readByte(); k > 0; k--) {
+            d.readShort();
+        }
+        d.readInt();
+        d.readByte();
+        d.readByte();
+        d.readByte();
+    }
+
+    private void skGuc(DataInputStream d, long nay) throws java.io.IOException {
+        CtNv v = nv(d.readByte());
+        int ai = d.readByte();
+        d.readByte();
+        CtNv a = nv(ai);
+        if (v == null) {
+            return;
+        }
+        v.hp = 1000;
+        v.dat(T_GUC, nay);
+        ghiHa(a == null ? "" : a.ten, v.ten, 0, (ai == toi ? 1 : 0) | (v == t ? 2 : 0) | 16, nay);
+        if (ai == toi) {
+            haChu = "Làm gục ";
+            vuaHa = v.ten;
+            haT = nay;
+            CtAm.keu(CtAm.HA, 80);
+        }
+        if (v == t) {
+            biAi = a == null ? "" : a.ten;
+            ngam = ban = giuCuu = false;
+            CtAm.keu(CtAm.CHET, 80);
+        } else if (cungDoi(v)) {
+            bao(v.ten + " bị gục", "Tới gần rồi giữ nút Cứu", 0xFF8A6A, nay);
+            CtAm.keu(CtAm.DAU, 90);
+        }
+    }
+
     private void skBan(DataInputStream d, long nay) throws java.io.IOException {
-        int ai = d.readByte(), g = d.readByte() & 3, dich = d.readByte();
+        int ai = d.readByte(), g = d.readByte() & 7, dich = d.readByte();
         float ax = d.readUnsignedShort() * .01f, az = d.readUnsignedShort() * .01f, ay = d.readShort() * .01f;
         CtNv v = nv(ai);
         if (v == null || v == t) {
             return;                                                 // phat ban cua minh da ve luc bam
         }
         CtNv p = nv(dich);
+        if (g == DAM) {                                             // dam: dong tac + bui o cho trung
+            v.banT = nay;
+            v.sung = DAM;
+            if (p != null) {
+                chamDam(p == t ? x : ax, ay, p == t ? z : az, nay);
+            }
+            CtAm.xa(CtAm.DAM, v.x, v.z, this, 30);
+            return;
+        }
         if (p != null) {                                            // trung: dan bay dung toi nguoi dang ve tren man nay
             ax = p == t ? x : p.x;
             az = p == t ? z : p.z;
@@ -415,6 +762,14 @@ final class CtTran {
         }
         phat(ai, v.boss ? 3 : g, v.x, v.y + 1, v.z, ax, ay, az, p != null ? g : 4, nay);
         CtAm.xa(v.boss ? CtAm.MAY : CtAm.BAN0 + g, v.x, v.z, this, 70);
+    }
+
+    private void chamDam(float ax, float ay, float az, long nay) {
+        CtHu h = them(2, 4, nay + 130, 420);
+        h.x = ax;
+        h.y = ay;
+        h.z = az;
+        h.r = .34f;
     }
 
     /** ve 1 phat ban: tia + loe nong + cham noi trung (sau khi dan bay toi) */
@@ -510,22 +865,12 @@ final class CtTran {
         v.hp = 0;
         v.dat(T_CHET, nay);
         String ta = a == null ? g == 101 ? "Bo" : "" : a.ten;
-        for (int i = 4; i > 0; i--) {
-            dT[i] = dT[i - 1];
-            dP[i] = dP[i - 1];
-            dS[i] = dS[i - 1];
-            dK[i] = dK[i - 1];
-            dL[i] = dL[i - 1];
-        }
-        dT[0] = ta;
-        dP[0] = v.ten;
-        dS[0] = g;
-        dK[0] = (ai == toi ? 1 : 0) | (v == t ? 2 : 0) | (han ? 4 : 0) | (v.boss ? 8 : 0);
-        dL[0] = nay;
+        ghiHa(ta, v.ten, g, (ai == toi ? 1 : 0) | (v == t ? 2 : 0) | (han ? 4 : 0) | (v.boss ? 8 : 0), nay);
         if (a != null && !a.boss && a != v && !v.boss) {
             a.ha++;
         }
         if (ai == toi && v != t) {
+            haChu = "Hạ ";
             vuaHa = v.ten;
             haT = nay;
             if (v.boss) {
@@ -539,7 +884,8 @@ final class CtTran {
             biAi = ta;
             chetT = nay;
             hoiLuc = han ? 0 : nay + hoiGiay * 1000;
-            ngam = ban = false;
+            ngam = ban = giuCuu = false;
+            cuuMs = 0;
             CtAm.keu(CtAm.CHET, 100);
         }
         if (v.boss) {
@@ -552,7 +898,26 @@ final class CtTran {
         }
         if (han) {
             v.biLoai = !v.boss;
+            if (v == t && choDongDoi()) {                          // bi loai truoc: xem dong doi danh tiep
+                xem = dongDoi().id;
+            }
         }
+    }
+
+    /** them 1 dong vao danh sach ai ha ai. kieu: 1 minh ha, 2 minh bi, 4 bi loai, 8 boss, 16 guc, 32 cuu day */
+    private void ghiHa(String a, String b, int g, int kieu, long nay) {
+        for (int i = 4; i > 0; i--) {
+            dT[i] = dT[i - 1];
+            dP[i] = dP[i - 1];
+            dS[i] = dS[i - 1];
+            dK[i] = dK[i - 1];
+            dL[i] = dL[i - 1];
+        }
+        dT[0] = a;
+        dP[0] = b;
+        dS[0] = g;
+        dK[0] = kieu;
+        dL[0] = nay;
     }
 
     private void skDon(DataInputStream d, long nay) throws java.io.IOException {
@@ -658,6 +1023,10 @@ final class CtTran {
         }
         for (int i = 4; i < 10; i++) {
             a[i] = d.readInt();
+        }
+        if (d.readByte() != 0) {                                    // doi 2: thanh tich cua dong doi
+            kqTen = d.readUTF();
+            kqBan = new int[]{d.readByte(), d.readByte(), d.readInt()};
         }
         kq = a;
         kqT = System.currentTimeMillis();
@@ -790,11 +1159,13 @@ final class CtTran {
         }
         t.yaw = mat;
         t.doc = pitch;
-        if (conSong() && t.tt != T_DU) {
-            if (ban) {
-                banDi(nay);
-            }
+        if (ban && conSong() && t.tt != T_DU && t.tt != T_GUC && !dangCuu()) {
+            banDi(nay);
         }
+        if (giuCuu && !cuuDuoc()) {
+            giuCuu = false;
+        }
+        timDoi();
         if (nay - guiT >= 95 || nay < guiT) {
             guiT = nay;
             if (conSong()) {
@@ -805,12 +1176,38 @@ final class CtTran {
         String kh = tenKhu(x, z);
         if (!kh.equals(khu)) {
             khu = kh;
-            if (kh.length() > 0 && t.tt != T_DU) {
+            if (kh.length() > 0 && t.tt != T_DU && !cho) {
                 khuT = nay;
             }
         }
         if (giat > 0) {
             giat = Math.max(0, giat - dt * 7);
+        }
+    }
+
+    /** du hai khau ma dung canh mot khau khac loai: hien nut Doi */
+    private void timDoi() {
+        int k = -1;
+        if (tay[0] >= 0 && tay[1] >= 0 && conSong() && t.tt != T_DU && t.tt != T_GUC && !cho) {
+            float gan = TAM_DOI * TAM_DOI;
+            for (int i = 0; i < nS; i++) {
+                float a = sGX[i] - x, c = sGZ[i] - z, q = a * a + c * c;
+                if (q < gan && sL[i] != tay[0] && sL[i] != tay[1] && sGY[i] - y < 2.2f && sGY[i] - y > -2.2f) {
+                    gan = q;
+                    k = i;
+                }
+            }
+        }
+        sungDoi = k;
+    }
+
+    /** bam nut Doi: bo khau dang cam, lay khau duoi dat */
+    synchronized void doiSung() {
+        int k = sungDoi;
+        if (k >= 0 && k < nS) {
+            int id = sId[k];
+            CtGame.gui(CtGame.C_NHAT, new byte[]{(byte) (id >> 8), (byte) id});
+            sungDoi = -1;
         }
     }
 
@@ -833,14 +1230,14 @@ final class CtTran {
             m = 1;
         }
         float day_ = map.dat(x, z);
-        boolean boi = !du && map.cao(x, z) < -.80f;
-        float toc = du ? 8 : boi ? 3 : ngam ? 3.2f : (phang || b > .5f) && m > .93f && nay - banT[sung] > 500 ? 6.8f : 5.3f;
+        boolean boi = !du && map.cao(x, z) < -.80f, guc = t.tt == T_GUC;
+        float toc = guc ? 1.25f : dangCuu() ? 0 : du ? 8 : boi ? 3 : ngam ? 3.2f : (phang || b > .5f) && m > .93f && nay - banT[sung] > 500 ? 6.8f : 5.3f;
         if (b < -.3f && !phang) {
             toc *= .85f;
         }
         float mx = (rx * a + fx * b) * toc, mz = (rz * a + fz * b) * toc;
         long l = nay - lanT;
-        if (l >= 0 && l < 500 && !du) {
+        if (l >= 0 && l < 500 && !du && !guc) {
             float q = 9.4f - 5 * l / 500f;
             vx = lanX * q;
             vz = lanZ * q;
@@ -874,6 +1271,13 @@ final class CtTran {
         }
         nx += px;
         nz += pz;
+        if (cho) {                                                  // khu cho: toi mep thi truot theo mep
+            float ax = nx - CHO_X, az = nz - CHO_Z, q = (float) Math.sqrt(ax * ax + az * az);
+            if (q > CHO_R - .4f) {
+                nx = CHO_X + ax * (CHO_R - .4f) / q;
+                nz = CHO_Z + az * (CHO_R - .4f) / q;
+            }
+        }
         x = nx < 4 ? 4 : nx > 636 ? 636 : nx;
         z = nz < 4 ? 4 : nz > 636 ? 636 : nz;
         float g = Math.max(map.cao(x, z), -.95f);
@@ -900,7 +1304,7 @@ final class CtTran {
 
     /** nut lan: lan theo huong can dang day, khong day thi lan toi truoc */
     synchronized void lan(long nay) {
-        if (!conSong() || t.tt == T_DU || dangLan(nay)) {
+        if (!conSong() || t.tt == T_DU || t.tt == T_GUC || dangLan(nay) || dangCuu()) {
             return;
         }
         float h = phang && canX * canX + canY * canY < .04f ? mat : yaw, fx = (float) Math.sin(h), fz = (float) Math.cos(h), a = canX, b = canY, m = (float) Math.sqrt(a * a + b * b);
@@ -928,9 +1332,9 @@ final class CtTran {
             pitchD = gan(pitchD, -.16f, dt * 3);
         }
         wn = gan(wn, ngam && conSong() ? 1 : 0, dt * 10);
-        boolean chet = v.tt == T_CHET;
+        boolean chet = v.tt == T_CHET, guc = v.tt == T_GUC;
         // ngam xa: may nhin lao vao mat minh (nguoi, canh tu mo di) cho khong gi che ; tha ra thi lui lai
-        float l = du ? 8.6f : chet ? 5.4f : (doc_ ? 5.0f : 6.4f) * (1 - wn) + .35f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.25f) * (1 - wn), len = du ? 1.9f : chet ? 1.2f : (doc_ ? 1.92f : 1.80f) - .35f * wn, p = pitch + giat * .012f;
+        float l = du ? 8.6f : chet ? 5.4f : (doc_ ? 5.0f : 6.4f) * (1 - wn) + .35f * wn, phai = du || chet ? 0 : (doc_ ? .72f : 1.25f) * (1 - wn), len = du ? 1.9f : chet ? 1.2f : guc ? 1.45f : (doc_ ? 1.92f : 1.80f) - .35f * wn, p = pitch + giat * .012f;
         if (chet) {
             yawD += dt * .22f;
             p = Math.min(p, -.60f);                                 // nhin tu tren cao: da, bui canh ben khong che mat nguoi dang nam
@@ -985,10 +1389,19 @@ final class CtTran {
         float cp = (float) Math.cos(npitch), dx = (float) Math.sin(cyaw) * cp, dy = (float) Math.sin(npitch), dz = (float) Math.cos(cyaw) * cp, h2 = dx * dx + dz * dz, tam = TAM[sung] + lui;
         CtNv g = null;
         float gt = 1e9f, gl = 1e9f;
-        if (h2 > .01f && conSong()) {
+        if (sung == DAM) {                                          // tay khong: ke gan nhat ngay truoc mat, khong can ngam
+            chan = false;
+            muc = ganDam();
+            float s = map.tia(cx, cy, cz, dx, dy, dz, 12);
+            ngX = muc != null ? muc.x : cx + dx * s;
+            ngY = muc != null ? muc.y + Math.min(1, muc.cao() * .6f) : cy + dy * s;
+            ngZ = muc != null ? muc.z : cz + dz * s;
+            return;
+        }
+        if (h2 > .01f && conSong() && t.tt != T_GUC) {
             for (int i = 0; i < ng.length + bo.length; i++) {
                 CtNv v = i < ng.length ? ng[i] : bo[i - ng.length];
-                if (v == t || !v.co || !v.song() || v.tt == T_DU) {
+                if (v == t || !v.co || !v.song() || v.tt == T_DU || cungDoi(v)) {
                     continue;
                 }
                 float ex = v.x - cx, ez = v.z - cz, s = (ex * dx + ez * dz) / h2;
@@ -1036,6 +1449,24 @@ final class CtTran {
         }
     }
 
+    /** ke gan nhat truoc mat trong tam dam (khong tinh dong doi) */
+    private CtNv ganDam() {
+        CtNv g = null;
+        float gan = 1e9f, h = phang ? mat : yaw;
+        for (int i = 0; conSong() && t.tt != T_GUC && i < ng.length + bo.length; i++) {
+            CtNv v = i < ng.length ? ng[i] : bo[i - ng.length];
+            if (v == t || !v.co || !v.song() || v.tt == T_DU || cungDoi(v)) {
+                continue;
+            }
+            float ex = v.x - x, ez = v.z - z, q = (float) Math.sqrt(ex * ex + ez * ez) - (v.boss ? TO[v.loai - 2] : 0), a = Math.abs(CtNv.goc((float) CtNv.at2(ex, ez) - h)), e = v.y - y;
+            if (q < TAM[DAM] + (v.boss ? .4f : .2f) && (q < .8f || a < 1.15f || phang) && e < 6 && e > (v.boss ? -6 : -1.9f) && (v.boss || e < 1.9f) && q + a < gan) {
+                gan = q + a;
+                g = v;
+            }
+        }
+        return g;
+    }
+
     /** may Java: tu chon dich gan nhat thay duoc trong tam sung (uu tien dich dang ban va dich truoc mat), khong co thi ban thang truoc mat */
     private void ngamPhang(long nay, float dt) {
         cx = x;
@@ -1043,9 +1474,12 @@ final class CtTran {
         cz = z;
         CtNv g = null;
         float gl = 1e9f, tam = TAM[sung];
-        for (int i = 0; conSong() && i < ng.length + bo.length; i++) {
+        if (sung == DAM) {
+            g = ganDam();
+        }
+        for (int i = 0; sung != DAM && conSong() && t.tt != T_GUC && i < ng.length + bo.length; i++) {
             CtNv v = i < ng.length ? ng[i] : bo[i - ng.length];
-            if (v == t || !v.co || !v.song() || v.tt == T_DU) {
+            if (v == t || !v.co || !v.song() || v.tt == T_DU || cungDoi(v)) {
                 continue;
             }
             float ex = v.x - x, ez = v.z - z, l = (float) Math.sqrt(ex * ex + ez * ez);
@@ -1086,6 +1520,13 @@ final class CtTran {
         if (nay < banKe && banKe - nay < 3000 || nay - lanT < 420 && nay >= lanT) {
             return;
         }
+        if (g == DAM) {
+            dam(nay);
+            return;
+        }
+        if (cho) {
+            return;
+        }
         banT[g] = nay;
         banKe = nay + cd[g];
         t.banT = nay;
@@ -1115,6 +1556,24 @@ final class CtTran {
         CtAm.keu(CtAm.BAN0 + g, 70);
     }
 
+    /** dam: dong tac ngay tren may, trung hay khong may chu tinh (khu cho: cho vui, khong ai mat mau) */
+    private void dam(long nay) {
+        banT[DAM] = nay;
+        banKe = nay + cd[DAM];
+        t.banT = nay;
+        float h = muc != null ? (float) CtNv.at2(muc.x - x, muc.z - z) : phang ? mat : yaw;
+        if (phang) {
+            mat = h;
+        }
+        int gy = (int) (h * 10000);
+        CtGame.gui(CtGame.C_BAN, new byte[]{(byte) DAM, (byte) (muc == null ? -1 : muc.id), (byte) (gy >> 8), (byte) gy, 0, 0});
+        if (muc != null) {
+            float l = Math.max(.1f, (float) Math.sqrt((muc.x - x) * (muc.x - x) + (muc.z - z) * (muc.z - z))), q = Math.max(.6f, l - (muc.boss ? TO[muc.loai - 2] * .8f : .25f));
+            chamDam(x + (muc.x - x) * q / l, muc.y + Math.min(1.1f, muc.cao() * .6f), z + (muc.z - z) * q / l, nay);
+        }
+        CtAm.keu(CtAm.DAM, 60);
+    }
+
     /** con bao nhieu phan nghin hoi chieu (0 = xong) */
     int hoiChieu(long nay) {
         long c = chieuGiay * 1000L, d = nay - chieuT;
@@ -1122,7 +1581,7 @@ final class CtTran {
     }
 
     synchronized void chieu(long nay) {
-        if (!conSong() || t.tt == T_DU || hoiChieu(nay) > 0) {
+        if (!conSong() || t.tt == T_DU || t.tt == T_GUC || sung == DAM || cho || dangCuu() || hoiChieu(nay) > 0) {
             return;
         }
         chieuT = nay;
@@ -1157,7 +1616,7 @@ final class CtTran {
             o.writeShort((int) (y * 100));
             o.writeByte((int) (mat * 40.7437f));
             o.writeByte((int) (pitch * 80));
-            o.writeByte((t.tt == T_LAN ? 1 : 0) | sung << 4);
+            o.writeByte((t.tt == T_LAN ? 1 : 0) | cam << 4 | (dangCuu() ? 32 : 0));
             CtGame.gui(CtGame.C_DI, b.toByteArray());
         } catch (Throwable e) {
         }
@@ -1167,7 +1626,7 @@ final class CtTran {
     void doiXem(int buoc) {
         for (int i = 1; i <= ng.length; i++) {
             int k = ((xem < 0 ? toi : xem) + i * buoc + ng.length * 4) % ng.length;
-            if (k != toi && !ng[k].biLoai && ng[k].co) {
+            if (k != toi && !ng[k].biLoai && !ng[k].vang && ng[k].co) {
                 xem = k;
                 return;
             }

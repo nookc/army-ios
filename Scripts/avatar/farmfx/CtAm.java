@@ -5,8 +5,8 @@ import javax.microedition.media.control.VolumeControl;
 
 /** Chien Truong Sinh Ton - am thanh (tu tong hop, tep /ct/am/N.wav). Moi tieng co vai "tay phat" de keu chong len nhau ; tat duoc bang nut loa. */
 final class CtAm {
-    static final int BAN0 = 0, TRUNG = 4, NO = 5, DAP = 6, HA = 7, DAU = 8, CHET = 9, GAM = 10, COI = 11, THUONG = 12, THANG = 13, CHAM = 14, LAN = 15, CHIEU0 = 16, MAY = 20, LUA = 21, PHUN = 22, CHEM = 23, NUT = 24, SO = 25;
-    private static final int[] TAY = {3, 3, 2, 3, 3, 3, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1};
+    static final int BAN0 = 0, TRUNG = 4, NO = 5, DAP = 6, HA = 7, DAU = 8, CHET = 9, GAM = 10, COI = 11, THUONG = 12, THANG = 13, CHAM = 14, LAN = 15, CHIEU0 = 16, MAY = 20, LUA = 21, PHUN = 22, CHEM = 23, NUT = 24, NHAT = 25, DAM = 26, SO = 27;
+    private static final int[] TAY = {3, 3, 2, 3, 3, 3, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 2};
     static boolean bat = true;
     private static final Player[][] p = new Player[SO][];
     private static final int[] ke = new int[SO];

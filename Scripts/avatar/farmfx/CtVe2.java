@@ -8,6 +8,8 @@ import javax.microedition.lcdui.Image;
  * 3D cua app (8 diem / met, chieu doc x 0,8 ; do cao x 0,6) ; nguoi choi la nhan vat that cua game.
  */
 final class CtVe2 {
+    /** khung hinh nguoi nam (bi guc) */
+    private static final int KHUNG_GUC = 5;
     private static final int O = 256, NGANG = 20, DOC = 16, NHO = 24, DAI = 640 * 8, CAO = DAI * 8 / 10;
     private Image vat, sung, no40, no64;
     private final Image[] boss = new Image[6];
@@ -152,7 +154,9 @@ final class CtVe2 {
             camX = camX < 0 ? 0 : camX > DAI - w ? DAI - w : camX;
             camY = camY < 0 ? 0 : camY > CAO - h ? CAO - h : camY;
             veNen(g, nay);
-            bo(g, t);
+            if (!t.cho) {
+                bo(g, t);
+            }
             for (int i = 0; i < t.hu.length; i++) {                  // sat dat: vong canh bao, song
                 CtHu e = t.hu[i];
                 if (e.on && nay >= e.bd && (e.loai == 4 || e.loai == 5)) {
@@ -165,12 +169,15 @@ final class CtVe2 {
                 g.drawArc(sx - r, sy - r * 4 / 5, 2 * r, r * 8 / 5, 0, 360);
                 g.drawArc(sx - r + 1, sy - r * 4 / 5 + 1, 2 * r - 2, r * 8 / 5 - 2, 0, 360);
             }
+            for (int i = 0; i < t.nS; i++) {                         // sung duoi dat
+                sungDat(g, t, i, nay);
+            }
             // ---- nguoi, boss: xep theo hang (tren -> duoi) xen voi cay, nha
             int n = 0;
             for (int i = 0; i < t.ng.length + t.bo.length; i++) {
                 CtNv v = i < t.ng.length ? t.ng[i] : t.bo[i - t.ng.length];
                 v.sx = -9999;
-                if (v != t.t && !v.co || v.biLoai && nay - v.ttT > 4000 || v.tt == CtTran.T_CHET && nay - v.ttT > 4000) {
+                if (v.vang || v != t.t && !v.co || v.biLoai && nay - v.ttT > 4000 || v.tt == CtTran.T_CHET && nay - v.ttT > 4000) {
                     continue;
                 }
                 int a = mx(v.x), b = my(v.z, 0);
@@ -275,8 +282,22 @@ final class CtVe2 {
         }
     }
 
+    /** khau duoi dat: bong, vet sang mo cung mau tia, hinh sung ; khau doi duoc thi hien ten */
+    private void sungDat(Graphics g, CtTran t, int i, long nay) {
+        int a = mx(t.sGX[i]), b = my(t.sGZ[i], 0), l = t.sL[i] & 3, id = t.sId[i];
+        if (sung == null || a < x0 - 30 || a > x0 + W + 30 || b < y0 - 30 || b > y0 + H + 30) {
+            return;
+        }
+        bong(g, a, b + 2, 12);
+        DauTruong.sang(g, SANG[l], (nay / 90 + id * 5) % 16 < 8 ? 4 : 3, a, b - 2);
+        g.drawRegion(sung, (id * 5 + 3 & 15) * 52, l * 48, 52, 48, 0, a - 26, b - 27, 0);
+        if (i == t.sungDoi) {
+            CtHinh.chu(g, CtTran.TEN_SUNG[l], a, b - 32, 2, 2);
+        }
+    }
+
     private void veSung(Graphics g, CtNv v, int x, int y, long nay) {
-        if (sung != null) {
+        if (sung != null && v.sung != CtTran.DAM) {
             int k = (int) (v.yaw / .3926991f + 32.5f) & 15, lui = nay - v.banT < 90 && nay >= v.banT ? 2 : 0;
             int a = (int) (Math.sin(v.yaw) * (7 - lui) + Math.cos(v.yaw) * 9), b = (int) (Math.cos(v.yaw) * (6 - lui));
             g.drawRegion(sung, k * 52, (v.sung & 3) * 48, 52, 48, 0, x + a - 26, y - 13 - b - 24, 0);
@@ -296,7 +317,8 @@ final class CtVe2 {
         }
         bong(g, sx, sy, 12);
         sy -= len;
-        v.sy = sy - 46;
+        boolean guc = v.tt == CtTran.T_GUC;
+        v.sy = sy - (guc ? 26 : 46);
         float qx = v.x - v.dx, qz = v.z - v.dz;                      // dx, dz: cho khung truoc -> co dang di khong
         boolean di = qx * qx + qz * qz > .0004f;
         v.dx = v.x;
@@ -304,7 +326,24 @@ final class CtVe2 {
         if (di) {
             v.hinhT = nay;
         }
-        int huong = Math.sin(v.yaw) < 0 ? 2 : 0, khung = du ? 0 : nay - v.hinhT < 160 ? 1 + (int) ((nay / 120 + v.id) & 1) : 0;
+        int huong = Math.sin(v.yaw) < 0 ? 2 : 0;
+        if (guc) {                                                   // guc: nam sap, nhich theo buoc bo
+            if (v.mac != null) {
+                than(g, v.mac, KHUNG_GUC, sx, sy + (nay - v.hinhT < 160 ? (int) (nay / 180 & 1) : 0), huong);
+            }
+            if (v == t.t || t.cungDoi(v)) {
+                CtHinh.giua(g, "dau2", 2, 16, sx, sy - 32 - (int) (nay / 260 & 1));
+            }
+            return;
+        }
+        long dam = nay - v.banT;
+        boolean dangDam = v.sung == CtTran.DAM && dam >= 0 && dam < 240;
+        if (dangDam) {                                               // dam: nguoi chom toi roi lui
+            int q = (int) (dam < 90 ? dam * 6 / 90 : (240 - dam) * 6 / 150);
+            sx += (int) (Math.sin(v.yaw) * q);
+            sy -= (int) (Math.cos(v.yaw) * q * .8);
+        }
+        int khung = du ? 0 : dangDam ? 7 : nay - v.hinhT < 160 ? 1 + (int) ((nay / 120 + v.id) & 1) : 0;
         if (v.tt == CtTran.T_LAN && nay - v.ttT < 500) {
             int k = (int) (nay - v.ttT);
             sy -= (k < 250 ? k : 500 - k) / 16;
@@ -329,8 +368,19 @@ final class CtVe2 {
         if (!du && !sau) {
             veSung(g, v, sx, sy, nay);
         }
+        if (dangDam && dam < 150) {                                  // nam dam: ba net gio ngan theo huong dam
+            float si = (float) Math.sin(v.yaw), co = (float) Math.cos(v.yaw);
+            int px = sx + (int) (si * 17), py = sy - 15 - (int) (co * 12);
+            g.setColor(0xFFF2D8);
+            for (int i = -1; i < 2; i++) {
+                int ax = px + (int) (co * i * 4), ay = py + (int) (si * i * 3), q = i == 0 ? 7 : 4;
+                g.drawLine(ax, ay, ax + (int) (si * q), ay - (int) (co * q * .8f));
+            }
+        }
         if (v == t.t) {
             CtHinh.giua(g, "dau", 2, 16, sx, sy - 52);
+        } else if (t.cungDoi(v)) {
+            CtHinh.giua(g, "dau2", 0, 16, sx, sy - 52);
         }
     }
 
@@ -537,7 +587,10 @@ final class CtVe2 {
 
     // ------------------------------------------------------------------ sanh
 
-    void sanh(Graphics g, CtNv toi, CtBo b, long nay) {
+    /** cho dung cua hai nguoi o sanh (chan) ; -9999 = khong ve */
+    final int[] sanhX = new int[2], sanhY = new int[2];
+
+    void sanh(Graphics g, CtNv toi, boolean hai, CtNv ban, CtBo b, boolean doiBat, long nay) {
         x0 = y0 = 0;
         W = b.w;
         H = b.h;
@@ -554,13 +607,20 @@ final class CtVe2 {
                 g.drawRegion(vat, vX[v], vY[v], vW[v], vH[v], 0, a, c, 0);
             }
         }
-        if (toi.mac != null && b.h >= 240) {                       // man 176 x 220: khong du cho dung nguoi
-            int x = b.doc ? b.w / 2 : b.w / 4, y = b.doc ? b.h * 52 / 100 : b.h * 66 / 100;
-            CtHinh.mo(g, x - 34, y - 62, 68, 74, 0x70101820);
-            than(g, toi.mac, 0, x, y, 0);
-            toi.yaw = 1.57f;
-            toi.sung = (int) (nay / 4000 % 4);
-            veSung(g, toi, x, y, nay);
+        int cx = CtSanh.giuaX(b), y = CtSanh.chanY(b, hai, doiBat), c = hai ? Math.min(48, CtSanh.khuW(b) / 4) : 0;
+        sanhX[0] = sanhX[1] = -9999;
+        sanhY[0] = sanhY[1] = y;
+        if (y < 46) {                                                // man 176 x 220 choi don: khong du cho dung nguoi
+            return;
+        }
+        for (int i = 0; i < (hai ? 2 : 1); i++) {
+            CtNv v = i == 0 ? toi : ban;
+            int x = cx + (i == 0 ? -c : c);
+            sanhX[i] = x;
+            CtHinh.mo(g, x - 30, y - 58, 60, 64, 0x70101820);
+            if (v != null && v.mac != null) {
+                than(g, v.mac, 0, x, y, i == 0 ? 0 : 2);
+            }
         }
     }
 }
