@@ -529,9 +529,8 @@ public final class HdUi {
             }
             int r = l < 0 && soHang >= 3 ? -dp.e : l;
             int them = soHang - (r < 0 ? 3 : 2);        // con bao nhieu hang mon chua hien
-            int max = dp.o ? Math.max(0, hangThem() - 2) : hangThem();      // ban 74: cua hang / nang cap man doc chua 2 hang o cho khung xem thu to (DemoTo), luoi van cuon
-            if (them > max) {
-                them = max;
+            if (them > hangThem()) {
+                them = hangThem();
             }
             return them > 0 ? r - them * dp.e : r;
         } catch (Throwable t) {

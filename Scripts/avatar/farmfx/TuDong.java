@@ -190,10 +190,6 @@ public final class TuDong implements ii {
                 w = 150 * s;
             }
             int x0 = x - 29 * s, y0 = y - 45 * s - cao;
-            if (DemoTo.co) {                        // ban 74: xuong goc duoi ben trai cua so, ngang nut Mua (khong de len luoi mon, khong che canh)
-                y0 = DemoTo.yDay - 11 * s - cao;
-                w = Math.min(w, dp.c - 112 * s);
-            }
             int wn = main.a.L.a("Hủy") + 14;
             g.setClip(x0, y0, w, cao);
             boolean hd = HdUi.hd();
