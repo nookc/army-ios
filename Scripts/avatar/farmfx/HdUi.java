@@ -1687,6 +1687,7 @@ public final class HdUi {
     public static void nenTg(ir o, Graphics g) {
         boolean hd = hd();
         if (hd) {
+            HdTrangTri.nho();       // app 74: nho chu de cho lan mo app sau
             try {
                 // co cua canh: 1 ngoai troi (ban do co nen troi / rung), 2 co su song mat dat, 4 ban dem
                 int co = ir.b != null ? 3 : 0;
@@ -1764,6 +1765,7 @@ public final class HdUi {
             } catch (Throwable e) {
             }
             HdTrangTri.capNhat();   // vat trang tri / cho chup anh cua ban HD (chen vao danh sach vat the cua ban do)
+            HdTrangTri.dauBat();    // app 74: man dau game (chon choi / chon thanh pho)
             if (!bongTat && (main.a.r instanceof ae || main.a.r instanceof go)) {
                 veChan(g);
             }
@@ -2058,6 +2060,7 @@ public final class HdUi {
             }
             return;
         }
+        HdTrangTri.dauVe(g, o.ax);
         try {
             g.setStrokeStyle(0x4853);
             if (!bongTat) {
@@ -2635,6 +2638,7 @@ public final class HdUi {
             loiVe("lop vat", o, null, e);       // du co loi van ket thuc doan the gioi + ve HUD
         }
         if (hd()) {
+            HdTrangTri.dauVe(g, 1000);
             veGon(g);
             try {
                 g.setStrokeStyle(0x4851);

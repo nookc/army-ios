@@ -7,7 +7,7 @@ set -euo pipefail
 MODE=${1:-ca-hai}
 N=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(cd "$N/.." && pwd)
-JAR=${JAR:-$REPO/Bundled/Avatar258.jar}
+JAR=${JAR:-$(bash "$N/tools/ghep_jar.sh")}
 B=$N/build
 P=$N/platform/avatar-ios
 O=$B/avatar-ios

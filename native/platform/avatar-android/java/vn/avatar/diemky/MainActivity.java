@@ -438,7 +438,21 @@ public final class MainActivity extends Activity {
         pxScale = 0;
         gW = vw;
         gH = vh;
-        hdK = Math.max(2, Math.min(4, (int) Math.ceil(Math.min(w, h) / (double) Math.min(vw, vh) - 0.15)));
+        {
+            // ban 74: truoc toi da x4 roi keo dan 1,1 - 1,5 lan -> mo. Nay ve toi x5 / x6 cho khop diem anh that; may khong kip thi tu ha ve x4 (Ui.java)
+            int km = 4;
+            try {
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
+                km = mi.totalMem > 7000000000L ? 6 : mi.totalMem > 3400000000L ? 5 : 4;
+            } catch (Throwable e) {
+            }
+            double tl = Math.min(w, h) / (double) Math.min(vw, vh);
+            hdK = Math.max(2, (int) Math.ceil(tl - 0.15));
+            if (hdK > 4) {
+                hdK = Math.min(km, Math.max(4, (int) Math.ceil(tl - 0.30)));
+            }
+        }
         {
             // le an toan (lo camera / tai tho) doi ra diem game. Lo camera thuong nam o GOC nen vat o goc cung tranh ca le
             int[] le = leCat();
@@ -460,7 +474,7 @@ public final class MainActivity extends Activity {
         try {
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
             ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
-            kho = (int) Math.max(96, Math.min(448, mi.totalMem / 13 / (1024 * 1024)));
+            kho = (int) Math.max(96, Math.min(hdK > 4 ? 640 : 448, mi.totalMem / (hdK > 4 ? 10 : 13) / (1024 * 1024)));      // ban 74: net x5 thi hinh to hon 1,5 lan
         } catch (Throwable e) {
         }
         Native.setHdKho(kho);

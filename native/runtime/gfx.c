@@ -61,7 +61,8 @@ volatile int gfx_3d_khung;         /* ban 72: khung nay co ve 3D */
  * that. 0 = tat (moi thu y nhu truoc). Nen tang dat truoc khi chay game: j2n_set_hd_k(). */
 int gfx_hdk;
 
-void j2n_set_hd_k(int k) { gfx_hdk = (k >= 2 && k <= 4) ? k : 0; }   /* truoc khi chay game; dang chay: gfx_hd_set_k */
+#define HDK_MAX 6          /* ban 74: may man net cao (iPhone 12 tro len, Android 1080 tro len) ve x5, x6 cho khop diem anh that (truoc toi da x4 roi keo dan 1,1 - 1,5 lan -> mo) */
+void j2n_set_hd_k(int k) { gfx_hdk = (k >= 2 && k <= HDK_MAX) ? k : 0; }   /* truoc khi chay game; dang chay: gfx_hd_set_k */
 
 /* anh lon hon muc nay (diem anh that sau phong to) thi phong to it hon / giu nguyen: tranh ngon bo nho */
 #include "hdkho.c"
@@ -1316,7 +1317,7 @@ static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *
             pin->giu = 1;
             src = pin->px;
         }
-        if (lac && draw_img_lac(od, src, stride, sc, xs, ys, w, h, tr, px, py, kind, lac)) {
+        if (lac >= 4 ? draw_img_gio(od, src, stride, sc, xs, ys, w, h, tr, px, py, kind, lac) : lac && draw_img_lac(od, src, stride, sc, xs, ys, w, h, tr, px, py, kind, lac)) {
             hd_put(pin);
             return;
         }

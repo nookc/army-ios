@@ -234,7 +234,8 @@ public class Image {
                     if (r != null && dr > 1 && r.w % dr == 0 && r.h % dr == 0 && r.w / dr == i.getWidth()
                             && r.h / dr >= i.getHeight()) {
                         r.hd = dr;
-                        r.smooth = 1;       // ban ve lai da min san: doi co bang loc min
+                        // ban ve lai da min san: doi co bang loc min. Ban 74: byte thu hai cua chunk = 2 (o nen, cay, nha...) -> van nhan chu de, bong do, khoi noi
+                        r.smooth = minHd(t, 0, t.length) ? 2 : 1;
                         return r;
                     }
                 }
@@ -246,7 +247,7 @@ public class Image {
 
     /**
      * Avatar HD: may chu danh dau anh HD (ban x2 dung gap doi ban thuong) bang chunk rieng "apHd" (1 byte he so) ngay sau
-     * IHDR. Tra ve he so (2..4), 0 neu khong co. Chi doc cac chunk truoc IDAT.
+     * IHDR. Tra ve he so (2..8; ban 74: hinh net trong goi app ve x6), 0 neu khong co. Chi doc cac chunk truoc IDAT.
      */
     static int heSoHd(byte[] b, int off, int len) {
         if (len < 33 || (b[off] & 0xFF) != 0x89 || b[off + 1] != 'P' || b[off + 2] != 'N' || b[off + 3] != 'G') {
@@ -260,7 +261,7 @@ public class Image {
             }
             if (b[p + 4] == 'a' && b[p + 5] == 'p' && b[p + 6] == 'H' && b[p + 7] == 'd' && n >= 1) {
                 int d = b[p + 8] & 0xFF;
-                return d >= 2 && d <= 4 ? d : 0;
+                return d >= 2 && d <= 8 ? d : 0;
             }
             if (b[p + 4] == 'I' && b[p + 5] == 'D' && b[p + 6] == 'A' && b[p + 7] == 'T') {
                 return 0;

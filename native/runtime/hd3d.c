@@ -76,7 +76,7 @@ static void hd_relief(uint32_t *px, int w, int h, int k) {
         }
     }
     /* do cao: 1/4 hinh sin tu mep vao (mep doc, vao trong phang dan) */
-    uint8_t lut[3 * 5 * 4 + 1];
+    uint8_t lut[3 * 5 * 8 + 1];          /* du cho k toi 8 */
     for (int d = 0; d <= dmax; d++) lut[d] = (uint8_t)(sin(1.5707963 * d / dmax) * 255.0 + 0.5);
     for (size_t i = 0; i < n; i++) Hg[i] = lut[D[i] > dmax ? dmax : D[i]];
     free(D);

@@ -465,6 +465,118 @@ void hd_lin(const uint32_t *src, int sw, int sh, uint32_t *dst, int dw, int dh) 
     free(ix);
 }
 
+/* ------------------------------------------------------------------ ban 74: PHONG TO SAC NET, ti le bat ky (x2 -> x5, x4 -> x5...)
+ * Lanczos 3 (alpha nhan truoc) + kep trong khoang min - max cua 2 x 2 diem nguon gan nhat (khong vien sang / toi quanh mep) + lam sac nhe
+ * (chi noi do lech so voi 4 diem ke, cung kep). Thay cho bicubic / noi suy thang: hinh min truoc day phong 2,5 lan nhin mo. */
+typedef float hn_v4 __attribute__((vector_size(16)));
+typedef int hn_i4 __attribute__((vector_size(16)));
+static inline float hn_w(float t) {
+    t = fabsf(t);
+    if (t < 1e-4f) return 1.0f;
+    if (t >= 3.0f) return 0.0f;
+    float a = 3.14159265f * t;
+    return 3.0f * sinf(a) * sinf(a / 3.0f) / (a * a);
+}
+static inline hn_v4 hn_min(hn_v4 a, hn_v4 b) { hn_i4 m = a < b; return (hn_v4)((m & (hn_i4)a) | (~m & (hn_i4)b)); }
+static inline hn_v4 hn_max(hn_v4 a, hn_v4 b) { hn_i4 m = a > b; return (hn_v4)((m & (hn_i4)a) | (~m & (hn_i4)b)); }
+
+typedef struct hn_col { int i[6]; float w[6]; int a, b; } hn_col;
+static void hn_cot(hn_col *c, int s, int d) {
+    for (int x = 0; x < d; x++) {
+        float u = (x + 0.5f) * s / d - 0.5f, sum = 0;
+        int i0 = (int)floorf(u);
+        float fr = u - i0;
+        for (int k = 0; k < 6; k++) {
+            int j = i0 - 2 + k;
+            c[x].i[k] = j < 0 ? 0 : j >= s ? s - 1 : j;
+            c[x].w[k] = hn_w((float)(k - 2) - fr);
+            sum += c[x].w[k];
+        }
+        for (int k = 0; k < 6; k++) c[x].w[k] /= sum;
+        c[x].a = i0 < 0 ? 0 : i0 >= s ? s - 1 : i0;
+        c[x].b = i0 + 1 < 0 ? 0 : i0 + 1 >= s ? s - 1 : i0 + 1;
+    }
+}
+
+void hd_net(const uint32_t *src, int sw, int sh, uint32_t *dst, int dw, int dh, float sac) {
+    if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+    hn_col *cx = (hn_col *)malloc((size_t)(dw + dh) * sizeof(hn_col)), *cy = cx ? cx + dw : 0;
+    size_t hang = (size_t)dw * sizeof(hn_v4);
+    hn_v4 *S = 0, *H = 0, *R = 0;
+    if (posix_memalign((void **)&S, 16, (size_t)sw * sizeof(hn_v4)) || posix_memalign((void **)&H, 16, hang * 3 * 6) || posix_memalign((void **)&R, 16, hang * 3)) {
+        free(cx), free(S), free(H), free(R);
+        hd_area(src, sw, sh, dst, dw, dh);
+        return;
+    }
+    if (!cx) {
+        free(S), free(H), free(R);
+        hd_area(src, sw, sh, dst, dw, dh);
+        return;
+    }
+    hn_cot(cx, sw, dw);
+    hn_cot(cy, sh, dh);
+    /* vong dem 6 hang nguon da phong ngang: H[o][0] = gia tri, [1] = min, [2] = max cua 2 diem ngang gan nhat */
+    int co[6];
+    for (int i = 0; i < 6; i++) co[i] = -1;
+#define HO(o, m) (H + ((size_t)(o) * 3 + (m)) * dw)
+    const hn_v4 k0 = {0, 0, 0, 0}, c255 = {255, 255, 255, 255};
+    for (int y = 0; y <= dh; y++) {
+        if (y < dh) {
+            const hn_col *q = &cy[y];
+            const hn_v4 *v[6], *m1 = 0, *m2 = 0, *M1 = 0, *M2 = 0;
+            for (int k = 0; k < 6; k++) {
+                int j = q->i[k], o = j % 6;
+                if (co[o] != j) {
+                    const uint32_t *s = src + (size_t)j * sw;
+                    for (int x = 0; x < sw; x++) {
+                        uint32_t p = s[x], a = p >> 24;
+                        if (!a) { S[x] = k0; continue; }
+                        float f = a / 255.0f;
+                        S[x] = (hn_v4){(p & 255) * f, ((p >> 8) & 255) * f, ((p >> 16) & 255) * f, (float)a};
+                    }
+                    hn_v4 *h = HO(o, 0), *lo = HO(o, 1), *hi = HO(o, 2);
+                    for (int x = 0; x < dw; x++) {
+                        const hn_col *c = &cx[x];
+                        h[x] = S[c->i[0]] * c->w[0] + S[c->i[1]] * c->w[1] + S[c->i[2]] * c->w[2] + S[c->i[3]] * c->w[3] + S[c->i[4]] * c->w[4] + S[c->i[5]] * c->w[5];
+                        lo[x] = hn_min(S[c->a], S[c->b]);
+                        hi[x] = hn_max(S[c->a], S[c->b]);
+                    }
+                    co[o] = j;
+                }
+                v[k] = HO(o, 0);
+            }
+            m1 = HO(q->a % 6, 1), M1 = HO(q->a % 6, 2), m2 = HO(q->b % 6, 1), M2 = HO(q->b % 6, 2);
+            hn_v4 *r = R + (size_t)(y % 3) * dw;
+            const float w0 = q->w[0], w1 = q->w[1], w2 = q->w[2], w3 = q->w[3], w4 = q->w[4], w5 = q->w[5];
+            for (int x = 0; x < dw; x++) {
+                hn_v4 c = v[0][x] * w0 + v[1][x] * w1 + v[2][x] * w2 + v[3][x] * w3 + v[4][x] * w4 + v[5][x] * w5;
+                r[x] = hn_min(hn_max(c, hn_min(m1[x], m2[x])), hn_max(M1[x], M2[x]));
+            }
+        }
+        if (y == 0) continue;
+        /* lam sac hang y - 1 */
+        int t = y - 1;
+        const hn_v4 *g = R + (size_t)(t % 3) * dw, *n = t > 0 ? R + (size_t)((t - 1) % 3) * dw : g, *s = y < dh ? R + (size_t)(y % 3) * dw : g;
+        uint32_t *d = dst + (size_t)t * dw;
+        for (int x = 0; x < dw; x++) {
+            hn_v4 c = g[x], l = g[x > 0 ? x - 1 : 0], p = g[x + 1 < dw ? x + 1 : x], u = n[x], b = s[x];
+            hn_v4 lo = hn_min(hn_min(l, p), hn_min(u, b)), hi = hn_max(hn_max(l, p), hn_max(u, b));
+            hn_v4 o = c + (c * 4.0f - l - p - u - b) * sac;
+            /* cho vuot ra ngoai khoang 4 diem ke toi da 1/4 bien do: sac ma khong lo vien */
+            hn_v4 bd = (hi - lo) * 0.25f;
+            o = hn_min(hn_max(o, hn_min(lo, c) - bd), hn_max(hi, c) + bd);
+            o = hn_min(hn_max(o, k0), c255);
+            float a = o[3];
+            if (a < 0.5f) { d[x] = 0; continue; }
+            float inv = a >= 254.5f ? 1.0f : 255.0f / a;
+            int A = (int)(a + 0.5f), B = (int)(o[0] * inv + 0.5f), Gx = (int)(o[1] * inv + 0.5f), Rr = (int)(o[2] * inv + 0.5f);
+            d[x] = ((uint32_t)(A > 255 ? 255 : A) << 24) | ((uint32_t)(Rr > 255 ? 255 : Rr) << 16) | ((uint32_t)(Gx > 255 ? 255 : Gx) << 8) | (uint32_t)(B > 255 ? 255 : B);
+        }
+    }
+#undef HO
+    free(cx), free(S), free(H), free(R);
+}
+
 uint32_t *hd_make(const uint32_t *src, int w, int h, int s, int K, int smooth, int *ow, int *oh) {
     if (s < 1) s = 1;
     if (K < 1) K = 1;
@@ -490,11 +602,21 @@ uint32_t *hd_make(const uint32_t *src, int w, int h, int s, int K, int smooth, i
             cs = 1;
         }
     }
-    if (smooth && cs < K && K % cs != 0) {
-        /* anh min, ti le khong nguyen (anh dau truong x3 len man x4...): noi suy thang ve dung co */
+    if (!smooth && cs < 4 && K > 4) {
+        /* ban 74: may net x5, x6 - pixel art: xBRZ len x4 (dung hinh khoi), phan con lai phong sac net */
+        int f = 4 / cs;
+        uint32_t *t = f >= 2 ? (uint32_t *)malloc((size_t)cw * f * ch * f * 4) : 0;
+        if (t) {
+            hd_xbrz(f, cur, t, cw, ch);
+            free(cur);
+            cur = t, cw *= f, ch *= f, cs *= f;
+        }
+    }
+    if (cs < K && (smooth || cs >= 4)) {
+        /* anh min (canh, hao quang, thu) + anh net x4: phong thang ve dung co, sac net (ban 74; truoc: bicubic / noi suy thang) */
         uint32_t *t = (uint32_t *)malloc((size_t)lw * K * lh * K * 4);
         if (t) {
-            hd_lin(cur, cw, ch, t, lw * K, lh * K);
+            hd_net(cur, cw, ch, t, lw * K, lh * K, smooth ? .16f : .12f);
             free(cur);
             *ow = lw * K;
             *oh = lh * K;

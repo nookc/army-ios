@@ -9,7 +9,7 @@
 set -euo pipefail
 N=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(cd "$N/.." && pwd)
-JAR=${JAR:-$REPO/Bundled/Avatar258.jar}
+JAR=${JAR:-$(bash "$N/tools/ghep_jar.sh")}
 B=$N/build/avatar-android
 TP=$N/third_party
 A=$N/platform/avatar-android

@@ -466,7 +466,7 @@ void gfx_hd_set_theme(int th) {
 
 /* doi he so K luc dang chay (tu ha do net khi may yeu): bo het ban cu khong con dung */
 void gfx_hd_set_k(int k) {
-    if (k < 2 || k > 4 || k == gfx_hdk) return;
+    if (k < 2 || k > HDK_MAX || k == gfx_hdk) return;
     pthread_mutex_lock(&hd_mu);
     gfx_hdk = k;
     for (int i = 0; i < HD_SLOTS; i++) hd_drop_try(i);

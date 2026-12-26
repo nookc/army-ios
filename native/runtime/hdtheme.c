@@ -1399,7 +1399,26 @@ static void th_tet_nen(uint32_t *px, int w, int h, int k, int th) {
         for (int ox = 0; ox < 7; ox++) {
             int loai = TH_O_TP[oy * 7 + ox];
             if (loai != 'P' && loai != 'D' && loai != 'G') continue;
-            if (th == 11 || th == 16) continue;                  /* trung thu / rung than tien: nen giu nguyen */
+            if (loai != 'G') {
+                /* app 74: san gach, duong nga nhe theo tong mau cua chu de ; canh hoa, xac phao, la, vo so... rai tren loi di la hinh rieng dat
+                 * cho ngau nhien (HdTrangTri.raiDat), khong in vao o nen nua (in vao o thi o nao cung y het nhau, nhin ra o luoi) */
+                static const short tn[17][3] = {{256, 256, 256}, {256, 256, 256}, {266, 248, 252}, {258, 257, 254}, {256, 256, 256}, {257, 259, 250}, {256, 256, 256}, {266, 254, 242},
+                                                {247, 250, 270}, {272, 250, 264}, {268, 250, 259}, {267, 255, 234}, {276, 258, 220}, {266, 253, 232}, {260, 257, 248}, {250, 258, 262}, {240, 262, 256}};
+                const short *q = tn[th <= 16 ? th : 0];
+                if (q[0] != 256 || q[1] != 256 || q[2] != 256)
+                    for (int y = oy * T; y < (oy + 1) * T; y++) {
+                        uint32_t *d = px + (size_t)y * w + ox * T;
+                        for (int x = 0; x < T; x++) {
+                            uint32_t c = d[x];
+                            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                            if (!(c >> 24) || th_la_xanh(r, g, b)) continue;
+                            r = r * q[0] >> 8, g = g * q[1] >> 8, b = b * q[2] >> 8;
+                            d[x] = th_hop(c, r > 255 ? 255 : r, g > 255 ? 255 : g, b > 255 ? 255 : b);
+                        }
+                    }
+                if (th != 12 && th != 14 && th != 15) continue;
+            }
+            if (th == 11 || th == 16) continue;                  /* trung thu / rung than tien: co giu nguyen */
             if (th == 2 || th == 4) {                            /* tinh nhan: canh hong do / hong; halloween: la kho cam / nau / tim */
                 static const int pm2[3][3] = {{214, 30, 60}, {255, 120, 160}, {255, 176, 200}};
                 static const int pm4[5][3] = {{226, 110, 30}, {176, 70, 30}, {120, 56, 32}, {140, 60, 120}, {240, 160, 40}};
@@ -1461,7 +1480,7 @@ static void th_tet_nen(uint32_t *px, int w, int h, int k, int th) {
                         else if (loai == 'D') d[x] = th_hop(c, 150 + L * 104 / 255, 124 + L * 106 / 255, 74 + L * 92 / 255);
                     }
                 }
-                if (loai == 'G') continue;
+                if (loai == 'G' || k) continue;
                 uint32_t h15 = 2166136261u ^ (uint32_t)((oy * 7 + ox + 1515) * 16777619u);
                 h15 = h15 * 1103515245u + 12345u;
                 int cx = ox * T + 3 * k + (int)((h15 >> 8) % (uint32_t)(T - 6 * k));
@@ -1519,7 +1538,7 @@ static void th_tet_nen(uint32_t *px, int w, int h, int k, int th) {
                     }
                 }
                 uint32_t h12 = 2166136261u ^ (uint32_t)((oy * 7 + ox + 1212) * 16777619u);
-                for (int i = 0; i < 2; i++) {
+                for (int i = 0; i < 0; i++) {
                     h12 = h12 * 1103515245u + 12345u;
                     int cx = ox * T + 3 * k + (int)((h12 >> 8) % (uint32_t)(T - 6 * k));
                     h12 = h12 * 1103515245u + 12345u;
@@ -1622,7 +1641,7 @@ static void th_thu_nen(uint32_t *px, int w, int h, int k) {
     for (int oy = 0; oy < 18; oy++)
         for (int ox = 0; ox < 7; ox++) {
             int loai = TH_O_TP[oy * 7 + ox];
-            if (loai != 'P' && loai != 'D' && loai != 'G') continue;
+            if (loai != 'G') continue;                                      /* app 74: la tren loi di rai bang hinh rieng (HdTrangTri.raiDat) */
             uint32_t hh = 2166136261u ^ (uint32_t)((oy * 7 + ox + 1313) * 16777619u);
             int so = loai == 'G' ? 4 : 3;
             for (int i = 0; i < so; i++) {

@@ -15,6 +15,7 @@ final class HdVat extends cc {
     /** vat PHANG nam sat dat (mang tuyet, la rung): xep chieu sau theo MEP TREN cua anh -> ai dung tren no cung duoc ve de len */
     boolean phang;
     int veY;        // y ve (diem chan); vat phang: ax = veY - cao anh
+    int lay;        // app 74: dua theo gio (may ve HD): 0 dung yen, 4 cay / chum bong, 5 day giang 2 cot, 6 mon treo
 
     HdVat(int x, int y, Image im, int lac, boolean phang) {
         this(x, phang && im != null ? y - im.getHeight() / (js.ay <= 0 ? 1 : js.ay) : y, im, lac);
@@ -55,7 +56,13 @@ final class HdVat extends cc {
             }
             long now = System.currentTimeMillis();
             Image ve = im2 != null && ((now / 260 + aw) & 1) == 1 ? im2 : im;
+            if (lay != 0) {
+                g.setStrokeStyle(0x4880 + lay);
+            }
             g.drawImage(ve, x, y, Graphics.BOTTOM | Graphics.HCENTER);
+            if (lay != 0) {
+                g.setStrokeStyle(0x4880);
+            }
             if (den != 0 && ir.j == 1) {
                 HdUi.den(g, den, x, y);
             }

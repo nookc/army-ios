@@ -10,6 +10,7 @@ on:
     paths:
       - 'native/**'
       - 'Bundled/Avatar258.jar'
+      - 'Bundled/hinh-*.zip'
       - 'Bundled/server.txt'
       - '.github/workflows/build-avatar-native.yml'
 

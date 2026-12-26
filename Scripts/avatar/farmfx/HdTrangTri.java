@@ -1,6 +1,8 @@
 import java.util.Vector;
 
+import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.rms.RecordStore;
 
 /**
  * Ban "Avatar 250 HD": vat trang tri / cho chup anh do app tu ve (anh x4 trong jar: hdx/p_<ten>.png), dat theo ban do va
@@ -18,6 +20,9 @@ public final class HdTrangTri {
 
     /** so dom lap lanh ve them tren vat (theo ten), 0 = khong */
     static int lapLanh(String ten) {
+        if (ten.startsWith("day_") || ten.startsWith("cong_") && ten.charAt(5) <= '9') {
+            return 2;                                       // app 74: day giang, cong chao
+        }
         if (ten.equals("cay_den")) {
             return 8;
         }
@@ -40,6 +45,9 @@ public final class HdTrangTri {
 
     /** vat tu ve nao la nguon sang ban dem (HdVat.den) */
     static int denCua(String ten) {
+        if (ten.startsWith("day_") || ten.startsWith("cong_") && ten.charAt(5) <= '9') {
+            return 3;
+        }
         if (ten.equals("cay_den")) {
             return 1;
         }
@@ -55,6 +63,24 @@ public final class HdTrangTri {
         if (ten.equals("nen") || ten.equals("bi_ngo") || ten.equals("bi_to") || ten.equals("bi_khong_lo") || ten.equals("dau_lau_to") || ten.equals("bi_chong") || ten.equals("bu_nhin_bi")
                 || ten.equals("vac_thuoc") || ten.equals("qua_cau") || ten.equals("lo_hoa_vang") || ten.equals("mam_cung") || ten.equals("bat_huong")) {
             return 2;
+        }
+        return 0;
+    }
+
+    /** app 74: vat nao dua theo gio (HdVat.lay): 4 cay, hoa, chum bong; 5 day giang; 6 mon treo tren cot den */
+    static int layCua(String ten) {
+        if (ten.startsWith("day_")) {
+            return 5;
+        }
+        if (ten.startsWith("tr_")) {
+            return 6;
+        }
+        String[] c = {"mai_to", "dao_chau", "chau_quat", "anh_dao_to", "chau_anh_dao", "cay_phong_to", "cay_tinh_yeu", "cay_bang", "cay_thong", "cay_thong_to", "thong_tuyet",
+                "huong_duong", "rong_bien", "chau_tulip", "hoa_pha_le", "bong_tim", "chum_bong", "dua_bien_to", "khi_cau", "cay_keo_bong", "keo_bong_gon"};
+        for (int i = 0; i < c.length; i++) {
+            if (c[i].equals(ten)) {
+                return 4;
+            }
         }
         return 0;
     }
@@ -401,12 +427,202 @@ public final class HdTrangTri {
         }
         HdVat o = new HdVat(x, y, im, lapLanh(ten), false);
         o.den = denCua(ten);
+        o.lay = layCua(ten);
+        chen(l, o);
+        daDat.addElement(o);
+    }
+
+    /** chen vat vao danh sach ban do dung thu tu chieu sau */
+    private static void chen(Vector l, HdVat o) {
         int k = 0, n = l.size();
         while (k < n && ((js) l.elementAt(k)).ax <= o.ax) {
             k++;
         }
         l.insertElementAt(o, k);
-        daDat.addElement(o);
+    }
+
+    /** 1 nhip day giang (cot nay toi cot kia), diem ban do */
+    static final int NHIP = 88;
+
+    /**
+     * app 74 (quan tri 27/12 "lam lai all trang tri map cho dep ... chon chu de HD nhung chua dep lam"): moi khu ngoai troi deu co day den / co / hoa
+     * giang ngang sat hang cay phia sau (cot dung sau bai co, khong vuong duong di), Cong vien co cong chao o cho ra khu khac phia sau, cot den
+     * duong nao cung treo 1 mon theo chu de.
+     */
+    static void giangDay(int map, int cd, Vector l, Vector daDat) {
+        short[] L = ir.g;
+        int E = ir.e, T = ir.i > 0 ? ir.i : 24;
+        if (cd < 1 || cd > 16 || !banDoTuDat(map) || L == null || E < 8 || L.length < E) {
+            return;
+        }
+        // cot den duong: treo mon trang tri giua than cot
+        int soTr = soAnh("tr_" + cd);
+        Image tr = lay(soTr);
+        int n0 = l.size();
+        boolean nhaSat = false;                         // khu nha o: nha dung sat hang cay -> day giang lui ra sau nha
+        for (int i = 0; i < n0; i++) {
+            Object v = l.elementAt(i);
+            if (!(v instanceof cc) || v instanceof HdVat) {
+                continue;
+            }
+            cc o = (cc) v;
+            if (o.f >= 800 && o.ax <= 26 && o.g >= 50) {
+                nhaSat = true;
+            }
+        }
+        if (tr != null) {
+            Vector cot = new Vector();
+            for (int i = 0; i < n0; i++) {
+                Object v = l.elementAt(i);
+                if (v instanceof cc && !(v instanceof HdVat) && HdUi.laDen(((cc) v).f)) {
+                    cot.addElement(v);
+                }
+            }
+            for (int i = 0; i < cot.size(); i++) {
+                cc c = (cc) cot.elementAt(i);
+                HdVat o = new HdVat(c.aw, c.ax, tr, 0, false);
+                o.veY = c.ax - 12;
+                o.khongBong = true;
+                o.lay = 6;
+                chen(l, o);
+                daDat.addElement(o);
+            }
+        }
+        // cong chao: o loi ra o mep tren ban do (hang o 0 co ma cua ra khac 88 chan / 80 di duoc / 79 ghe)
+        int y = nhaSat ? 19 : 25, rong = E * T, a = 4;
+        String cong = "cong_" + cd, day = "day_" + cd;
+        for (int x = 0; x <= E; x++) {
+            int c = x < E ? L[x] : 0, x1 = x;
+            boolean cua = x < E && c != 88 && c != 80 && c != 79 && !nhaSat;
+            if (cua) {
+                while (x1 + 1 < E && L[x1 + 1] == c) {
+                    x1++;
+                }
+                int tam = (x + x1 + 1) * T / 2;
+                giang(l, daDat, day, a, tam - 46, y);
+                themVat(l, daDat, cong, tam, y);
+                a = tam + 46;
+                x = x1;
+            } else if (x == E) {
+                giang(l, daDat, day, a, rong - 4, y);
+            }
+        }
+    }
+
+    /** app 74: canh hoa, xac phao, la phong, vo so, keo... rai tren loi di (vat phang: ai cung di de len), cho ngau nhien nhung co dinh theo ban do */
+    static void raiDat(int map, int cd, Vector l, Vector daDat) {
+        short[] M = ir.d;
+        int E = ir.e, F = ir.f, T = ir.i > 0 ? ir.i : 24;
+        if (cd < 1 || cd > 16 || M == null || E < 8 || F < 4 || M.length < E * F || !(banDoTuDat(map) || map == 25)) {
+            return;
+        }
+        int h = 1103515245 * (map * 31 + cd) + 12345, x = 40;
+        for (int i = 0; x < E * T - 30; i++) {
+            h = h * 1103515245 + 12345;
+            int r = (h >> 8) & 0xFFFF, y0 = T * 3 + 10, cao = F * T - T - 8 - y0;
+            int y = y0 + (cao > 0 ? (i & 1) * cao / 2 + r % (cao / 2 + 1) : 0);
+            int o = (y - 12) / T * E + x / T;
+            if (o >= 0 && o < M.length && oDuong(M[o])) {
+                Image im = lay(soAnh("rai_" + cd + "_" + ((r >> 9) & 1)));
+                if (im != null) {
+                    HdVat v = new HdVat(x, y, im, 0, true);
+                    chen(l, v);
+                    daDat.addElement(v);
+                }
+            }
+            x += 46 + (r >> 3) % 44;
+        }
+    }
+
+    private static void giang(Vector l, Vector daDat, String ten, int a, int b, int y) {
+        int k = (b - a) / NHIP;
+        int x = a + (b - a - k * NHIP) / 2 + NHIP / 2;
+        for (int i = 0; i < k; i++) {
+            themVat(l, daDat, ten, x + i * NHIP, y);
+        }
+    }
+
+    // ================================================================ app 74: MAN DAU GAME (chon choi / chon thanh pho) trang tri theo chu de dang bat
+    private static Vector dau = new Vector();
+    private static int dauCd = -1, dauI;
+
+    private static boolean manDau() {
+        Object m = main.a.r;
+        return ir.a == 25 && m != null && !(m instanceof ae || m instanceof go);
+    }
+
+    /** dau luot ve vat cua man dau game */
+    static void dauBat() {
+        dauI = -1;
+        try {
+            if (!manDau()) {
+                return;
+            }
+            int cd = HdUi.chuDe;
+            if (cd != dauCd) {
+                dauCd = cd;
+                dau.removeAllElements();
+                if (cd >= 1 && cd <= 16) {
+                    String to = boVat(cd)[0][0];
+                    giang(dau, new Vector(), "day_" + cd, 4, 648, 17);
+                    themVat(dau, new Vector(), to, 90, 66);
+                    themVat(dau, new Vector(), to, 575, 66);
+                    int[] v = HdViTri.VT;
+                    for (int i = 0; i + 4 < v.length; i += 5) {
+                        if (v[i] == 25 && v[i + 1] == cd && v[i + 3] > 140 && v[i + 3] < 520) {
+                            themVat(dau, new Vector(), TEN[v[i + 2]], v[i + 3], v[i + 4]);
+                        }
+                    }
+                }
+            }
+            dauI = 0;
+        } catch (Throwable e) {
+        }
+    }
+
+    /** ve cac vat dung sau duong chan y (vat cua game ve xen giua cho dung truoc / sau) */
+    static void dauVe(Graphics g, int y) {
+        if (dauI < 0) {
+            return;
+        }
+        while (dauI < dau.size()) {
+            HdVat o = (HdVat) dau.elementAt(dauI);
+            if (o.ax > y) {
+                return;
+            }
+            dauI++;
+            o.a(g);
+        }
+    }
+
+    // chu de lan truoc nho lai trong may (RMS "avhdcd") -> man dau game co trang tri ngay khi mo app, truoc ca khi vao khu
+    private static boolean nhoDoc;
+    private static int nhoCd;
+
+    static void nho() {
+        try {
+            if (!nhoDoc) {
+                nhoDoc = true;
+                RecordStore rs = RecordStore.openRecordStore("avhdcd", true);
+                byte[] b = rs.getNumRecords() > 0 ? rs.getRecord(1) : null;
+                rs.closeRecordStore();
+                nhoCd = b != null && b.length > 0 ? b[0] : 0;
+                if (HdUi.chuDe == 0) {
+                    HdUi.chuDe = nhoCd;
+                }
+            } else if (HdUi.chuDe != nhoCd) {
+                nhoCd = HdUi.chuDe;
+                byte[] b = {(byte) nhoCd};
+                RecordStore rs = RecordStore.openRecordStore("avhdcd", true);
+                if (rs.getNumRecords() > 0) {
+                    rs.setRecord(1, b, 0, 1);
+                } else {
+                    rs.addRecord(b, 0, 1);
+                }
+                rs.closeRecordStore();
+            }
+        } catch (Throwable e) {
+        }
     }
 
     public static void capNhat() {
@@ -452,6 +668,7 @@ public final class HdTrangTri {
                 HdVat o = new HdVat(v[i + 3], v[i + 4], im, lapLanh(ten), phang);
                 o.khongBong = phang || ten.equals("mang_nhen") || ten.equals("den_long") || ten.equals("co_day");
                 o.den = denCua(ten);
+                o.lay = o.khongBong ? 0 : layCua(ten);
                 if (ten.equals("nen")) {
                     try {
                         o.im2 = Image.createImage("/hdx/p_nen_2.png");      // lua nen chap chon (2 khung)
@@ -467,6 +684,12 @@ public final class HdTrangTri {
             }
             if (cd >= 1) {
                 tuDat(map, cd, l, dang);            // ban 36: them vat theo bo cuc ban do
+                giangDay(map, cd, l, dang);         // app 74: day den / co / hoa giang sau bai co, mon treo cot den
+                if (map == 25 && man instanceof ae) {   // duong truoc nong trai: day giang sau hang rao, chua cho cong NONG TRAI
+                    giang(l, dang, "day_" + cd, 56, 150, 15);
+                    giang(l, dang, "day_" + cd, 262, 640, 15);
+                }
+                raiDat(map, cd, l, dang);
             }
         } catch (Throwable e) {
         }

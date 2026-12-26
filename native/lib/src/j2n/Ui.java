@@ -240,6 +240,8 @@ public final class Ui {
      * tiep cham hon nguong -> giam K 1 bac (4 -> 3 -> 2) va nho lai (RMS "avhdk") de lan sau vao la muot ngay. Cu 8 lan
      * mo app thi thu lai muc cua may 1 lan (may nong / ban tam thoi khong bi phat mai). */
     private static final int HD_NGUONG_US = 30000;
+    /** ban 74: muc net x5, x6 (may man net cao) chi giu khi ve nhanh: cham hon muc nay, hoac kho anh het cho, thi ve x4 nhu ban 73 */
+    private static final int HD_NGUONG_CAO_US = 18000;
     private static boolean hdDoc;
     private static int hdChamLt;
     /** muc da nho: he so K (0 = theo may), hieu ung canh da tat (1) hay chua (0) */
@@ -326,13 +328,21 @@ public final class Ui {
         if (tb > 0) {
             int ng = Disp.hdTin(6);
             if (ng <= 0) {
-                ng = HD_NGUONG_US;
+                ng = K > 4 ? HD_NGUONG_CAO_US : HD_NGUONG_US;
+            }
+            if (K > 4 && Disp.hdTin(13) != 0) {
+                tb = ng + 1;                    // kho anh net cao thieu cho (dong nguoi mac do 5S): bot net truoc khi phai bot khung canh
             }
             if (tb <= ng) {
                 hdChamLt = 0;
             } else if (++hdChamLt >= 2) {
                 hdChamLt = 0;
-                if (Disp.hdTin(7) > 1) {
+                if (K > 4) {
+                    Disp.hdDat(K - 1);
+                    hdNhoK = K - 1;
+                    hdGhi(hdLan);
+                    System.err.println("[hd] muc net x" + K + " cham (" + tb + " us/khung) -> x" + (K - 1));
+                } else if (Disp.hdTin(7) > 1) {
                     // buoc 1: bo hau ky canh (loa sang, tia nang...) - giu do net
                     Disp.hdDat(100 + 1);
                     hdNhoFx = 1;

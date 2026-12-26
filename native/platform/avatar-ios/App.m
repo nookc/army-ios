@@ -634,7 +634,14 @@ static void ios_kb_hook(int show, int area);
     gW = vw;
     gH = vh;
     _px = 0;
-    gHdK = MAX(2, MIN(4, (int)ceil((double)MIN(pw, ph) / MIN(vw, vh) - 0.15)));
+    /* ban 74: truoc toi da x4 roi he thong keo dan 1,17 - 1,5 lan (iPhone 12 tro len, iPad) -> mo ca man. Nay ve toi x5 (x6 cho man rat net,
+       may tu 5,5 GB RAM) cho khop diem anh that; may ve khong kip thi Ui.java tu ha ve x4 */
+    {
+        int km = NSProcessInfo.processInfo.physicalMemory > 5500000000ULL ? 6 : NSProcessInfo.processInfo.physicalMemory > 2500000000ULL ? 5 : 4;
+        double tl = (double)MIN(pw, ph) / MIN(vw, vh);
+        gHdK = MAX(2, (int)ceil(tl - 0.15));
+        if (gHdK > 4) gHdK = MIN(km, MAX(4, (int)ceil(tl - 0.30)));
+    }
     if (!gBanNgang) {
         j2n_set_hd_inset(0, 0, 0, 0, 0);        /* ban doc: khung game da nam trong vung an toan */
     } else {
@@ -652,8 +659,8 @@ static void ios_kb_hook(int show, int area);
     j2n_set_hd_anh(1);
     {
         /* han muc bo nho kho anh net cao theo RAM may: 1/13 RAM, 96..448 MB (ban 72: canh 5S 16 khung) */
-        long long mb = (long long)(NSProcessInfo.processInfo.physicalMemory / 13 / (1024 * 1024));
-        j2n_set_hd_budget((int)MAX(96, MIN(448, mb)));
+        long long mb = (long long)(NSProcessInfo.processInfo.physicalMemory / (gHdK > 4 ? 10 : 13) / (1024 * 1024));      /* ban 74: net x5 thi hinh to hon 1,5 lan */
+        j2n_set_hd_budget((int)MAX(96, MIN(gHdK > 4 ? 640 : 448, mb)));
     }
     plat_log([[NSString stringWithFormat:@"[app] vao game HD: man %dx%d net x%d (tran man %.0fx%.0f diem)",
                gW, gH, gHdK, sw, sh] UTF8String]);

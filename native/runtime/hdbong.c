@@ -158,6 +158,64 @@ static int draw_img_sway(tgt *o, const uint32_t *src, int sstride, int k, int xs
     return 1;
 }
 
+/* app 74: vat trang tri dong dua theo gio (HdVat.lay -> Graphics 0x4884..0x4886). 4 = cay / chum bong: nhu draw_img_sway;
+ * 5 = day giang giua 2 cot: cot dung yen, day nhun va den, co, no... treo tren day dua qua lai (cang xa day cang dua nhieu, cho nay lech
+ * pha cho kia nen khong dong deu nhau); 6 = mon treo 1 diem o tren (den long tren cot den): duoi dua, tren dung yen. 1 = da ve */
+static inline uint32_t blend(uint32_t s, uint32_t d);
+static int draw_img_gio(tgt *o, const uint32_t *src, int ss, int k, int xs, int ys, int w, int h, int tr, int px, int py, int kind, int lac) {
+    if (tr != 0 || w <= 0 || h <= 0) return 0;
+    if (lac == 4) return draw_img_sway(o, src, ss, k, xs, ys, w, h, px, py, kind);
+    int W0 = w * k, H0 = h * k, cx0 = o->x0 * k, cy0 = o->y0 * k, cx1 = o->x1 * k, cy1 = o->y1 * k, X0 = px * k;
+    const uint32_t *base = src + (size_t)ys * k * ss + (size_t)xs * k;
+    float tg = (float)(fx_ms() % 3600000) / 1000.0f, ph = px * 0.043f + py * 0.017f;
+    if (lac == 6) {
+        float s1 = (sinf(tg * 1.7f + ph) * 0.7f + sinf(tg * 3.1f + ph * 1.6f) * 0.3f) * 1.5f * k;
+        for (int v = 0; v < H0; v++) {
+            int Y = py * k + v;
+            if (Y < cy0 || Y >= cy1) continue;
+            int d = X0 + (int)lroundf(s1 * v / H0), xa = d > cx0 ? d : cx0, xb = d + W0 < cx1 ? d + W0 : cx1;
+            if (xb > xa) row_put(o->px + (size_t)Y * o->w + xa, base + (size_t)v * ss + (xa - d), xb - xa, kind);
+        }
+        return 1;
+    }
+    enum { DM = 1024 };
+    static int16_t lx[DM], ly[DM], y0[DM];
+    if (W0 > DM || w < 60) return 0;
+    for (int x = 0; x < W0; x++) {
+        float u = (x + 0.5f) / W0, e = u < 0.5f ? u : 1.0f - u, q = 4.0f * u * (1.0f - u);
+        e = (e - 0.055f) / 0.075f;
+        e = e < 0 ? 0 : e > 1 ? 1 : e * e * (3 - 2 * e);
+        float X = (float)x / k;
+        lx[x] = (int16_t)(256.0f * 2.1f * k * e * (sinf(tg * 1.7f + ph + X * 0.034f) * 0.7f + sinf(tg * 2.9f + ph * 1.4f - X * 0.021f) * 0.3f));
+        ly[x] = (int16_t)lroundf(e * q * 0.7f * k * sinf(tg * 1.05f + ph * 0.7f));
+        y0[x] = (int16_t)((h * 0.15f + h * 0.13f * q) * k);
+    }
+    int xa = X0 > cx0 ? X0 : cx0, xb = X0 + W0 < cx1 ? X0 + W0 : cx1, vd = H0 * 62 / 100, tam = 22 * k;
+    if (xb <= xa) return 1;
+    for (int v = 0; v < H0; v++) {
+        int Y = py * k + v;
+        if (Y < cy0 || Y >= cy1) continue;
+        uint32_t *d = o->px + (size_t)Y * o->w;
+        if (v >= vd) {                                  /* duoi day chi con 2 cot (dung yen) */
+            row_put(d + xa, base + (size_t)v * ss + (xa - X0), xb - xa, kind);
+            continue;
+        }
+        /* ve tung khuc 8 diem anh that (do lech doi rat cham theo chieu ngang nen cho noi khong lo): dung lenh ve hang nhanh san co */
+        for (int X = xa; X < xb;) {
+            int x = X - X0, x2 = (x & ~7) + 8, g = (x & ~7) + 4;
+            if (g >= W0) g = W0 - 1;
+            if (x2 > xb - X0) x2 = xb - X0;
+            int n = x2 - x, sv = v - ly[g], xd = sv - y0[g], sx = x;
+            X += n;
+            if (sv < 0 || sv >= H0) continue;
+            if (xd > 0) sx = x - (lx[g] * (xd > tam ? tam : xd) / tam >> 8);
+            int c0 = sx < 0 ? -sx : 0, c1 = sx + n > W0 ? W0 - sx : n;
+            if (c1 > c0) row_put(d + X0 + x + c0, base + (size_t)sv * ss + sx + c0, c1 - c0, kind);
+        }
+    }
+    return 1;
+}
+
 /* co cua anh da phong to: cay (nhieu xanh la) / hao quang (nhieu diem ban trong suot) */
 static int hd_flags(const uint32_t *px, int w, int h, int k, int mode) {
     size_t n = (size_t)w * h, xanh = 0, dac = 0, mo = 0;
