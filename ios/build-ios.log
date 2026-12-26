@@ -1,0 +1,96 @@
+warning: refs/tags/v8.2.8 d54010c33189bfac434d85d315ad69783be7ea9b is not a commit!
+j2c: 608 lop, 14 tep, 0 loi dich, 0 tham chieu thieu
+classes 608
+methods 5490
+literals 2152
+selectors 166
+icache 605
+loi dich 0
+tham chieu thieu:
+== bien dich (iphoneos)
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/App.m:1211:15: warning: 'AVAudioSessionCategoryOptionAllowBluetooth' is deprecated: first deprecated in iOS 8.0 [-Wdeprecated-declarations]
+ 1211 |             | AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP;
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |               AVAudioSessionCategoryOptionAllowBluetoothHFP
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/AVFAudio.framework/Headers/AVAudioSessionTypes.h:469:2: note: 'AVAudioSessionCategoryOptionAllowBluetooth' has been explicitly marked deprecated here
+  469 |         AVAudioSessionCategoryOptionAllowBluetooth API_DEPRECATED_WITH_REPLACEMENT("AVAudioSessionCategoryOptionAllowBluetoothHFP", ios(1.0, 8.0), watchos(11.0, 11.0), tvos(17.0, 17.0), visionos(1.0, 1.0)) API_UNAVAILABLE(macos) = 0x4,
+      |         ^
+1 warning generated.
+== lien ket
+== Info.plist: Xcode 26.6 (17F113) -> DTXcode 2660, SDK iphoneos26.5 (23F81a), macOS 25G342
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/PrivacyInfo.xcprivacy: OK
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/icon-info.plist
+
+co Assets.car
+total 211224
+drwxr-xr-x  12 runner  staff        384 Dec 26 17:21 .
+drwxr-xr-x   8 runner  staff        256 Dec 26 17:21 ..
+-rw-r--r--   1 runner  staff      43413 Dec 26 17:21 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff      83340 Dec 26 17:21 AppIcon60x60@3x.png
+-rw-r--r--   1 runner  staff      69137 Dec 26 17:21 AppIcon76x76@2x~ipad.png
+-rw-r--r--   1 runner  staff    3050184 Dec 26 17:21 Assets.car
+-rwxr-xr-x   1 runner  staff    4717768 Dec 26 17:21 Avatar
+-rw-r--r--   1 runner  staff  100161670 Dec 26 17:21 Avatar258.jar
+-rw-r--r--   1 runner  staff       1912 Dec 26 17:21 Info.plist
+-rw-r--r--   1 runner  staff          8 Dec 26 17:21 PkgInfo
+-rw-r--r--   1 runner  staff        549 Dec 26 17:21 PrivacyInfo.xcprivacy
+-rw-r--r--   1 runner  staff          0 Dec 26 17:21 server.txt
+-rw-r--r--  1 runner  staff  105451734 Dec 26 17:21 /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/Avatar-Thuan.ipa
+Non-fat file: /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/Avatar is architecture: arm64
+vn.avatar.diemky.hd
+Avatar 250 HD
+Array {
+    UIInterfaceOrientationLandscapeRight
+    UIInterfaceOrientationLandscapeLeft
+}
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/ipa-hd/Payload/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/ipa-hd/Payload/Avatar.app/Assets.car
+
+HD: co Assets.car (bieu tuong rieng)
+-rw-r--r--  1 runner  staff  104420444 Dec 26 17:21 /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/AvatarHD-Thuan.ipa
+== bien dich (iphonesimulator)
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/App.m:1211:15: warning: 'AVAudioSessionCategoryOptionAllowBluetooth' is deprecated: first deprecated in iOS 8.0 [-Wdeprecated-declarations]
+ 1211 |             | AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP;
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |               AVAudioSessionCategoryOptionAllowBluetoothHFP
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFAudio.framework/Headers/AVAudioSessionTypes.h:469:2: note: 'AVAudioSessionCategoryOptionAllowBluetooth' has been explicitly marked deprecated here
+  469 |         AVAudioSessionCategoryOptionAllowBluetooth API_DEPRECATED_WITH_REPLACEMENT("AVAudioSessionCategoryOptionAllowBluetoothHFP", ios(1.0, 8.0), watchos(11.0, 11.0), tvos(17.0, 17.0), visionos(1.0, 1.0)) API_UNAVAILABLE(macos) = 0x4,
+      |         ^
+1 warning generated.
+== lien ket
+== Info.plist: Xcode 26.6 (17F113) -> DTXcode 2660, SDK iphonesimulator26.5 (23F81a), macOS 25G342
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/PrivacyInfo.xcprivacy: OK
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/icon-info.plist
+
+co Assets.car
+total 211336
+drwxr-xr-x  12 runner  staff        384 Dec 26 17:22 .
+drwxr-xr-x   8 runner  staff        256 Dec 26 17:22 ..
+-rw-r--r--   1 runner  staff      43413 Dec 26 17:22 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff      83340 Dec 26 17:22 AppIcon60x60@3x.png
+-rw-r--r--   1 runner  staff      69137 Dec 26 17:22 AppIcon76x76@2x~ipad.png
+-rw-r--r--   1 runner  staff    3050184 Dec 26 17:22 Assets.car
+-rwxr-xr-x   1 runner  staff    4771912 Dec 26 17:22 Avatar
+-rw-r--r--   1 runner  staff  100161670 Dec 26 17:22 Avatar258.jar
+-rw-r--r--   1 runner  staff       1939 Dec 26 17:22 Info.plist
+-rw-r--r--   1 runner  staff          8 Dec 26 17:22 PkgInfo
+-rw-r--r--   1 runner  staff        549 Dec 26 17:22 PrivacyInfo.xcprivacy
+-rw-r--r--   1 runner  staff          0 Dec 26 17:22 server.txt
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app: replacing existing signature
+vn.avatar.diemky.hd
+Avatar 250 HD
+Array {
+    UIInterfaceOrientationLandscapeRight
+    UIInterfaceOrientationLandscapeLeft
+}
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app/Assets.car
+
+HD: co Assets.car (bieu tuong rieng)
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app: replacing existing signature
