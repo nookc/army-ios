@@ -390,8 +390,21 @@ public final class KeyTap {
      * khong de len o luoi va chu), mon thu cung thi ve hinh con thu (thu nho vua khung) thay cho nguoi.
      */
     public static void vePreview(hn c, javax.microedition.lcdui.Graphics g, int x, int y, boolean b) {
-        veNguoi(c, g, x, y, b);
-        nenChu(g, x, y);
+        boolean to = false;                 // ban 74: khung xem thu to (canh, hao quang to khong bi cat, khong bi dai chu che)
+        try {
+            to = !dangXem && DemoTo.ve(c, g, x, y, b);
+        } catch (Throwable e) {
+        }
+        if (!to) {
+            DemoTo.co = false;
+            int cx = g.getClipX(), cy = g.getClipY(), cw = g.getClipWidth(), ch = g.getClipHeight();
+            if (!HdUi.hd()) {               // may nho khong co lop nen sau chu: canh to dung lai truoc cot chu, ten mon va gia doc duoc
+                g.clipRect(cx, cy, x + 30 * gy.Y - cx, ch);
+            }
+            veNguoi(c, g, x, y, b);
+            g.setClip(cx, cy, cw, ch);
+            nenChu(g, x, y);
+        }
         TuDong.veNang(g, x, y, gy.Y);   // lan 67: dong "Lần N: xịt..." + nut Hủy trong khung luc may chu dang tu nang ; ban 71: ve SAU nguoi, canh lon khong che chu
     }
 
