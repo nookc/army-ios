@@ -263,12 +263,13 @@ final class T3Cho {
         }
     }
 
-    /** man ngang, 5 - 7 nguoi. goc = het cum nut goc tren trai */
+    /** man ngang, 5 - 7 nguoi. goc = het cum nut goc tren trai. Man dai ma rat thap (do hoa thuong 487 x 190 .. 507 x 214): cho 0, 4 len hang tren cung, moi ben con 1 */
     private void ngang7(int goc) {
-        int u = ph - tr, c = giua(), n = so == 5 ? 1 : 2;
-        boolean hep = u < 440, lun = H < 235, det = H < 214;
+        int u = ph - tr, c = giua();
+        boolean hep = u < 440, lun = H < 235, det = H < 214, dai = !hd && !hep && H < 228;
+        int n = so == 5 || dai ? 1 : 2;
         by = det ? 30 : lun ? 34 : 46 + (H - 244) / 7;
-        cm = hep && lun ? 2 : 3;
+        cm = lun && (hep || dai) ? 2 : 3;
         my = H - 4 - LC[cm];
         bh = my + 12 - by;
         bx = tr + (hep ? 26 : 62);
@@ -295,7 +296,7 @@ final class T3Cho {
             tx[2] = tr + 42;
             ty[2] = H - TC - 6;
             int day = my - 16;                                  // the ten cho 1 cao hon 3 la cua minh: chip, tien khong cham bai
-            chat = n == 2 && to < dinh + 2 * 41 + TC + 2;
+            chat = dai || n == 2 && to < dinh + 2 * 41 + TC + 2;
             if (!chat && day > to) {
                 day = to;
             }
@@ -305,7 +306,7 @@ final class T3Cho {
             b0 = b1 - TC - 2 - v - (day - dinh - n * v - (n - 1) * (TC + 2)) / 2;
         }
         if (n == 1) {
-            int g = (by + my) / 2;
+            int g = dai ? (dinh + v + b1) / 2 : (by + my) / 2;
             b1 = g < b1 ? g : b1;
         }
         int p1 = hep && b1 > my - 3 - TC ? my - 3 - TC : b1, p0 = b0 - (b1 - p1);      // cot nut o goc phai duoi cao hon minh mot chut
@@ -323,7 +324,15 @@ final class T3Cho {
         }
         // hang tren
         int k = 28 + rt, yt = by - TC - 2 < 12 ? 12 : by - TC - 2;
-        if (so == 6) {
+        if (dai && so > 5) {
+            int[] hang = so == 6 ? new int[]{0, 5, 4} : new int[]{0, 6, 5, 4};
+            for (int i = 0; i < hang.length; i++) {
+                int j = hang[i];
+                tren7(j, goc + (ph - k - goc) * i / (hang.length - 1), yt, true);
+                qn[j] = 1;
+                qx[j] = ux[j] - 10;
+            }
+        } else if (so == 6) {
             tren7(5, c - k / 2 < goc ? goc : c - k / 2, yt, true);
         } else {
             int d = u * 16 / 100, m = ph - 32 - lw() - c - k / 2;
@@ -336,7 +345,7 @@ final class T3Cho {
             tren7(5, c + d - k / 2 + lech, yt, !hep);
         }
         int duoi = yt + TC + 3 + UC + 3;                        // duoi bai up cua hang tren
-        if (lun) {
+        if (lun && hep) {
             if (n == 2) {                                       // ben phai nhan "Theo, To..", tren dong "Ban co"
                 qx[1] = tr + 28 + uw() + 30;
                 qx[3] = ph - 28 - uw() - 30;
@@ -420,8 +429,12 @@ final class T3Cho {
         fw[0] = fw[1] = fw[3] = fw[4] = f;
         fw[5] = fw[6] = rt + 20;
         if (lun) {                                              // sat mep tren: tien thang / thua de len dong tien cua the
-            fy[5] = fy[6] = yt + 10;
-            fw[5] = fw[6] = rt + 6;
+            for (int i = 0; i < 7; i++) {
+                if (i != 2 && fn[i] == 0) {
+                    fy[i] = yt + 10;
+                    fw[i] = rt + 6;
+                }
+            }
         }
         xong7();
     }
@@ -500,7 +513,7 @@ final class T3Cho {
                     lx[6] = tr + 28 + lw() + 3;
                     ly[6] = y[0] + TC + 3;
                     nr[6] = lw() - 12;
-                    if (W < 230) {                              // qua hep: bai lat nam ngay tren dong ten cua the
+                    if (v < UC + 2) {                           // qua chat: bai lat nam ngay tren dong ten cua the
                         for (int i = 5; i < 7; i++) {
                             lx[i] = tx[i] + (rt - lw()) / 2;
                             ly[i] = y[0] - 12;
