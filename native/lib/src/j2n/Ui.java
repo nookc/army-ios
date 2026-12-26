@@ -244,6 +244,8 @@ public final class Ui {
     private static final int HD_NGUONG_CAO_US = 18000;
     private static boolean hdDoc;
     private static int hdChamLt;
+    /** muc net cua may luc mo app (x5, x6) ; dong nguoi thi ve tam x4, canh nhe lai thi len lai: moi lan len phai nhe lau gap doi lan truoc, toi da 4 lan */
+    private static int hdGoc, hdNhe, hdNang, hdLen;
     /** muc da nho: he so K (0 = theo may), hieu ung canh da tat (1) hay chua (0) */
     private static int hdNhoK, hdNhoFx;
 
@@ -285,6 +287,7 @@ public final class Ui {
         if (hdNhoFx == 1 && Disp.hdTin(7) > 1) {
             Disp.hdDat(100 + 1);
         }
+        hdGoc = kNho >= 2 && kNho < K ? kNho : K;
         if (kNho >= 2 && kNho < K) {
             Disp.hdDat(kNho);
             System.err.println("[hd] dung do net da nho x" + kNho + " (may: x" + K + ")");
@@ -333,14 +336,33 @@ public final class Ui {
             if (K > 4 && Disp.hdTin(13) != 0) {
                 tb = ng + 1;                    // kho anh net cao thieu cho (dong nguoi mac do 5S): bot net truoc khi phai bot khung canh
             }
+            if (K >= 4 && K < hdGoc) {
+                // dang ve tam muc thap: nhe lien tiep du lau (6, 12, 24, 48 cua so 90 khung) thi len lai 1 bac ; mai khong nhe = may yeu that, nho lai
+                if (tb <= HD_NGUONG_CAO_US * K * K / ((K + 1) * (K + 1)) * 3 / 4 && Disp.hdTin(1) * 5 < Disp.hdTin(3) * 2) {
+                    if (hdLen < 4 && ++hdNhe >= (6 << hdLen)) {
+                        hdNhe = 0;
+                        hdNang = 0;
+                        hdLen++;
+                        hdChamLt = 0;
+                        Disp.hdDat(K + 1);
+                        System.err.println("[hd] canh nhe lai (" + tb + " us/khung) -> x" + (K + 1));
+                        return;
+                    }
+                } else {
+                    hdNhe = 0;
+                    if (hdNhoK == 0 && ++hdNang >= 40) {
+                        hdNhoK = K;
+                        hdGhi(hdLan);
+                    }
+                }
+            }
             if (tb <= ng) {
                 hdChamLt = 0;
             } else if (++hdChamLt >= 2) {
                 hdChamLt = 0;
                 if (K > 4) {
                     Disp.hdDat(K - 1);
-                    hdNhoK = K - 1;
-                    hdGhi(hdLan);
+                    hdNhe = 0;
                     System.err.println("[hd] muc net x" + K + " cham (" + tb + " us/khung) -> x" + (K - 1));
                 } else if (Disp.hdTin(7) > 1) {
                     // buoc 1: bo hau ky canh (loa sang, tia nang...) - giu do net
