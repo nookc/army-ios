@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        may: [macos-26, macos-15, macos-14]
+        may: [macos-26, macos-15]
     runs-on: ${{ matrix.may }}
     timeout-minutes: 90
     steps:

@@ -1464,8 +1464,14 @@ final class CtTran {
             q = Math.max(.35f, Math.min(l, map.tia(px, py, pz, dx, dy, dz, l + .45f) - .45f));
         }
         map.boCay = false;
-        if (!du && q < 1.05f && wn < .1f && !map.day(px + dx * .55f, py - .7f, pz + dz * .55f, .3f) && !map.day(px + dx * 1.05f, py - .7f, pz + dz * 1.05f, .3f)) {
-            q = 1.05f;                                              // sau lung chi la suon dat (khong phai tuong, da): giu khoang cach nay, may nhin nhich len khoi mat dat, nguoi minh van hien
+        if (!du && q < 2 && wn < .1f) {                             // sau lung chi la suon dat (khong phai tuong, da): giu khoang cach, may nhin nhich len khoi mat dat, dau nguoi minh khong choan het man
+            float s = 0;
+            while (s < 2 && !map.day(px + dx * (s + .5f), py - .7f, pz + dz * (s + .5f), .3f)) {
+                s += .5f;
+            }
+            if (s > q) {
+                q = s;
+            }
         }
         lui = q < lui ? q : gan(lui, q, dt * 5);
         cx = px + dx * lui;

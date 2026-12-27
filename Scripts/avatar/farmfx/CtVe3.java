@@ -605,7 +605,7 @@ final class CtVe3 {
                 if (v.vang || !minh && !v.co || v.biLoai && nay - v.ttT > 4000 || !v.boss && v.hinhLan == 0) {
                     continue;
                 }
-                boolean gan = minh && t.lui < .9f && t.conSong();    // may nhin sat mat minh (dang ngam): may ve GPU ve khau sung truoc mat, khong ve nguoi
+                boolean gan = minh && t.lui < 1.15f && t.conSong();    // may nhin sat mat minh (dang ngam): may ve GPU ve khau sung truoc mat, khong ve nguoi
                 if (v.tt == CtTran.T_CHET && nay - v.ttT > (v.boss ? 5000 : 4500) || gan && (!gpu || !t.ngam || v.sung == CtTran.DAM || v.tt != CtTran.T_THUONG)) {
                     continue;
                 }
