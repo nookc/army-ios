@@ -327,7 +327,7 @@ static EGLDisplay gl_d = EGL_NO_DISPLAY;
 static EGLContext gl_c = EGL_NO_CONTEXT;
 static EGLSurface gl_s = EGL_NO_SURFACE;
 static EGLConfig gl_cf;
-static jmethodID mGl;
+static jmethodID mGl, mXoay;
 
 static void gl_nap_java(JNIEnv *e, jclass c) {
     mGl = (*e)->GetStaticMethodID(e, c, "gl", "(Z)V");
@@ -335,6 +335,29 @@ static void gl_nap_java(JNIEnv *e, jclass c) {
         (*e)->ExceptionClear(e);
         mGl = 0;
     }
+    mXoay = (*e)->GetStaticMethodID(e, c, "xoay", "(Z)Z");
+    if ((*e)->ExceptionCheck(e)) {
+        (*e)->ExceptionClear(e);
+        mXoay = 0;
+    }
+}
+
+/* app man doc xoay ngang / tra ve khi vao / ra Chien Truong Sinh Ton (MainActivity.xoay) */
+int plat_xoay(int ngang) {
+    JNIEnv *e = env();
+    if (!e || !mXoay) return 0;
+    jboolean k = (*e)->CallStaticBooleanMethod(e, gBridge, mXoay, ngang ? JNI_TRUE : JNI_FALSE);
+    if ((*e)->ExceptionCheck(e)) {
+        clear_exc(e);
+        return 0;
+    }
+    return k ? 1 : 0;
+}
+
+JNIEXPORT void JNICALL JNIFN(datCo)(JNIEnv *e, jclass cls, jint w, jint h) {
+    (void)e;
+    (void)cls;
+    j2n_dat_co(w, h);
 }
 
 static void gl_goi_java(int bat) {

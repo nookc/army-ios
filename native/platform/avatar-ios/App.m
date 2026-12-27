@@ -49,6 +49,11 @@ static BOOL gBanHd;
    giu man doc, khung game nam trong vung an toan, giu ban phim ao cua game (client tu nhan ra theo hinh dang man). */
 static BOOL gBanNgang;
 static int gHdK;
+/* ban 75: ban DOC xoay ngang khi vao Chien Truong Sinh Ton (plat_xoay). gXoay = game dang muon man ngang ; gDaNgang = khung logic da doi sang co man ngang ;
+   gW0 x gH0 = khung man doc de tra ve ; Doi cac bien nay va gW, gH phai giu xoay_mu */
+static pthread_mutex_t xoay_mu = PTHREAD_MUTEX_INITIALIZER;
+static volatile int gXoay;
+static int gDaNgang, gW0, gH0, gLe[5];
 
 @class GameVC;
 static void log_roots(const char *when);
@@ -531,6 +536,7 @@ static void ios_kb_hook(int show, int area);
 - (void)gameKeyboard:(int)show area:(int)area;
 #ifdef J2N_GL
 - (void)batGl:(BOOL)bat;
+- (void)xoay;
 #endif
 @end
 
@@ -567,7 +573,7 @@ static void ios_kb_hook(int show, int area);
 - (BOOL)prefersStatusBarHidden { return YES; }
 - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
-    return gBanNgang ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait;
+    return gBanNgang || gXoay ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait;
 }
 /* ban 69: ca hai mep ben (man ngang: ngon cai dat can tron sat mep trai), cham o mep khong bi may giu lai cho cu chi he thong */
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeBottom | UIRectEdgeLeft | UIRectEdgeRight; }
@@ -696,6 +702,65 @@ static void ios_kb_hook(int show, int area);
     if (gAutotest) autotest();
 }
 
+/* khung logic man ngang cua man pw x ph diem anh: cao 270, rong toi da 544 thi cao giam theo (khong duoi 240) */
+static void co_ngang(int pw, int ph, int *rong, int *cao) {
+    int vh = 270, vw = (int)floor(270.0 * pw / MAX(1, ph));
+    if (vw > 544) {
+        vh = MAX(240, (int)lround(544.0 * ph / pw));
+        vh -= vh % 2;
+        vw = (int)floor((double)vh * pw / ph);
+    }
+    *rong = vw - vw % 2;
+    *cao = vh;
+}
+
+/* ban 75: man da xoay ngang (hoac le an toan vua doi): doi khung logic sang co man ngang nhu ban "Avatar 250 HD" */
+- (void)doiNgang {
+    CGSize s = self.view.bounds.size;
+    if (!gXoay || !gStarted || s.width <= s.height) return;
+    CGFloat sc = screen_scale();
+    int vw, vh;
+    co_ngang((int)floor(s.width * sc), (int)floor(s.height * sc), &vw, &vh);
+    UIEdgeInsets in = self.view.safeAreaInsets;
+    int l = (int)lround(in.left * vw / MAX(1, s.width)), r = (int)lround(in.right * vw / MAX(1, s.width)), b = (int)lround(in.bottom * vh / MAX(1, s.height));
+    int le[5] = {l, r, b, l > 0 ? l * 55 / 100 + 2 : 0, r > 0 ? r * 55 / 100 + 2 : 0};
+    pthread_mutex_lock(&xoay_mu);
+    if (gXoay && (!gDaNgang || gW != vw || gH != vh || memcmp(le, gLe, sizeof le))) {
+        memcpy(gLe, le, sizeof le);
+        j2n_set_hd_inset(le[0], le[1], le[2], le[3], le[4]);
+        if (!gDaNgang || gW != vw || gH != vh) {
+            gDaNgang = 1;
+            gW = vw;
+            gH = vh;
+            j2n_dat_co(vw, vh);
+        }
+        plat_log([[NSString stringWithFormat:@"[app] xoay ngang: man %dx%d, le %d %d %d", vw, vh, l, r, b] UTF8String]);
+    }
+    pthread_mutex_unlock(&xoay_mu);
+}
+
+/* xin he thong xoay man theo gXoay (goi o luong giao dien) */
+- (void)xoay {
+    [_keys resignFirstResponder];
+    BOOL ngang = gXoay != 0;
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 160000
+    if (@available(iOS 16.0, *)) {
+        [self setNeedsUpdateOfSupportedInterfaceOrientations];
+        UIWindowScene *sc = self.view.window.windowScene;
+        UIWindowSceneGeometryPreferencesIOS *p = [[UIWindowSceneGeometryPreferencesIOS alloc]
+            initWithInterfaceOrientations:ngang ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait];
+        [sc requestGeometryUpdateWithPreferences:p errorHandler:^(NSError *e) {
+            plat_log([[NSString stringWithFormat:@"[app] he thong khong xoay man: %@", e.localizedDescription] UTF8String]);
+        }];
+        [self.view setNeedsLayout];
+        return;
+    }
+#endif
+    [UIDevice.currentDevice setValue:@(ngang ? UIInterfaceOrientationLandscapeRight : UIInterfaceOrientationPortrait) forKey:@"orientation"];
+    [UIViewController attemptRotationToDeviceOrientation];
+    [self.view setNeedsLayout];
+}
+
 /* Ban HD: Canvas ngang TRAN CA MAN HINH (sw x sh = ca view, khong tru vung an toan). Kich thuoc logic: cao 270, rong theo
    ti le man; man dai (rong > 544) thi rong toi da 544 - ban do thanh pho rong 544 phai kin man - va cao giam theo (khong duoi
    240). Khung ve net K lan (2..4) roi he thong keo ra vua khit man hinh (loc tuyen tinh). Le an toan (tai tho, goc bo tron,
@@ -718,14 +783,7 @@ static void ios_kb_hook(int show, int area);
     if (ph < 1) ph = 1;
     int vw, vh;
     if (pw >= ph) {
-        vh = 270;
-        vw = (int)floor(270.0 * pw / ph);
-        if (vw > 544) {
-            vh = MAX(240, (int)lround(544.0 * ph / pw));
-            vh -= vh % 2;
-            vw = (int)floor((double)vh * pw / ph);
-        }
-        vw -= vw % 2;
+        co_ngang(pw, ph, &vw, &vh);
     } else {
         /* khong xoay ngang duoc: giu ti le man doc */
         vw = 270;
@@ -780,15 +838,22 @@ static void ios_kb_hook(int show, int area);
     [self layoutScreen];
 }
 
+/* xoay ngang: le tai tho co the toi sau co man */
+- (void)viewSafeAreaInsetsDidChange {
+    [super viewSafeAreaInsetsDidChange];
+    if (gXoay) [self.view setNeedsLayout];
+}
+
 /* khung game vua phan con thay (ban phim bat thi thu nho lai, khong bi che) */
 - (void)layoutScreen {
     UIEdgeInsets in = self.view.safeAreaInsets;
     CGSize s = self.view.bounds.size;
-    if (gBanHd && gStarted && gW > 0 && gH > 0) {
+    [self doiNgang];
+    if ((gBanHd || gDaNgang) && gStarted && gW > 0 && gH > 0) {
         /* Ban HD: khung game tran ca man hinh. Game xin ban phim (o chat): day ca khung len de day vung game nam ngay tren
            ban phim (o chat + phim mem van to ro); ban phim do hop nhap khac: thu khung vua phan con thay */
         CGRect f = CGRectMake(0, 0, s.width, s.height);
-        if (!gBanNgang) {
+        if (!gBanNgang && !(gDaNgang && s.width > s.height)) {
             /* ban doc net cao: khung game trong vung an toan, giu dung ti le khung logic */
             CGFloat aw0 = MAX(1, s.width - in.left - in.right), ah0 = MAX(1, s.height - in.top - in.bottom);
             CGFloat k0 = MIN(aw0 / gW, ah0 / gH);
@@ -948,6 +1013,34 @@ static void ios_kb_hook(int show, int area);
 @end
 
 #ifdef J2N_GL
+/* Chien Truong Sinh Ton mo (1) / dong (0) o app man DOC. Tra ve man doc: khung logic doi ngay o day de man game ve dung co, man xoay sau */
+int plat_xoay(int ngang) {
+    if (gBanNgang || !gStarted) return 0;
+    int doi = 0;
+    pthread_mutex_lock(&xoay_mu);
+    if (ngang && !gXoay) {
+        gXoay = doi = 1;
+        gDaNgang = 0;
+        gW0 = gW;
+        gH0 = gH;
+    } else if (!ngang && gXoay) {
+        gXoay = 0;
+        doi = 1;
+        if (gDaNgang) {
+            gDaNgang = 0;
+            gW = gW0;
+            gH = gH0;
+            j2n_set_hd_inset(0, 0, 0, 0, 0);
+            j2n_dat_co(gW0, gH0);
+        }
+    }
+    pthread_mutex_unlock(&xoay_mu);
+    if (doi) dispatch_async(dispatch_get_main_queue(), ^{
+        [gVC xoay];
+    });
+    return 1;
+}
+
 int plat_gl_co(void) {
     static int co = -1;
     if (co < 0) {
@@ -1641,6 +1734,23 @@ static void autotest(void) {
         long ram = task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&ti, &tn) == KERN_SUCCESS
                        ? (long)(ti.resident_size >> 20) : -1;
         NSString *r = [NSString stringWithFormat:@"man %dx%d\nfps man mo dau %.1f\nram %ld MB\n", gW, gH, (f1 - f0) / 5.0, ram];
+#ifdef J2N_GL
+        if (!gBanNgang) {                       /* ban 75: app man doc xoay ngang nhu luc vao Chien Truong Sinh Ton roi tra ve */
+            __block CGSize v;
+            int w0 = gW, h0 = gH, co = plat_xoay(1);
+            for (int i = 0; i < 80 && !gDaNgang; i++) usleep(50000);
+            usleep(1500000);
+            dispatch_sync(dispatch_get_main_queue(), ^{ v = gVC.view.bounds.size; });
+            save_window_png(@"x1_xoay_ngang");
+            r = [r stringByAppendingFormat:@"xoay ngang: nhan %d, view %.0fx%.0f, man %dx%d, le %d %d %d\n", co, v.width, v.height, gW, gH, gLe[0], gLe[1], gLe[2]];
+            plat_xoay(0);
+            int w1 = gW, h1 = gH;
+            usleep(3000000);
+            dispatch_sync(dispatch_get_main_queue(), ^{ v = gVC.view.bounds.size; });
+            save_window_png(@"x2_ve_doc");
+            r = [r stringByAppendingFormat:@"tra ve doc: view %.0fx%.0f, man %dx%d ngay, %dx%d sau 3 giay, %@\n", v.width, v.height, w1, h1, gW, gH, gW == w0 && gH == h0 && v.width < v.height ? @"DUNG" : @"SAI"];
+        }
+#endif
         [r writeToFile:[gDataDir stringByAppendingPathComponent:@"autotest.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
         NSLog(@"[autotest] %@", r);
         log_roots("sau tu kiem thu");
@@ -1685,6 +1795,11 @@ static void autotest(void) {
                UIDevice.currentDevice.systemVersion] UTF8String]);
     crash_install();
     return YES;
+}
+
+/* app man doc chi cho man ngang trong luc o Chien Truong Sinh Ton (Info.plist chi khai man doc: ham nay thay cho danh sach do) */
+- (UIInterfaceOrientationMask)application:(UIApplication *)app supportedInterfaceOrientationsForWindow:(UIWindow *)w {
+    return gBanNgang || gXoay ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait;
 }
 
 #ifdef J2N_GL

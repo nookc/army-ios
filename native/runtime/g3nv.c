@@ -84,6 +84,14 @@ static void nv_boc(const nvkhoi3 *K, nvluoi *L, int xuong, int lat) {
         for (int i = 0; i < nt; i++) { int *t = T[i]; if (lat) { nv_tg(L, d0 + t[0], d0 + t[2], d0 + t[1]); nv_tg(L, d0 + t[0], d0 + t[3], d0 + t[2]); } else { nv_tg(L, d0 + t[0], d0 + t[1], d0 + t[2]); nv_tg(L, d0 + t[0], d0 + t[2], d0 + t[3]); } } }
     free(id); free(P); free(T); free(S);
 }
+/* bo manh vun lo lung cua luoi (it hon ti le ti so voi manh lon nhat) */
+static void nv_bo_vun(nvluoi *L, float ti) {
+    if (L->nt < 30 || L->nv < 3) return; int *c = (int *)malloc((size_t)L->nv * 4), *n = (int *)calloc((size_t)L->nv, 4), mx = 0, k = 0; if (!c || !n) { free(c); free(n); return; } for (int i = 0; i < L->nv; i++) c[i] = i;
+#define NV_GOC(x) while (c[x] != x) { c[x] = c[c[x]]; x = c[x]; }
+    for (int i = 0; i < L->nt; i += 3) { int a = L->t[i]; NV_GOC(a); for (int e = 1; e < 3; e++) { int b = L->t[i + e]; NV_GOC(b); if (a != b) c[b] = a; } }
+    for (int i = 0; i < L->nt; i += 3) { int a = L->t[i]; NV_GOC(a); if (++n[a] > mx) mx = n[a]; }
+    for (int i = 0; i < L->nt; i += 3) { int a = L->t[i]; NV_GOC(a); if (n[a] < mx * ti) continue; for (int e = 0; e < 3; e++) L->t[k++] = L->t[i + e]; } L->nt = k; free(c); free(n);
+}
 /* ================================================================ khoi toc / mu tu bong hinh */
 #define NV_RS 8.65f
 typedef struct { float cx, cy, lech; nvm da; } nvdau;         /* tam dau trong o hinh ; lech = goc hinh nhin cheo (mat quay ve ben phai man) */
@@ -132,7 +140,7 @@ static void nv_khoi(const nvanh *a, const nvdau *D, int mu, nvmon *O) {
             int iF = (int)nv_kep((X + R) * NV_LUOI, 0, w - 1.001f); float gF = nv_kep((X + R) * NV_LUOI - iF, 0, 1), dc = NV_RS * .97f, r2 = X * X + Z * Z, ybr = yb + (mu ? 0 : NV_RANG(atan2f(X, Z) * 2.07f)); for (int j = 0; j < ny; j++) { float Y = K.y0 + j * K.o, e = -1e4f; for (int q = 0; q < 4; q++) { const float *u = B[q ? 2 : 0] + j * w + I[q], *m = B[q ? 3 : 1] + j * w + I[q]; float s = u[0] + (u[1] - u[0]) * G[q] - z2[q], mm = (m[0] + (m[1] - m[0]) * G[q]) * 7; if (s > mm) s = mm; if (s > e) e = s; }
                 float s = (Rk + le_) * (Rk + le_) - r2 - Y * Y, mb = (Y - ybr) * 7; if (s > mb) s = mb; if (s > e) e = s; const float *m = B[4] + j * w + iF; float dfr = m[0] + (m[1] - m[0]) * gF, hid = dc - sqrtf(X * X + Y * Y), hy = Y - yb; if (hy < hid) hid = hy; if (Y < yb) { int J = (int)nv_kep((Y - y0) * NV_LUOI, 0, h - 1); if (P0[J] >= T0[J]) { float l = X - NV_X(T0[J]) - .5f, r = NV_X(P0[J]) - X - .5f, t = l < r ? l : r; if (t > hid) hid = t; } } hid -= (Z > -.5f ? Z + .5f : 0) * 2.2f; float al = dfr > hid ? dfr : hid; al *= 7; f0[(size_t)j * K.nx] = e < al ? e : al; } }
         /* bien khoi luon la ngoai */ for (int k = 0; k < K.nz; k++) for (int j = 0; j < ny; j++) for (int i = 0; i < K.nx; i++) if (!i || !j || !k || i == K.nx - 1 || j == ny - 1 || k == K.nz - 1) { float *q = K.f + ((size_t)k * ny + j) * K.nx + i; if (*q > -.01f) *q = -.01f; }
-        nv_boc(&K, &O->L[c], 18, 0); for (int b = 0; b < 5; b++) free(B[b]); free(K.f);
+        nv_boc(&K, &O->L[c], 18, 0); nv_bo_vun(&O->L[c], .02f); for (int b = 0; b < 5; b++) free(B[b]); free(K.f);
     }
     /* hinh mau: cat sat, bo net vien, lap day cho mat (noi tiep soi toc xuong duoi) */
     { float k = a->k; int W = (int)((2 * R + 2) * k), H = (int)((y1 - y0 + 2) * k); O->h = nv_tao(W, H, k, -R - 1, y1 + 1); int ni = (int)lrintf((O->h.x0 + D->cx - a->x0) * k), nj = (int)lrintf((a->y1 - (O->h.y1 + D->cy)) * k); for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int x = i + ni, y = j + nj; if (x < 0 || y < 0 || x >= a->w || y >= a->h) continue; nvm c = a->p[(size_t)y * a->w + x]; float X = O->h.x0 + (i + .5f) / k, Y = O->h.y1 - (j + .5f) / k; if (c.a > 0 && nvl_lay(&dF, X, Y) < -.9f) c.a = 0; O->h.p[(size_t)j * W + i] = c; }
@@ -270,7 +278,7 @@ static const char G3_NV_V[] = "layout(location=0)in vec3 aP;layout(location=1)in
 " vec4 r0=X[a]*w+X[b]*(1.-w),r1=X[a+1]*w+X[b+1]*(1.-w),r2=X[a+2]*w+X[b+2]*(1.-w);vec3 W=vec3(dot(r0,p),dot(r1,p),dot(r2,p));vec3 q=normalize(vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n)));vN=q;\n"
 " if(md.y>0.){float d=distance(W,C.xyz);W+=q*clamp(d*md.y,.0035,.030);}vW=W;gl_Position=VP*vec4(W,1.);}\n";
 static const char G3_NV_F[] = "in vec3 vW;in vec3 vN;in vec3 vP;in vec3 vL;in vec2 vU;in float vA;out vec4 o;uniform sampler2D tA;uniform vec4 md;uniform vec4 hv;uniform vec4 mu;\n"       /* md.x: 0 than (uv), 1 toc / mu, 2 dau ; md.y > 0: net vien ; hv: khung hinh x0 y1 1/w 1/h ; mu: nhuom (do bi ban), a */
-"vec3 lay(){if(md.x==1.){float h=length(vL.xz)+1e-4;float w=smoothstep(.50,.68,abs(vL.z)/h);vec2 a=vec2((vP.x-hv.x)*hv.z,(hv.y-vP.y)*hv.w),b=vec2((vP.z-hv.x)*hv.z,a.y);vec3 u=texture(tA,a).rgb,v=texture(tA,b).rgb;return mix(v,u,w);}\n"
+"vec3 lay(){if(md.x==1.){float h=length(vL.xz)+1e-4;float w=smoothstep(.50,.68,abs(vL.z)/h);vec2 a=vec2((vP.x-hv.x)*hv.z,(hv.y-vP.y)*hv.w),b=vec2((vP.z-hv.x)*hv.z,a.y);vec3 u=texture(tA,a).rgb,v=texture(tA,b).rgb;float g=smoothstep(.05,.65,-vL.z/h)*md.z;if(g>0.)u=mix(u,textureLod(tA,a,log2(max(5.*hv.z*float(textureSize(tA,0).x),1.))).rgb,g);return mix(v,u,w);}\n"
 " if(md.x==2.){vec2 u=vec2((-vP.x-hv.x)*hv.z,(hv.y-vP.y)*hv.w);if(vP.z<.4)u=vec2(.02,.5);return textureGrad(tA,u,dFdx(-vP.xy)*hv.zw,dFdy(-vP.xy)*hv.zw).rgb;}return texture(tA,vU).rgb;}\n"
 "void main(){vec3 c=lay();vec3 v=vW-C.xyz;float d=length(v);v/=d;float f=1.-exp(-pow(d*mS.w,1.4));vec3 sg=ton(mS.rgb);\n"
 " if(md.y>0.){c=c*c*.34;c=mix(c,vec3(.55,.05,.03),mu.a*.6);o=vec4(mix(c,sg,f),1.);return;}\n"
@@ -304,7 +312,7 @@ static int nv_dung_ct(void) { const char *f[] = {G3_CHUNG_F, G3_NV_F}, *b[] = {G
 /* ---- ve 1 nguoi: X = 20 xuong x 3 hang (the gioi) da gom doi don vi */
 static void nv_ve(const nvgpu *g, const float *X, const float *lac, const float *mu, float xa, int vien) {
     const g3ct *c = &g3_ct[CT_NGUOI]; glUseProgram(c->id); glUniform4fv(c->u[0], 60, X); glUniform4fv(c->u[2], 1, lac); glUniform4fv(c->u[4], 1, mu); if (vien) glCullFace(GL_FRONT);
-    int far = xa > 48 * (.45f + .55f * G.kLod) ? 2 : xa > 14 * (.45f + .55f * G.kLod); if (vien && xa > 46 * G.kLod) { glCullFace(GL_BACK); return; } const int P[4] = {far ? NP_THANX : NP_THAN, far ? NP_DAUX : NP_DAU, NP_TOC + far, NP_MU + far}; for (int i = 0; i < 4; i++) { int p = P[i]; if (!g->n[p]) continue; float md[4] = {i == 0 ? 0 : i == 1 ? 2 : 1, vien ? 1.35f / G.F : 0, 0, 0}; glUniform4fv(c->u[1], 1, md); glUniform4fv(c->u[3], 1, g->hv[i]); g3_gan(3, GL_TEXTURE_2D, g->tex[i]); glBindVertexArray(g->vao[p]); glDrawElements(GL_TRIANGLES, g->n[p], GL_UNSIGNED_SHORT, 0); G.dem[0]++; G.dem[1] += g->n[p] / 3; } if (vien) glCullFace(GL_BACK); glBindVertexArray(0);
+    int far = xa > 48 * (.45f + .55f * G.kLod) ? 2 : xa > 14 * (.45f + .55f * G.kLod); if (vien && xa > 46 * G.kLod) { glCullFace(GL_BACK); return; } const int P[4] = {far ? NP_THANX : NP_THAN, far ? NP_DAUX : NP_DAU, NP_TOC + far, NP_MU + far}; for (int i = 0; i < 4; i++) { int p = P[i]; if (!g->n[p]) continue; float md[4] = {i == 0 ? 0 : i == 1 ? 2 : 1, vien ? 1.35f / G.F : 0, i == 2 ? .62f : 0, 0};          /* z: toc sau gay lay mau diu hon (vet sang cua mai truoc khong lap lai o sau) */ glUniform4fv(c->u[1], 1, md); glUniform4fv(c->u[3], 1, g->hv[i]); g3_gan(3, GL_TEXTURE_2D, g->tex[i]); glBindVertexArray(g->vao[p]); glDrawElements(GL_TRIANGLES, g->n[p], GL_UNSIGNED_SHORT, 0); G.dem[0]++; G.dem[1] += g->n[p] / 3; } if (vien) glCullFace(GL_BACK); glBindVertexArray(0);
 }
 static void nv_ve_bong(const nvgpu *g, const float *X, const float *S, float xa) { const g3ct *c = &g3_ct[CT_BNG]; glUseProgram(c->id); glUniform4fv(c->u[0], 60, X); glUniformMatrix4fv(c->u[1], 1, 0, S); int P[4] = {NP_THANX, NP_DAUX, NP_TOCX, NP_MUX}; (void)xa; for (int i = 0; i < 4; i++) if (g->n[P[i]]) { glBindVertexArray(g->vao[P[i]]); glDrawElements(GL_TRIANGLES, g->n[P[i]], GL_UNSIGNED_SHORT, 0); } glBindVertexArray(0); }
 static struct { const nvgpu *g; float X[240], lac[4], mu[4], xa; } g3_nvd[NV_CHO]; static int g3_nvt;       /* danh sach ve khung nay */

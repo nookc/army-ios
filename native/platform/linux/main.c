@@ -122,7 +122,7 @@ void plat_present(const uint32_t *fb, int w, int h) {
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES3/gl3.h>
-static EGLDisplay gl_d; static EGLContext gl_c; static int gl_tt, gl_w, gl_h, gl_nen; static GLuint gl_fb, gl_rb; static pthread_mutex_t gl_mu = PTHREAD_MUTEX_INITIALIZER; static uint32_t *gl_px;
+static EGLDisplay gl_d; static EGLContext gl_c; static int gl_tt, gl_w, gl_h, gl_nen; static GLuint gl_fb, gl_rb; static pthread_mutex_t gl_mu = PTHREAD_MUTEX_INITIALIZER; static uint32_t *gl_px; static int gl_doi;
 void j2n_gl_anh(const uint32_t *px, int w, int h);
 int plat_gl_co(void) { return getenv("J2N_GLTAT") == NULL; }
 int plat_gl_bat(int bat) {
@@ -149,6 +149,17 @@ int plat_gl_lay(int *w, int *h, unsigned *dich) {
     if (gl_tt != 1 || gl_nen || !eglMakeCurrent(gl_d, EGL_NO_SURFACE, EGL_NO_SURFACE, gl_c)) {
         pthread_mutex_unlock(&gl_mu);
         return 0;
+    }
+    if (gl_doi) {                                            /* man vua xoay: khung dich co moi */
+        gl_doi = 0;
+        extern int gfx_hdk;
+        int k = gfx_hdk > 1 ? gfx_hdk : 3;
+        if (gl_fb) glDeleteFramebuffers(1, &gl_fb);
+        if (gl_rb) glDeleteRenderbuffers(1, &gl_rb);
+        gl_fb = gl_rb = 0;
+        free(gl_px);
+        gl_w = W * k;
+        gl_h = H * k;
     }
     if (!gl_fb) {
         glGenFramebuffers(1, &gl_fb);
@@ -178,6 +189,51 @@ void plat_gl_xong(void) {
     pthread_mutex_unlock(&gl_mu);
     j2n_gl_anh(o, gl_w, gl_h);
     plat_present(o, gl_w, gl_h);
+}
+
+/* J2N_XOAY=rongxcao[:ms[:trai,phai,duoi,goc,goc]] : gia lap app man DOC xoay ngang khi vao Chien Truong (co logic man ngang, xoay mat bao nhieu ms, le tai tho). Khong dat = khong xoay duoc */
+static pthread_mutex_t xo_mu = PTHREAD_MUTEX_INITIALIZER; static int xo_muon, xo_w0, xo_h0;
+static void *xo_luong(void *z) {
+    (void)z;
+    int w = 0, h = 0, ms = 350, le[5] = {0};
+    sscanf(getenv("J2N_XOAY"), "%dx%d:%d:%d,%d,%d,%d,%d", &w, &h, &ms, le, le + 1, le + 2, le + 3, le + 4);
+    msleep(ms);
+    pthread_mutex_lock(&xo_mu);
+    if (xo_muon && w > h) {
+        j2n_set_hd_inset(le[0], le[1], le[2], le[3], le[4]);
+        W = w;
+        H = h;
+        gl_doi = 1;
+        j2n_dat_co(w, h);
+        fprintf(stderr, "[harness] da xoay ngang %dx%d\n", w, h);
+    }
+    pthread_mutex_unlock(&xo_mu);
+    return 0;
+}
+int plat_xoay(int ngang) {
+    if (!getenv("J2N_XOAY")) return 0;
+    pthread_mutex_lock(&xo_mu);
+    if (!xo_w0) {
+        xo_w0 = W;
+        xo_h0 = H;
+    }
+    int cu = xo_muon;
+    xo_muon = ngang != 0;
+    if (!ngang && cu) {
+        W = xo_w0;
+        H = xo_h0;
+        gl_doi = 1;
+        j2n_set_hd_inset(0, 0, 0, 0, 0);
+        j2n_dat_co(W, H);
+        fprintf(stderr, "[harness] tra ve man doc %dx%d\n", W, H);
+    }
+    pthread_mutex_unlock(&xo_mu);
+    if (ngang && !cu) {
+        pthread_t t;
+        pthread_create(&t, 0, xo_luong, 0);
+        pthread_detach(t);
+    }
+    return 1;
 }
 
 static void rec_start(const char *file, int w, int h, int fps) {

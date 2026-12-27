@@ -41,6 +41,29 @@ void gfx_init(int w, int h) {
     for (int i = 0; i < w * h; i++) gfx_fb[i] = 0xFF000000u;
 }
 
+/* ban 75: doi co man logic luc game dang chay (app man doc xoay ngang khi vao Chien Truong Sinh Ton). Bo dem man thuong thieu cho thi cap cai lon hon, khong tra cai cu
+ * (khung dang ve do co the con ghi vao) - chi xay ra lan dau */
+void gfx_doi_co(int w, int h) {
+    static size_t cho;
+    if (w < 16 || h < 16 || w > 4096 || h > 4096) return;
+    size_t n = (size_t)w * (size_t)h;
+    if (!cho) cho = (size_t)gfx_w * (size_t)gfx_h;
+    if (n > cho) {
+        uint32_t *m = (uint32_t *)malloc(n * 4);
+        if (!m) return;
+        for (size_t i = 0; i < n; i++) m[i] = 0xFF000000u;
+        gfx_fb = m;
+        cho = n;
+    }
+    if (w > gfx_w) {
+        gfx_w = w;
+        gfx_h = h;
+    } else {
+        gfx_h = h;
+        gfx_w = w;
+    }
+}
+
 typedef struct tgt {
     uint32_t *px;
     int w, h;            /* kich thuoc diem anh that cua dich (hang = w) */

@@ -42,6 +42,9 @@ int plat_gl_bat(int bat);
 int plat_gl_lay(int *w, int *h, unsigned *dich);
 void plat_gl_nha(void);
 void plat_gl_xong(void);
+/* ban 75 (cung chi khi co -DJ2N_GL): app man DOC xoay ngang luc vao Chien Truong Sinh Ton. plat_xoay(1): xin xoay ngang, tra 1 = dang xoay, xoay xong nen tang goi
+   j2n_dat_co(co man ngang) ; 0 = khong xoay (app man ngang, may khong cho). plat_xoay(0): goi j2n_dat_co(co man doc cu) ngay trong ham nay roi moi xoay ve. Goi tu luong nao cung duoc */
+int plat_xoay(int ngang);
 /* ghi log khan cap: chi write(), khong khoa/khong cap phat (dung trong GC, tin hieu loi) */
 void plat_log_raw(const char *s);
 
@@ -59,6 +62,8 @@ enum {
 };
 /* khoi dong game tren luong moi; w,h = kich thuoc Canvas */
 int j2n_start(const char *midlet_class, int w, int h);
+/* doi co man logic luc game dang chay (xem plat_xoay) */
+void j2n_dat_co(int w, int h);
 /* nhu j2n_start nhung chay game ngay tren luong goi (khong tra ve khi game con chay) */
 int j2n_run(const char *midlet_class, int w, int h);
 void j2n_post(int type, int a, int b);

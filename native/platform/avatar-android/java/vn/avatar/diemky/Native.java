@@ -87,6 +87,18 @@ final class Native {
         MainActivity.batGl(bat);
     }
 
+    /** ban 75: doi khung logic luc game dang chay (app man doc xoay ngang khi vao Chien Truong Sinh Ton) */
+    static native void datCo(int w, int h);
+
+    /** goi tu C (luong game): Chien Truong Sinh Ton mo / dong o app man doc -> xoay ngang / tra ve ; true = co lam */
+    static boolean xoay(boolean ngang) {
+        try {
+            return MainActivity.xoay(ngang);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     /** activity dang hien (cap nhat o onCreate) */
     static volatile MainActivity act;
 

@@ -26,6 +26,7 @@ typedef struct { uint16_t tex, co; uint32_t dau, so; } g3nhom;                  
 typedef struct { GLuint vb, ib, vao; int nv, ni, nh; g3nhom h[16]; float r, y0, y1; } g3mh;
 typedef struct { float x, y, z, s, c, sn, sang, rn; } g3ban;                      /* 1 ban sao */
 #define G3_NTX 160
+#define G3_LOPT 136          /* chat dat: moi lop 1 hinh rieng (khong dung mang hinh: vai may ve tra mau den voi mang hinh nen) */
 #define G3_NMH 512
 #define G3_LOD 4
 static g3tex g3_tx[G3_NTX]; static g3mh g3_mh[G3_NMH];
@@ -61,7 +62,7 @@ static int g3_tao(int c, const char *ten, const char *v, const char *const *f, i
     GLuint a = g3_dich(GL_VERTEX_SHADER, vs, 3, ten), b = g3_dich(GL_FRAGMENT_SHADER, fs, 3 + nf, ten); if (!a || !b) return 0; GLuint p = glCreateProgram(); glAttachShader(p, a); glAttachShader(p, b); glLinkProgram(p); GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok); glDeleteShader(a); glDeleteShader(b);
     if (!ok) { char l[1600] = ""; glGetProgramInfoLog(p, sizeof l, 0, l); snprintf(g3_loi, sizeof g3_loi, "%s: %s", ten, l); fprintf(stderr, "[g3] loi noi %s\n%s\n", ten, l); glDeleteProgram(p); return 0; }
     g3_ct[c].id = p; glUseProgram(p); GLuint k = glGetUniformBlockIndex(p, "Kh"); if (k != GL_INVALID_INDEX) glUniformBlockBinding(p, k, 0);
-    static const char *const SM[] = {"B0", "B1", "tBong", "tA", "tN", "tS", "tM", "tH", "tT", 0}; for (int i = 0; SM[i]; i++) { GLint l = glGetUniformLocation(p, SM[i]); if (l >= 0) glUniform1i(l, i); }          /* moi ten hinh 1 o co dinh */
+    static const char *const SM[] = {"B0", "B1", "tBong", "tA", "tN", "tS", "tM", "tH", "tT", "a1", "a2", "a3", "a4", "n0", "n1", "n2", "n3", "n4", 0}; for (int i = 0; SM[i]; i++) { GLint l = glGetUniformLocation(p, SM[i]); if (l >= 0) glUniform1i(l, i < 13 ? i : i == 13 ? 4 : i == 14 ? 7 : i == 15 ? 8 : i - 3); }          /* moi ten hinh 1 o co dinh */
     for (int i = 0; i < 12; i++) g3_ct[c].u[i] = -1; for (int i = 0; u && u[i]; i++) g3_ct[c].u[i] = glGetUniformLocation(p, u[i]); return 1;
 }
 static int g3_dung_ct(void) {
@@ -73,16 +74,14 @@ static int g3_dung_ct(void) {
 static const struct { GLenum in, f, t; int kh; } G3_DANG[] = {{GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, -4}, {GL_COMPRESSED_RGB8_ETC2, 0, 0, 8}, {GL_COMPRESSED_SRGB8_ETC2, 0, 0, 8}, {GL_COMPRESSED_RGBA8_ETC2_EAC, 0, 0, 16}, {GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC, 0, 0, 16}, {GL_COMPRESSED_RG11_EAC, 0, 0, 16}, {GL_R8, GL_RED, GL_UNSIGNED_BYTE, -1}, {GL_COMPRESSED_R11_EAC, 0, 0, 8}, {GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE, -4}, {GL_R16F, GL_RED, GL_HALF_FLOAT, -2}};
 static size_t g3_co_muc(int d, int w, int h) { int k = G3_DANG[d].kh; return k < 0 ? (size_t)w * h * -k : (size_t)((w + 3) / 4) * ((h + 3) / 4) * k; }
 static void g3_nap_tex(int id, int kieu, const uint8_t *p, uint32_t a, uint32_t b) {
-    int w = a & 65535, h = a >> 16, d = b & 255, nm = b >> 8 & 255, lop = kieu == 2 ? (b >> 16) & 255 : 1, kep = kieu == 1 ? b >> 16 & 3 : 0; GLenum T = kieu == 2 ? GL_TEXTURE_2D_ARRAY : GL_TEXTURE_2D; g3tex *t = &g3_tx[id]; if (t->id) glDeleteTextures(1, &t->id); glGenTextures(1, &t->id); glBindTexture(T, t->id); t->w = w; t->h = h; t->lop = lop;
-    if (kieu == 2) glTexStorage3D(T, nm, G3_DANG[d].in, w, h, lop); else glTexStorage2D(T, nm, G3_DANG[d].in, w, h); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    for (int m = 0; m < nm; m++) { int W = w >> m ? w >> m : 1, H = h >> m ? h >> m : 1; size_t n = g3_co_muc(d, W, H);
-        if (kieu == 2) { if (G3_DANG[d].f) glTexSubImage3D(T, m, 0, 0, 0, W, H, lop, G3_DANG[d].f, G3_DANG[d].t, p); else glCompressedTexSubImage3D(T, m, 0, 0, 0, W, H, lop, G3_DANG[d].in, (GLsizei)(n * lop), p); p += n * lop; }
-        else { if (G3_DANG[d].f) glTexSubImage2D(T, m, 0, 0, W, H, G3_DANG[d].f, G3_DANG[d].t, p); else glCompressedTexSubImage2D(T, m, 0, 0, W, H, G3_DANG[d].in, (GLsizei)n, p); p += n; } }
-    glTexParameteri(T, GL_TEXTURE_MIN_FILTER, nm > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR); glTexParameteri(T, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(T, GL_TEXTURE_WRAP_S, kep == 1 ? GL_CLAMP_TO_EDGE : GL_REPEAT); glTexParameteri(T, GL_TEXTURE_WRAP_T, kep ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+    int w = a & 65535, h = a >> 16, d = b & 255, nm = b >> 8 & 255, lop = kieu == 2 ? (b >> 16) & 255 : 1, kep = kieu == 1 ? b >> 16 & 3 : 0; if (kieu == 2 && (id > 2 || lop > 8)) return; const GLenum T = GL_TEXTURE_2D; glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 #ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
 #endif
-    if (nm > 1) { glTexParameterf(T, GL_TEXTURE_MAX_ANISOTROPY_EXT, 4); (void)glGetError(); }
+    for (int l = 0; l < lop; l++) { g3tex *t = &g3_tx[kieu == 2 ? G3_LOPT + id * 8 + l : id]; if (t->id) glDeleteTextures(1, &t->id); glGenTextures(1, &t->id); glBindTexture(T, t->id); t->w = w; t->h = h; t->lop = 1; glTexStorage2D(T, nm, G3_DANG[d].in, w, h); const uint8_t *q = p;
+        for (int m = 0; m < nm; m++) { int W = w >> m ? w >> m : 1, H = h >> m ? h >> m : 1; size_t n = g3_co_muc(d, W, H); const uint8_t *o = q + n * (size_t)l; if (G3_DANG[d].f) glTexSubImage2D(T, m, 0, 0, W, H, G3_DANG[d].f, G3_DANG[d].t, o); else glCompressedTexSubImage2D(T, m, 0, 0, W, H, G3_DANG[d].in, (GLsizei)n, o); q += n * (size_t)lop; }
+        glTexParameteri(T, GL_TEXTURE_MIN_FILTER, nm > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR); glTexParameteri(T, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(T, GL_TEXTURE_WRAP_S, kep == 1 ? GL_CLAMP_TO_EDGE : GL_REPEAT); glTexParameteri(T, GL_TEXTURE_WRAP_T, kep ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+        if (nm > 1) { glTexParameterf(T, GL_TEXTURE_MAX_ANISOTROPY_EXT, 4); (void)glGetError(); } }
 }
 static void g3_nap_mh(int id, const uint8_t *p, uint32_t nv, uint32_t ni, uint32_t nh) {
     g3mh *m = &g3_mh[id]; m->nv = (int)nv; m->ni = (int)ni; m->nh = (int)(nh > 16 ? 16 : nh); memcpy(&m->r, p, 12); p += 12; memcpy(m->h, p, 12 * (size_t)m->nh); p += 12 * nh;
@@ -219,7 +218,7 @@ static float g3_tbm[5][4]; static const float G3_DG[5][4] = {{1 / 2.6f, .95f, 0,
 static int g3_bien;           /* chi khi tu kiem thu: thu tu / cach ve khac de tim loi cua may ve */
 #endif
 static void g3_ve_dat(void) {
-    const g3ct *c = &g3_ct[CT_DAT]; glUseProgram(c->id); glUniform4fv(c->u[0], 5, g3_tbm[0]); glUniform4fv(c->u[1], 5, G3_DG[0]); g3_gan(3, GL_TEXTURE_2D_ARRAY, g3_tx[0].id); g3_gan(4, GL_TEXTURE_2D_ARRAY, g3_tx[1].id); g3_gan(5, GL_TEXTURE_2D, g3_tx[2].id); g3_gan(6, GL_TEXTURE_2D, g3_tx[3].id); glBindVertexArray(G.datVao); glBindBuffer(GL_ARRAY_BUFFER, G.datVB); glDisable(GL_CULL_FACE);
+    const g3ct *c = &g3_ct[CT_DAT]; glUseProgram(c->id); glUniform4fv(c->u[0], 5, g3_tbm[0]); glUniform4fv(c->u[1], 5, G3_DG[0]); { static const uint8_t O[2][5] = {{3, 9, 10, 11, 12}, {4, 7, 8, 13, 14}}; for (int k = 0; k < 2; k++) for (int l = 0; l < 5; l++) g3_gan(O[k][l], GL_TEXTURE_2D, g3_tx[G3_LOPT + k * 8 + l].id); } g3_gan(5, GL_TEXTURE_2D, g3_tx[2].id); g3_gan(6, GL_TEXTURE_2D, g3_tx[3].id); glBindVertexArray(G.datVao); glBindBuffer(GL_ARRAY_BUFFER, G.datVB); glDisable(GL_CULL_FACE);
     int V1 = 17 * 17 + 4 * 17; for (int o = 0; o < 256; o++) { float x0 = (o & 15) * 40.0f, z0 = (o >> 4) * 40.0f, h2 = (g3_ymax[o] - g3_ymin[o]) * .5f; if (!g3_thay(x0 + 20, (g3_ymax[o] + g3_ymin[o]) * .5f, z0 + 20, sqrtf(800 + h2 * h2))) continue; float dx = G.C[0] < x0 ? x0 - G.C[0] : G.C[0] > x0 + 40 ? G.C[0] - x0 - 40 : 0, dz = G.C[2] < z0 ? z0 - G.C[2] : G.C[2] > z0 + 40 ? G.C[2] - z0 - 40 : 0, d = sqrtf(dx * dx + dz * dz), e = d * .0045f; int m = d < 60 || g3_sai[0][o] > e ? 0 : d < 130 || g3_sai[1][o] > e ? 1 : g3_sai[2][o] > e ? 2 : 3;
         size_t b = (size_t)o * V1 * sizeof(g3dd); glVertexAttribPointer(0, 2, GL_FLOAT, 0, sizeof(g3dd), (void *)b); glVertexAttribPointer(1, 1, GL_FLOAT, 0, sizeof(g3dd), (void *)(b + 8)); glVertexAttribPointer(2, 2, GL_BYTE, 1, sizeof(g3dd), (void *)(b + 12)); glDrawElements(GL_TRIANGLES, g3_dl.so[m], GL_UNSIGNED_SHORT, (void *)((size_t)g3_dl.dau[m] * 2)); G.dem[0]++; G.dem[1] += g3_dl.so[m] / 3; G.dem[7] += g3_dl.so[m] / 3; }
     glEnable(GL_CULL_FACE); glBindVertexArray(0);

@@ -79,6 +79,15 @@ public final class MainActivity extends Activity {
     android.widget.FrameLayout khung;
     GlView glView;
     static boolean glBat;
+    /**
+     * ban 75: ban DOC xoay ngang khi vao Chien Truong Sinh Ton. xoay = game dang muon man ngang ; daNgang = khung logic da doi sang co man ngang (view rong ngangW) ;
+     * gW0 x gH0, le0 = khung + le man doc de tra ve. Doi cac bien nay va gW, gH phai giu khoaXoay.
+     */
+    static final Object khoaXoay = new Object();
+    static volatile boolean xoay;
+    static boolean daNgang;
+    static int gW0, gH0, ngangW;
+    static int[] le0 = new int[3], leN = new int[3];
     /** may ao cua CI: chi tu kiem thu canh 3D, khong vao game */
     String thu3d;
     int pxScale; // > 0: canvas hien dung n x n diem anh moi diem game
@@ -135,6 +144,10 @@ public final class MainActivity extends Activity {
         }
         Log.i(TAG, "[app] activity tao (game " + (started ? "dang chay" : "chua chay") + ")");
         immersive();
+        if (xoay) {
+            datHuong();             // he thong tao lai activity giua tran: giu man ngang
+        }
+        xoayThu(it);
         // may chu dien san trong APK (ma hoa) -> vao thang game; ban chua gan may chu -> bao tai app tu trang web
         if (!started) {
             byte[] enc = bundledEnc();
@@ -381,6 +394,124 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** goi tu luong game: Chien Truong Sinh Ton mo (true) / dong (false) o app man doc. Tra ve man doc: khung logic doi ngay o day, man xoay sau */
+    static boolean xoay(boolean ngang) {
+        final MainActivity a = Native.act;
+        if (banNgang || !started || a == null && ngang) {
+            return false;
+        }
+        synchronized (khoaXoay) {
+            if (ngang == xoay) {
+                return true;
+            }
+            xoay = ngang;
+            if (ngang) {
+                gW0 = gW;
+                gH0 = gH;
+            } else if (daNgang) {
+                daNgang = false;
+                gW = gW0;
+                gH = gH0;
+                Native.setHdLe(le0[0], le0[1], le0[2], le0[0], le0[1]);
+                Native.datCo(gW0, gH0);
+            }
+        }
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+                MainActivity m = Native.act;
+                if (m != null) {
+                    m.datHuong();
+                }
+            }
+        });
+        return true;
+    }
+
+    /** xin he thong xoay man theo co xoay ; man ngang thi tran ca vung lo camera nhu ban "Avatar 250 HD" */
+    void datHuong() {
+        boolean ngang = xoay;
+        try {
+            setRequestedOrientation(ngang ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        } catch (Throwable t) {
+        }
+        try {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.getClass().getField("layoutInDisplayCutoutMode").setInt(lp, ngang ? 1 : 0);
+            getWindow().setAttributes(lp);
+        } catch (Throwable t) {
+        }
+        immersive();
+        if (view != null) {
+            view.relayout();
+        }
+    }
+
+    /** man da xoay ngang xong (hoac le vua doi): doi khung logic sang co man ngang. Goi moi lan bo tri man */
+    void doiNgang(int w, int h) {
+        if (!xoay || w <= h) {
+            return;
+        }
+        int[] le = leCat();
+        synchronized (khoaXoay) {
+            if (!xoay) {
+                return;
+            }
+            if (!daNgang || ngangW != w) {              // chieu cao view co the hut khi ban phim mo: chi tinh lai khi be ngang doi
+                int[] c = coNgang(w, h);
+                daNgang = true;
+                ngangW = w;
+                gW = c[0];
+                gH = c[1];
+                leN[0] = -1;
+                Native.datCo(gW, gH);
+                Log.i(TAG, "[app] xoay ngang: man " + gW + "x" + gH + " (view " + w + "x" + h + ")");
+            }
+            int l = Math.round(le[0] * gW / (float) w), r = Math.round(le[2] * gW / (float) w), b = Math.round(le[3] * gH / (float) Math.max(1, h));
+            if (l != leN[0] || r != leN[1] || b != leN[2]) {
+                leN[0] = l;
+                leN[1] = r;
+                leN[2] = b;
+                Native.setHdLe(l, r, b, l, r);
+            }
+        }
+    }
+
+    /** khung logic man ngang: cao 270, rong toi da 544 thi cao giam theo (khong duoi 240) */
+    static int[] coNgang(int w, int h) {
+        int vh = 270, vw = (int) Math.floor(270.0 * w / Math.max(1, h));
+        if (vw > 544) {
+            vh = Math.max(240, (int) Math.round(544.0 * h / w));
+            vh -= vh % 2;
+            vw = (int) Math.floor((double) vh * w / h);
+        }
+        return new int[]{vw - vw % 2, vh};
+    }
+
+    /** chi may ao x86_64 cua CI: am start --es xoay 1 / 0 = nhu Chien Truong Sinh Ton mo / dong */
+    void xoayThu(Intent it) {
+        final String v = it == null ? null : it.getStringExtra("xoay");
+        if (v == null || !android.os.Build.SUPPORTED_ABIS[0].equals("x86_64")) {
+            return;
+        }
+        new Thread(new Runnable() {
+            public void run() {
+                boolean k = xoay("1".equals(v));
+                try {
+                    Thread.sleep(2500);
+                } catch (InterruptedException e) {
+                }
+                View x = view;
+                Log.i(TAG, "[xoay thu] " + v + ": nhan " + k + ", man " + gW + "x" + gH + ", view " + (x == null ? "?" : x.getWidth() + "x" + x.getHeight()) + ", le " + leN[0] + " " + leN[1] + " " + leN[2]);
+            }
+        }).start();
+    }
+
+    @Override
+    protected void onNewIntent(Intent it) {
+        super.onNewIntent(it);
+        xoayThu(it);
+    }
+
     /** goi tu luong game: Chien Truong Sinh Ton mo / dong mat ve GL */
     static void batGl(boolean bat) {
         glBat = bat;
@@ -499,14 +630,9 @@ public final class MainActivity extends Activity {
         // phai kin man - va cao giam theo (khong duoi 240). Khung ve net K lan (2..4) roi keo ra vua khit CA man hinh.
         int vw, vh;
         if (w >= h) {
-            vh = 270;
-            vw = (int) Math.floor(270.0 * w / Math.max(1, h));
-            if (vw > 544) {
-                vh = Math.max(240, (int) Math.round(544.0 * h / w));
-                vh -= vh % 2;
-                vw = (int) Math.floor((double) vh * w / h);
-            }
-            vw -= vw % 2;
+            int[] c = coNgang(w, h);
+            vw = c[0];
+            vh = c[1];
         } else {
             // khong xoay ngang duoc (cua so chia doi...): giu ti le man doc
             vw = 270;
@@ -537,6 +663,9 @@ public final class MainActivity extends Activity {
             int l = Math.round(le[0] * vw / (float) Math.max(1, w)), r = Math.round(le[2] * vw / (float) Math.max(1, w));
             int b = Math.round(le[3] * vh / (float) Math.max(1, h));
             Native.setHdLe(l, r, b, l, r);
+            le0[0] = l;
+            le0[1] = r;
+            le0[2] = b;
             Log.i(TAG, "[app] le an toan: trai " + l + " phai " + r + " duoi " + b + " (diem game)");
         }
         File data = new File(getFilesDir(), "rms");
@@ -980,6 +1109,7 @@ public final class MainActivity extends Activity {
             if (w <= 0 || h <= 0 || !started) {
                 return;
             }
+            act.doiNgang(w, h);
             int avail = h;
             try {
                 getWindowVisibleDisplayFrame(vis);
@@ -991,7 +1121,7 @@ public final class MainActivity extends Activity {
             } catch (Throwable t) {
             }
             kbShown = avail < h * 0.85f;
-            if (banHd) {
+            if (banHd && (banNgang || daNgang || w <= h)) {      // app doc vua ra khoi Chien Truong, man chua kip xoay ve: di duong duoi, giu ti le man doc
                 // Ban HD: khung game tran ca man hinh. Game xin ban phim (o chat): day ca khung len de day vung game nam ngay
                 // tren ban phim; ban phim do hop nhap khac: thu khung vua phan con thay
                 int ox = 0, oy = 0, dw = w, dh = h;
@@ -1021,7 +1151,7 @@ public final class MainActivity extends Activity {
                 }
                 return;
             }
-            int n = act.pxScale;
+            int n = banHd || daNgang ? 0 : act.pxScale;
             if (n > 0 && gW * n <= w && gH * n <= h && (!kbShown || gameKbArea > 0)) {
                 k = n;
             } else {

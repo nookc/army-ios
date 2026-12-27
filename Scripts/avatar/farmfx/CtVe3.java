@@ -34,6 +34,19 @@ final class CtVe3 {
         return co == 1;
     }
 
+    /** ban 75: app man DOC xoay ngang luc vao Chien Truong Sinh Ton, tra ve man doc luc ra. true = app dang xoay (co man doi sau vai tram ms) */
+    static boolean xoay(Graphics g, boolean ngang) {
+        try {
+            int[] q = new int[8];
+            q[0] = 10;
+            q[1] = ngang ? 1 : 0;
+            (g != null ? g : Image.createImage(1, 1).getGraphics()).drawRGB(q, MA, 0, 0, 0, 1, 1, false);
+            return q[3] == 1;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     /** nap 1 goi tai nguyen vao may ve ; goi tu luong ve */
     static boolean nap(Graphics g, String ten) {
         try {
@@ -94,7 +107,8 @@ final class CtVe3 {
 
     private static Image tao(int w, int h) {
         String s = System.getProperty("j2n.hdk");
-        return Image.createImage(s == null ? 3 << 20 | w : w, h);       // ban do hoa thuong: xin rieng anh nhap net x3
+        int k = s == null ? 3 : Integer.parseInt(s);
+        return Image.createImage(s == null || k > 4 ? Math.min(k, 4) << 20 | w : w, h);       // do hoa thuong: xin rieng anh nhap net x3 ; may ve x5, x6: hinh nguoi x4 la du (hinh may chu cung x4)
     }
 
     /** so o cua tam hinh nguoi: 0 dau du mat mui, 1 dau tron, 2 toc, 3 mu, 4-6 ao, 7-9 quan, 10 ca nguoi nam (ct3d.c: O_DAU .. O_NAM) */
@@ -591,7 +605,8 @@ final class CtVe3 {
                 if (v.vang || !minh && !v.co || v.biLoai && nay - v.ttT > 4000 || !v.boss && v.hinhLan == 0) {
                     continue;
                 }
-                if (v.tt == CtTran.T_CHET && nay - v.ttT > (v.boss ? 5000 : 4500) || minh && t.lui < .9f && t.conSong()) {
+                boolean gan = minh && t.lui < .9f && t.conSong();    // may nhin sat mat minh (dang ngam): may ve GPU ve khau sung truoc mat, khong ve nguoi
+                if (v.tt == CtTran.T_CHET && nay - v.ttT > (v.boss ? 5000 : 4500) || gan && (!gpu || !t.ngam || v.sung == CtTran.DAM || v.tt != CtTran.T_THUONG)) {
                     continue;
                 }
                 float tg = (nay - v.ttT) * .001f, gt = nay - v.trungT < 130 && nay >= v.trungT ? 1 - (nay - v.trungT) / 130f : 0;
@@ -609,7 +624,7 @@ final class CtVe3 {
                         tg = (nay - v.cuuBd) * .001f;
                         huong = (float) CtNv.at2(k.x - v.x, k.z - v.z);
                     }
-                    nguoi(v.id, v.loai, v.id, du || guc || tay || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, huong, v.doc, du ? tt == 3 ? Math.max(0, (MO_DU - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam && !tay ? .5f : 1);
+                    nguoi(v.id, v.loai, v.id, du || guc || tay || v.tt == CtTran.T_CHET ? -1 : v.sung, gan ? 20 : tt, v.moi, v.x, v.y, v.z, huong, v.doc, du ? tt == 3 ? Math.max(0, (MO_DU - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam && !tay ? .5f : 1);
                 }
                 if (!v.boss) {                                      // chan cao hon mat dung bao nhieu: may ve chon dang nhay
                     a[E0 + (ne - 1) * 16 + 12] = f(v.tt != CtTran.T_THUONG ? 0 : minh ? t.tren : gpu ? Math.max(0, v.y - t.map.mat(v.x, v.z, v.y)) : 0);
@@ -701,11 +716,12 @@ final class CtVe3 {
     /** chan: hang diem (y tren man) muon dat ban chan hai nguoi */
     void sanh(Graphics g, CtNv toi, boolean hai, CtNv ban, BanDo3D map, int x, int y, int w, int h, long nay, float dt, boolean doc, int chan) {
         float t = (nay & 0xFFFFFF) * .001f, X = 395, Z = 470, yw = 3.051f + .020f * (float) Math.sin(t * .3f), sx = (float) Math.sin(yw), sz = (float) Math.cos(yw), Y = map.cao(X, Z);
-        float lech = doc ? -.05f : w < 420 ? 1.52f : 1.28f, xa = doc ? h < 400 ? 3.9f : 3.3f : 4.2f, cx = X - sx * xa + sz * lech, cz = Z - sz * xa - sx * lech, cy = Math.max(Y + (doc ? 1.5f : 1.55f), map.dat(cx, cz) + .5f);
+        float lech = doc ? -.05f : w < 420 ? 1.52f : hai ? 1.20f : 1.28f, xa = doc ? h < 400 ? 3.9f : 3.3f : 4.2f, cx = X - sx * xa + sz * lech, cz = Z - sz * xa - sx * lech, cy = Math.max(Y + (doc ? 1.5f : 1.55f), map.dat(cx, cz) + .5f);
         tamY = (int) (1000 * (chan - (doc ? h < 400 ? .218f : .294f : .155f) * w) / h);
         tamY = tamY < 340 ? 340 : tamY > 640 ? 640 : tamY;
         dau(cx, cy, cz, yw, doc ? -.20f : -.165f, doc ? .74f : 1.08f, t, dt, X, Y, Z);
-        float c = hai ? doc ? .60f : w < 420 ? .53f : .80f : 0;                      // hai nguoi dung hai ben cho cu ; (sz, -sx) = ben phai man
+        a[3] = 1;                                                   // may ve: day la sanh, canh giu nguyen co
+        float c = hai ? doc ? .60f : w < 420 ? .53f : .58f : 0;                      // hai nguoi dung hai ben cho cu ; (sz, -sx) = ben phai man
         for (int i = 0; i < (hai ? 2 : 1); i++) {
             float k = i == 0 ? -c : c, ax = X + sz * k, az = Z - sx * k, ay = map.cao(ax, az);
             if (i == 0) {

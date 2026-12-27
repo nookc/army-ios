@@ -138,8 +138,9 @@ final class CtBo {
             jX = lX + 16 * co / 100;
             jY = lY - 46 * co / 100;
             kN = kL;
-            rX = leT + 66 + 54 + kN / 2;
-            rY = cY - 46 * co / 100;
+            int xa = 46 * co / 100 + kN / 2 + 4;                    // sat vien can tron, cheo len ben phai: khong de len nhan vat, khong cham ban do nho va o dong doi
+            rX = cX + xa * 52 / 100;
+            rY = cY - xa * 85 / 100;
             dC = h < 230 || hep ? 60 : 78;
             dX = leT + 5;
             dY = 5;

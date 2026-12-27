@@ -112,6 +112,11 @@ adb shell input keyevent 66; sleep 6; cap a7_ket_noi
 adb shell input tap "$AX" "$AY"; sleep 3; cap a8_ban_phim_aa
 adb shell input tap "$AX" "$AY"; sleep 2
 
+# 6) ban 75: app man doc xoay ngang nhu luc vao Chien Truong Sinh Ton roi tra ve man doc (MainActivity.xoayThu, chi chay tren may ao)
+adb shell am start -n $PKG/.MainActivity --es xoay 1 > /dev/null 2>&1; sleep 6; cap x1_xoay_ngang
+adb shell am start -n $PKG/.MainActivity --es xoay 0 > /dev/null 2>&1; sleep 6; cap x2_ve_doc
+alog | grep -i "xoay" > "$O/xoay.txt"; cat "$O/xoay.txt"
+
 # ---- ban "Avatar 250 HD" (ngang + net cao): cai song song, mo, chup vai man, do toc do ve
 HDAPK=native/build/avatar-android/AvatarHD-test.apk
 if [ -f "$HDAPK" ]; then

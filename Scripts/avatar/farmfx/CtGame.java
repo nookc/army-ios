@@ -32,6 +32,10 @@ public final class CtGame extends Canvas implements Runnable {
     private CtVe2 ve2;
     private CtBo b;
     private int leT, leP, leD;
+    /** app man DOC (ban 75): 0 chua xin xoay ngang, 1 dang cho man xoay, 2 xong ; da xin xoay thi luc dong phai tra ve man doc */
+    private int manXoay;
+    private boolean daXoay;
+    private long xoayT;
     private boolean nap, loiNap, daVeTai, dongRoi;
     private long khungT, taiT, hienT;
     // ---- sanh
@@ -174,25 +178,7 @@ public final class CtGame extends Canvas implements Runnable {
             o.setFullScreenMode(true);
             Display disp = Display.getDisplay(main.GameMidlet.h);
             o.prev = disp.getCurrent();
-            try {
-                String le = System.getProperty("j2n.le");
-                if (le != null && le.length() > 0) {
-                    int[] v = new int[5];
-                    int p = 0;
-                    for (int i = 0; i < 5; i++) {
-                        int c = le.indexOf(',', p);
-                        v[i] = Integer.parseInt(c < 0 ? le.substring(p) : le.substring(p, c));
-                        if (c < 0) {
-                            break;
-                        }
-                        p = c + 1;
-                    }
-                    o.leT = v[0];
-                    o.leP = v[1];
-                    o.leD = v[2];
-                }
-            } catch (Throwable e) {
-            }
+            o.docLe();
             inst = o;
             o.chay = true;
             o.taiT = System.currentTimeMillis();
@@ -202,6 +188,50 @@ public final class CtGame extends Canvas implements Runnable {
             System.out.println("[Ct] mo: " + t);
             inst = null;
         }
+    }
+
+    /** le man hinh (tai tho, goc bo tron) theo diem logic ; true = vua doi */
+    private boolean docLe() {
+        int a = leT, b = leP, c = leD;
+        try {
+            String le = System.getProperty("j2n.le");
+            if (le != null && le.length() > 0) {
+                int[] v = new int[5];
+                int p = 0;
+                for (int i = 0; i < 5; i++) {
+                    int k = le.indexOf(',', p);
+                    v[i] = Integer.parseInt(k < 0 ? le.substring(p) : le.substring(p, k));
+                    if (k < 0) {
+                        break;
+                    }
+                    p = k + 1;
+                }
+                leT = v[0];
+                leP = v[1];
+                leD = v[2];
+            }
+        } catch (Throwable e) {
+        }
+        return a != leT || b != leP || c != leD;
+    }
+
+    /** app man doc: xin xoay ngang o khung ve dau tien, cho man xoay xong (toi da 2,5 giay, khong xoay duoc thi choi man doc nhu cu). true = chua ve gi */
+    private boolean choXoay(Graphics g, int w, int h, long nay) {
+        if (manXoay == 0) {
+            manXoay = 2;
+            if (h > w && CtVe3.co() && CtVe3.xoay(g, true)) {
+                manXoay = 1;
+                daXoay = true;
+                xoayT = nay;
+            }
+        }
+        if (manXoay == 1 && (w > h || nay - xoayT > 2500)) {
+            manXoay = 2;
+        }
+        if (daXoay && nay - xoayT < 6000 && docLe()) {              // le tai tho cua man ngang co the toi sau co man vai khung
+            b = new CtBo(w, h, leT, leP, leD, hasPointerEvents());
+        }
+        return manXoay == 1;
     }
 
     /** TuDong.tin: lenh 100..119 tu may chu (luong mang), tru 108, 109 */
@@ -478,6 +508,9 @@ public final class CtGame extends Canvas implements Runnable {
         go.tat();
         gui(C_THOAT, new byte[]{1});
         inst = null;
+        if (daXoay) {
+            CtVe3.xoay(null, false);                                // truoc khi man game hien lai: man game ve theo co man doc
+        }
         try {
             Display disp = Display.getDisplay(main.GameMidlet.h);
             disp.setCurrent(prev != null ? prev : main.a.a);
@@ -550,7 +583,7 @@ public final class CtGame extends Canvas implements Runnable {
             b = new CtBo(w, h, leT, leP, leD, cham);
             nhaHet();
         }
-        if (!chay) {
+        if (!chay || choXoay(g, w, h, nay)) {
             g.setColor(0);
             g.fillRect(0, 0, w, h);
             return;

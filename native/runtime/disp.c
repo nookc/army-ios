@@ -124,6 +124,13 @@ void N_j2n_Disp_clearRepaint(jctx *t) {
     pthread_mutex_unlock(&mu);
 }
 
+/* ban 75: nen tang bao man game vua doi co (xoay ngang / tra ve man doc) */
+void j2n_dat_co(int w, int h) {
+    extern void gfx_doi_co(int w, int h);
+    gfx_doi_co(w, h);
+    N_j2n_Disp_requestRepaint(0);
+}
+
 void N_j2n_Disp_postEvent(jctx *t, int32_t type, int32_t a, int32_t b) {
     (void)t;
     push(type, a, b);
