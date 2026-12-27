@@ -329,7 +329,8 @@ static inline uint32_t blend(uint32_t s, uint32_t d) {
     rb = ((rb + ((rb >> 8) & 0xFF00FFu)) >> 8) & 0xFF00FFu;
     uint32_t gg = (s & 0x00FF00u) * a + (d & 0x00FF00u) * ia + 0x008000u;
     gg = ((gg + ((gg >> 8) & 0x00FF00u)) >> 8) & 0x00FF00u;
-    return 0xFF000000u | rb | gg;
+    uint32_t q = (d >> 24) * ia + 128;          /* do dac cua dich: nen dac thi luon 255 ; lop giao dien tren canh 3D (nen trong) thi cong don */
+    return (a + ((q + (q >> 8)) >> 8)) << 24 | rb | gg;
 }
 
 /* dem diem anh ve theo loai (thu nghiem, J2N_HDLOG): 0 dac, 1 khoa mau, 2 tron, 3 to mau */
@@ -845,7 +846,7 @@ static inline void row_blend(uint32_t *d, const uint32_t *s, int n) {
             vst1q_u32(d + i, sv);
             continue;
         }
-        uint8x16_t s8 = vreinterpretq_u8_u32(sv), d8 = vreinterpretq_u8_u32(vld1q_u32(d + i));
+        uint8x16_t s8 = vreinterpretq_u8_u32(vorrq_u32(sv, am)), d8 = vreinterpretq_u8_u32(vld1q_u32(d + i));
         uint8x16_t a8 = vreinterpretq_u8_u32(vmulq_n_u32(a, 0x01010101u));
         uint8x16_t i8 = vmvnq_u8(a8);
         uint16x8_t lo = vaddq_u16(vaddq_u16(vmull_u8(vget_low_u8(s8), vget_low_u8(a8)), vmull_u8(vget_low_u8(d8), vget_low_u8(i8))), c128);
@@ -853,7 +854,7 @@ static inline void row_blend(uint32_t *d, const uint32_t *s, int n) {
         lo = vshrq_n_u16(vaddq_u16(lo, vshrq_n_u16(lo, 8)), 8);
         hi = vshrq_n_u16(vaddq_u16(hi, vshrq_n_u16(hi, 8)), 8);
         uint8x16_t r = vcombine_u8(vmovn_u16(lo), vmovn_u16(hi));
-        vst1q_u32(d + i, vorrq_u32(vreinterpretq_u32_u8(r), am));
+        vst1q_u32(d + i, vreinterpretq_u32_u8(r));          /* do dac = a + d (1 - a) */
     }
 #elif defined(ROW_SSE2)
     const __m128i am = _mm_set1_epi32((int)0xFF000000u), zero = _mm_setzero_si128();
@@ -871,11 +872,12 @@ static inline void row_blend(uint32_t *d, const uint32_t *s, int n) {
         __m128i dlo = _mm_unpacklo_epi8(dv, zero), dhi = _mm_unpackhi_epi8(dv, zero);
         __m128i alo = _mm_shufflehi_epi16(_mm_shufflelo_epi16(slo, 0xFF), 0xFF);
         __m128i ahi = _mm_shufflehi_epi16(_mm_shufflelo_epi16(shi, 0xFF), 0xFF);
+        __m128i s1 = _mm_or_si128(sv, am); slo = _mm_unpacklo_epi8(s1, zero); shi = _mm_unpackhi_epi8(s1, zero);        /* do dac = a + d (1 - a) */
         __m128i tlo = _mm_add_epi16(_mm_add_epi16(_mm_mullo_epi16(slo, alo), _mm_mullo_epi16(dlo, _mm_sub_epi16(c255, alo))), c128);
         __m128i thi = _mm_add_epi16(_mm_add_epi16(_mm_mullo_epi16(shi, ahi), _mm_mullo_epi16(dhi, _mm_sub_epi16(c255, ahi))), c128);
         tlo = _mm_srli_epi16(_mm_add_epi16(tlo, _mm_srli_epi16(tlo, 8)), 8);
         thi = _mm_srli_epi16(_mm_add_epi16(thi, _mm_srli_epi16(thi, 8)), 8);
-        _mm_storeu_si128((__m128i *)(d + i), _mm_or_si128(_mm_packus_epi16(tlo, thi), am));
+        _mm_storeu_si128((__m128i *)(d + i), _mm_packus_epi16(tlo, thi));
     }
 #endif
     for (; i < n; i++) d[i] = blend(s[i], d[i]);
@@ -1805,6 +1807,12 @@ static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im,
 }
 
 #include "ct3d.c"            /* ban 72: may ve 3D cua Dao San Boss (CPU, nhieu luong) */
+#ifdef J2N_GL
+#include "g3.c"              /* ban 75: may ve GPU (OpenGL ES 3) cua Chien Truong Sinh Ton */
+#include "g3nv.c"
+#include "g3ct.c"
+#include "g3app.c"
+#endif
 void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj img, int32_t xs, int32_t ys, int32_t w,
                                                      int32_t h, int32_t tr, int32_t xd, int32_t yd, int32_t anchor) {
     struct O_javax_microedition_lcdui_Image *im = IMG(img);
@@ -1813,6 +1821,9 @@ void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj im
             const uint32_t *p = AD(im->f_argb__5b, uint32_t);
             int k = im->f_hd_I > 1 ? im->f_hd_I : 1, W = im->f_w_I, H = im->f_h_I;
             uint32_t *q = 0;
+#ifdef J2N_GL
+            if (ys & 8) { g3_nhan_hinh(xs, ys & 3, p, W, H, k, (float)xd, (float)yd); return; }
+#endif
             if (ys & 2) {                        /* nua tren ve tren nen TRANG, nua duoi cung hinh do tren nen DEN -> tinh ra do trong that */
                 H /= 2;
                 q = (uint32_t *)malloc((size_t)W * H * 4);
@@ -1882,7 +1893,7 @@ void N_javax_microedition_lcdui_Graphics_drawRGB(jctx *t, jobj self, jobj rgb, i
         int k = o.k, x0 = (x + o.tx) * k, y0 = (y + o.ty) * k, x1 = x0 + w * k, y1 = y0 + h * k;
         if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > o.w) x1 = o.w; if (y1 > o.h) y1 = o.h;
         if (AD(rgb, int32_t)[0] == 2) { gfx_3d_khung = 1; if (gfx_hd_seen < 3) gfx_hd_seen = 3; }      /* ban thuong: khung sau ve tren man net x3 */
-        AD(rgb, int32_t)[3] = c3_lenh(AD(rgb, int32_t), (int)ALEN(rgb), o.px, o.w, x0, y0, x1 - x0, y1 - y0, k);
+        AD(rgb, int32_t)[3] = c3_lenh(AD(rgb, int32_t), (int)ALEN(rgb), o.px, o.w, x0, y0, x1 - x0, y1 - y0, k, o.h);
         return;
     }
     if (w <= 0 || h <= 0) return;

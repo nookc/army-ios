@@ -15,6 +15,7 @@ final class CtDon implements Runnable {
                 return;                                             // da mo lai man moi: goi dang dung la cua man moi, no tu tra khi dong
             }
             CtHinh.dong();
+            CtTai.don();
             if (v != null) {
                 Graphics g = Image.createImage(4, 4).getGraphics();
                 v.bo(g);

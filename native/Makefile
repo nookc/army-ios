@@ -5,7 +5,7 @@ CC ?= gcc
 GEN := build/gen
 OBJ := build/obj
 INC := -Iruntime -I$(GEN) -Ithird_party/bdwgc/include -Ithird_party/stb
-CFLAGS := $(OPT) -fwrapv -fno-strict-aliasing -pthread $(INC) -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION
+CFLAGS := $(OPT) -fwrapv -fno-strict-aliasing -pthread $(INC) -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -DJ2N_GL -DJ2N_G3THU
 GCFLAGS := -O2 -pthread -Ithird_party/bdwgc/include -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -DALL_INTERIOR_POINTERS -DGC_DISABLE_INCREMENTAL
 
 LIBSRC := $(shell find lib/src -name '*.java')
@@ -31,7 +31,7 @@ $(OBJ)/gc.o: third_party/bdwgc/extra/gc.c
 	$(CC) $(GCFLAGS) -c $< -o $@
 
 # runtime bien dich -O2 nhu ban Android / iOS (do toc do ve cho dung); cac tep gop vao gfx.c cung la phu thuoc
-$(OBJ)/rt_%.o: runtime/%.c $(GEN)/.stamp runtime/rt.h runtime/platform.h runtime/hdscale.c runtime/hdkho.c runtime/hd3d.c runtime/hdtheme.c runtime/hdbong.c runtime/ct3d.c runtime/tieng.c
+$(OBJ)/rt_%.o: runtime/%.c $(GEN)/.stamp runtime/rt.h runtime/platform.h runtime/hdscale.c runtime/hdkho.c runtime/hd3d.c runtime/hdtheme.c runtime/hdbong.c runtime/ct3d.c runtime/g3.c runtime/g3_shader.h runtime/g3nv.c runtime/g3ct.c runtime/g3app.c runtime/g3thu.c runtime/tieng.c
 	@mkdir -p $(OBJ)
 	$(CC) $(CFLAGS) -O2 -c $< -o $@
 
@@ -41,7 +41,7 @@ $(OBJ)/harness.o: platform/linux/main.c runtime/platform.h
 
 build/army2n: $(GEN)/.stamp $(OBJ)/gc.o $(patsubst runtime/%.c,$(OBJ)/rt_%.o,$(RTSRC)) $(OBJ)/harness.o
 	$(MAKE) genobj
-	$(CC) -pthread -o $@ $(OBJ)/gc.o $(patsubst runtime/%.c,$(OBJ)/rt_%.o,$(RTSRC)) $(OBJ)/harness.o $(OBJ)/gen_*.o -lz -lm
+	$(CC) -pthread -o $@ $(OBJ)/gc.o $(patsubst runtime/%.c,$(OBJ)/rt_%.o,$(RTSRC)) $(OBJ)/harness.o $(OBJ)/gen_*.o -lz -lm -lEGL -lGLESv2
 
 genobj: $(patsubst $(GEN)/%.c,$(OBJ)/gen_%.o,$(GENC))
 

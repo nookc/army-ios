@@ -1026,3 +1026,9 @@ int32_t N_j2n_LoaMic_ghi(jctx *t, jobj b, int32_t off, int32_t len) {
     if (d[0] == 2) return tg_lenh(d[1], d[2]);
     return -1;
 }
+
+#ifdef J2N_GL
+/* goi canh 3D tai ve (g3app.c): 1 khoi nen zlib -> dung nra byte ; ma kiem tra crc32 */
+int g3_giai_nen(uint8_t *ra, size_t nra, const uint8_t *vao, size_t nvao) { uLongf n = (uLongf)nra; return uncompress(ra, &n, vao, (uLong)nvao) == Z_OK && n == nra; }
+uint32_t g3_crc(uint32_t c, const uint8_t *p, size_t n) { return (uint32_t)crc32(c, p, (uInt)n); }
+#endif

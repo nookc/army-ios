@@ -33,6 +33,15 @@ void plat_sound_stop(int h);
 void plat_sound_close(int h);
 void plat_sound_volume(int h, int level);
 void plat_log(const char *s);
+/* ---- mat ve 3D (OpenGL ES 3, ban 75: Chien Truong Sinh Ton). Chi nen tang nao bien dich voi -DJ2N_GL moi can cai dat.
+   plat_gl_co: may co GLES 3 khong (hoi duoc bat cu luc nao). plat_gl_bat(1): xin mo mat ve phu kin man game, khong cho: 0 = dang mo, 1 = xong, -1 = hong ;
+   plat_gl_bat(0): dong mat ve. plat_gl_lay: giu khoa + dua ngu canh GL ve luong goi, tra kich thuoc mat ve va khung dich ; 0 = luc nay khong duoc ve (app o nen, mat ve
+   dang mat). plat_gl_nha: nha khoa. plat_gl_xong: day khung len man roi nha khoa. */
+int plat_gl_co(void);
+int plat_gl_bat(int bat);
+int plat_gl_lay(int *w, int *h, unsigned *dich);
+void plat_gl_nha(void);
+void plat_gl_xong(void);
 /* ghi log khan cap: chi write(), khong khoa/khong cap phat (dung trong GC, tin hieu loi) */
 void plat_log_raw(const char *s);
 

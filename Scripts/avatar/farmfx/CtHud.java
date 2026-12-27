@@ -621,6 +621,13 @@ final class CtHud {
         if (du || t.dangGuc()) {
             return;
         }
+        if (!t.phang && b.jX > 0) {
+            String k = b.kN < 48 ? "nho3_n" : "nho3";
+            CtHinh.giua(g, k, t.nhanh ? 1 : 0, b.kN, b.rX, b.rY);
+            if (!b.hep || !t.cuuDuoc()) {
+                CtHinh.giua(g, k, nay - t.nhayT < 200 && nay >= t.nhayT ? 3 : 2, b.kN, b.jX, b.jY);
+            }
+        }
         boolean tay = t.sung == CtTran.DAM;
         CtHinh.giua(g, (tay ? "dam" : "nut") + n, t.ban ? 1 : 0, b.kB, b.bX, b.bY);
         int h = t.hoiChieu(nay);

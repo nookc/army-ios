@@ -117,6 +117,69 @@ void plat_present(const uint32_t *fb, int w, int h) {
     pthread_mutex_unlock(&rec_mu);
 }
 
+/* ------------------------------------------------------------ mat ve GL (ban 75) khong man hinh: EGL surfaceless + khung rieng, doc nguoc ve de chup / quay
+ * J2N_GLTAT=1: gia lap may khong co GLES 3 ; J2N_GLCO=rong x cao: co man that (mac dinh = man game x he so net) */
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <GLES3/gl3.h>
+static EGLDisplay gl_d; static EGLContext gl_c; static int gl_tt, gl_w, gl_h, gl_nen; static GLuint gl_fb, gl_rb; static pthread_mutex_t gl_mu = PTHREAD_MUTEX_INITIALIZER; static uint32_t *gl_px;
+void j2n_gl_anh(const uint32_t *px, int w, int h);
+int plat_gl_co(void) { return getenv("J2N_GLTAT") == NULL; }
+int plat_gl_bat(int bat) {
+    if (!bat || gl_tt) return bat ? gl_tt : 1;
+    PFNEGLGETPLATFORMDISPLAYEXTPROC gd = (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT");
+    gl_d = gd ? gd(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, 0) : eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    EGLint a, b, n;
+    if (!eglInitialize(gl_d, &a, &b)) return gl_tt = -1;
+    eglBindAPI(EGL_OPENGL_ES_API);
+    EGLint ca[] = {EGL_SURFACE_TYPE, 0, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE}, xa[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+    EGLConfig c;
+    if (!eglChooseConfig(gl_d, ca, &c, 1, &n) || n < 1) return gl_tt = -1;
+    gl_c = eglCreateContext(gl_d, c, 0, xa);
+    if (!gl_c) return gl_tt = -1;
+    extern int gfx_hdk;
+    int k = gfx_hdk > 1 ? gfx_hdk : 3;
+    gl_w = W * k;
+    gl_h = H * k;
+    if (getenv("J2N_GLCO")) sscanf(getenv("J2N_GLCO"), "%dx%d", &gl_w, &gl_h);
+    return gl_tt = 1;
+}
+int plat_gl_lay(int *w, int *h, unsigned *dich) {
+    pthread_mutex_lock(&gl_mu);
+    if (gl_tt != 1 || gl_nen || !eglMakeCurrent(gl_d, EGL_NO_SURFACE, EGL_NO_SURFACE, gl_c)) {
+        pthread_mutex_unlock(&gl_mu);
+        return 0;
+    }
+    if (!gl_fb) {
+        glGenFramebuffers(1, &gl_fb);
+        glGenRenderbuffers(1, &gl_rb);
+        glBindRenderbuffer(GL_RENDERBUFFER, gl_rb);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, gl_w, gl_h);
+        glBindFramebuffer(GL_FRAMEBUFFER, gl_fb);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, gl_rb);
+        gl_px = (uint32_t *)malloc((size_t)gl_w * gl_h * 8);
+    }
+    *w = gl_w;
+    *h = gl_h;
+    *dich = gl_fb;
+    return 1;
+}
+void plat_gl_nha(void) { pthread_mutex_unlock(&gl_mu); }
+void plat_gl_xong(void) {
+    glBindFramebuffer(GL_FRAMEBUFFER, gl_fb);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, gl_w, gl_h, GL_RGBA, GL_UNSIGNED_BYTE, gl_px);
+    uint32_t *o = gl_px + (size_t)gl_w * gl_h;
+    for (int y = 0; y < gl_h; y++) {
+        const uint32_t *s = gl_px + (size_t)(gl_h - 1 - y) * gl_w;
+        uint32_t *d = o + (size_t)y * gl_w;
+        for (int x = 0; x < gl_w; x++) d[x] = 0xFF000000u | (s[x] & 255) << 16 | (s[x] & 0xFF00) | (s[x] >> 16 & 255);
+    }
+    pthread_mutex_unlock(&gl_mu);
+    j2n_gl_anh(o, gl_w, gl_h);
+    plat_present(o, gl_w, gl_h);
+}
+
 static void rec_start(const char *file, int w, int h, int fps) {
     pthread_mutex_lock(&rec_mu);
     if (!rec_pipe && w > 0 && h > 0) {
@@ -391,6 +454,14 @@ static void run_cmd(char *line) {
     if (strcmp(line, "textcancel") == 0) {
         textbox_open = 0;
         j2n_text_done(0, 0);
+        return;
+    }
+    if (strncmp(line, "env ", 4) == 0) {                   /* dat bien moi truong giua chung (ban thu doc qua System.getProperty("j2n.env:TEN")) */
+        char *q = strchr(line + 4, '=');
+        if (q) {
+            *q = 0;
+            setenv(line + 4, q + 1, 1);
+        }
         return;
     }
     char op[32];

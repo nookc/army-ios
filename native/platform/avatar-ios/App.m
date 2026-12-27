@@ -21,6 +21,13 @@
 #include <mach-o/dyld.h>
 #include <sys/ucontext.h>
 #include "platform.h"
+#ifdef J2N_GL
+#define GLES_SILENCE_DEPRECATION 1
+#import <OpenGLES/EAGL.h>
+#import <OpenGLES/EAGLDrawable.h>
+#include <OpenGLES/ES3/gl.h>
+#import <QuartzCore/CAEAGLLayer.h>
+#endif
 
 #define MIDLET "main.GameMidlet"
 #define HD_CANVAS "FishGame"
@@ -178,6 +185,70 @@ static int savedWidth(void) {
     [self touchesEnded:touches withEvent:e];
 }
 @end
+
+#ifdef J2N_GL
+/* ============================================================ mat ve GL (ban 75: Chien Truong Sinh Ton ve bang OpenGL ES 3)
+ * GlView nam trong khung game (khong nhan cham), chi co mat khi dang o Chien Truong. Moi lenh GL chay o luong ve cua game giua plat_gl_lay va
+ * plat_gl_xong / plat_gl_nha (giu gl_mu). iPhone dong ngay app nao goi GL luc o nen: ra nen thi doi xong khung dang ve, glFinish roi khoa lai. */
+static char gDataDirC[1024];
+static pthread_mutex_t gl_mu = PTHREAD_MUTEX_INITIALIZER;
+static EAGLContext *gl_c;
+static CAEAGLLayer *gl_lop;
+static int gl_doi, gl_co_doi, gl_nen, gl_xin;
+static GLuint gl_fb, gl_rb;
+static GLint gl_w, gl_h;
+
+static void gl_dat_lop(CAEAGLLayer *l) {
+    pthread_mutex_lock(&gl_mu);
+    gl_lop = l;
+    gl_doi++;
+    pthread_mutex_unlock(&gl_mu);
+}
+
+static void gl_ra_nen(int nen) {
+    pthread_mutex_lock(&gl_mu);
+    if (nen && gl_c) {
+        EAGLContext *cu = [EAGLContext currentContext];
+        [EAGLContext setCurrentContext:gl_c];
+        glFinish();
+        [EAGLContext setCurrentContext:cu];
+    }
+    gl_nen = nen;
+    pthread_mutex_unlock(&gl_mu);
+}
+
+@interface GlView : UIView
+@end
+
+@implementation GlView {
+    CGSize _co;
+}
++ (Class)layerClass { return CAEAGLLayer.class; }
+
+- (instancetype)initWithFrame:(CGRect)f {
+    if ((self = [super initWithFrame:f])) {
+        self.userInteractionEnabled = NO;
+        self.opaque = YES;
+        self.backgroundColor = UIColor.blackColor;
+        self.contentScaleFactor = UIScreen.mainScreen.nativeScale;
+        self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        CAEAGLLayer *l = (CAEAGLLayer *)self.layer;
+        l.opaque = YES;
+        l.drawableProperties = @{kEAGLDrawablePropertyRetainedBacking: @NO, kEAGLDrawablePropertyColorFormat: kEAGLColorFormatRGBA8};
+    }
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGSize s = self.bounds.size;
+    if (!CGSizeEqualToSize(s, _co) && s.width > 1 && s.height > 1) {
+        _co = s;
+        gl_dat_lop((CAEAGLLayer *)self.layer);
+    }
+}
+@end
+#endif
 
 static CGImageRef make_image(const uint32_t *px, int w, int h) {
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
@@ -458,6 +529,9 @@ static void ios_kb_hook(int show, int area);
 - (void)showTextBox:(NSString *)title text:(NSString *)text max:(int)max cons:(int)cons;
 - (void)showSettings;
 - (void)gameKeyboard:(int)show area:(int)area;
+#ifdef J2N_GL
+- (void)batGl:(BOOL)bat;
+#endif
 @end
 
 @implementation GameVC {
@@ -471,7 +545,23 @@ static void ios_kb_hook(int show, int area);
     BOOL _settingsShown;
     int _shownW;
     BOOL _aaAn;              /* ban 26: game bao khong co o chu nao tren man -> an nut "Aa" */
+#ifdef J2N_GL
+    GlView *_gl;
+#endif
 }
+
+#ifdef J2N_GL
+- (void)batGl:(BOOL)bat {
+    if (bat && !_gl) {
+        _gl = [[GlView alloc] initWithFrame:_screen.bounds];
+        [_screen addSubview:_gl];
+        [_gl setNeedsLayout];
+    } else if (!bat && _gl) {
+        [_gl removeFromSuperview];
+        _gl = nil;
+    }
+}
+#endif
 
 - (KeyView *)keyView { return _keys; }
 - (BOOL)prefersStatusBarHidden { return YES; }
@@ -517,6 +607,18 @@ static void ios_kb_hook(int show, int area);
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
+#if defined(J2N_GL) && TARGET_OS_SIMULATOR
+    /* may ao cua CI: "-ct3d thu-muc" = chi tu kiem thu canh 3D (g3tt.c), khong vao game */
+    NSArray<NSString *> *ts = NSProcessInfo.processInfo.arguments;
+    NSUInteger ci = [ts indexOfObject:@"-ct3d"];
+    if (ci != NSNotFound && ci + 1 < ts.count) {
+        extern void j2n_g3_tuthu(const char *dir);
+        _screen.frame = self.view.bounds;
+        strlcpy(gDataDirC, ts[ci + 1].fileSystemRepresentation, sizeof gDataDirC);
+        j2n_g3_tuthu(gDataDirC);
+        return;
+    }
+#endif
     if (gStarted || _settingsShown) return;
     gEncOk = gEncOk || loadBundledEnc();
     if (gEncOk || savedServer().length) {
@@ -844,6 +946,105 @@ static void ios_kb_hook(int show, int area);
     [top presentViewController:a animated:YES completion:nil];
 }
 @end
+
+#ifdef J2N_GL
+int plat_gl_co(void) {
+    static int co = -1;
+    if (co < 0) {
+        @autoreleasepool {
+            EAGLContext *c = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
+            co = c != nil;
+        }
+    }
+    return co;
+}
+
+static void gl_bo_khung(void) {
+    if (gl_fb) glDeleteFramebuffers(1, &gl_fb);
+    if (gl_rb) glDeleteRenderbuffers(1, &gl_rb);
+    gl_fb = gl_rb = 0;
+}
+
+int plat_gl_bat(int bat) {
+    @autoreleasepool {
+        if (!bat) {
+            pthread_mutex_lock(&gl_mu);
+            if (gl_c) {
+                if (!gl_nen) {
+                    [EAGLContext setCurrentContext:gl_c];
+                    gl_bo_khung();
+                }
+                gl_fb = gl_rb = 0;
+                [EAGLContext setCurrentContext:nil];
+            }
+            gl_c = nil;
+            gl_lop = nil;
+            pthread_mutex_unlock(&gl_mu);
+            if (gl_xin) dispatch_async(dispatch_get_main_queue(), ^{
+                [gVC batGl:NO];
+            });
+            gl_xin = 0;
+            return 1;
+        }
+        if (!gl_xin) {
+            gl_xin = 1;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [gVC batGl:YES];
+            });
+        }
+        pthread_mutex_lock(&gl_mu);
+        int co = gl_lop != nil;
+        if (co && !gl_c) {
+            gl_c = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
+            if (!gl_c) co = -1;
+        }
+        pthread_mutex_unlock(&gl_mu);
+        return co;
+    }
+}
+
+int plat_gl_lay(int *w, int *h, unsigned *dich) {
+    pthread_mutex_lock(&gl_mu);
+    if (!gl_c || !gl_lop || gl_nen) {
+        pthread_mutex_unlock(&gl_mu);
+        return 0;
+    }
+    @autoreleasepool {
+        if ([EAGLContext currentContext] != gl_c) [EAGLContext setCurrentContext:gl_c];
+        if (!gl_fb || gl_co_doi != gl_doi) {
+            gl_bo_khung();
+            glGenFramebuffers(1, &gl_fb);
+            glGenRenderbuffers(1, &gl_rb);
+            glBindRenderbuffer(GL_RENDERBUFFER, gl_rb);
+            [gl_c renderbufferStorage:GL_RENDERBUFFER fromDrawable:gl_lop];
+            glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_WIDTH, &gl_w);
+            glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_HEIGHT, &gl_h);
+            glBindFramebuffer(GL_FRAMEBUFFER, gl_fb);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, gl_rb);
+            gl_co_doi = gl_doi;
+        }
+    }
+    if (gl_w < 8 || gl_h < 8) {
+        gl_co_doi = gl_doi - 1;
+        pthread_mutex_unlock(&gl_mu);
+        return 0;
+    }
+    *w = gl_w;
+    *h = gl_h;
+    *dich = gl_fb;
+    return 1;
+}
+
+void plat_gl_nha(void) { pthread_mutex_unlock(&gl_mu); }
+
+void plat_gl_xong(void) {
+    @autoreleasepool {
+        glBindRenderbuffer(GL_RENDERBUFFER, gl_rb);
+        [gl_c presentRenderbuffer:GL_RENDERBUFFER];
+    }
+    pthread_mutex_unlock(&gl_mu);
+}
+#endif
 
 /* luong game (KbHook trong client) -> luong giao dien */
 static void ios_kb_hook(int show, int area) {
@@ -1485,6 +1686,11 @@ static void autotest(void) {
     crash_install();
     return YES;
 }
+
+#ifdef J2N_GL
+- (void)applicationDidEnterBackground:(UIApplication *)app { gl_ra_nen(1); }
+- (void)applicationWillEnterForeground:(UIApplication *)app { gl_ra_nen(0); }
+#endif
 @end
 
 int main(int argc, char *argv[]) {

@@ -121,6 +121,26 @@ if [ -d "$HDAPP" ]; then
   kill $HLP 2>/dev/null || true
   xcrun simctl terminate "$DEV" "$HBID" 2>/dev/null || true
   echo "== HD:"; cat "$OUT/hd_autotest.txt" 2>/dev/null || echo "khong co hd_autotest.txt"
+  # ---- ban 75: canh 3D cua Chien Truong Sinh Ton (g3tt.c): giai goi ban do, nap len GPU, ve vai khung, chup lai
+  R=$(cd "$N/.." && pwd)
+  if [ -n "$HC" ] && [ -f "$N/test3d/ct75.goi" ]; then
+    D3=$HC/Documents/ct3d; rm -rf "$D3"; mkdir -p "$D3"
+    cp "$N/test3d/ct75.goi" "$N/test3d/canhthu.g3" "$D3/"
+    unzip -p "$R/Bundled/Avatar258.jar" ct/canh.bin > "$D3/canh.bin"; unzip -p "$R/Bundled/Avatar258.jar" ct/nv.bin > "$D3/nv.bin"
+    xcrun simctl launch --console-pty "$DEV" "$HBID" -ct3d "$D3" > "$OUT/g3_console.log" 2>&1 &
+    GP=$!
+    for i in $(seq 1 420); do
+      sleep 1
+      grep -q "\[g3tt\] xong\|HONG" "$D3/g3_xong.txt" 2>/dev/null && break
+    done
+    sleep 2
+    xcrun simctl io "$DEV" screenshot "$OUT/g3_man_hinh.png" || true
+    python3 "$N/tools/ppm_png.py" "$D3"
+    cp "$D3"/g3_*.png "$D3/g3_xong.txt" "$OUT/" 2>/dev/null || true
+    kill $GP 2>/dev/null || true
+    xcrun simctl terminate "$DEV" "$HBID" 2>/dev/null || true
+    echo "== 3D:"; cat "$OUT/g3_xong.txt" 2>/dev/null || { echo "khong co g3_xong.txt"; tail -30 "$OUT/g3_console.log"; }
+  fi
   grep -a "vao game HD\|SAP\|NGOAI LE" "$OUT/hd_log_app.txt" 2>/dev/null | tail -5
 fi
 kill $FAKE 2>/dev/null || true

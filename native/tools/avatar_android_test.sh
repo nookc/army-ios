@@ -149,6 +149,31 @@ if [ -f "$HDAPK" ]; then
     grep -E "vao game HD|bocuc" "$O/hd_log_app.txt" | tail -3
     grep -E "Janky|Total frames|50th|90th" "$O/hd_gfxinfo.txt" | head -6
     adb shell am force-stop $HPKG
+    # ---- ban 75: canh 3D cua Chien Truong Sinh Ton (g3tt.c): giai goi ban do, nap len GPU, ve vai khung, chup lai
+    if [ -f native/test3d/ct75.goi ]; then
+      D3=/storage/emulated/0/Android/data/$HPKG/files/ct3d
+      rm -rf "$O/ct3d"; mkdir -p "$O/ct3d"; cp native/test3d/ct75.goi native/test3d/canhthu.g3 "$O/ct3d/"
+      unzip -p Bundled/Avatar258.jar ct/canh.bin > "$O/ct3d/canh.bin"; unzip -p Bundled/Avatar258.jar ct/nv.bin > "$O/ct3d/nv.bin"
+      adb shell mkdir -p $D3
+      for f in ct75.goi canhthu.g3 canh.bin nv.bin; do adb push "$O/ct3d/$f" $D3/$f > /dev/null; done
+      rm -rf "$O/ct3d"
+      adb logcat -c
+      adb shell am start -W -n $HPKG/vn.avatar.diemky.MainActivity --es ct3d $D3
+      for i in $(seq 1 420); do
+        sleep 1
+        adb shell cat $D3/g3_xong.txt 2>/dev/null | grep -q "\[g3tt\] xong\|HONG" && break
+      done
+      sleep 1
+      cap g3_man_hinh
+      adb pull $D3/g3_xong.txt "$O/" > /dev/null 2>&1
+      for k in 0 1 2 3 4 5; do adb pull $D3/g3_$k.ppm "$O/" > /dev/null 2>&1; done
+      python3 native/tools/ppm_png.py "$O"
+      adb shell dumpsys meminfo $HPKG > "$O/g3_meminfo.txt"
+      alog > "$O/g3_log_app.txt"
+      adb logcat -d | grep -E "FATAL|AndroidRuntime|libavatar|tombstone|libEGL|OpenGLRenderer" | head -60 > "$O/g3_loi.txt"
+      say "3D:"; cat "$O/g3_xong.txt" 2>/dev/null || tail -20 "$O/g3_log_app.txt"
+      adb shell am force-stop $HPKG
+    fi
   else
     echo "CAI APK HD LOI: $(tail -2 "$O/hd_cai_apk.txt")" > "$O/hd_trang_thai.txt"
   fi

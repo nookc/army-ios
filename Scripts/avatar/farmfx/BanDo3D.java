@@ -143,6 +143,42 @@ public final class BanDo3D {
         return y;
     }
 
+    /** vat co noc phang: nhay len, dung len duoc (da nho, container, thung go, phuy, bao cat, bac kim tu thap) */
+    private static final long NOC = 1L << 7 | 1L << 15 | 1L << 16 | 1L << 17 | 1L << 18 | 1L << 24;
+
+    /** mat dung duoc duoi chan nguoi dang o do cao y: mat dat, mat cau, hoac noc vat phang khong cao hon chan qua .55 m */
+    public float mat(float x, float z, float y) {
+        float g = cao(x, z);
+        int i0 = (int) ((x - 18) / 16), i1 = (int) ((x + 18) / 16), j0 = (int) ((z - 18) / 16), j1 = (int) ((z + 18) / 16);
+        for (int j = j0 < 0 ? 0 : j0; j <= j1 && j < O; j++) {
+            for (int i = i0 < 0 ? 0 : i0; i <= i1 && i < O; i++) {
+                for (int k = o0[j * O + i]; k < o0[j * O + i + 1]; k++) {
+                    int v = ov[k];
+                    if ((NOC >> loai[v] & 1) == 0) {
+                        continue;
+                    }
+                    float[] c = CAN[loai[v]];
+                    float dx = x - vx[v], dz = z - vz[v], s = tl[v], u = dx * co[v] - dz * si[v], w = dx * si[v] + dz * co[v];
+                    for (int q = 0; q < c.length; q += 6) {
+                        float d = vy[v] + c[q + 5] * s, a = u - c[q + 1] * s, b = w - c[q + 2] * s;
+                        if (d <= g || d > y + .55f) {
+                            continue;
+                        }
+                        if (c[q] == 0) {
+                            float r = c[q + 3] * s + .10f;
+                            if (a * a + b * b < r * r) {
+                                g = d;
+                            }
+                        } else if (a > -c[q + 3] * s - .10f && a < c[q + 3] * s + .10f && b > -c[q + 4] * s - .10f && b < c[q + 4] * s + .10f) {
+                            g = d;
+                        }
+                    }
+                }
+            }
+        }
+        return g;
+    }
+
     /** day hinh tron ban kinh r tai (x, z), chan o do cao y, ra khoi moi vat can cao hon chan qua .5 m ; ket qua kx, kz. true = co cham */
     public boolean day(float x, float y, float z, float r) {
         boolean co_ = false;

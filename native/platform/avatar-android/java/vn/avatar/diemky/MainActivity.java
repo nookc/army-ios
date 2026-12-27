@@ -75,6 +75,12 @@ public final class MainActivity extends Activity {
 
     SharedPreferences prefs;
     GameView view;
+    /** khung chua man game + mat ve GL de len tren (ban 75) */
+    android.widget.FrameLayout khung;
+    GlView glView;
+    static boolean glBat;
+    /** may ao cua CI: chi tu kiem thu canh 3D, khong vao game */
+    String thu3d;
     int pxScale; // > 0: canvas hien dung n x n diem anh moi diem game
     AlertDialog dialog;
     EditText dialogEdit;
@@ -116,6 +122,16 @@ public final class MainActivity extends Activity {
         String extra = it != null ? it.getStringExtra("server") : null;   // CI / loi tat: am start --es server host:cong
         if (extra != null && normalizeServer(extra).length() > 0) {
             prefs.edit().putString("server", normalizeServer(extra)).apply();
+        }
+        if (it != null && !started && it.getStringExtra("ct3d") != null && android.os.Build.SUPPORTED_ABIS[0].equals("x86_64")) {
+            thu3d = it.getStringExtra("ct3d");
+            startGame();
+            try {
+                Native.g3TuThu(thu3d);
+                return;
+            } catch (Throwable t) {
+                thu3d = null;
+            }
         }
         Log.i(TAG, "[app] activity tao (game " + (started ? "dang chay" : "chua chay") + ")");
         immersive();
@@ -349,7 +365,10 @@ public final class MainActivity extends Activity {
             return;
         }
         view = new GameView(this);
-        setContentView(view);
+        khung = new android.widget.FrameLayout(this);
+        khung.addView(view, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(khung);
+        datGl();
         view.requestFocus();
         view.resumeFrames();
         if (pending != null) {
@@ -359,6 +378,65 @@ public final class MainActivity extends Activity {
                     showPending();
                 }
             });
+        }
+    }
+
+    /** goi tu luong game: Chien Truong Sinh Ton mo / dong mat ve GL */
+    static void batGl(boolean bat) {
+        glBat = bat;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+                MainActivity a = Native.act;
+                if (a != null) {
+                    a.datGl();
+                }
+            }
+        });
+    }
+
+    void datGl() {
+        if (khung == null || view == null) {
+            return;
+        }
+        if (glBat && glView == null) {
+            glView = new GlView(this);
+            khung.addView(glView, choGl());
+        } else if (!glBat && glView != null) {
+            khung.removeView(glView);
+            glView = null;
+            view.invalidate();
+        }
+    }
+
+    /** mat ve GL nam dung tren khung game */
+    android.widget.FrameLayout.LayoutParams choGl() {
+        Rect d = view.dst;
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(d.width() > 0 ? d.width() : -1, d.height() > 0 ? d.height() : -1,
+                android.view.Gravity.LEFT | android.view.Gravity.TOP);
+        lp.leftMargin = d.left;
+        lp.topMargin = d.top;
+        return lp;
+    }
+
+    /** SurfaceView khong nhan cham (cham roi xuong GameView o duoi) ; ma may giu Surface trong luc no con song */
+    static final class GlView extends android.view.SurfaceView implements android.view.SurfaceHolder.Callback {
+        GlView(Context c) {
+            super(c);
+            setZOrderOnTop(true);
+            setFocusable(false);
+            getHolder().setFormat(android.graphics.PixelFormat.RGBX_8888);
+            getHolder().addCallback(this);
+        }
+
+        public void surfaceCreated(android.view.SurfaceHolder h) {
+        }
+
+        public void surfaceChanged(android.view.SurfaceHolder h, int dang, int w, int hh) {
+            Native.glMat(h.getSurface());
+        }
+
+        public void surfaceDestroyed(android.view.SurfaceHolder h) {
+            Native.glMat(null);
         }
     }
 
@@ -498,7 +576,7 @@ public final class MainActivity extends Activity {
 
     /** View co kich thuoc: dung Canvas (rong theo cai dat, cao theo ti le man) roi chay game */
     void onViewSized(int w, int h) {
-        if (started) {
+        if (started || thu3d != null) {
             return;
         }
         if (banHd) {
@@ -929,6 +1007,9 @@ public final class MainActivity extends Activity {
                 k = dh / (float) Math.max(1, gH);
                 if (dst.left != ox || dst.top != oy || dst.width() != dw || dst.height() != dh) {
                     dst.set(ox, oy, ox + dw, oy + dh);
+                if (act.glView != null) {
+                    act.glView.setLayoutParams(act.choGl());
+                }
                     invalidate();
                 }
                 // cung dang voi ban thuong (kich ban kiem thu doc theo cot): ban HD khong co nut Aa -> "aa 0 0"
@@ -956,6 +1037,9 @@ public final class MainActivity extends Activity {
             }
             if (dst.left != ox || dst.top != oy || dst.width() != dw || dst.height() != dh) {
                 dst.set(ox, oy, ox + dw, oy + dh);
+                if (act.glView != null) {
+                    act.glView.setLayoutParams(act.choGl());
+                }
                 invalidate();
             }
             String l = "[bocuc] canvas " + (loc[0] + dst.left) + " " + (loc[1] + dst.top) + " " + (loc[0] + dst.right) + " "

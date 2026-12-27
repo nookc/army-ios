@@ -76,6 +76,17 @@ final class Native {
 
     static native void micTt(int tt);
 
+    /** ban 75: mat ve GL (SurfaceView) vua co / vua mat (null) - ma may ve canh 3D cua Chien Truong Sinh Ton len do */
+    static native void glMat(Object surface);
+
+    /** chi co trong ma may x86_64 (may ao cua CI): tu kiem thu canh 3D voi du lieu trong thu muc nay */
+    static native void g3TuThu(String dir);
+
+    /** goi tu C (luong game): mo / dong mat ve GL */
+    static void gl(boolean bat) {
+        MainActivity.batGl(bat);
+    }
+
     /** activity dang hien (cap nhat o onCreate) */
     static volatile MainActivity act;
 

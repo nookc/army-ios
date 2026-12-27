@@ -135,8 +135,19 @@ extern int gfx_hdk;
 static volatile int front_can;
 static volatile int front_moi;      /* 1 = 'front' dang la khung moi nhat */
 
+#ifdef J2N_GL
+extern int g3_trinh(const uint32_t *px, int w, int h);          /* g3app.c: khung nay co canh 3D ve bang GPU -> ghep va day len mat ve GL */
+#endif
 static void present_px(const uint32_t *px, int w, int h) {
     size_t n = (size_t)w * (size_t)h;
+#ifdef J2N_GL
+    if (g3_trinh(px, w, h)) {
+        pthread_mutex_lock(&fmu);
+        frames++;
+        pthread_mutex_unlock(&fmu);
+        return;
+    }
+#endif
     pthread_mutex_lock(&fmu);
     if (gfx_hdk > 1 && front_can <= 0) {
         front_moi = 0;
@@ -157,6 +168,24 @@ static void present_px(const uint32_t *px, int w, int h) {
     frames++;
     pthread_mutex_unlock(&fmu);
     plat_present(px, w, h);
+}
+
+/* nen tang tu doc duoc khung da ghep canh 3D (ban Linux de thu): dua vao cho chup anh */
+void j2n_gl_anh(const uint32_t *px, int w, int h) {
+    size_t n = (size_t)w * (size_t)h;
+    pthread_mutex_lock(&fmu);
+    if (!front || n > front_cap) {
+        free(front);
+        front = (uint32_t *)malloc(n * 4);
+        front_cap = front ? n : 0;
+    }
+    if (front) {
+        memcpy(front, px, n * 4);
+        front_w = w;
+        front_h = h;
+        front_moi = 1;
+    }
+    pthread_mutex_unlock(&fmu);
 }
 
 /* May HD: xin khung moi roi doi (toi da ~0,6 giay) den khi 'front' la khung moi nhat */

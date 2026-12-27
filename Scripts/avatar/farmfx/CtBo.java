@@ -27,6 +27,8 @@ final class CtBo {
     final int xX, xY, aX, aY, tX, tY, cach;
     /** ti le nut (phan tram) ; canh hinh nut ban, chieu, lan / ngam, phim (man be dung bo hinh nho *_n) */
     final int co, kB, kC, kL, kP;
+    /** app ban 75: tam nut Nhay, nut Chay nhanh, canh hinh (48 / 36) */
+    final int jX, jY, rX, rY, kN;
 
     CtBo(int w, int h, int leT, int leP, int leD, boolean cham) {
         this.w = w;
@@ -84,13 +86,18 @@ final class CtBo {
                 bY = giua + 18;
                 sX = w - 113;
                 sY = giua + 60;
-                lX = w - 105;
-                lY = giua - 52;
+                lX = w - (CtVe3.co() ? 95 : 105);
+                lY = giua - (CtVe3.co() ? 57 : 52);
                 nX = w - 40;
                 nY = giua - 50;
             }
             cX = pX;
             cY = pY;
+            jX = w < 200 ? 0 : pX + pC;                             // hai goc trong cua cum phim: tren phai = Nhay, duoi trai = Chay nhanh
+            jY = pY - pC;
+            rX = w < 200 ? 0 : pX - pC;
+            rY = pY + pC;
+            kN = 36;
             mW = Math.min(160, w - 90);
             mX = cham && w < 200 ? w - mW - 6 : (w - mW) / 2;
             mY = cham ? vh - 13 : gY - 12;
@@ -128,6 +135,11 @@ final class CtBo {
             lY = bY - 42 * co / 100;
             nX = bX + 6;
             nY = bY - 66 * co / 100;
+            jX = lX + 16 * co / 100;
+            jY = lY - 46 * co / 100;
+            kN = kL;
+            rX = leT + 66 + 54 + kN / 2;
+            rY = cY - 46 * co / 100;
             dC = h < 230 || hep ? 60 : 78;
             dX = leT + 5;
             dY = 5;

@@ -32,7 +32,7 @@ rm -rf "$GEN"
 python3 "$N/tools/j2c.py" -o "$GEN" "$N/lib/out" "$JAR"
 cat "$GEN/stats.txt" | head -8
 
-DEFS="-DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION"
+DEFS="-DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -DJ2N_GL"
 INC="-I$N/runtime -I$GEN -I$TP/bdwgc/include -I$TP/stb"
 
 build_one() {   # $1 = sdk (iphoneos|iphonesimulator), $2 = thu muc ra
@@ -55,10 +55,10 @@ build_one() {   # $1 = sdk (iphoneos|iphonesimulator), $2 = thu muc ra
 exec $CC -O2 -w -fwrapv -fno-strict-aliasing $DEFS $INC -c "\$1" -o "$OUT/obj/gen_\$(basename "\$1" .c).o"
 CC1
   ls "$GEN"/j_*.c "$GEN/meta.c" | xargs -P 4 -n 1 sh "$OUT/cc1.sh"
-  $CC -O2 -fobjc-arc -Wall -Wno-unused-parameter $INC -I"$P" -c "$P/App.m" -o "$OUT/obj/App.o"
+  $CC -O2 -fobjc-arc -Wall -Wno-unused-parameter -Wno-deprecated-declarations -DJ2N_GL $INC -I"$P" -c "$P/App.m" -o "$OUT/obj/App.o"
   echo "== lien ket"
   $CC -o "$OUT/Avatar" "$OUT"/obj/*.o -framework UIKit -framework Foundation -framework CoreGraphics \
-    -framework QuartzCore -framework AVFoundation -framework AudioToolbox -lz -dead_strip
+    -framework QuartzCore -framework OpenGLES -framework AVFoundation -framework AudioToolbox -lz -dead_strip
   local APP="$OUT/Avatar.app"
   mkdir -p "$APP"
   cp "$OUT/Avatar" "$APP/"

@@ -151,6 +151,9 @@ static void kb_hook(int show, int area_bottom) {
     clear_exc(e);
 }
 
+#ifdef J2N_GL
+static void gl_nap_java(JNIEnv *e, jclass c);
+#endif
 jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
     gVm = vm;
@@ -188,6 +191,9 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
         (*e)->ExceptionClear(e);
         mMic = 0;
     }
+#ifdef J2N_GL
+    gl_nap_java(e, c);
+#endif
     return JNI_VERSION_1_6;
 }
 
@@ -301,6 +307,169 @@ void plat_present(const uint32_t *fb, int w, int h) {
     __atomic_add_fetch(&gFrameNo, 1, __ATOMIC_RELEASE);
     pthread_mutex_unlock(&gFrontMu);
 }
+
+#ifdef J2N_GL
+/* ============================================================ mat ve GL (ban 75: Chien Truong Sinh Ton ve bang OpenGL ES 3)
+ * Java dat 1 SurfaceView de len dung vung khung game khi duoc goi (Native.gl(true)), bao mat ve co / mat qua glMat. Moi lenh GL chay o luong ve cua game,
+ * giua plat_gl_lay va plat_gl_xong / plat_gl_nha (giu gl_mu): surfaceDestroyed phai cho xong khung dang ve roi moi tra ve cho he thong. */
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <android/native_window_jni.h>
+#include <sys/system_properties.h>
+#ifndef EGL_OPENGL_ES3_BIT_KHR
+#define EGL_OPENGL_ES3_BIT_KHR 0x0040
+#endif
+static pthread_mutex_t gl_mu = PTHREAD_MUTEX_INITIALIZER;
+static ANativeWindow *gl_win;
+static int gl_doi, gl_co_doi, gl_xin, gl_hong;
+static struct timespec gl_luc;
+static EGLDisplay gl_d = EGL_NO_DISPLAY;
+static EGLContext gl_c = EGL_NO_CONTEXT;
+static EGLSurface gl_s = EGL_NO_SURFACE;
+static EGLConfig gl_cf;
+static jmethodID mGl;
+
+static void gl_nap_java(JNIEnv *e, jclass c) {
+    mGl = (*e)->GetStaticMethodID(e, c, "gl", "(Z)V");
+    if ((*e)->ExceptionCheck(e)) {
+        (*e)->ExceptionClear(e);
+        mGl = 0;
+    }
+}
+
+static void gl_goi_java(int bat) {
+    JNIEnv *e = env();
+    if (!e || !mGl) return;
+    (*e)->CallStaticVoidMethod(e, gBridge, mGl, bat ? JNI_TRUE : JNI_FALSE);
+    clear_exc(e);
+}
+
+int plat_gl_co(void) {
+    static int co = -1;
+    if (co < 0) {
+        char v[PROP_VALUE_MAX] = "";
+        __system_property_get("ro.opengles.version", v);
+        co = mGl && !gl_hong && atoi(v) >= 0x30000;
+    }
+    return co;
+}
+
+/* bo mat ve EGL dang giu (dang khoa) */
+static void gl_bo_mat(void) {
+    if (gl_s == EGL_NO_SURFACE) return;
+    eglMakeCurrent(gl_d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    eglDestroySurface(gl_d, gl_s);
+    gl_s = EGL_NO_SURFACE;
+}
+
+static int gl_mo_ngu_canh(void) {
+    if (gl_c != EGL_NO_CONTEXT) return 1;
+    gl_d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (gl_d == EGL_NO_DISPLAY || !eglInitialize(gl_d, 0, 0)) return 0;
+    eglBindAPI(EGL_OPENGL_ES_API);
+    EGLint ca[] = {EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, 0, EGL_NONE};
+    EGLint n = 0;
+    if (!eglChooseConfig(gl_d, ca, &gl_cf, 1, &n) || n < 1) return 0;
+    EGLint xa[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+    gl_c = eglCreateContext(gl_d, gl_cf, EGL_NO_CONTEXT, xa);
+    return gl_c != EGL_NO_CONTEXT;
+}
+
+int plat_gl_bat(int bat) {
+    if (!mGl || gl_hong) return -1;
+    if (!bat) {
+        pthread_mutex_lock(&gl_mu);
+        gl_bo_mat();
+        if (gl_c != EGL_NO_CONTEXT) eglDestroyContext(gl_d, gl_c);
+        gl_c = EGL_NO_CONTEXT;
+        pthread_mutex_unlock(&gl_mu);
+        if (gl_xin) gl_goi_java(0);
+        gl_xin = 0;
+        return 1;
+    }
+    if (!gl_xin) {
+        gl_xin = 1;
+        clock_gettime(CLOCK_MONOTONIC, &gl_luc);
+        gl_goi_java(1);
+    }
+    pthread_mutex_lock(&gl_mu);
+    int co = gl_win != 0;
+    if (co && !gl_mo_ngu_canh()) {
+        gl_hong = 1;
+        co = -1;
+        plat_log("[3d] khong mo duoc OpenGL ES 3");
+    }
+    pthread_mutex_unlock(&gl_mu);
+    if (!co) {                               /* he thong khong tra mat ve (app dang o nen thi cu cho) */
+        struct timespec n;
+        clock_gettime(CLOCK_MONOTONIC, &n);
+        if (n.tv_sec - gl_luc.tv_sec > 60) return -1;
+    }
+    return co;
+}
+
+int plat_gl_lay(int *w, int *h, unsigned *dich) {
+    pthread_mutex_lock(&gl_mu);
+    if (gl_c == EGL_NO_CONTEXT || !gl_win) {
+        gl_bo_mat();
+        pthread_mutex_unlock(&gl_mu);
+        return 0;
+    }
+    if (gl_s == EGL_NO_SURFACE || gl_co_doi != gl_doi) {
+        gl_bo_mat();
+        EGLint f = 0;
+        eglGetConfigAttrib(gl_d, gl_cf, EGL_NATIVE_VISUAL_ID, &f);
+        ANativeWindow_setBuffersGeometry(gl_win, 0, 0, f);
+        gl_s = eglCreateWindowSurface(gl_d, gl_cf, gl_win, 0);
+        gl_co_doi = gl_doi;
+    }
+    if (gl_s == EGL_NO_SURFACE || ((eglGetCurrentContext() != gl_c || eglGetCurrentSurface(EGL_DRAW) != gl_s) && !eglMakeCurrent(gl_d, gl_s, gl_s, gl_c))) {
+        gl_bo_mat();
+        pthread_mutex_unlock(&gl_mu);
+        return 0;
+    }
+    EGLint a = 0, b = 0;
+    eglQuerySurface(gl_d, gl_s, EGL_WIDTH, &a);
+    eglQuerySurface(gl_d, gl_s, EGL_HEIGHT, &b);
+    if (a < 8 || b < 8) {
+        pthread_mutex_unlock(&gl_mu);
+        return 0;
+    }
+    *w = a;
+    *h = b;
+    *dich = 0;
+    return 1;
+}
+
+void plat_gl_nha(void) { pthread_mutex_unlock(&gl_mu); }
+
+void plat_gl_xong(void) {
+    if (!eglSwapBuffers(gl_d, gl_s)) gl_bo_mat();      /* mat ve vua mat: khung sau dung lai */
+    pthread_mutex_unlock(&gl_mu);
+}
+
+JNIEXPORT void JNICALL JNIFN(glMat)(JNIEnv *e, jclass cls, jobject mat) {
+    (void)cls;
+    ANativeWindow *n = mat ? ANativeWindow_fromSurface(e, mat) : 0;
+    pthread_mutex_lock(&gl_mu);
+    if (gl_win) ANativeWindow_release(gl_win);
+    gl_win = n;
+    gl_doi++;
+    pthread_mutex_unlock(&gl_mu);
+}
+
+#ifdef __x86_64__
+/* may ao: tu kiem thu canh 3D (g3tt.c) */
+void j2n_g3_tuthu(const char *dir);
+JNIEXPORT void JNICALL JNIFN(g3TuThu)(JNIEnv *e, jclass cls, jstring dir) {
+    (void)cls;
+    const char *d = (*e)->GetStringUTFChars(e, dir, 0);
+    snprintf(gDataDir, sizeof gDataDir, "%s", d);
+    j2n_g3_tuthu(d);
+    (*e)->ReleaseStringUTFChars(e, dir, d);
+}
+#endif
+#endif
 
 /* ============================================================ goi nguoc len Java */
 void plat_show_textbox(const char *title, const char *text, int max, int cons) {

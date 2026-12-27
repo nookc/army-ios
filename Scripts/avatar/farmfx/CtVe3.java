@@ -13,7 +13,10 @@ final class CtVe3 {
     private static int co = -1;
     private final int[] a = new int[E0 + ME * 16 + MH * 13 + MP * 3];
     private boolean coGoi;
-    private Image nhap, nhapC;
+    private Image nhap, nhapC, nhapH;
+    /** ban 75: canh ve bang GPU (CtTai da nap goi) */
+    boolean gpu;
+    private static boolean tam8;
     private int hinhKe;
     /** so lieu may ve tra ve: be ngang dang ve, ms trung binh */
     int rong;
@@ -65,6 +68,10 @@ final class CtVe3 {
     }
 
     boolean napHet(Graphics g) {
+        tam8 = gpu;
+        if (gpu) {
+            coGoi = true;
+        }
         if (!coGoi) {
             bo(g);                                                  // man truoc vua dong chua kip tra bo nho: bo het roi nap lai tu dau
             coGoi = nap(g, "/ct/canh.bin") && nap(g, "/ct/nv.bin");
@@ -76,7 +83,7 @@ final class CtVe3 {
         a[0] = 4;
         g.drawRGB(a, MA, 0, 0, 0, 1, 1, false);
         coGoi = false;
-        nhap = nhapC = null;
+        nhap = nhapC = nhapH = null;
     }
 
     private static int f(float v) {
@@ -149,6 +156,9 @@ final class CtVe3 {
         if (p == null || p.g < 0) {
             return false;
         }
+        if (tam8) {                                                 // may GPU chi can hinh dung
+            return du(p, 0);
+        }
         boolean du = true;
         for (int k = 0; k < KHUNG.length; k++) {
             if (oCo(k, p.j) || k == 0 && p.j == 5) {
@@ -207,6 +217,138 @@ final class CtVe3 {
         } catch (Throwable e) {
         }
         HdUi.vePhanAn(p, n, 0, x, y, 0);
+    }
+
+    /** may GPU (g3nv.c): 1 tam 8 o, deu tu the dung: dau, mat, toc, mu, mat na + kinh + khuyen, ao, quan, trai tim ; be ngang moi o (diem), chan o giua */
+    private static final int[] O8 = {64, 64, 128, 128, 80, 96, 96, 128};
+    private static final int O8_TONG = 784, HQ_W = 190, HQ_H = 170, HQ_Y = 140;
+
+    private static boolean o8(int k, int j) {
+        switch (k) {
+            case 0:
+                return j == 30;
+            case 1:
+                return j == 40;
+            case 2:
+                return j == 50 || j == 51;
+            case 3:
+                return j == 60;
+            case 4:
+                return j >= 52 && j <= 54;
+            case 5:
+                return j == 20;
+            case 6:
+                return j == 10;
+            default:
+                return j == 65;
+        }
+    }
+
+    /** ve hai lan tren nen trang, nen den (may ve tinh ra do trong) */
+    private static Graphics nen2(Image im, int nua, int w, int h) {
+        Graphics n = im.getGraphics();
+        n.setClip(0, nua * h, w, h);
+        n.setColor(nua == 0 ? 0xFFFFFF : 0);
+        n.fillRect(0, nua * h, w, h);
+        return n;
+    }
+
+    /** may ve da dung xong nguoi 3D cua o hinh nay (ca canh) chua */
+    boolean daDung(Graphics g, int cho) {
+        if (!gpu) {
+            return true;
+        }
+        int[] h = {9, cho, 0, 0};
+        g.drawRGB(h, MA, 0, 0, 0, 1, 1, false);
+        return h[0] == 1;
+    }
+
+    private void hinh8(Graphics g, int cho, Vector mac, boolean lanDau) {
+        CtNv.xep(mac);
+        if (nhap == null) {
+            nhap = tao(O8_TONG, 2 * O_CAO);
+        }
+        boolean canh = false;
+        for (int nua = 0; nua < 2; nua++) {
+            Graphics n = nen2(nhap, nua, O8_TONG, O_CAO);
+            for (int k = 0, ox = 0; k < O8.length; ox += O8[k++]) {
+                n.setClip(ox, nua * O_CAO, O8[k], O_CAO);
+                for (int i = 0; i < mac.size(); i++) {
+                    ld p = fx.a(((hx) mac.elementAt(i)).a);
+                    if (p == null) {
+                        continue;
+                    }
+                    canh |= p.j == 5;
+                    if (o8(k, p.j)) {
+                        HdUi.vePhanAn(p, n, 0, ox + O8[k] / 2, nua * O_CAO + O_CHAN, 0);
+                    }
+                }
+            }
+        }
+        g.drawRegion(nhap, cho, 8, 1, 1, MAANH, lanDau ? 1 : 0, canh ? 1 : 0, 0);
+        if (canh) {
+            tamCanh(mac);
+            g.drawRegion(nhapC, cho, 9, 1, 1, MAANH, 150, 150, 0);
+        }
+    }
+
+    private void tamCanh(Vector mac) {
+        if (nhapC == null) {
+            nhapC = tao(300, 440);
+        }
+        for (int nua = 0; nua < 2; nua++) {
+            Graphics n = nen2(nhapC, nua, 300, 220);
+            for (int i = 0; i < mac.size(); i++) {
+                ld p = fx.a(((hx) mac.elementAt(i)).a);
+                if (p != null && p.j == 5) {
+                    veCanh(p, n, 150, nua * 220 + 150);
+                }
+            }
+        }
+    }
+
+    private int hqKe;
+    private long hqT;
+
+    /** hao quang chuyen dong nhu ngoai game: moi khung cap nhat 1 nguoi, moi nguoi ~8 lan / giay ; minh + 3 nguoi gan nhat */
+    private void haoQuang(Graphics g, CtNv[] ng, long nay) {
+        if (nay - hqT < 40 && nay >= hqT) {
+            return;
+        }
+        for (int l = 0; l < ng.length; l++) {
+            CtNv v = ng[(hqKe + l) % ng.length];
+            if (v.mac == null || v.hinhLan == 0 || nay - v.hqT < 120 && nay >= v.hqT || v.loai != 100 && (v.xa > 26 || !v.song())) {
+                continue;
+            }
+            ld p = null;
+            for (int i = 0; i < v.mac.size() && p == null; i++) {
+                ld q = fx.a(((hx) v.mac.elementAt(i)).a);
+                if (q != null && q.g >= 0 && q.j == 3) {
+                    p = q;
+                }
+            }
+            if (p == null && !v.hq) {
+                v.hqT = nay + 1500;                                 // khong deo hao quang: lau lau moi xem lai
+                continue;
+            }
+            hqKe = (hqKe + l + 1) % ng.length;
+            hqT = v.hqT = nay;
+            v.hq = p != null;
+            if (nhapH == null) {
+                nhapH = Image.createImage(2 << 20 | HQ_W, 2 * HQ_H);
+            }
+            for (int nua = 0; nua < 2; nua++) {
+                Graphics n = nen2(nhapH, nua, HQ_W, HQ_H);
+                if (p != null) {
+                    HdUi.vePhanAn(p, n, 0, HQ_W / 2, nua * HQ_H + HQ_Y, 0);
+                    if (HaoQuang.la(p)) {
+                        HaoQuang.sao(p, n, 0, HQ_W / 2, nua * HQ_H + HQ_Y, 0);
+                    }
+                }
+            }
+            g.drawRegion(nhapH, v.id, 10, 1, 1, MAANH, HQ_W / 2, HQ_Y, 0);
+            return;
+        }
     }
 
     /** dung hinh 1 nguoi choi (tat ca lop do dang mac) cho may ve */
@@ -285,6 +427,13 @@ final class CtVe3 {
 
     /** moi khung toi da 1 nguoi: nguoi chua co hinh truoc (du mon moi hien, cho toi da CHO_HINH), roi dung lai nguoi con thieu mon khi mon do da tai xong */
     void lamHinh(Graphics g, CtNv[] ng, long nay) {
+        if (gpu) {
+            try {
+                haoQuang(g, ng, nay);
+            } catch (Throwable e) {
+                hqT = nay + 3000;
+            }
+        }
         int c = -1;
         for (int i = 0; i < ng.length; i++) {
             int k = (choKe + i) % ng.length;
@@ -294,7 +443,7 @@ final class CtVe3 {
             }
             choKe = k + 1;                                          // moi khung chi hoi 1 nguoi dang cho
             boolean du = duHet(v.mac);
-            if (du || v.loai == 100 || nay < v.vaoT || nay - v.vaoT > CHO_HINH) {
+            if (du || v.loai == 100 && (!gpu || nay - v.vaoT > 3500 || nay < v.vaoT) || v.loai != 100 && (nay < v.vaoT || nay - v.vaoT > CHO_HINH)) {
                 v.hinhDu = du ? 1 : 0;
                 c = k;
             }
@@ -325,7 +474,12 @@ final class CtVe3 {
         hinhKe = c + 1;
         CtNv v = ng[c];
         try {
-            hinh(g, v.id, v.hinhDu > 0 || v.loai == 100 ? v.mac : tam(v.mac, false));
+            Vector m = v.hinhDu > 0 || v.loai == 100 ? v.mac : tam(v.mac, false);
+            if (gpu) {
+                hinh8(g, v.id, m, v.hinhLan == 0);
+            } else {
+                hinh(g, v.id, m);
+            }
         } catch (Throwable e) {
             System.out.println("[Ct] hinh nguoi: " + e);
         }
@@ -456,6 +610,9 @@ final class CtVe3 {
                         huong = (float) CtNv.at2(k.x - v.x, k.z - v.z);
                     }
                     nguoi(v.id, v.loai, v.id, du || guc || tay || v.tt == CtTran.T_CHET ? -1 : v.sung, tt, v.moi, v.x, v.y, v.z, huong, v.doc, du ? tt == 3 ? Math.max(0, (MO_DU - cao) / 6.2f) : tg : tg, ban >= 0 && ban < 1 ? 1 - ban : 0, gt, !ng || du ? 0 : minh && !t.ngam && !tay ? .5f : 1);
+                }
+                if (!v.boss) {                                      // chan cao hon mat dung bao nhieu: may ve chon dang nhay
+                    a[E0 + (ne - 1) * 16 + 12] = f(v.tt != CtTran.T_THUONG ? 0 : minh ? t.tren : gpu ? Math.max(0, v.y - t.map.mat(v.x, v.z, v.y)) : 0);
                 }
                 v.moi = false;
                 ds[n++] = v;

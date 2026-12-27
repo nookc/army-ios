@@ -47,7 +47,7 @@ head -3 "$B/gen/stats.txt"
 # ---- ma may cho tung ABI -> libavatar.so
 TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
 # -fsigned-char: char co dau nhu x86 va iOS arm64 (Android ARM mac dinh char khong dau)
-DEFS="-fsigned-char -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION"
+DEFS="-fsigned-char -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -DJ2N_GL"
 # lop JNI dung chung, dat ten lop Java / MIDlet / jar cua Avatar (chi cho android.c, khong dua vao cc1.sh)
 AVDEFS='-DJ2N_JNI_CLASS=vn_avatar_diemky_Native -DJ2N_JNI_PATH="vn/avatar/diemky/Native" -DJ2N_MIDLET="main.GameMidlet" -DJ2N_JAR_ASSET="Avatar258.jar" -DJ2N_TAG="Avatar"'
 INC="-I$N/runtime -I$B/gen -I$TP/bdwgc/include -I$TP/stb"
@@ -75,7 +75,7 @@ for ABI in $ABIS; do
 exec $CC -O2 -fPIC -w -fwrapv -fno-strict-aliasing $DEFS $INC -c "\$1" -o "$O/gen_\$(basename "\$1" .c).o"
 CC1
   ls "$B/gen"/j_*.c "$B/gen/meta.c" | xargs -P "$(nproc 2>/dev/null || echo 4)" -n 1 sh "$O/cc1.sh"
-  $CC -shared -o "$B/stage/lib/$ABI/libavatar.so" "$O"/*.o -llog -landroid -ljnigraphics -lz -lm \
+  $CC -shared -o "$B/stage/lib/$ABI/libavatar.so" "$O"/*.o -llog -landroid -lEGL -lGLESv3 -ljnigraphics -lz -lm \
     -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1
   cp "$B/stage/lib/$ABI/libavatar.so" "$B/libavatar-$ABI-debug.so"
   "$TC/bin/llvm-strip" --strip-unneeded "$B/stage/lib/$ABI/libavatar.so"

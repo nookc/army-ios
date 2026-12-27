@@ -253,6 +253,11 @@ public final class CtGame extends Canvas implements Runnable {
         }
         CtTran tr = o.tran;                                         // luong ve co the bo tran bat cu luc nao
         switch (sub) {
+            case CtTai.LENH:
+                if (o.goi != null) {
+                    o.goi.tin(d);
+                }
+                break;
             case 100:
                 o.tinSanh(d);
                 break;
@@ -609,18 +614,45 @@ public final class CtGame extends Canvas implements Runnable {
     }
 
     private long loiT;
+    /** sanh da mo man: nhan vat 3D dung xong (toi da 4,5 giay) moi cat man nap di */
+    private boolean sanhMo;
+    private long sanhMoT;
+
+    private boolean san() {
+        return nap && (sanhMo || tran != null);
+    }
+
+    /** app ban 75: goi ban do ve bang GPU (null = may Java) */
+    CtTai goi;
+
+    private void manTai(Graphics g, int w, int h, long nay) {
+        CtTai.nen(g, w, h);
+        CtSanh.tieuDe(g, w < 264 || h < 262, w / 2, h > w ? h * 12 / 100 : 14);
+        if (loiNap) {
+            CtHinh.chu(g, "Không tải được bản đồ", w / 2, h * 70 / 100, 2, 0);
+        } else {
+            goi.ve(g, w, h, nay);
+        }
+    }
 
     private void tai(Graphics g, int w, int h, long nay) {
-        g.setColor(0x101820);
-        g.fillRect(0, 0, w, h);
-        CtSanh.tieuDe(g, w < 264, w / 2, h / 2 - 92);
-        CtHinh.chu(g, loiNap ? "Không tải được bản đồ" : "Đang vào chiến trường...", w / 2, h / 2 + 18, 2, 0);
+        if (CtVe3.co()) {
+            if (goi == null) {
+                goi = new CtTai();
+            }
+            manTai(g, w, h, nay);
+        } else {
+            g.setColor(0x101820);
+            g.fillRect(0, 0, w, h);
+            CtSanh.tieuDe(g, w < 264, w / 2, h / 2 - 92);
+            CtHinh.chu(g, loiNap ? "Không tải được bản đồ" : "Đang vào chiến trường...", w / 2, h / 2 + 18, 2, 0);
+        }
         CtHinh.giua(g, "nho", 0, 28, b.xX, b.xY);
         if (!daVeTai) {
             daVeTai = true;                                         // khung dau: chi hien chu, khung sau moi nap
             return;
         }
-        if (loiNap || map == null && nay - taiT < 6000) {
+        if (loiNap || goi != null && !goi.nhip(g, nay) || map == null && nay - taiT < 6000) {
             return;
         }
         if (map == null || !map.ok) {
@@ -629,6 +661,7 @@ public final class CtGame extends Canvas implements Runnable {
         }
         if (CtVe3.co()) {
             ve3 = new CtVe3();
+            ve3.gpu = goi != null && goi.xong();
             if (!ve3.napHet(g)) {
                 ve3 = null;
                 loiNap = true;
@@ -694,6 +727,7 @@ public final class CtGame extends Canvas implements Runnable {
         if (toiNv == null) {
             toiNv = new CtNv(0, 100);
             toiNv.ten = main.GameMidlet.i == null || main.GameMidlet.i.x == null ? "" : main.GameMidlet.i.x;
+            toiNv.vaoT = nay;
         }
         if ((toiNv.mac == null || macThieu && Math.abs(nay - macT) > 600) && main.GameMidlet.i != null) {      // vua dang nhap: app chua biet het mon dang mac -> tinh lai
             macT = nay;
@@ -710,6 +744,16 @@ public final class CtGame extends Canvas implements Runnable {
             ve3.sanh(g, toiNv, hai, k, map, 0, 0, b.w, b.h, nay, dt, b.doc, CtSanh.chan3(b, doiBat));
         } else {
             ve2.sanh(g, toiNv, hai, k, b, doiBat, nay);
+        }
+        if (!sanhMo) {
+            sanhMoT = sanhMoT == 0 ? nay : sanhMoT;
+            sanhMo = ve3 == null || !ve3.gpu || nay - sanhMoT > 4500 || nay < sanhMoT || toiNv.hinhDu > 0 && ve3.daDung(g, 0);
+            if (!sanhMo) {
+                manTai(g, b.w, b.h, nay);
+                CtHinh.giua(g, "nho", 0, 28, b.xX, b.xY);
+                return;
+            }
+            CtTai.don();
         }
         if (moiUid >= 0 && (nay - moiT > 85000 || coDoi)) {
             moiUid = -1;
@@ -829,12 +873,12 @@ public final class CtGame extends Canvas implements Runnable {
             vai[k] = moiVuaHien() ? V_KHONG : V_NUT;
             return;
         }
-        if (nap && c != null && CtLoa.nhan(x, y)) {
+        if (san() && c != null && CtLoa.nhan(x, y)) {
             vai[k] = V_LOA;
             return;
         }
-        if (c == null || !nap || t == null) {
-            if (c != null && nap && (hangMo || banMo) && !CtBo.trong(x, y, hX, hY, 20) && !trongO(x, y, r1) && !trongO(x, y, r2)) {
+        if (c == null || !san() || t == null) {
+            if (c != null && san() && (hangMo || banMo) && !CtBo.trong(x, y, hX, hY, 20) && !trongO(x, y, r1) && !trongO(x, y, r2)) {
                 vai[k] = V_CUON;
                 keoDai = 0;
             }
@@ -873,6 +917,15 @@ public final class CtGame extends Canvas implements Runnable {
             }
             if (CtBo.trong(x, y, c.lX, c.lY, 25 * c.co / 100)) {
                 t.lan(nay);
+                return;
+            }
+            if (c.jX > 0 && !t.phang && CtBo.trong(x, y, c.jX, c.jY, 25 * c.co / 100)) {
+                t.nhayLen(nay);
+                vai[k] = V_NHIN;                                    // giu ngon tren nut nhay ma keo thi van xoay duoc goc nhin
+                return;
+            }
+            if (c.rX > 0 && !t.phang && CtBo.trong(x, y, c.rX, c.rY, 25 * c.co / 100)) {
+                t.doiChay(nay);
                 return;
             }
             if (!t.phang && t.sung != CtTran.DAM && !t.cho && CtBo.trong(x, y, c.nX, c.nY, 25 * c.co / 100)) {
@@ -1064,7 +1117,7 @@ public final class CtGame extends Canvas implements Runnable {
         int nho = nutNho(x, y);
         nho = nho != 0 && nutNho(dx0[k], dy0[k]) == nho ? nho : 0;
         boolean oX = nho == 1, oL = nho == 2;
-        if (!nap) {
+        if (!san()) {
             if (oX) {
                 dong();
             }
@@ -1312,8 +1365,8 @@ public final class CtGame extends Canvas implements Runnable {
             }
             return;
         }
-        if (t == null || !nap) {
-            if (!on || !nap) {
+        if (t == null || !san()) {
+            if (!on || !san()) {
                 return;
             }
             boolean chon = n == -5 || n == '5' || n == 10, len = n == -1 || n == '2', xuong = n == -2 || n == '8', ngang = n == -3 || n == '4' || n == -4 || n == '6';
