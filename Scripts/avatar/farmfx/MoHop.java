@@ -978,6 +978,11 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             if (s.length() > 0) {
                 chu(g, s, x + O - 3, y + O - 6 - main.a.L.a(), 1, a[0] < 0 ? 0xFFE27A : 0);
             }
+            if (a[4] != 0) {                                        // do co han, da tu xoa: mo di va ghi ro, khoi tuong mat do
+                String t = main.a.L.a("đã xóa") > O - 2 ? "xóa" : "đã xóa";
+                CtHinh.mo(g, x + 1, y + 1, O - 2, O - 2, 0x9E0B1018);
+                chu(g, t, x + O / 2, y + O / 2 - main.a.L.a() / 2 - 1, 2, 0xFFB0A0);
+            }
             if (bangXem == i) {
                 g.setColor(0xFFFFFF);
                 g.drawRect(x, y, O - 1, O - 1);
