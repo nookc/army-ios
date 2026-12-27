@@ -1422,6 +1422,8 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         if (huy) {
             if (t > 740) {
                 CtHinh.mo(g, 0, 0, W, H, (int) Math.min(255, (t - 740) * 255 / 160) << 24 | chop(m));
+            } else if (t < 200) {                       // anh chop tan dan roi moi thay huy chuong
+                CtHinh.mo(g, 0, 0, W, H, (int) (255 - t * 255 / 200) << 24 | chop(m));
             }
         } else {
             chuTo(g, tenMon(kqItem, kqSl, kqHan), cx, ngang ? 38 : Math.max(36, cy - s / 2 - 44), CHU[m], 380, W - 30);
