@@ -74,7 +74,13 @@ public final class TuDong implements ii {
             return;
         }
         try {
-            if (sub >= CtGame.C_VAO && sub <= CtGame.S_CUOI) {       // ban 72: Chien Truong Sinh Ton (100..113 ; 108, 109 da xet o tren)
+            if (sub >= MoHop.S_MAN && sub <= MoHop.S_LOI || sub == MoHop.S_NHIEU) {          // ban 76: man Mo hop
+                MoHop.tin(sub, d);
+            } else if (sub == RuongHoi.S_RUONG) {                      // ban 76: the "Rương clan" trong cua so Ruong do
+                RuongHoi.tin(d);
+            } else if (sub == MhTren.S_XEM) {                          // ban 76: dai nho quay tren dau nguoi dang mo hop
+                MhTren.tin(d);
+            } else if (sub >= CtGame.C_VAO && sub <= CtGame.S_CUOI) {       // ban 72: Chien Truong Sinh Ton (100..113 ; 108, 109 da xet o tren)
                 CtGame.tin(sub, d);
             } else if (sub == S_CAI_DAT) {
                 int t = d.readByte();

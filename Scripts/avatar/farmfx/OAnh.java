@@ -72,7 +72,10 @@ public final class OAnh {
         }
     }
 
-    static final int LE = 1, PHONG_MAX = 4;          // quan tri 14/12 01:17 (anh mau canh kin o): hinh sat mep o
+    static final int LE = 1, PHONG_MAX = 4;
+    /** veTo: hinh nho duoc phong toi da may lan */
+    static int phong = PHONG_MAX;
+             // quan tri 14/12 01:17 (anh mau canh kin o): hinh sat mep o
 
     private static boolean thuPhong(Graphics g) {
         if (coPhong >= 0) {
@@ -277,6 +280,80 @@ public final class OAnh {
                 return true;
             }
             Image n = javaPhong(rong.a, hc, q);
+            if (n == null) {
+                return false;
+            }
+            g.drawImage(n, cx, cy, 3);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /**
+     * Ban 76 (man Mo hop): ve hinh that cua mon id vua khung ow x oh, tam (cx, cy). dong = true: mon co khung dong (canh, hao quang...) thi chay khung,
+     * giu dung cho va co cua khung dau. false = hinh chua tai xong.
+     */
+    public static boolean veTo(int id, Graphics g, int cx, int cy, int ow, int oh, boolean dong) {
+        try {
+            ld p = fx.a((short) id);
+            if (p == null || p.g == -1) {
+                return false;
+            }
+            f chon = AnhRong.cuaMon(p.g);
+            int[] hc = null;
+            if (chon != null) {
+                if (chon.d == -1 || chon.a == null || chon.b <= 0) {
+                    return false;
+                }
+                hc = hop(chon.a);
+            } else {
+                int dt = 0;
+                if (p instanceof fa && ((fa) p).c != null && ((fa) p).c.length > 0) {
+                    f a = anh(((fa) p).c[0]);
+                    int[] h = a == null ? null : hop(a.a);
+                    if (h != null) {
+                        chon = a;
+                        hc = h;
+                        dt = h[2] * h[3];
+                    }
+                }
+                f a = anh(p.h);
+                int[] h = a == null ? null : hop(a.a);
+                if (h != null && (chon == null || h[2] * h[3] * 3 > dt * 2)) {
+                    chon = a;
+                    hc = h;
+                }
+            }
+            if (chon == null || hc == null) {
+                return false;
+            }
+            int q = Math.min(ow * 256 / hc[2], oh * 256 / hc[3]);
+            if (q > phong * 256) {
+                q = phong * 256;
+            }
+            Image im = chon.a;
+            int x = hc[0], y = hc[1], w = hc[2], h = hc[3];
+            if (dong) {
+                f k = AnhRong.khungDong(new Integer(p.g));
+                if (k != null && k.d != -1 && k.a != null && k.a.getWidth() == im.getWidth() && k.a.getHeight() == im.getHeight()) {
+                    cx += (im.getWidth() / 2 - x - w / 2) * q / 256;
+                    cy += (im.getHeight() / 2 - y - h / 2) * q / 256;
+                    im = k.a;
+                    x = y = 0;
+                    w = im.getWidth();
+                    h = im.getHeight();
+                }
+            }
+            if (thuPhong(g)) {
+                g.setStrokeStyle(0x47000000 | (q & 0xFFFF));
+                g.drawRegion(im, x, y, w, h, 0, cx, cy, 3);
+                return true;
+            }
+            if (q > 512) {
+                q = 512;
+            }
+            Image n = javaPhong(im, new int[]{x, y, w, h}, q);
             if (n == null) {
                 return false;
             }

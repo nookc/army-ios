@@ -1711,6 +1711,7 @@ public final class DauTruong {
 
     // ================================================================ ve lop tren (sau ir.d, da dich camera)
     public static void veTren(Graphics g) {
+        MhTren.ve(g);                       // ban 76: goi o MOI ban do (sau khi ve nhan vat)
         if (!bat()) {
             return;
         }

@@ -280,6 +280,12 @@ public final class KeyTap {
         if (s == null) {
             return null;
         }
+        if (s.startsWith("Clan đang có ")) {                 // ban 76: shop item clan, mon clan con dang dung
+            int c = s.lastIndexOf(',');
+            java.util.Vector co = new java.util.Vector();
+            co.addElement("Clan đang có" + (c > 0 ? s.substring(c, s.endsWith(".") ? s.length() - 1 : s.length()) : ""));
+            return co;
+        }
         int a = s.startsWith("Đổi ") ? 4 : s.startsWith("Bạn có muốn đổi ") ? 16 : -1;
         if (a < 0) {
             return null;
@@ -305,6 +311,10 @@ public final class KeyTap {
                 break;
             }
             i = k + 3;
+        }
+        int cl = s.indexOf(" cho cả clan? ", b);             // ban 76: "... cho cả clan? Cả clan mặc được 30 ngày."
+        if (cl > 0) {
+            v.addElement(s.substring(cl + 14, s.endsWith(".") ? s.length() - 1 : s.length()));
         }
         int t = s.indexOf("đổi tối đa ", b);
         if (t > 0) {

@@ -14,6 +14,7 @@ public final class KhungDong {
     public static void dong() {
         try {
             if (!dp.k) {
+                RuongHoi.traThe();              // ban 76
                 bf.a().c(ID_DONG, 0, 0);
             }
         } catch (Throwable t) {

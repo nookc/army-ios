@@ -699,6 +699,7 @@ public final class HdUi {
 
     /** dp vua dat khung bang (je): ban HD can bang giua ca chieu cao man hinh (tab khong bi cat, chua cho nut X goc tren) */
     public static void bangY() {
+        RuongHoi.traThe();                          // ban 76: bang khac thi the ve nhu cu
         if (!hd()) {
             return;
         }
@@ -890,6 +891,9 @@ public final class HdUi {
             }
             boolean bao = n[i] != 0 && m[i] <= 5;       // the co tin moi: nhay vang
             kieu(g, 10, x + 3 + (i - dau) * buoc, y + 4, rt - 2, ct + 4, 5, bao ? MAU_THE_BAO : MAU_THE_PHU);
+            if (RuongHoi.tenThe != null && RuongHoi.tenThe.length == tong) {       // ban 76: cua so Ruong do, the khong chon cung co ten
+                main.a.L.a(g, RuongHoi.tenThe[i], x + 2 + (i - dau) * buoc + rt / 2, y + 2 + (ct - 2) / 2 - gy.ag / 2, 2);
+            }
         }
         kieu(g, 10, x + 3, y + ct, w - 6, h - ct - 3, 5, MAU_LONG);
         kieu(g, 10, x + 3, y + ct, w - 6, h - ct - 3, 5, MAU_LONG);

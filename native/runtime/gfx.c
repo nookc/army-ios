@@ -1734,7 +1734,7 @@ static const uint32_t *phong_get(struct O_javax_microedition_lcdui_Image *im, co
 
 /* ve vung (xs, ys, w, h) logic cua anh, phong q / 256, neo theo kich thuoc SAU phong. Tra 0 neu khong lam duoc (ve thuong) */
 static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im, int xs, int ys, int w, int h, int q, int xd,
-                    int yd, int anchor) {
+                    int yd, int anchor, uint32_t mau) {
     if (q <= 0 || w <= 0 || h <= 0 || !im->f_argb__5b) return 0;
     int s = im->f_hd_I > 1 ? im->f_hd_I : 1, k = o->k;
     if (xs < 0 || ys < 0 || (xs + w) * s > im->f_w_I || (ys + h) * s > im->f_h_I) return 0;
@@ -1784,7 +1784,8 @@ static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im
     tgt r = *o;
     r.k = 1;
     r.x0 = o->x0 * k; r.y0 = o->y0 * k; r.x1 = o->x1 * k; r.y1 = o->y1 * k;
-    blit(&r, p, dw, 0, 0, X0, Y0, dw, dh, 2);
+    if (mau) ve_mau(&r, p, dw, 1, 0, 0, dw, dh, X0, Y0, mau);      /* ban 76: 0x49 + 0x47 = vua nhuom vua phong (tia sang, quang sang cua Mo hop) */
+    else blit(&r, p, dw, 0, 0, X0, Y0, dw, dh, 2);
     return 1;
 }
 
@@ -1879,7 +1880,7 @@ void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj im
         }
         if (q) {
             G(self)->f_hdPhong_I = 0;
-            if (ok && tr == 0 && ve_phong(t, &o, im, xs, ys, w, h, q, xd, yd, anchor)) return;
+            if (ok && tr == 0 && ve_phong(t, &o, im, xs, ys, w, h, q, xd, yd, anchor, (uint32_t)G(self)->f_hdMau_I)) return;
             if (!ok) return;
         }
     }
