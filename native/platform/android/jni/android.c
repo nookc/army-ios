@@ -323,6 +323,7 @@ static pthread_mutex_t gl_mu = PTHREAD_MUTEX_INITIALIZER;
 static ANativeWindow *gl_win;
 static int gl_doi, gl_co_doi, gl_xin, gl_hong;
 static struct timespec gl_luc;
+static volatile long gl_nhip;                  /* giay cua nhip man gan nhat: app dang o nen thi khong co nhip */
 static EGLDisplay gl_d = EGL_NO_DISPLAY;
 static EGLContext gl_c = EGL_NO_CONTEXT;
 static EGLSurface gl_s = EGL_NO_SURFACE;
@@ -392,7 +393,13 @@ static int gl_mo_ngu_canh(void) {
     eglBindAPI(EGL_OPENGL_ES_API);
     EGLint ca[] = {EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, 0, EGL_NONE};
     EGLint n = 0;
-    if (!eglChooseConfig(gl_d, ca, &gl_cf, 1, &n) || n < 1) return 0;
+    EGLConfig ds[64];
+    if (!eglChooseConfig(gl_d, ca, ds, 64, &n) || n < 1) return 0;
+    gl_cf = ds[0];
+    for (int i = n - 1; i >= 0; i--) {       /* EGL xep loai 10 bit len dau: lay loai 8 bit dau tien */
+        EGLint r = 0;
+        if (eglGetConfigAttrib(gl_d, ds[i], EGL_RED_SIZE, &r) && r == 8) gl_cf = ds[i];
+    }
     EGLint xa[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
     gl_c = eglCreateContext(gl_d, gl_cf, EGL_NO_CONTEXT, xa);
     return gl_c != EGL_NO_CONTEXT;
@@ -426,7 +433,8 @@ int plat_gl_bat(int bat) {
     if (!co) {                               /* he thong khong tra mat ve (app dang o nen thi cu cho) */
         struct timespec n;
         clock_gettime(CLOCK_MONOTONIC, &n);
-        if (n.tv_sec - gl_luc.tv_sec > 60) return -1;
+        if (n.tv_sec - gl_nhip > 2) gl_luc = n;
+        else if (n.tv_sec - gl_luc.tv_sec > 60) return -1;
     }
     return co;
 }
@@ -722,6 +730,11 @@ JNIEXPORT jint JNICALL JNIFN(copyFrame)(JNIEnv *e, jclass cls, jobject bmp, jint
 JNIEXPORT void JNICALL JNIFN(vsync)(JNIEnv *e, jclass cls, jlong t) {
     (void)e;
     (void)cls;
+#ifdef J2N_GL
+    struct timespec n;
+    clock_gettime(CLOCK_MONOTONIC, &n);
+    gl_nhip = n.tv_sec;
+#endif
     j2n_vsync((int64_t)t);
 }
 

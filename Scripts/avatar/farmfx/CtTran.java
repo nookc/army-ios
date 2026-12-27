@@ -50,6 +50,9 @@ final class CtTran {
     boolean ban, ngam;
     /** app ban 75: nut Chay nhanh dang bat ; dang o tren khong (nhay, roi khoi mai) ; luc nhay, luc cham dat gan nhat */
     boolean nhanh, khong;
+    /** vua vao lai giua tran: cho anh chup dau tien moi biet minh dang dung tren noc hay duoi dat */
+    private boolean choY;
+    private long choYT;
     long nhayT = -99999, chamT = -99999;
     /** do cao cua chan so voi mat dung (may ve chon dang nhay) */
     float tren;
@@ -177,6 +180,8 @@ final class CtTran {
         } else {
             if ((co & 4) != 0 && t.tt != T_DU) {                    // vao lai giua tran: dang dung / dang guc o dau thi o do
                 duY = 0;
+                choY = true;
+                choYT = nay;
             } else {
                 t.tt = T_DU;
             }
@@ -463,6 +468,12 @@ final class CtTran {
                 }
                 v.anh(g, ax, ay, az, aw, b1 / 80f);
                 continue;
+            }
+            if (choY) {
+                choY = false;
+                if (!phang && ay > y + .3f) {
+                    y = ycs = ay;
+                }
             }
             if (tt == T_DU && v.tt == T_DU) {                 // minh dang du: may chu giu do cao
                 float h = ay - map.cao(ax, az);
@@ -1168,7 +1179,8 @@ final class CtTran {
         yaw = CtNv.goc(yaw + CtNv.goc(yawD - yaw) * k);
         yawD = CtNv.goc(yawD);
         pitch += (pitchD - pitch) * k;
-        if (conSong()) {
+        choY &= nay - choYT < 2500;
+        if (conSong() && !choY) {
             if (dt > .055f) {                                       // may cham (duoi 18 khung / giay): chia 2 buoc, khong lot qua tuong mong
                 di(nay, dt / 2);
                 di(nay, dt / 2);
@@ -1207,7 +1219,7 @@ final class CtTran {
         timDoi();
         if (nay - guiT >= 95 || nay < guiT) {
             guiT = nay;
-            if (conSong()) {
+            if (conSong() && !choY) {
                 guiCho();
             }
         }
@@ -1269,7 +1281,7 @@ final class CtTran {
             m = 1;
         }
         float day_ = map.dat(x, z);
-        boolean boi = !du && map.cao(x, z) < -.80f, guc = t.tt == T_GUC;
+        boolean boi = !du && map.san(x, z, y) < -.80f, guc = t.tt == T_GUC;
         boolean thu = ngam || ban || nay - banT[sung] < 500 && nay >= banT[sung];           // dang ngam, ban: mat huong ve dich, di cham lai
         float toc = guc ? 1.25f : dangCuu() ? 0 : du ? 8 : boi ? 3 : ngam ? 3.2f : phang ? m > .93f && !thu ? 6.8f : 5.3f : thu ? 5.3f : nhanh && m > .5f ? TOC_NHANH / m : m > .93f ? 6 : 5.3f;
         if (b < -.3f && !phang && thu) {
@@ -1295,7 +1307,7 @@ final class CtTran {
             float d2 = (float) Math.sqrt((nx - x) * (nx - x) + (nz - z) * (nz - z));
             if (d2 > .0005f && !boi) {                              // suon qua doc: truot ngang theo suon, khong leo thang len
                 float gx = (map.dat(x + .6f, z) - map.dat(x - .6f, z)) / 1.2f, gz = (map.dat(x, z + .6f) - map.dat(x, z - .6f)) / 1.2f, g2 = (float) Math.sqrt(gx * gx + gz * gz);
-                if (g2 > 1.15f && day_ > 0) {
+                if (g2 > ((x - 470) * (x - 470) + (z - 150) * (z - 150) < 1156 ? 3f : 1.15f) && day_ > 0) {      // long mieng nui lua doc kin bon phia: cho leo ra
                     float len = (vx * gx + vz * gz) / g2;
                     if (len > 0) {
                         nx -= gx / g2 * len * dt;
@@ -1334,8 +1346,8 @@ final class CtTran {
             }
         } else if (khong || vy > 0 || y > g + .4f) {
             khong = true;
+            y = Math.max(y + vy * dt - 9 * dt * dt, Math.max(map.san(x, z, y), -.95f));       // nhay cao nhu nhau o moi so khung / giay ; len doc chan khong chui xuong dat
             vy -= 18 * dt;
-            y += vy * dt;
             if (y <= g && vy <= 0) {                                 // cham dat
                 if (vy < -4) {
                     CtAm.keu(CtAm.CHAM, vy < -9 ? 60 : 30);
@@ -1361,7 +1373,7 @@ final class CtTran {
 
     /** nut Nhay: bat len ~1,3 m, qua duoc hang rao, bao cat, leo duoc len thung, phuy, noc container */
     synchronized void nhayLen(long nay) {
-        if (phang || !conSong() || t.tt == T_DU || t.tt == T_GUC || khong || dangCuu() || nay >= lanT && nay - lanT < 480 || nay >= chamT && nay - chamT < 90 || map.cao(x, z) < -.80f) {
+        if (phang || !conSong() || t.tt == T_DU || t.tt == T_GUC || khong || dangCuu() || nay >= lanT && nay - lanT < 480 || nay >= chamT && nay - chamT < 90 || map.san(x, z, y) < -.80f) {
             return;
         }
         vy = NHAY;
@@ -1452,7 +1464,7 @@ final class CtTran {
             q = Math.max(.35f, Math.min(l, map.tia(px, py, pz, dx, dy, dz, l + .45f) - .45f));
         }
         map.boCay = false;
-        if (!du && q < 1.05f && wn < .1f && !map.day(px + dx * .55f, py, pz + dz * .55f, .3f) && !map.day(px + dx * 1.05f, py, pz + dz * 1.05f, .3f)) {
+        if (!du && q < 1.05f && wn < .1f && !map.day(px + dx * .55f, py - .7f, pz + dz * .55f, .3f) && !map.day(px + dx * 1.05f, py - .7f, pz + dz * 1.05f, .3f)) {
             q = 1.05f;                                              // sau lung chi la suon dat (khong phai tuong, da): giu khoang cach nay, may nhin nhich len khoi mat dat, nguoi minh van hien
         }
         lui = q < lui ? q : gan(lui, q, dt * 5);

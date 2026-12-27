@@ -131,6 +131,8 @@ if [ -d "$HDAPP" ]; then
     GP=$!
     for i in $(seq 1 420); do
       sleep 1
+      # chup dung luc mat ve GL dang tren man (xong roi thi mat ve da dong)
+      [ -f "$OUT/g3_dang_ve.png" ] || ! grep -q "canh 2" "$D3/g3_xong.txt" 2>/dev/null || xcrun simctl io "$DEV" screenshot "$OUT/g3_dang_ve.png"
       grep -q "\[g3tt\] xong\|HONG" "$D3/g3_xong.txt" 2>/dev/null && break
     done
     sleep 2

@@ -158,6 +158,7 @@ final class CtSanh {
         r[1] = y;
         r[2] = w;
         r[3] = h;
+        bam = CtGame.inst != null && CtGame.inst.bam(r);
         CtHinh.mo(g, x, y, w, h, on ? 0xD0453216 : bam ? 0xC0404C54 : 0x90101820);
         g.setColor(on ? 0xFFB23E : 0x5A6872);
         g.drawRect(x, y, w - 1, h - 1);
@@ -170,9 +171,9 @@ final class CtSanh {
         if (X[0] > -9000 && toi != null) {
             int y = Math.min(b.h - 20, Y[0] + 5);
             if (hai) {
-                ten(g, b, toi.ten, X[0], y, !o.coDoi ? 0 : o.laChu ? 1 : o.toiSan ? 1 : 2, o.coDoi && !o.laChu ? 1 : 0);
+                ten(g, b, toi.ten, X[0], b.hep && o.coDoi ? y - 19 : y, !o.coDoi ? 0 : o.laChu ? 1 : o.toiSan ? 1 : 2, o.coDoi && !o.laChu ? 1 : 0);
             }
-            CtHud.bong(g, toi, X[0], Y[0] - o.caoNguoi(), b, nay);
+            CtHud.bong(g, toi, X[0], Y[0] - o.caoNguoi() - (o.coDoi && ban != null && ban.noi != null && nay - ban.noiT < 5200 ? 30 : 0), b, nay);
         }
         if (!hai || X[1] < -9000) {
             return;
@@ -186,17 +187,17 @@ final class CtSanh {
             return;
         }
         int c = b.nho || b.hep || b.h < 230 ? 40 : 64, yy = Y[1] - o.caoNguoi() * 55 / 100;
-        CtHinh.giua(g, c == 40 ? "them_n" : "them", o.bam(o.r3) ? 1 : 0, c, X[1], yy);
         o.r3[0] = X[1] - c / 2 - 4;
         o.r3[1] = yy - c / 2 - 4;
         o.r3[2] = o.r3[3] = c + 8;
+        CtHinh.giua(g, c == 40 ? "them_n" : "them", o.bam(o.r3) ? 1 : 0, c, X[1], yy);
         CtHinh.chu(g, "Mời bạn", X[1], yy + c / 2 + 3, 2, 0);
     }
 
     /** ten duoi chan + dau tich xanh (tt 1) / cham cam (2) / khong (0) */
     private static void ten(Graphics g, CtBo b, String s, int x, int y, int tt, int id) {
         s = CtHinh.gon(s, 0, 92);
-        int w = CtHinh.rong(s, 0) + (tt == 0 ? 14 : 30), x0 = x - w / 2, l = CtLoa.dangNoi(id) ? 14 : 0;
+        int w = CtHinh.rong(s, 0) + (tt == 0 ? 14 : 30), l = CtLoa.dangNoi(id) ? 14 : 0, x0 = Math.max(b.leT + 2 + l, x - w / 2);
         CtHinh.mo(g, x0 - l, y, w + l, 18, 0x98101820);
         if (l > 0) {
             CtLoa.veBieuTuong(g, id, x0 - l + 4, y + 3);

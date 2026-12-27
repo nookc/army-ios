@@ -35,7 +35,9 @@ public final class CtGame extends Canvas implements Runnable {
     /** app man DOC (ban 75): 0 chua xin xoay ngang, 1 dang cho man xoay, 2 xong ; da xin xoay thi luc dong phai tra ve man doc */
     private int manXoay;
     private boolean daXoay;
-    private long xoayT;
+    private long xoayT, leLuc;
+    /** bang ket qua vua hien: chua nhan bam trong ngan nay ms (tay dang bam ban, dang day can) */
+    private static final int KQ_CHO = 2100;
     private boolean nap, loiNap, daVeTai, dongRoi;
     private long khungT, taiT, hienT;
     // ---- sanh
@@ -228,8 +230,11 @@ public final class CtGame extends Canvas implements Runnable {
         if (manXoay == 1 && (w > h || nay - xoayT > 2500)) {
             manXoay = 2;
         }
-        if (daXoay && nay - xoayT < 6000 && docLe()) {              // le tai tho cua man ngang co the toi sau co man vai khung
-            b = new CtBo(w, h, leT, leP, leD, hasPointerEvents());
+        if (nay - leLuc > 400) {                                    // le tai tho: toi sau co man vai khung, va doi ben khi lat nguoc may
+            leLuc = nay;
+            if (docLe()) {
+                b = new CtBo(w, h, leT, leP, leD, hasPointerEvents());
+            }
         }
         return manXoay == 1;
     }
@@ -570,6 +575,19 @@ public final class CtGame extends Canvas implements Runnable {
             Display.getDisplay(main.GameMidlet.h).callSerially(new CtDon(ve3));
         } catch (Throwable e) {
         }
+        for (int i = 0; daXoay && i < 60 && inst == null; i++) {    // man game nap khu o phia sau luc may dang xoay ngang thi giu nham co man ngang: man ve doc roi thi do lai
+            try {
+                Thread.sleep(100);
+                if (main.a.a.getHeight() > main.a.a.getWidth()) {
+                    if (main.a.m > main.a.n) {
+                        Display.getDisplay(main.GameMidlet.h).callSerially(new CtDon());
+                    }
+                    break;
+                }
+            } catch (Throwable e) {
+                break;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ ve
@@ -721,7 +739,7 @@ public final class CtGame extends Canvas implements Runnable {
     /** thanh go chu + gui cau vua go ; loa mic ve sau cung */
     private void goChu(Graphics g, long nay) {
         CtTran t = tran;
-        if (CtLoa.rong(b.mcC) > 0 && !hangMo && !banMo && !banDoTo && (t != null ? t.kq == null || t.doi2 && !b.doc : coDoi)) {      // bang ket qua cua tran doi: van noi chuyen duoc
+        if (CtLoa.rong(b.mcC) > 0 && !hangMo && !banMo && !banDoTo && (t != null ? t.kq == null || t.doi2 && !b.doc && !b.bang : coDoi)) {      // bang ket qua cua tran doi: van noi chuyen duoc
             int s = t == null ? 0 : t.cho ? 1 : 2;
             // ten nguoi dang noi: may tinh bang ngang thi nam duoi cau nhan (ngay duoi nut loa) ; man doc di doi thi luon nam duoi o dong doi, ke ca khi dong doi la nguoi ao
             int ty = s != 2 ? 0 : b.bang ? CtHud.nhanD : b.doc && t.doi2 ? b.dgY + 28 : 0;
@@ -841,7 +859,7 @@ public final class CtGame extends Canvas implements Runnable {
 
     /** loi moi dang hien (o sanh, khong trong luc go chu): nam tren cung, nuot moi cham, moi phim */
     boolean coMoi() {
-        return moiUid >= 0 && tran == null && !go.mo;
+        return moiUid >= 0 && tran == null && !go.mo && san();
     }
 
     /** loi moi vua hien len: cham, phim dang bam do dang khong duoc tinh la tra loi */
@@ -915,6 +933,10 @@ public final class CtGame extends Canvas implements Runnable {
                 vai[k] = V_CUON;
                 keoDai = 0;
             }
+            return;
+        }
+        if (t.kq != null && nay - t.kqT < KQ_CHO) {                 // tay dang bam do dang luc bang ket qua hien ra: khong tinh
+            vai[k] = V_KHONG;
             return;
         }
         if (hoiThoat || t.kq != null || banDoTo || nutNho(x, y) != 0 || !t.cho && VeBan.trong(x, y, c.dX, c.dY, c.dC, c.dC)) {
@@ -1449,7 +1471,7 @@ public final class CtGame extends Canvas implements Runnable {
             return;
         }
         if (t.kq != null) {
-            if (!on || nay - t.kqT < 1700) {
+            if (!on || nay - t.kqT < KQ_CHO) {
                 return;
             }
             int di = n == -4 || n == '6' ? 1 : n == -3 || n == '4' ? -1 : 0;

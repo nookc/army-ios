@@ -555,6 +555,9 @@ final class CtLoa implements Runnable {
         if (tX < 0 && !len && H > W) {                          // man doc: ngay duoi hai nut la thanh "Dang cho" (khu cho), o cua dong doi (trong tran)
             y += noiO == 1 ? 28 : noiO == 2 && coDoi ? 31 : 0;
         }
+        if (tX < 0 && !len && W > H && o != null && o.tran != null && !o.tran.cho && CtHud.bossGan(o.tran, now) != null) {
+            y += 28;                                            // man ngang: ten + thanh mau boss nam ngay duoi hai nut
+        }
         int gX = tX >= 0 ? tX : nX;
         dongN = 0;
         dongW = mo ? Math.max(128, CtHinh.rong(HUONG_DAN, 1) + 14) : 128;
@@ -687,6 +690,7 @@ final class CtLoa implements Runnable {
         }
         boolean xong = giuXong;
         int k = trung(px, py);
+        k = k == giu ? k : 0;                                   // nhan nut nay truot sang nut kia: khong tinh
         giu = 0;
         giuXong = false;
         if (xong) {                                             // vua giu nut loa mo danh sach: nha tay khong doi che do

@@ -22,7 +22,8 @@ final class CtTai {
     private float toc;                                              // byte / giay
     /** goi vua nhan (luong mang) cho luong ve ghi vao may */
     private final Vector ve = new Vector();
-    private int phan, loi;
+    private int phan, loi, treo;
+    private long coT;                                               // luc nhan khoi gan nhat
     private boolean goiCu;
     /** chu bao loi (het cho trong) */
     String bao;
@@ -141,6 +142,10 @@ final class CtTai {
             buoc = NAP;
             return;
         }
+        if (t[4] <= 0) {                                            // may chu dang tat phan tai ban do
+            buoc = CU;
+            return;
+        }
         if (a[2] < 0) {
             het(nay);
             return;
@@ -158,7 +163,8 @@ final class CtTai {
         phan = conThieu;
         canKe = 0;
         buoc = TAI;
-        dauT = tocT = nay;
+        dauT = tocT = coT = nay;
+        dangXin = 0;
     }
 
     /** het cho trong: bao roi choi kieu cu */
@@ -177,11 +183,14 @@ final class CtTai {
         a[3] = co;
         int r = lenh(g, a);
         nhan += n;
+        coT = nay;
+        treo = 0;
         if (xinT[i] > 0) {
             dangXin--;
         }
         if (r < 0) {
             xinT[i] = 0;
+            canKe = 0;                                              // xin lai khoi nay
             if (r == -1) {
                 het(nay);
             } else if (++loi > 40) {
@@ -203,6 +212,16 @@ final class CtTai {
 
     /** xin them khoi: so khoi dang xin vua bang ~1 giay duong truyen, khoi lam nghen cac tin khac cua game */
     private void xin(long nay) {
+        if (nay - coT > 40000) {                                    // 40 giay khong ve khoi nao: hoi lai tu dau (giu phan da tai), 2 lan van khong co thi ve kieu cu
+            if (++treo > 2) {
+                buoc = CU;
+            } else {
+                buoc = HOI;
+                hoiT = -99999;
+                vaoT = nay;
+            }
+            return;
+        }
         if (nay - tocT >= 500) {
             float v = (nhan - nhanTruoc) * 1000f / (nay - tocT);
             toc = toc == 0 ? v : toc * .6f + v * .4f;

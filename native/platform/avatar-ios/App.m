@@ -561,17 +561,20 @@ static void ios_kb_hook(int show, int area);
     if (bat && !_gl) {
         _gl = [[GlView alloc] initWithFrame:_screen.bounds];
         [_screen addSubview:_gl];
+        _screen.layer.contents = nil;            /* luc dong canh 3D khong loe lai hinh nap cu nam duoi */
         [_gl setNeedsLayout];
     } else if (!bat && _gl) {
         [_gl removeFromSuperview];
         _gl = nil;
+        gl_dat_lop(nil);
     }
 }
 #endif
 
 - (KeyView *)keyView { return _keys; }
 - (BOOL)prefersStatusBarHidden { return YES; }
-- (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
+/* man ngang: de vach Home hien mo. Cho an han thi iOS bo luon viec "vuot 2 lan moi thoat" o duoi: day can chay sat mep duoi la vang khoi tran */
+- (BOOL)prefersHomeIndicatorAutoHidden { return !(gBanNgang || gXoay); }
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
     return gBanNgang || gXoay ? UIInterfaceOrientationMaskLandscape : UIInterfaceOrientationMaskPortrait;
 }
@@ -742,6 +745,7 @@ static void co_ngang(int pw, int ph, int *rong, int *cao) {
 /* xin he thong xoay man theo gXoay (goi o luong giao dien) */
 - (void)xoay {
     [_keys resignFirstResponder];
+    [self setNeedsUpdateOfHomeIndicatorAutoHidden];
     BOOL ngang = gXoay != 0;
 #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 160000
     if (@available(iOS 16.0, *)) {
@@ -1805,6 +1809,13 @@ static void autotest(void) {
 #ifdef J2N_GL
 - (void)applicationDidEnterBackground:(UIApplication *)app { gl_ra_nen(1); }
 - (void)applicationWillEnterForeground:(UIApplication *)app { gl_ra_nen(0); }
+/* quay lai app ma man con dung khac chieu dang can (iPhone tu choi xoay luc app dang o nen): xin lai */
+- (void)applicationDidBecomeActive:(UIApplication *)app {
+    GameVC *vc = gVC;
+    if (!vc || !gStarted || gBanNgang) return;
+    CGSize s = vc.view.bounds.size;
+    if ((gXoay != 0) != (s.width > s.height)) [vc xoay];
+}
 #endif
 @end
 

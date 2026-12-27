@@ -389,7 +389,7 @@ final class CtHud {
             s2 = CtHinh.gon(s.substring(c).trim(), 1, m);
             s = CtHinh.gon(s.substring(0, c).trim(), 1, m);
         }
-        int w = Math.max(CtHinh.rong(s, 1), CtHinh.rong(s2, 1)) + 12, h = s2 == null ? 15 : 27, x0 = Math.max(b.vx + 3, Math.min(b.vx + b.vw - w - 3, x - w / 2)), y0 = Math.max(b.vy + 3, y - h - 3);
+        int w = Math.max(CtHinh.rong(s, 1), CtHinh.rong(s2, 1)) + 12, h = s2 == null ? 15 : 27, x0 = Math.max(b.vx + Math.max(3, b.leT), Math.min(b.vx + b.vw - w - Math.max(3, b.leP), x - w / 2)), y0 = Math.max(b.vy + 3, y - h - 3);
         CtHinh.mo(g, x0, y0, w, h, 0xC8101820);
         g.setColor(0x7F8C94);
         g.fillRect(x - 2, y0 + h, 4, 2);
@@ -483,7 +483,7 @@ final class CtHud {
     private static void dongTren(Graphics g, CtTran t, CtBo b, long nay) {
         int s = t.conGiay(nay);
         String a = t.doi2 ? "Còn " + t.conDoi + " đội" : "Còn " + t.con, c = t.pha >= 5 ? "Vòng cuối" : t.thu ? "Bo thu " + gio(s) : "Bo sau " + gio(s), e = "Hạ " + t.ha;
-        if (b.doc && b.nho) {                                        // man be: chi con ten + gio
+        if (b.doc && b.nho || b.hep && b.w < 350) {                  // man be, may gap: chi con ten + gio
             c = t.pha >= 5 ? "Vòng cuối" : (t.thu ? "Thu " : "Bo ") + gio(s);
             e = "";
         }
@@ -525,7 +525,7 @@ final class CtHud {
             if (t.dP[i] == null || nay - t.dL[i] > 5200) {
                 break;
             }
-            int f = (t.dK[i] & 3) != 0 ? 2 : 1, m = (Math.min(b.w - 30, 260) - 44) / 2;
+            int f = (t.dK[i] & 3) != 0 ? 2 : 1, m = (Math.min(b.w - 30, y >= 62 && !b.doc && !b.hep ? 200 : 260) - 44) / 2;
             String p = CtHinh.gon(t.dP[i], f, m), q = CtHinh.gon(t.dT[i], f, m), s;
             if ((t.dK[i] & 16) != 0) {
                 s = q.length() == 0 ? p + " bị gục" : q + " làm gục " + p;
@@ -648,7 +648,7 @@ final class CtHud {
     }
 
     /** boss dang ngam / vua ngam / o gan: hien thanh mau lon */
-    private static CtNv bossGan(CtTran t, long nay) {
+    static CtNv bossGan(CtTran t, long nay) {
         CtNv v = t.muc != null && t.muc.boss ? t.muc : t.mucGan != null && t.mucGan.boss && nay - t.mucGanT < 6000 ? t.mucGan : null;
         if (v == null) {
             float gan = 34 * 34;
@@ -725,6 +725,9 @@ final class CtHud {
 
     private static void chet(Graphics g, CtGame o, CtTran t, CtBo b, long nay) {
         long d = nay - t.chetT;
+        if (d <= 2600) {
+            o.r1[2] = 0;                                             // o cua man truoc (nut Tim tran, hop Roi tran) con nam trong r1
+        }
         if (d < 500) {
             return;
         }
@@ -784,6 +787,7 @@ final class CtHud {
         r[1] = y;
         r[2] = w;
         r[3] = h;
+        bam = CtGame.inst != null && CtGame.inst.bam(r);             // r3..r7 bi xoa dau khung: chi xet duoc sau khi ghi o
         CtHinh.mo(g, x, y, w, h, bam ? 0xF0FFD07A : chinh ? 0xF0E8962A : 0xB02A3640);
         g.setColor(chinh ? 0xFFD890 : 0x7F8C94);
         g.drawRect(x, y, w - 1, h - 1);

@@ -46,7 +46,8 @@ void gfx_init(int w, int h) {
 void gfx_doi_co(int w, int h) {
     static size_t cho;
     if (w < 16 || h < 16 || w > 4096 || h > 4096) return;
-    size_t n = (size_t)w * (size_t)h;
+    /* luong khac co the doc duoc rong moi voi cao cu: cho du cho ca hai kieu */
+    size_t n = (size_t)(w > gfx_w ? w : gfx_w) * (size_t)(h > gfx_h ? h : gfx_h);
     if (!cho) cho = (size_t)gfx_w * (size_t)gfx_h;
     if (n > cho) {
         uint32_t *m = (uint32_t *)malloc(n * 4);

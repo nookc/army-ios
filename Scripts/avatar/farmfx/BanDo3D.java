@@ -11,11 +11,11 @@ public final class BanDo3D {
     static final int N = 257, O = 40;
     /** cac hinh can cua tung loai vat (thu tu ten_vat.py): moi hinh 6 so: 0 tron / 1 hop, ox, oz, hx (ban kinh), hz, cao */
     private static final float[][] CAN = {
-        {0, 0, 0, .32f, 0, 6}, {0, 0, 0, .30f, 0, 5.5f}, {0, 0, 0, .55f, 0, 10}, {0, 0, 0, .30f, 0, 8}, {0, 0, 0, .24f, 0, 7}, {0, 0, 0, .30f, 0, 3.4f}, {}, {0, 0, 0, .62f, 0, .7f}, {0, 0, 0, 1.75f, 0, 2.0f}, {0, 0, 0, 4.1f, 0, 5.2f},
-        {1, 0, 0, 3.75f, 4.55f, 5}, {1, 0, 0, 4.3f, 4.0f, 7.2f}, {1, 0, 0, 2.05f, 2.35f, 3}, {1, -8, 0, .2f, 12, 5.4f, 1, 8, 0, .2f, 12, 5.4f, 1, -5.6f, 12, 2.4f, .2f, 5.4f, 1, 5.6f, 12, 2.4f, .2f, 5.4f, 1, -5.6f, -12, 2.4f, .2f, 5.4f, 1, 5.6f, -12, 2.4f, .2f, 5.4f, 1, -5.6f, -6.2f, .8f, 1.6f, 1.6f, 1, -5.6f, -6.2f, .75f, .75f, 3.1f, 1, 5.2f, 7, .9f, 1.7f, 1.6f},
+        {0, 0, 0, .32f, 0, 6}, {0, 0, 0, .30f, 0, 5.5f}, {0, 0, 0, .55f, 0, 10}, {0, 0, 0, .30f, 0, 8}, {0, 0, 0, .24f, 0, 7}, {0, 0, 0, .30f, 0, 3.4f}, {}, {0, 0, 0, .62f, 0, .7f}, {0, 0, 0, 1.75f, 0, 2.0f}, {0, -.39f, -.13f, 3.3f, 0, 5.2f, 0, 2.86f, -.21f, 1.73f, 0, 5.2f},
+        {1, 0, 0, 3.75f, 4.55f, 5}, {1, 0, 0, 4.3f, 4.0f, 7.2f}, {1, 0, 0, 2.05f, 2.35f, 3}, {1, -8, 0, .2f, 12, 5.4f, 1, 8, 0, .2f, 12, 5.4f, 1, -5.6f, 12, 2.4f, .2f, 5.4f, 1, 5.6f, 12, 2.4f, .2f, 5.4f, 1, -5.6f, -12, 2.4f, .2f, 5.4f, 1, 5.6f, -12, 2.4f, .2f, 5.4f, 1, -5.6f, -6.2f, .8f, 1.6f, 1.6f, 1, -5.6f, -6.2f, .75f, .75f, 3.1f, 1, 5.2f, 7, .9f, 1.7f, 1.6f, 1, 4, 7, .75f, .75f, 1.6f},
         {0, -1.25f, -1.25f, .16f, 0, 7, 0, 1.25f, -1.25f, .16f, 0, 7, 0, -1.25f, 1.25f, .16f, 0, 7, 0, 1.25f, 1.25f, .16f, 0, 7}, {1, 0, 0, 3.1f, 1.28f, 2.65f}, {1, 0, 0, .63f, .63f, 1.24f}, {0, 0, 0, .33f, 0, .92f}, {1, 0, 0, 1.55f, .30f, .92f}, {1, 0, 0, 1.55f, .12f, 1.1f}, {1, 0, 0, 2.05f, .26f, 1.95f},
         {1, 0, 0, 1.15f, 3.1f, 2.4f}, {0, 0, 0, .72f, 0, 3.6f}, {1, -2.2f, 0, .78f, .78f, 5, 1, 2.2f, 0, .78f, .78f, 5}, {1, 0, 0, 17, 17, 1.75f, 1, 0, 0, 15.2f, 15.2f, 3.5f, 1, 0, 0, 13.5f, 13.5f, 5.25f, 1, 0, 0, 11.8f, 11.8f, 7, 1, 0, 0, 10, 10, 8.75f, 1, 0, 0, 8.3f, 8.3f, 10.5f, 1, 0, 0, 6.6f, 6.6f, 12.2f, 1, 0, 0, 4.8f, 4.8f, 14, 1, 0, 0, 3.1f, 3.1f, 15.7f},
-        {1, 0, 0, .46f, .14f, 1.2f}, {1, -4.3f, 0, .32f, 8.5f, 4.4f, 1, 4.3f, 0, .32f, 8.5f, 3.6f, 1, -2.95f, -8.2f, 1.65f, .35f, 5.6f, 1, 2.95f, -8.2f, 1.65f, .35f, 5.6f, 1, 0, 8.2f, 4.6f, .35f, 3}, {}, {1, 0, 0, 1.0f, 3.0f, 1.0f}, {1, 0, 0, 1.5f, 1.8f, 1.8f}, {0, 0, 0, 1.2f, 0, 2.4f}, {0, 0, 0, .6f, 0, 2}, {0, 0, 0, .10f, 0, 4.5f}, {}};
+        {1, 0, 0, .46f, .14f, 1.2f}, {1, -4.3f, -6, .32f, 2.5f, 5.7f, 1, -4.3f, -1.5f, .32f, 2, 5, 1, -4.3f, 2.5f, .32f, 2, 3.1f, 1, -4.3f, 6.5f, .32f, 2, 1.7f, 1, 4.3f, -6.5f, .32f, 2, 5.6f, 1, 4.3f, -2.75f, .32f, 1.75f, 4.3f, 1, 4.3f, 1, .32f, 2, 2.1f, 1, 4.3f, 5.75f, .32f, 2.75f, 3.7f, 1, -2.95f, -8.2f, 1.65f, .35f, 5.6f, 1, 2.95f, -8.2f, 1.65f, .35f, 5.6f, 1, 0, 8.2f, 4.6f, .35f, 3}, {}, {1, 0, 0, 1.0f, 3.0f, 1.0f}, {1, 0, 0, 1.5f, 1.8f, 1.8f}, {0, 0, 0, 1.2f, 0, 2.4f}, {0, 0, 0, .6f, 0, 2}, {0, 0, 0, .10f, 0, 4.5f}, {}};
     static final int CAU = 27;
     public boolean ok;
     /** true = tia() bo qua than cay (may nhin: than cay chan giua da khong ve) */
@@ -132,8 +132,9 @@ public final class BanDo3D {
                         int v = ov[k];
                         if (loai[v] == CAU) {
                             float dx = x - vx[v], dz = z - vz[v], u = dx * co[v] - dz * si[v], w = dx * si[v] + dz * co[v];
-                            if (u > -2.1f && u < 2.1f && w > -9.4f && w < 9.4f) {
-                                return y > 1.18f ? y : 1.18f;
+                            if (u > -2.1f && u < 2.1f && w > -13.4f && w < 13.4f) {      // mat cau, hai dau co van doc xuong bo
+                                float a = w < 0 ? -w : w, c = a < 9.2f ? 1.18f : 1.18f - (a - 9.2f) * .42f;
+                                return y > c ? y : c;
                             }
                         }
                     }
@@ -143,13 +144,23 @@ public final class BanDo3D {
         return y;
     }
 
+    /** nhu cao(), nhung nguoi dang boi duoi gam cau (chan o do cao y) thi tinh mat dat o duoi, khong nhac len mat cau */
+    public float san(float x, float z, float y) {
+        float c = cao(x, z);
+        if (c > y + .95f) {
+            float d = dat(x, z);
+            return d < c - 1.6f ? d : c;
+        }
+        return c;
+    }
+
     /** vat co noc phang: nhay len, dung len duoc (da nho, container, thung go, phuy, bao cat, bac kim tu thap) */
     private static final long NOC = 1L << 7 | 1L << 15 | 1L << 16 | 1L << 17 | 1L << 18 | 1L << 24;
 
     /** mat dung duoc duoi chan nguoi dang o do cao y: mat dat, mat cau, hoac noc vat phang khong cao hon chan qua .55 m */
     public float mat(float x, float z, float y) {
-        float g = cao(x, z);
-        int i0 = (int) ((x - 18) / 16), i1 = (int) ((x + 18) / 16), j0 = (int) ((z - 18) / 16), j1 = (int) ((z + 18) / 16);
+        float g = san(x, z, y);
+        int i0 = (int) ((x - 21) / 16), i1 = (int) ((x + 21) / 16), j0 = (int) ((z - 21) / 16), j1 = (int) ((z + 21) / 16);
         for (int j = j0 < 0 ? 0 : j0; j <= j1 && j < O; j++) {
             for (int i = i0 < 0 ? 0 : i0; i <= i1 && i < O; i++) {
                 for (int k = o0[j * O + i]; k < o0[j * O + i + 1]; k++) {
@@ -183,7 +194,7 @@ public final class BanDo3D {
     public boolean day(float x, float y, float z, float r) {
         boolean co_ = false;
         for (int lap = 0; lap < 2; lap++) {
-            int i0 = (int) ((x - 14) / 16), i1 = (int) ((x + 14) / 16), j0 = (int) ((z - 14) / 16), j1 = (int) ((z + 14) / 16);
+            int i0 = (int) ((x - 21) / 16), i1 = (int) ((x + 21) / 16), j0 = (int) ((z - 21) / 16), j1 = (int) ((z + 21) / 16);
             for (int j = j0 < 0 ? 0 : j0; j <= j1 && j < O; j++) {
                 for (int i = i0 < 0 ? 0 : i0; i <= i1 && i < O; i++) {
                     for (int k = o0[j * O + i]; k < o0[j * O + i + 1]; k++) {
@@ -338,6 +349,11 @@ public final class BanDo3D {
                     continue;
                 }
                 t = a;
+                float noc = nen + c[q + 5] * s, n = dy < 0 ? (noc - y) / dy : -1;
+                if (n >= 0 && n >= a && n <= b) {                   // tu tren cao ban xuong trung mat noc (ke ca noc dang dung)
+                    m = n < m ? n : m;
+                    continue;
+                }
             }
             if (t < 0 || t >= m) {
                 continue;
