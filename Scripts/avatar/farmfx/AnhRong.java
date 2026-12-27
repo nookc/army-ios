@@ -10,7 +10,7 @@ import java.util.Hashtable;
  * va chen AnhRong.tin vao dau TuDong.tin.
  */
 public final class AnhRong {
-    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93, S_THU = 94, S_KHUNG = 95, S_DONG_DI = 96, S_XE = 97, S_PET = 98, S_DONG_DUNG = 99;     // ban 66: S_THU = thu bay muot (ThuBay) ; ban 69: S_DONG_DI = khung dong luc DANG DI, S_XE = sieu xe trong Dua Xe (DxKieu), S_PET = pet tien hoa (PetFx)
+    static final int S_BANG = 90, C_ANH = 91, S_ANH = 92, S_DONG = 93, S_THU = 94, S_KHUNG = 95, S_DONG_DI = 96, S_XE = 97, S_PET = 98, S_DONG_DUNG = 99, S_DI = 116;     // ban 66: S_THU = thu bay muot (ThuBay) ; ban 69: S_DONG_DI = khung dong luc DANG DI, S_XE = sieu xe trong Dua Xe (DxKieu), S_PET = pet tien hoa (PetFx)
     private static final Hashtable bang = new Hashtable();      // Integer ma mon -> int[15]
     private static final Hashtable anh = new Hashtable();       // Integer ma hinh -> f
     /**
@@ -40,6 +40,12 @@ public final class AnhRong {
             if (coDong || coBang) {                    // dongDung chi co khi da co bang
                 Integer k = new Integer(p.g);          // 1 lan tao khoa cho ca 2 bang (ham nay chay moi lan ve 1 mon do)
                 if (coDong) {
+                    if (g != null) {                   // ban 77: pet dang di -> vong chay theo quang duong
+                        f a = ThuDi.hinh(k, g);
+                        if (a != null) {
+                            return a;
+                        }
+                    }
                     f a = khungDong(k);
                     if (a != null) {
                         return a;
@@ -167,6 +173,18 @@ public final class AnhRong {
             }
         }
         return khungDong(k, dong, dongDu);
+    }
+
+    /** ban 77: khung vong "luc di" cua pet ; pha = phan nghin vong (theo quang duong), -1 = theo thoi gian ; null = khong co / chua tai du */
+    static f khungDi(Integer k, int pha) {
+        f a = khungDong(k, dongDi, dongDiDu);
+        if (a == null || pha < 0) {
+            return a;
+        }
+        int[] d = (int[]) dongDi.get(k);
+        int n = d.length - 1;
+        f b = anhMa(d[1 + pha * n / 1000 % n]);
+        return co(b) ? b : a;
     }
 
     private static f khungDong(Integer k, Hashtable dong, Hashtable dongDu) {
@@ -503,6 +521,10 @@ public final class AnhRong {
         }
         if (sub == S_KHUNG) {
             NoiKhung.tin(d);                    // ban 66: may chu dat che do khung xen giua (muot)
+            return true;
+        }
+        if (sub == S_DI) {
+            ThuDi.tin(d);                       // ban 77: pet di theo chu
             return true;
         }
         if (sub == S_XE) {

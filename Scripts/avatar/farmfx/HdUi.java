@@ -2107,6 +2107,12 @@ public final class HdUi {
      * do (vePhan) - ten / bong thoai khong do bong; cac vat dong khac bao duong chan cho ca luot ve.
      */
     public static void veDong(js o, Graphics g) {
+        if (!ThuDi.truocKhiVe(o, g)) {          // ban 77: pet cham vao ai thi ve truoc nguoi do
+            veDong0(o, g);
+        }
+    }
+
+    static void veDong0(js o, Graphics g) {
         if (!hd() || bongTat || o instanceof hn || o.az == 7) {
             try {
                 o.a(g);
