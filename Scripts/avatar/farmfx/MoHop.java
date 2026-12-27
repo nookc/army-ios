@@ -1371,7 +1371,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
                 thoi(g);
             }
             if (w > T_TO - 160) {
-                CtHinh.mo(g, 0, 0, W, H, (int) Math.min(255, (w - T_TO + 160) * 255 / 160) << 24 | 0xFFFFFF);
+                CtHinh.mo(g, 0, 0, W, H, (int) Math.min(255, (w - T_TO + 160) * 255 / 160) << 24 | chop(kqMau));
             }
         } else if (tuMo) {
             veDung(g);
@@ -1421,7 +1421,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         }
         if (huy) {
             if (t > 740) {
-                CtHinh.mo(g, 0, 0, W, H, (int) Math.min(255, (t - 740) * 255 / 160) << 24 | 0xFFFFFF);
+                CtHinh.mo(g, 0, 0, W, H, (int) Math.min(255, (t - 740) * 255 / 160) << 24 | chop(m));
             }
         } else {
             chuTo(g, tenMon(kqItem, kqSl, kqHan), cx, ngang ? 38 : Math.max(36, cy - s / 2 - 44), CHU[m], 380, W - 30);
@@ -1430,7 +1430,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             }
             long w = m == 5 ? t - 900 : t;
             if (w < 200) {
-                CtHinh.mo(g, 0, 0, W, H, (int) (255 - w * 255 / 200) << 24 | 0xFFFFFF);
+                CtHinh.mo(g, 0, 0, W, H, (int) (255 - w * 255 / 200) << 24 | chop(m));
             }
         }
         if (nhieu) {
@@ -1461,6 +1461,11 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
     }
 
     /** tron 2 mau: k = 0 mau a, 256 mau b */
+    /** mau anh chop luc lo mon: theo mau cua mon, khong trang loa */
+    private static int chop(int m) {
+        return pha(TIA[m], 0xFFFFFF, 64);
+    }
+
     private static int pha(int a, int b, int k) {
         int r = 0;
         for (int d = 0; d <= 16; d += 8) {
