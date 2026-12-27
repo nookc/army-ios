@@ -1811,6 +1811,7 @@ static void c3_chieu_diem(float x, float y, float z, float lw, float lh, int32_t
 static int c3_tot(const int32_t *q, int n, float m) { for (int i = 0; i < n; i++) { float f = c3_fl(q[i]); if (!(f > -m && f < m)) return 0; } return 1; }
 /* a: n so nguyen ; vung ve (diem anh that) x0 y0 w h trong dich ; k = diem that / logic. Tra ve 1 neu da ve */
 #ifdef J2N_GL
+int plat_xoay(int ngang);          /* platform.h */
 static int g3_co_hinh(int t); static int g3_san(void); static int g3_ve_canh(int32_t *a, int x0, int y0, int w, int h, int pw, int ph); static int g3_lenh_phu(int32_t *a, int n); static void g3_bo_het(void);
 #else
 #define g3_co_hinh(t) 0

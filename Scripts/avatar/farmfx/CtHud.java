@@ -683,7 +683,7 @@ final class CtHud {
         CtHinh.giua(g, "boss", v.loai - 2, 28, x - 14, y + 2);
         CtHinh.chu(g, v.ten, x + 4, y - 14, 0, 0);
         if (b.w >= 200) {
-            CtHinh.chu(g, v.hp / 10 + "%", x + w, y - 13, 1, 1);
+            CtHinh.chu(g, v.hp / 10 + "%", x + w, y - 14, 1, 0);
         }
     }
 
