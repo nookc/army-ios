@@ -2,6 +2,7 @@
  * Ve thang len mat man (co san khung GL do nen tang mo) : bong nang 2 tang, dat tron 5 chat, cay la that co loc nang, co tung ngon, nuoc, troi may, nhan vat 3D.
  * Toa do: x dong, y len, z bac, met ; nhin: R phai, U len, D toi truoc. Goi "CT02" (dong_goi.py). */
 #if defined(__APPLE__)
+#include <TargetConditionals.h>
 #define GLES_SILENCE_DEPRECATION 1
 #include <OpenGLES/ES3/gl.h>
 #include <OpenGLES/ES3/glext.h>
@@ -15,6 +16,9 @@
 #include <string.h>
 #include <time.h>
 #include "g3_shader.h"
+#if (defined(__APPLE__) && TARGET_OS_SIMULATOR) || (defined(__ANDROID__) && defined(__x86_64__)) || defined(G3_TT_LINUX)
+#define G3_TT 1                /* may ao: co phan tu kiem thu g3tt.c */
+#endif
 #define G3_BM 2048                    /* canh ban do bong (doi thi doi ca so trong g3_shader.h) */
 #define G3_PI 3.14159265f
 typedef struct { GLuint id; int w, h, lop; } g3tex;
@@ -211,6 +215,9 @@ static void g3_ve_ban(int k) {
 }
 static const float G3_TB[5][4] = {{.105f, .135f, .036f, 0}, {.095f, .060f, .030f, 0}, {.205f, .140f, .080f, 0}, {.560f, .410f, .235f, 0}, {.260f, .230f, .190f, 0}};      /* mau trung binh (tuyen tinh) tung chat dat */
 static float g3_tbm[5][4]; static const float G3_DG[5][4] = {{1 / 2.6f, .95f, 0, 0}, {1 / 2.6f, .9f, 0, 0}, {1 / 3.2f, .8f, 0, 0}, {1 / 4.5f, .55f, 0, 0}, {1 / 6.5f, 1.1f, 0, 0}};
+#ifdef G3_TT
+static int g3_bien;           /* chi khi tu kiem thu: thu tu / cach ve khac de tim loi cua may ve */
+#endif
 static void g3_ve_dat(void) {
     const g3ct *c = &g3_ct[CT_DAT]; glUseProgram(c->id); glUniform4fv(c->u[0], 5, g3_tbm[0]); glUniform4fv(c->u[1], 5, G3_DG[0]); g3_gan(3, GL_TEXTURE_2D_ARRAY, g3_tx[0].id); g3_gan(4, GL_TEXTURE_2D_ARRAY, g3_tx[1].id); g3_gan(5, GL_TEXTURE_2D, g3_tx[2].id); g3_gan(6, GL_TEXTURE_2D, g3_tx[3].id); glBindVertexArray(G.datVao); glBindBuffer(GL_ARRAY_BUFFER, G.datVB); glDisable(GL_CULL_FACE);
     int V1 = 17 * 17 + 4 * 17; for (int o = 0; o < 256; o++) { float x0 = (o & 15) * 40.0f, z0 = (o >> 4) * 40.0f, h2 = (g3_ymax[o] - g3_ymin[o]) * .5f; if (!g3_thay(x0 + 20, (g3_ymax[o] + g3_ymin[o]) * .5f, z0 + 20, sqrtf(800 + h2 * h2))) continue; float dx = G.C[0] < x0 ? x0 - G.C[0] : G.C[0] > x0 + 40 ? G.C[0] - x0 - 40 : 0, dz = G.C[2] < z0 ? z0 - G.C[2] : G.C[2] > z0 + 40 ? G.C[2] - z0 - 40 : 0, d = sqrtf(dx * dx + dz * dz), e = d * .0045f; int m = d < 60 || g3_sai[0][o] > e ? 0 : d < 130 || g3_sai[1][o] > e ? 1 : g3_sai[2][o] > e ? 2 : 3;
@@ -236,7 +243,12 @@ static void g3_ve(GLuint dich) {
         for (int k = 0; k < 2; k++) { if (k && G.xaT < 0 || !k && lap) continue; glBindFramebuffer(GL_FRAMEBUFFER, G.bongFB[k ? G.xaT : 0]); glViewport(0, 0, G3_BM, G3_BM); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LESS); glDepthMask(1); glDisable(GL_BLEND); glCullFace(GL_BACK); glFrontFace(GL_CCW); if (!k || dau) glClear(GL_DEPTH_BUFFER_BIT); dau = 0; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.6f, 3); glUseProgram(g3_ct[CT_BONG].id); g3_ubo(k); glUniformMatrix4fv(g3_ct[CT_BONG].u[0], 1, 0, k ? G.xaS : G.S[0]); g3_ve_ban(k + 1); if (!k && g3_bong_dong) g3_bong_dong(0); glDisable(GL_POLYGON_OFFSET_FILL); }
         if (G.xaT > 0 && ++G.xaBuoc >= G3_XB) { G.xaNen = G.xaT; G.xaT = -1; memcpy(G.S[1], G.xaS, 64); memcpy(G.xaSc, G.xaC, 12); } }
     g3_ubo(0); glBindFramebuffer(GL_FRAMEBUFFER, dich); glViewport(0, 0, G.W, G.H); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LESS); glDepthMask(1); glDisable(GL_BLEND); glCullFace(GL_BACK); glFrontFace(GL_CCW); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); g3_gan(0, GL_TEXTURE_2D, G.bongT[0]); g3_gan(1, GL_TEXTURE_2D, G.bongT[G.xaNen]); g3_gan(2, GL_TEXTURE_2D, g3_tx[7].id);
+#ifdef G3_TT
+    if (g3_bien) { if (g3_bien & 1) g3_ve_dat(); if (g3_ve_dong) g3_ve_dong(); g3_ve_ban(0); if (!(g3_bien & 2)) g3_ve_co(); if (!(g3_bien & 1)) { if (g3_bien & 4) glDepthFunc(GL_ALWAYS); g3_ve_dat(); glDepthFunc(GL_LESS); } g3_ve_troi(); g3_ve_nuoc(); if (g3_ve_trong_) g3_ve_trong_(); } else
+#endif
+    {
     if (g3_ve_dong) g3_ve_dong(); g3_ve_ban(0); g3_ve_co(); g3_ve_dat(); g3_ve_troi(); g3_ve_nuoc(); if (g3_ve_trong_) g3_ve_trong_();
+    }
 }
 /* thong so mac dinh cua vat lieu, tam nhin */
 static void g3_mac_dinh(void) {

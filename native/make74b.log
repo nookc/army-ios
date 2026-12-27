@@ -1,0 +1,32 @@
+rm -rf build/gen
+python3 tools/j2c.py -o build/gen lib/out /tmp/b74/Avatar258.jar
+j2c: 607 lop, 14 tep, 0 loi dich, 0 tham chieu thieu
+touch build/gen/.stamp
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -O2 -c runtime/rt.c -o build/obj/rt_rt.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -O2 -c runtime/natives_lang.c -o build/obj/rt_natives_lang.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -O2 -c runtime/gfx.c -o build/obj/rt_gfx.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -O2 -c runtime/disp.c -o build/obj/rt_disp.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -O2 -c runtime/io.c -o build/obj/rt_io.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -O2 -c runtime/midi.c -o build/obj/rt_midi.o
+make genobj
+make[1]: Entering directory '/tmp/hd/native'
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_000.c -o build/obj/gen_j_000.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_001.c -o build/obj/gen_j_001.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_002.c -o build/obj/gen_j_002.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_003.c -o build/obj/gen_j_003.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_004.c -o build/obj/gen_j_004.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_005.c -o build/obj/gen_j_005.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_006.c -o build/obj/gen_j_006.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_007.c -o build/obj/gen_j_007.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_008.c -o build/obj/gen_j_008.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_009.c -o build/obj/gen_j_009.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_010.c -o build/obj/gen_j_010.o
+build/gen/j_005.c: In function 'M_HdViTri_clinit_62fe':
+build/gen/j_005.c:18805:6: note: variable tracking size limit exceeded with '-fvar-tracking-assignments', retrying without
+18805 | void M_HdViTri_clinit_62fe(jctx *t) {
+      |      ^~~~~~~~~~~~~~~~~~~~~
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_011.c -o build/obj/gen_j_011.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/j_012.c -o build/obj/gen_j_012.o
+cc -O1 -g -fwrapv -fno-strict-aliasing -pthread -Iruntime -Ibuild/gen -Ithird_party/bdwgc/include -Ithird_party/stb -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -w -c build/gen/meta.c -o build/obj/gen_meta.o
+make[1]: Leaving directory '/tmp/hd/native'
+cc -pthread -o build/army2n build/obj/gc.o build/obj/rt_rt.o build/obj/rt_natives_lang.o build/obj/rt_gfx.o build/obj/rt_disp.o build/obj/rt_io.o build/obj/rt_midi.o build/obj/harness.o build/obj/gen_*.o -lz -lm

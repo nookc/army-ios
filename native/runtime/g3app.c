@@ -11,11 +11,9 @@
 #include <unistd.h>
 #include "platform.h"
 #if defined(__APPLE__)
-#include <TargetConditionals.h>
 #include <sys/xattr.h>
 #endif
-#if (defined(__APPLE__) && TARGET_OS_SIMULATOR) || (defined(__ANDROID__) && defined(__x86_64__)) || defined(G3_TT_LINUX)
-#define G3_TT 1                /* may ao: co phan tu kiem thu g3tt.c */
+#ifdef G3_TT
 static void g3_chup_anh(unsigned dich, int w, int h);
 #endif
 extern int gfx_hdk;
