@@ -483,6 +483,59 @@ public final class NenGach {
         return m * O + (m > 0 ? 6 : 0);
     }
 
+    /** nga 3: tam (diem) tung loi re len cong, tang dan, -1 = het. Cum cot co gach an len qua mep tren chung: cao tu 2 hang hoac rong tu 3 o (cong Hawaii), khong qua 12 o */
+    private static int[] cong(boolean[][] v, int e, int top) {
+        int[] o = new int[24];
+        int n = 0;
+        for (int c = 0; c < e; c++) {
+            int s = c, m = 0, a = 0, b = 0;
+            for (; c < e; c++) {
+                int u = 0;
+                while (u < top && v[top - 1 - u][c]) {
+                    u++;
+                }
+                if (u == 0) {
+                    break;
+                }
+                if (u > m) {
+                    m = u;
+                    a = c;
+                }
+                if (u == m) {
+                    b = c;
+                }
+            }
+            if ((m > 1 || c - s > 2) && c - s <= 12 && n < 23) {
+                int x = (a + b + 1) * O / 2;
+                Vector l = ir.l;
+                for (int i = l == null ? -1 : l.size() - 1; i >= 0; i--) {      // co mui ten VAO trong loi re thi lay dung truc mui ten
+                    if (l.elementAt(i) instanceof hz) {
+                        cc t = (cc) l.elementAt(i);
+                        if (t.ax <= top * O && t.aw > s * O && t.aw < c * O) {
+                            x = t.aw;
+                        }
+                    }
+                }
+                o[n++] = x;
+            }
+        }
+        o[n] = -1;
+        return o;
+    }
+
+    /** vong tron rai deu (cach nhau 12 o) vao giua n o gach tu diem k0 ; nga3: phan con lai ben canh cong, hep qua thi de trong */
+    private static int rai(int[] x, int sx, int k0, int n, boolean nga3) {
+        if (nga3 && n < 7) {
+            return sx;
+        }
+        int m = Math.max(1, (n + 7) / 12), h = k0 + (n - (m - 1) * 12 - 5) * O / 2;
+        for (int i = 0; i < m && sx < x.length - 4; i++) {
+            x[sx++] = h + i * 12 * O;
+            x[sx++] = 1;
+        }
+        return sx;
+    }
+
     /** o gach, ke ca o co bien quang cao dung tren gach */
     private static boolean nen(int m) {
         return loai(m) == 0 || ir.y < 0 && m == 152;
@@ -531,6 +584,8 @@ public final class NenGach {
         int so = 0, c0 = 0;
         boolean coC0 = false;
         if (tot >= 5) {
+            int tren = mepTren(d, e, f, r0, 3);
+            int[] tam = ir.y < 0 && ir.a == 13 ? new int[]{384, -1} : cong(v, e, tren / O);           // ho cau ca: nga 3 bi bien quang cao che, dat thang cua hang do cau
             for (int c = 0; c < e;) {
                 int s = c;
                 while (c < e && v[r0][c] && v[r0 + 1][c] && v[r0 + 2][c] && !bien(c, r0 * O + 24, r0 * O + 132)) {
@@ -541,19 +596,25 @@ public final class NenGach {
                 if (n < 5) {
                     continue;
                 }
-                int[] x = new int[24];                              // cot dau * 8 + loai
-                int sx = 0, het = 0;
-                if (coTron) {
-                    int m = Math.max(1, (n + 7) / 12);
-                    for (int i = 0; i < m && sx < 24; i++) {
-                        x[sx++] = i * 12 * 8 + 1;
-                        het = i * 12 + 5;
+                int[] x = new int[64];                              // tung cap: x dau (diem), loai
+                int sx = 0, k0 = s * O, k1 = (s + n) * O;
+                if (coTron) {                                       // nga 3 re len cong: vong tron nam dung tam nga 3 (quan tri 29/12 02:42), con lai rai deu hai ben
+                    boolean co = false;
+                    for (int i = 0; tam[i] >= 0 && sx < 48; i++) {
+                        if (tam[i] - 60 >= k0 - 12 && tam[i] + 60 <= k1 + 12) {
+                            sx = rai(x, sx, k0, (tam[i] - 84 - k0) / O, true);
+                            x[sx++] = tam[i] - 60;
+                            x[sx++] = 1;
+                            k0 = tam[i] + 84;
+                            co = true;
+                        }
                     }
+                    sx = rai(x, sx, k0, (k1 - k0) / O, co);
                 } else if (coSen) {
                     int m = Math.max(1, (n + 9) / 14);
-                    for (int i = 0; i < m && sx < 24; i++) {
-                        x[sx++] = i * 14 * 8 + 2 + (i & 1);
-                        het = i * 14 + 5;
+                    for (int i = 0; i < m && sx < 60; i++) {
+                        x[sx++] = k0 + (n - (m - 1) * 14 - 5) * O / 2 + i * 14 * O;
+                        x[sx++] = 2 + (i & 1);
                     }
                 }
                 if (sx == 0) {
@@ -563,9 +624,9 @@ public final class NenGach {
                     coC0 = true;
                     c0 = s;
                 }
-                int x0 = s * O + (n - het) * O / 2, tren = mepTren(d, e, f, r0, 3);                 // can giua ca hai chieu: ngang theo doan gach, doc theo mat nen nhin thay o dung cho do (quan tri 29/12 01:47)
-                for (int i = 0; i < sx && so < 24; i++) {
-                    int hx = x0 + (x[i] >> 3) * O, tr = tren, t2 = 0, du = f * O, d2 = f * O;
+                // can giua ca hai chieu: ngang theo doan gach, doc theo mat nen nhin thay o dung cho do (quan tri 29/12 01:47)
+                for (int i = 0; i < sx && so < 24; i += 2) {
+                    int hx = x[i], tr = tren, t2 = 0, du = f * O, d2 = f * O;
                     for (int q = (hx + 14) / O; q <= (hx + 105) / O && q < e; q++) {
                         int z = mep(d, e, f, q, r0, 3);
                         if (z >= 0) {
@@ -581,7 +642,7 @@ public final class NenGach {
                     du = d2 < f * O ? d2 : du;
                     h[so * 3] = hx;
                     h[so * 3 + 1] = (tr + du) / 2 - 36;
-                    h[so * 3 + 2] = x[i] & 7;
+                    h[so * 3 + 2] = x[i + 1];
                     so++;
                 }
             }
@@ -761,7 +822,10 @@ public final class NenGach {
             int giu = kh[4];
             kh[9] = nc;
             kh[10] = nr;
+            int dx = -cx - g.getTranslateX();                       // luc nay man chua doi goc theo camera: doi tam de may ve biet dung doan ban do dang nhin thay
+            g.translate(dx, 0);
             lenh(g, kh);
+            g.translate(-dx, 0);
             ve = kh[4] != 0;
             kh[4] = giu;
         } catch (Throwable e) {
