@@ -11,7 +11,7 @@ import javax.microedition.rms.RecordStore;
  * theo tung khoi, giu lai trong may (RMS) de lan sau khoi tai. App (j2n.app): may ve C (runtime/nengach.c, ngrong.c) lam het: gach nam yen, rong, phuong,
  * ca, chim, tran phap... boi / bay / xoay ben duoi mat gach, hat bay, vung sang duoi chan. May Java: goi nho x1, con vat la day khung hinh ve san, cat theo
  * tung o gach (drawRegion). Goi chua ve toi hoac loi gi thi ve nen cu cua game.
- * Ban 80: nen dung yen (quan tri dat tren web, hoac nguoi choi tu tat o man Cai dat, kho RMS "avnendung"): hinh van con, xep can vao tung khoang trong cua loi di, khong gi chuyen dong.
+ * Ban 80: nen dung yen (quan tri dat tren web cho ca game hoac tung khu): hinh van con, xep can vao tung khoang trong cua loi di, khong gi chuyen dong.
  */
 public final class NenGach {
     static final int S_NEN = 117;
@@ -30,61 +30,10 @@ public final class NenGach {
     /** da vao may ve */
     private static int coK, coB;
     private static Image[] vat;
-    /** ban 80: quan tri dat nen khu nay dung yen ; nguoi choi tu tat nen dong tren may minh */
-    private static boolean svDung, tat, daDocTat;
-    private static final String KHO_TAT = "avnendung";
+    /** ban 80: quan tri dat hinh duoi nen o khu nay dung yen */
+    private static boolean dung;
 
     private NenGach() {
-    }
-
-    /** nguoi choi dang tat nen dong? */
-    static boolean daTat() {
-        if (!daDocTat) {
-            daDocTat = true;
-            try {
-                String[] ds = RecordStore.listRecordStores();
-                for (int i = 0; ds != null && i < ds.length; i++) {
-                    tat |= KHO_TAT.equals(ds[i]);
-                }
-            } catch (Throwable t) {
-            }
-        }
-        return tat;
-    }
-
-    /** bat / tat nen dong tren may nay, nho cho lan sau */
-    static void doiTat() {
-        tat = !daTat();
-        try {
-            if (tat) {
-                RecordStore r = RecordStore.openRecordStore(KHO_TAT, true);
-                if (r.getNumRecords() == 0) {
-                    r.addRecord(new byte[]{1}, 0, 1);
-                }
-                r.closeRecordStore();
-            } else {
-                RecordStore.deleteRecordStore(KHO_TAT);
-            }
-        } catch (Throwable t) {
-        }
-        baoTat();
-    }
-
-    /** bao may chu may nay dang bat hay tat nen dong (de MENU > Tien ich ghi dung) */
-    private static void baoTat() {
-        try {
-            jr m = new jr((byte) 119);
-            DataOutputStream o = m.c();
-            o.writeByte(S_NEN);
-            o.writeShort(-1);
-            o.writeByte(tat ? 1 : 0);
-            kt.a().a(m);
-        } catch (Throwable t) {
-        }
-    }
-
-    private static boolean dung() {
-        return svDung || daTat();
     }
 
     private static boolean app() {
@@ -118,7 +67,7 @@ public final class NenGach {
                     y = d.readByte() == 1;                          // may chu lan 309 tro di: 1 = khu nay de nen dung yen
                 } catch (Throwable e) {
                 }
-                svDung = y;
+                dung = y;
                 tim();
             } else if (l == 1) {
                 int k = d.readShort() % 1000, b = d.readInt(), dau = d.readInt(), n = d.readInt(), i = k == 0 ? 1 : 0;
@@ -129,14 +78,6 @@ public final class NenGach {
                 tDa[i][dau / KHOI] = true;
                 tLuc[i] = System.currentTimeMillis();
                 hoiTiep(i);
-            } else if (l == 2) {                                    // MENU > Tien ich > Nen dong: 0 hoi, 1 bat, 2 tat
-                int v = d.readByte();
-                if (v == 1 && daTat() || v == 2 && !daTat()) {
-                    doiTat();
-                } else {
-                    daTat();
-                    baoTat();
-                }
             }
         } catch (Throwable e) {
         }
@@ -924,7 +865,7 @@ public final class NenGach {
                 nr++;
             }
             kh[0] = 2;
-            kh[1] = (ir.j == 1 ? 1 : 0) | (ir.y >= 0 ? 2 : 0) | 4 | (dung() ? 8 : 0) | lanS << 8;          // 2: canh nen la cat / dat ; 8: dung yen
+            kh[1] = (ir.j == 1 ? 1 : 0) | (ir.y >= 0 ? 2 : 0) | 4 | (dung ? 8 : 0) | lanS << 8;          // 2: canh nen la cat / dat ; 8: dung yen
             int giu = kh[4];
             kh[9] = nc;
             kh[10] = nr;
@@ -989,7 +930,7 @@ public final class NenGach {
                 oA[0] = 4;
                 lenh(g, oA);
             } else {
-                if (dung()) {
+                if (dung) {
                     jYen(g);
                 } else {
                     jBoi(g);

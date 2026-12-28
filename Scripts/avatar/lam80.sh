@@ -1,5 +1,5 @@
 #!/bin/bash
-# lam80.sh : dung 2 jar ban 80 = jar ban 79 (chua doi dia chi) + NenGach (nen dung yen) + TocDo (hang "Nen dong" o man Cai dat) ; dm.h mo ra ; so ban 80
+# lam80.sh : dung 2 jar ban 80 = jar ban 79 (chua doi dia chi) + NenGach (nen dung yen, quan tri dat tren web) + TocDo (ban do thanh pho ve du sau man Cai dat) ; so ban 80
 export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=; A=/opt/gradle-8.14.3/lib/asm-tree-9.7.1.jar:/opt/gradle-8.14.3/lib/asm-9.7.1.jar
 F=${F:-/tmp/t309/f80}; BV=${BV:-/tmp/b80/Ban80.java}; P=${P:-/tmp/b80/pt}; APP=${APP:-/tmp/b80/Avatar258.jar}; JAR=${JAR:-/tmp/b80/j/Avatar250-ban80.jar}; mkdir -p $P $(dirname $APP) $(dirname $JAR)
 cp /tmp/b79/Avatar258.jar $APP; cp /tmp/b79/j/Avatar250-ban79.jar $JAR
