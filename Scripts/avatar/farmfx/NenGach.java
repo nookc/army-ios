@@ -7,10 +7,11 @@ import javax.microedition.lcdui.Image;
 import javax.microedition.rms.RecordStore;
 
 /**
- * Ban 79 - NEN GACH cua ban do ngoai troi do may chu chon (kenh 119 muc 117). May chu bao "khu nay dung kieu K, ban V, goi dai N byte" ; app hoi goi
+ * Ban 79, 80 - NEN GACH cua ban do ngoai troi do may chu chon (kenh 119 muc 117). May chu bao "khu nay dung kieu K, ban V, goi dai N byte" ; app hoi goi
  * theo tung khoi, giu lai trong may (RMS) de lan sau khoi tai. App (j2n.app): may ve C (runtime/nengach.c, ngrong.c) lam het: gach nam yen, rong, phuong,
  * ca, chim, tran phap... boi / bay / xoay ben duoi mat gach, hat bay, vung sang duoi chan. May Java: goi nho x1, con vat la day khung hinh ve san, cat theo
  * tung o gach (drawRegion). Goi chua ve toi hoac loi gi thi ve nen cu cua game.
+ * Ban 80: nen dung yen (quan tri dat tren web, hoac nguoi choi tu tat o man Cai dat, kho RMS "avnendung"): hinh van con, xep can vao tung khoang trong cua loi di, khong gi chuyen dong.
  */
 public final class NenGach {
     static final int S_NEN = 117;
@@ -29,8 +30,61 @@ public final class NenGach {
     /** da vao may ve */
     private static int coK, coB;
     private static Image[] vat;
+    /** ban 80: quan tri dat nen khu nay dung yen ; nguoi choi tu tat nen dong tren may minh */
+    private static boolean svDung, tat, daDocTat;
+    private static final String KHO_TAT = "avnendung";
 
     private NenGach() {
+    }
+
+    /** nguoi choi dang tat nen dong? */
+    static boolean daTat() {
+        if (!daDocTat) {
+            daDocTat = true;
+            try {
+                String[] ds = RecordStore.listRecordStores();
+                for (int i = 0; ds != null && i < ds.length; i++) {
+                    tat |= KHO_TAT.equals(ds[i]);
+                }
+            } catch (Throwable t) {
+            }
+        }
+        return tat;
+    }
+
+    /** bat / tat nen dong tren may nay, nho cho lan sau */
+    static void doiTat() {
+        tat = !daTat();
+        try {
+            if (tat) {
+                RecordStore r = RecordStore.openRecordStore(KHO_TAT, true);
+                if (r.getNumRecords() == 0) {
+                    r.addRecord(new byte[]{1}, 0, 1);
+                }
+                r.closeRecordStore();
+            } else {
+                RecordStore.deleteRecordStore(KHO_TAT);
+            }
+        } catch (Throwable t) {
+        }
+        baoTat();
+    }
+
+    /** bao may chu may nay dang bat hay tat nen dong (de MENU > Tien ich ghi dung) */
+    private static void baoTat() {
+        try {
+            jr m = new jr((byte) 119);
+            DataOutputStream o = m.c();
+            o.writeByte(S_NEN);
+            o.writeShort(-1);
+            o.writeByte(tat ? 1 : 0);
+            kt.a().a(m);
+        } catch (Throwable t) {
+        }
+    }
+
+    private static boolean dung() {
+        return svDung || daTat();
     }
 
     private static boolean app() {
@@ -59,6 +113,12 @@ public final class NenGach {
                 ban = x[m + 4];
                 dai = x[m + 5];
                 kieu = k;
+                boolean y = false;
+                try {
+                    y = d.readByte() == 1;                          // may chu lan 309 tro di: 1 = khu nay de nen dung yen
+                } catch (Throwable e) {
+                }
+                svDung = y;
                 tim();
             } else if (l == 1) {
                 int k = d.readShort() % 1000, b = d.readInt(), dau = d.readInt(), n = d.readInt(), i = k == 0 ? 1 : 0;
@@ -69,6 +129,14 @@ public final class NenGach {
                 tDa[i][dau / KHOI] = true;
                 tLuc[i] = System.currentTimeMillis();
                 hoiTiep(i);
+            } else if (l == 2) {                                    // MENU > Tien ich > Nen dong: 0 hoi, 1 bat, 2 tat
+                int v = d.readByte();
+                if (v == 1 && daTat() || v == 2 && !daTat()) {
+                    doiTat();
+                } else {
+                    daTat();
+                    baoTat();
+                }
             }
         } catch (Throwable e) {
         }
@@ -403,6 +471,9 @@ public final class NenGach {
 
     private static short[] xepMap;
     private static int xepA, soHinh, chanDau, lanS;
+    /** khoang trong tren loi di giua cac vong tron, bien quang cao: cap {mep trai, be ngang}, cho hinh nen dung yen */
+    private static int[] trong;
+    private static int soTrong;
     /** tam loi di tai tung cot, 1/16 diem */
     private static int[] lan;
     /** lenh dau khung gui xuong may ve: 11 so dau, cot gach, hinh, chan, gon */
@@ -650,6 +721,8 @@ public final class NenGach {
         soHinh = so;
         lanS = 0;                                                   // loi di chinh cho con vat boi duoi nen: dai 3 hang, khong co thi 2 hang, 1 hang (con vat nho lai theo)
         int yd = 0, yc = 0;
+        int[] tg = new int[80];
+        int st = 0;
         lan = new int[e];                                           // moi cot 1 tam: con vat boi dung giua mat nen, toi cho co be co thi luon len
         for (int k = 3; k > 0 && lanS == 0; k--) {
             int dai = 0, r1 = 0, s1 = 0;
@@ -679,6 +752,28 @@ public final class NenGach {
                     yc = Math.max(yc, z & 0xFFFF);
                 }
             }
+            for (int c = 0; c < e; c++) {                          // khoang trong: doan loi di khong vuong bien quang cao, tru cho cac vong tron / bui sen
+                int p = c;
+                while (c < e && lan[c] >= 0 && !bien(c, r1 * O + 24, r1 * O + 132)) {
+                    c++;
+                }
+                int tr = p * O, ph = c * O;
+                for (int i = 0; i < so && c > p; i++) {
+                    int hx = h[i * 3];
+                    if (hx + 114 <= tr || hx + 6 >= ph) {
+                        continue;
+                    }
+                    if (hx + 6 - tr >= 48 && st < 78) {
+                        tg[st++] = tr;
+                        tg[st++] = hx + 6 - tr;
+                    }
+                    tr = Math.max(tr, hx + 114);
+                }
+                if (ph - tr >= 48 && st < 78) {
+                    tg[st++] = tr;
+                    tg[st++] = ph - tr;
+                }
+            }
             for (int c = 0; c < e; c++) {                          // cot vuong vat: lay cot gan nhat
                 for (int q = 1; q < e && lan[c] < 0; q++) {
                     int t = c - q >= 0 && lan[c - q] >= 0 ? lan[c - q] : c + q < e ? lan[c + q] : -1;
@@ -702,7 +797,10 @@ public final class NenGach {
                 lan = m;
             }
         }
-        int[] a = new int[11 + 4 * e + so * 3 + CHAN * 2 + GON * 3];          // 2e so cuoi: tam loi di tung cot (1/16 diem), cot co
+        trong = tg;
+        soTrong = app() ? Math.min(28, st / 2) : 0;
+        int sh = so + soTrong;
+        int[] a = new int[11 + 4 * e + sh * 3 + CHAN * 2 + GON * 3];          // 2e so cuoi: tam loi di tung cot (1/16 diem), cot co
         a[0] = 2;
         a[2] = c0 * O;
         a[3] = Math.max(0, r0) * O;
@@ -710,13 +808,21 @@ public final class NenGach {
         a[5] = lanS > 0 ? yc : (hc + 1) * O;
         a[6] = e * O;
         a[7] = e;
-        a[8] = so;
+        a[8] = sh;
         System.arraycopy(cot, 0, a, 11, e);
         System.arraycopy(via, 0, a, 11 + e, e);
         System.arraycopy(h, 0, a, 11 + 2 * e, so * 3);
+        for (int i = 0, q = 11 + 2 * e + so * 3; i < soTrong; i++, q += 3) {
+            a[q] = tg[i * 2];
+            a[q + 1] = tg[i * 2 + 1];
+            a[q + 2] = 4;
+        }
+        if (!app()) {
+            soTrong = st / 2;
+        }
         System.arraycopy(lan, 0, a, a.length - 2 * e, e);
         System.arraycopy(coc, 0, a, a.length - e, e);
-        chanDau = 11 + 2 * e + so * 3;
+        chanDau = 11 + 2 * e + sh * 3;
         kh = a;
         gonN = 0;
     }
@@ -818,7 +924,7 @@ public final class NenGach {
                 nr++;
             }
             kh[0] = 2;
-            kh[1] = (ir.j == 1 ? 1 : 0) | (ir.y >= 0 ? 2 : 0) | 4 | lanS << 8;          // 2: canh nen la cat / dat
+            kh[1] = (ir.j == 1 ? 1 : 0) | (ir.y >= 0 ? 2 : 0) | 4 | (dung() ? 8 : 0) | lanS << 8;          // 2: canh nen la cat / dat ; 8: dung yen
             int giu = kh[4];
             kh[9] = nc;
             kh[10] = nr;
@@ -883,8 +989,12 @@ public final class NenGach {
                 oA[0] = 4;
                 lenh(g, oA);
             } else {
-                jBoi(g);
-                jHat(g);
+                if (dung()) {
+                    jYen(g);
+                } else {
+                    jBoi(g);
+                    jHat(g);
+                }
             }
         } catch (Throwable e) {
         }
@@ -936,7 +1046,7 @@ public final class NenGach {
             return;
         }
         int[] a = kh;
-        int nf = jTs[0], fw = j2(1), fh = j2(3), ax = j2(5), ay = j2(7), v = jTs[9] & 255, cach = j2(10), ck = j2(12), e = a[7], cx = Cam.x(), rong = main.a.m, D = a[6] + 400, n = Math.max(1, (D + cach / 2) / cach);
+        int nf = jTs[0], fw = j2(1), fh = j2(3), ax = j2(5), ay = j2(7), v = jTs[9] & 255, cach = j2(10), ck = j2(12), cx = Cam.x(), rong = main.a.m, D = a[6] + 400, n = Math.max(1, (D + cach / 2) / cach);
         for (int i = 0; i < n; i++) {
             boolean lui = (jTs[14] & 1) != 0 && (i & 1) == 1;
             int x = (int) ((jT % 36000000L * v / 1000 + i * D / n) % D) - 70, k = (int) ((jT + i * 370) % ck) * nf / ck;
@@ -944,19 +1054,46 @@ public final class NenGach {
             if (x > cx + rong || x + fw < cx) {
                 continue;
             }
-            int y = lan(x + fw / 2) + (int) ((jT / 700 + i * 3) % 8 < 4 ? 0 : 1) - ay;
-            for (int c = Math.max(0, x / O); c < e && c * O < x + fw; c++) {
-                if (c * O > cx + rong || c * O + O < cx) {
+            jCon(g, m, lui, x, lan(x + fw / 2) + (int) ((jT / 700 + i * 3) % 8 < 4 ? 0 : 1) - ay, k, fw, fh);
+        }
+    }
+
+    /** 1 khung hinh con vat, chi hien tren o gach */
+    private static void jCon(Graphics g, Image m, boolean lui, int x, int y, int k, int fw, int fh) {
+        int[] a = kh;
+        int e = a[7], cx = Cam.x(), rong = main.a.m;
+        for (int c = Math.max(0, x / O); c < e && c * O < x + fw; c++) {
+            if (c * O > cx + rong || c * O + O < cx) {
+                continue;
+            }
+            for (int r = Math.max(0, y / O); r < 31 && r * O < y + fh; r++) {
+                if ((a[11 + c] >> r & 1) == 0) {
                     continue;
                 }
-                for (int r = Math.max(0, y / O); r < 31 && r * O < y + fh; r++) {
-                    if ((a[11 + c] >> r & 1) == 0) {
-                        continue;
-                    }
-                    int x0 = Math.max(x, c * O), y0 = Math.max(y, r * O), x1 = Math.min(x + fw, c * O + O), y1 = Math.min(y + fh, r * O + ((a[11 + e + c] >> r & 1) != 0 ? 18 : O));
-                    if (x1 > x0 && y1 > y0) {
-                        g.drawRegion(m, lui ? x + fw - x1 : x0 - x, y0 - y + k * fh, x1 - x0, y1 - y0, lui ? 2 : 0, x0, y0, 0);
-                    }
+                int x0 = Math.max(x, c * O), y0 = Math.max(y, r * O), x1 = Math.min(x + fw, c * O + O), y1 = Math.min(y + fh, r * O + ((a[11 + e + c] >> r & 1) != 0 ? 18 : O));
+                if (x1 > x0 && y1 > y0) {
+                    g.drawRegion(m, lui ? x + fw - x1 : x0 - x, y0 - y + k * fh, x1 - x0, y1 - y0, lui ? 2 : 0, x0, y0, 0);
+                }
+            }
+        }
+    }
+
+    /** ban 80: nen dung yen - moi khoang trong xep can 1 hoac vai con, deu ngoanh ve giua ban do */
+    private static void jYen(Graphics g) {
+        Image m = jAnh[20];
+        if (m == null || jTs == null || jTs.length < 16 || lanS == 0 || trong == null) {
+            return;
+        }
+        int nf = jTs[0], fw = j2(1), fh = j2(3), ay = j2(7), cx = Cam.x(), rong = main.a.m;
+        for (int i = 0; i < soTrong; i++) {
+            int l = trong[i * 2], w = trong[i * 2 + 1], n = Math.min(4, (w - 20 + 60) / (fw + 60));
+            if (n < 1 && fw <= w + 24) {
+                n = 1;                                              // rong hon khoang trong vai diem (le trong suot cua khung hinh) van dat
+            }
+            for (int j = 0; j < n; j++) {
+                int x = l + (w - n * fw) * (j + 1) / (n + 1) + j * fw;
+                if (x <= cx + rong && x + fw >= cx) {
+                    jCon(g, m, l + w / 2 > kh[6] / 2 + 30, x, lan(x + fw / 2) - ay, (i + j) * 2 % Math.max(1, nf), fw, fh);
                 }
             }
         }

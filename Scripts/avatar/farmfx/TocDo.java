@@ -121,12 +121,65 @@ public final class TocDo {
             d.b[4] = 0;
         }
         nhan();
+        nenDong(d);
         DoHoa.caiDat(d);        // lan 61: ban doc - dong 3 thanh "Do hoa: HD / Thuong"
+    }
+
+    /** ban 80: man Cai dat ve lai man phia sau. Ban do thanh pho ve du le nhu luc chua mo Cai dat (truoc day hai ben / tren duoi bi den) */
+    public static void sau(hj k, javax.microedition.lcdui.Graphics g) {
+        if (k instanceof ea) {
+            HdUi.veTp((ea) k, g);
+        } else {
+            k.b(g);
+        }
+    }
+
+    /** ban 80: them hang thu 6 "Nen dong: Bat / Tat" vao man Cai dat (kf.eG, dm.h, dm.l, dm.b deu 5 phan tu -> 6). Tep "avatarShowName" cu chi co 1 + 5 byte: them 1 byte cho dm.f() doc du 6 */
+    private static void nenDong(dm d) {
+        try {
+            if (kf.eG.length < 6) {
+                String[][] t = new String[6][];
+                System.arraycopy(kf.eG, 0, t, 0, kf.eG.length);
+                kf.eG = t;
+            }
+            kf.eG[5] = new String[]{"Bật", "Tắt", "Nền động"};
+            byte[] c = aw.a("avatarShowName");
+            byte y = (byte) (NenGach.daTat() ? 1 : 0);
+            if (c != null && (c.length == 6 || c.length > 6 && c[6] != y)) {
+                byte[] m = new byte[7];
+                System.arraycopy(c, 0, m, 0, 6);
+                m[6] = y;
+                aw.a("avatarShowName", m);
+            }
+            if (d.h < 6) {
+                boolean[] l = new boolean[6];
+                System.arraycopy(d.l, 0, l, 0, Math.min(5, d.l.length));
+                d.l = l;
+                if (d.b != null) {
+                    int[] b = new int[6];
+                    System.arraycopy(d.b, 0, b, 0, Math.min(5, d.b.length));
+                    d.b = b;
+                }
+                d.h = 6;
+            }
+            d.l[5] = true;
+            if (d.b != null && d.b.length > 5) {
+                d.b[5] = NenGach.daTat() ? 1 : 0;
+            }
+        } catch (Throwable t) {
+        }
     }
 
     /** dau dm.e(int) (doi gia tri dong dang chon): dong "Toc do game" -> x1..x10 (vong) */
     public static boolean doi(dm d, int n) {
         if (DoHoa.doi(d, n)) {
+            return true;
+        }
+        if (d.g == 5) {                     // ban 80: hang "Nen dong"
+            NenGach.doiTat();
+            if (d.b != null && d.b.length > 5) {
+                d.b[5] = NenGach.daTat() ? 1 : 0;
+            }
             return true;
         }
         if (d.g != 4) {
