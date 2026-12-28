@@ -1441,7 +1441,7 @@ static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *
 }
 
 static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im, int xs, int ys, int w, int h, int tr, int xd, int yd, int anchor,
-                   int q, int vx, int vy);
+                   int q, int vx, int vy, uint32_t mau);
 static uint64_t dl_dau_anh(jctx *t, struct O_javax_microedition_lcdui_Image *im);
 /* ghi 1 lan ve anh vao lop giao dien ; 0 = ve thang (neo sai thi de ham goc bao loi) */
 static int dl_ghi_anh(jctx *t, jobj self, struct O_javax_microedition_lcdui_Image *im, int loai, int xs, int ys, int w, int h, int tr, int x, int y, int anchor, int na, const int *a) {
@@ -1473,7 +1473,7 @@ void N_javax_microedition_lcdui_Graphics_drawImage0(jctx *t, jobj self, jobj img
     int lw = im->f_w_I / sc, lh = im->f_h_I / sc;
     int px, py;
     if (G(self)->f_hdVq_I && o.k > 1 && o.k == gfx_hdk) {
-        if (!ok || ve_vung(t, &o, im, 0, 0, lw, lh, 0, x, y, anchor, G(self)->f_hdVq_I, G(self)->f_hdVx_I, G(self)->f_hdVy_I)) return;
+        if (!ok || ve_vung(t, &o, im, 0, 0, lw, lh, 0, x, y, anchor, G(self)->f_hdVq_I, G(self)->f_hdVx_I, G(self)->f_hdVy_I, (uint32_t)G(self)->f_hdMau_I)) return;
     }
     if (!anchor_pos(t, anchor, 0, x + o.tx, y + o.ty, lw, lh, 0, &px, &py)) return;
     if (!ok || !im->f_argb__5b) return;
@@ -1888,7 +1888,7 @@ static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im
 /* ban 66: ve anh phong q / 256 quanh diem (vx, vy) (Graphics.hdVq): ca nhan vat gom nhieu manh cung to len, moi manh lay tu ban net cao va nho lai
  * (phong_get) nen khung sau chi dan. Chi lat ngang / khong lat (nhan vat khong dung phep xoay). Tra 0 = khong lam duoc, ve thuong */
 static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im, int xs, int ys, int w, int h, int tr, int xd, int yd, int anchor,
-                   int q, int vx, int vy) {
+                   int q, int vx, int vy, uint32_t mau) {
     if ((tr != 0 && tr != 2) || q <= 0 || w <= 0 || h <= 0 || !im->f_argb__5b) return 0;
     int s = im->f_hd_I > 1 ? im->f_hd_I : 1, k = o->k;
     if (xs < 0 || ys < 0 || (xs + w) * s > im->f_w_I || (ys + h) * s > im->f_h_I) return 0;
@@ -1922,7 +1922,8 @@ static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im,
     tgt r = *o;
     r.k = 1;
     r.x0 = o->x0 * k; r.y0 = o->y0 * k; r.x1 = o->x1 * k; r.y1 = o->y1 * k;
-    if (tr == 0) blit(&r, p, dw, 0, 0, X0, Y0, dw, dh, 2);
+    if (tr == 0 && mau) ve_mau(&r, p, dw, 1, 0, 0, dw, dh, X0, Y0, mau);      /* ban 79: chu phong to cung nhuom duoc mau */
+    else if (tr == 0) blit(&r, p, dw, 0, 0, X0, Y0, dw, dh, 2);
     else region_draw(&r, p, dw, 0, 0, dw, dh, tr, X0, Y0, 2);
     return 1;
 }
@@ -1977,7 +1978,7 @@ void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj im
         int q = G(self)->f_hdPhong_I;
         int vq = G(self)->f_hdVq_I;
         if (vq && o.k > 1 && o.k == gfx_hdk) {
-            if (!ok || ve_vung(t, &o, im, xs, ys, w, h, tr, xd, yd, anchor, vq, G(self)->f_hdVx_I, G(self)->f_hdVy_I)) return;
+            if (!ok || ve_vung(t, &o, im, xs, ys, w, h, tr, xd, yd, anchor, vq, G(self)->f_hdVx_I, G(self)->f_hdVy_I, (uint32_t)G(self)->f_hdMau_I)) return;
         }
         if (q) {
             G(self)->f_hdPhong_I = 0;
