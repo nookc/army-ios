@@ -170,7 +170,7 @@ static void nc_bui1(int luong, int dai) {
 static void ng_mep(tgt *o, int lx, int ly) {
     int k = ng.k; if (!k || o->k != k || !nc_tm) return; nc_dung(k); nc_xep(); if (!nc_m) return;
     int CX0 = o->x0 * k, CY0 = o->y0 * k, CX1 = o->x1 * k, CY1 = o->y1 * k; if (CX1 > o->w) CX1 = o->w; if (CY1 > o->h) CY1 = o->h; if (CX1 <= CX0 || CY1 <= CY0) return; int ox = lx * k, oy = ly * k;
-    nc_o = *o; nc_lx = lx; nc_ly = ly; c3_mo_luong(); c3_chay(nc_tone1, NC_DAI); nc_nds = 0; if (ng_muc) return;
+    nc_o = *o; nc_lx = lx; nc_ly = ly; c3_mo_luong(); c3_chay(nc_tone1, NC_DAI); nc_nds = 0;
     int c0 = (CX0 - ox) / (24 * k) - 1, c1 = (CX1 - ox) / (24 * k) + 1; if (c0 < 0) c0 = 0; if (c1 > ng.ncol - 1) c1 = ng.ncol - 1;
     static int nc_t; int coT = 0;         /* khung truoc co mep tuyet */
     int sg[3] = {0, 0, 0}, sn = 0;

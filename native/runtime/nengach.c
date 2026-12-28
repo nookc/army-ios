@@ -1,14 +1,15 @@
 /*
- * nengach.c - ban 78: NEN GACH VIP cua ban do ngoai troi. May chu gui 1 goi hinh (nen lap 96 x 96 diem x6, ban ghep hinh chim 288 x 72 / 120 x 72,
- * mat na net sang), lop NenGach.java dua vao day qua Graphics.drawRGB(a, NG_MA, ...) voi a[0] = lenh:
+ * nengach.c - ban 79: NEN GACH cua ban do ngoai troi. May chu gui 1 goi hinh (nen lap 96 x 96 diem x6, mat na net sang cua gach, ban do so vien, hinh song duoi nen),
+ * lop NenGach.java dua vao day qua Graphics.drawRGB(a, NG_MA, ...) voi a[0] = lenh:
  *   1 nap phan: a[1] loai, a[2] rong, a[3] cao, a[4] so byte / so diem, a[5..] du lieu      9 xoa ban dang nap     10 dung ban vua nap
  *   2 dau khung: xem ng_khung        3 ve 1 o 24 x 24: a[1] x, a[2] y (ban do), a[3] kieu (0 giua, 1 mep duoi co bo via)       4 hat bay sau khi ve nen
  *   5 bo het         6 hoi: a[1] = 1 neu ve duoc         7 tone cua co quanh nen (ngco.c): a[1..3] mau, a[4] do dam
  * Ket qua ghi vao a[4] (lenh 3: 1 = da ve). Tat ca chay o luong ve.
+ * Ban 78 tung lam gach nho len ha xuong (ngnoi.c): quan tri che "bien dang gach", BO. Gach phai nam yen, chi hinh ben duoi chuyen dong (ngrong.c).
  */
 #define NG_MA 0x4E470000
 #define NG_R 26                 /* ban kinh vung sang duoi chan (diem logic, chieu ngang) */
-#define NG_F 24                 /* so hinh chim toi da 1 ban do */
+#define NG_F 24                 /* so dia tron / bui sen toi da 1 ban do */
 #define NG_C 14                 /* so ca toi da */
 
 typedef struct { uint8_t *b; int n, w, h; } ng_b;
@@ -16,7 +17,7 @@ typedef struct {
     int co, kieu, nuoc, ca, manh, ck, bx, by, hat, mat, qn, qt, nc;
     float r1;
     int m1[3], m2[3], h1[3], h2[3], t1[3], t2[3], ms[8][3];
-    ng_b so, p3;                /* ban 78: ban do so vien 8 bit, tham so noi khoi (ngnoi.c) */
+    ng_b so, rg[3];             /* ban 79: ban do so vien 8 bit ; hinh song duoi nen (ngrong.c): JPEG do sang, 3 byte moi diem {do trong, vat lieu, -}, tham so */
     ng_b jpg[3], mn[3], sp[5];  /* jpg: byte nen ; mn: 3 byte moi diem (net, mang, pha) x4 ; sp: ARGB x4 (0-1 la sen, 2-4 ca) */
 } ng_nguon;
 
@@ -26,28 +27,27 @@ static inline int ng_du(int a, int n);
 static void ng_nhoe(float *a, int w, int h, float s, int cuon);
 typedef struct ng_dich ng_dich;
 typedef struct ng_hinh ng_hinh;
-#define NG_NOI_KIEU
-#include "ngnoi.c"
-#undef NG_NOI_KIEU
+static void ng_thu(const uint8_t *s, int sw, int sh, int nk, uint8_t *d, int dw, int dh);
+#define NG_GO_KIEU
+#include "nggo.c"
+#undef NG_GO_KIEU
+#define RG_KIEU
+#include "ngrong.c"
+#undef RG_KIEU
 struct ng_dich {
-    ng_3d d3;
+    ng_go go; rg_dl rg;
     int k, dem, ban, buoc;      /* he so, dem, so hieu nguon, dang dung toi phan nao (NG_XONG = du) */
-    uint32_t *nen, *gh[2];      /* 96k x 96k ; 288k x 72k, 120k x 72k */
-    uint32_t *g[3];             /* mang (bit 31) | pha cua quang / 2 (7 bit) | net << 16 | quang << 8 | pha cua net : o lap, dai, tron */
+    uint32_t *nen;              /* 96k x 96k */
+    uint32_t *g;                /* o lap: mang (bit 31) | pha cua quang / 2 (7 bit) | net << 16 | quang << 8 | pha cua net */
     uint32_t *sen[2];
     uint8_t *bk;                /* bang khoang cach 0..255 trong hinh bau duc ban kinh NG_R */
 };
 #define NG_XONG 99
 
-struct ng_hinh {
-    float nang;                 /* dia tron dang nang len bao nhieu 0..1 */
-    int x, y, w, loai, bat;     /* loai 0 dai, 1 tron, 2-3 cum la sen */
-    int dx, cn, sn, ct, st, lech_x, lech_y;
-    short *song;
-    uint64_t l[256], q[256];
-};
+struct ng_hinh { int x, y, loai, lech_x, lech_y; };       /* loai 1 dia tron (ngrong.c ve), 2-3 cum la sen noi */
 typedef struct { float x, y, c, s, pha; int m; } ng_ca;
 
+static int ng_muc;               /* 0 du hieu ung ; 1, 2 bot dan khi may yeu (xem ng_do_khung) */
 static ng_nguon ng_s, ng_s2;
 static ng_dich ng_d, ng_d2;
 static int ng_ban;
@@ -61,20 +61,21 @@ static struct {
     uint64_t lc[256], lr[32][256];
     uint32_t co[96] /* o co */, cot[96], via[96];  /* cot ban do: bit r = hang r la gach ; via: o gach do co bo via o mep duoi */
     int nuoc_n[2], nuoc_t[2];
+    int lan_y, lan_s;           /* loi di chinh cho hinh song duoi nen: hang giua (diem game), co (phan tram) ; 0 = khong co */
 } ng;
 
-#include "ngnoi.c"
+#include "nggo.c"
+#include "ngrong.c"
 
 static void ng_bo_nguon(ng_nguon *s) {
     for (int i = 0; i < 3; i++) { free(s->jpg[i].b); free(s->mn[i].b); }
     for (int i = 0; i < 5; i++) free(s->sp[i].b);
-    free(s->so.b); free(s->p3.b);
+    free(s->so.b); for (int i = 0; i < 3; i++) free(s->rg[i].b);
     memset(s, 0, sizeof *s);
 }
 static void ng_bo_dich(ng_dich *d) {
-    free(d->nen); free(d->gh[0]); free(d->gh[1]); free(d->sen[0]); free(d->sen[1]); free(d->bk);
-    for (int i = 0; i < 3; i++) free(d->g[i]);
-    ng_3d_bo(&d->d3);
+    free(d->nen); free(d->g); free(d->sen[0]); free(d->sen[1]); free(d->bk);
+    ng_go_bo(&d->go); rg_bo(&d->rg);
     memset(d, 0, sizeof *d);
 }
 
@@ -161,29 +162,14 @@ static uint32_t *ng_anh(const ng_b *j, int w, int h, int dem) {
     free(q); stbi_image_free(p); return o;
 }
 
-static uint32_t *ng_matna(const ng_b *m, int w, int h, int k, int loai) {
+static uint32_t *ng_matna(const ng_b *m, int w, int h, int k) {
     if (!m->b) return 0;
-    size_t n = (size_t)m->w * m->h, N = (size_t)w * h; uint8_t *a = (uint8_t *)malloc(n), *b = (uint8_t *)malloc(N * 2); float *f = (float *)malloc(N * 4 * sizeof(float)); uint32_t *o = (uint32_t *)malloc(N * 4);
+    size_t n = (size_t)m->w * m->h, N = (size_t)w * h; uint8_t *a = (uint8_t *)malloc(n), *b = (uint8_t *)malloc(N * 2); float *f = (float *)malloc(N * 2 * sizeof(float)); uint32_t *o = (uint32_t *)malloc(N * 4);
     if (!a || !b || !f || !o) { free(a); free(b); free(f); free(o); return 0; }
     for (int c = 0; c < 2; c++) { for (size_t i = 0; i < n; i++) a[i] = m->b[i * 3 + c]; ng_thu(a, m->w, m->h, 1, b + N * c, w, h); }
-    float *g = f + N, c1 = loai ? 1.5f : .9f, c2 = loai ? 1.3f : .8f; for (size_t i = 0; i < N; i++) f[i] = g[i] = b[i];
-    ng_nhoe(f, w, h, (loai ? .9f : .8f) * k, loai == 0); ng_nhoe(g, w, h, (loai ? 2.6f : 2.4f) * k, loai == 0);
-    /* quang co pha rieng = trung binh pha cac net quanh no: net chua sang nam trong quang cua net da sang thi khong thung lo */
-    float *pq = f + N * 2, *pw = f + N * 3;
-    if (loai) {
-        for (int y = 0; y < h; y++) { int sy = y * m->h / h; for (int x = 0; x < w; x++) { size_t i = (size_t)y * w + x; pw[i] = b[i] + .01f; pq[i] = pw[i] * m->b[((size_t)sy * m->w + x * m->w / w) * 3 + 2]; } }
-        ng_nhoe(pq, w, h, 2.2f * k, 0); ng_nhoe(pw, w, h, 2.2f * k, 0);
-    }
-    for (int y = 0; y < h; y++) {
-        int sy = y * m->h / h; float ey = ((y + .5f) / k - 36) * 1.5f;
-        for (int x = 0; x < w; x++) {
-            size_t i = (size_t)y * w + x; float q = f[i] * c1 + g[i] * c2 + b[N + i] * .30f; int G = q > 255 ? 255 : (int)q; if (G < 3) G = 0;
-            uint32_t M = b[N + i];
-            if (loai == 2) { float ex = (x + .5f) / k - 60; M = ex * ex + ey * ey < 52.8f * 52.8f ? 255 : 0; }
-            uint32_t P = m->b[((size_t)sy * m->w + x * m->w / w) * 3 + 2], Q = P; if (loai) { float v = pq[i] / pw[i]; Q = v < 0 ? 0 : v > 255 ? 255 : (uint32_t)v; }
-            o[i] = (M > 60 ? 0x80000000u : 0) | (Q >> 1) << 24 | (uint32_t)b[i] << 16 | (uint32_t)G << 8 | P;
-        }
-    }
+    float *g = f + N; for (size_t i = 0; i < N; i++) f[i] = g[i] = b[i]; ng_nhoe(f, w, h, .8f * k, 1); ng_nhoe(g, w, h, 2.4f * k, 1);
+    for (int y = 0; y < h; y++) { int sy = y * m->h / h; for (int x = 0; x < w; x++) { size_t i = (size_t)y * w + x; float q = f[i] * .9f + g[i] * .8f + b[N + i] * .30f; int G = q > 255 ? 255 : (int)q; G = G < 9 ? 0 : (G - 8) * 264 >> 8; if (G > 255) G = 255;          /* duoi quang qua mo thi cat (mem) de con doan trong ma nhay qua */ uint32_t P = m->b[((size_t)sy * m->w + x * m->w / w) * 3 + 2]; o[i] = (P >> 1) << 24 | (uint32_t)b[i] << 16 | (uint32_t)G << 8 | P; } }
+    for (int y = 0; y < h; y++) for (int x = w - 1, n0 = 0; x >= 0; x--) { uint32_t *q = o + (size_t)y * w + x; if (*q & 0xFFFF00) n0 = 0; else { if (n0 < 255) n0++; *q = (*q & 0xFF000000u) | (uint32_t)n0; } }          /* diem trong: byte thap = so diem trong lien tiep ben phai (ke ca no), de nhay qua ca doan */
     free(a); free(b); free(f); return o;
 }
 
@@ -205,20 +191,15 @@ static void ng_dung(int k, int dem) {
     if (!d->buoc || d->k != k || d->dem != dem || d->ban != ng_ban) { ng_bo_dich(d); d->k = k; d->dem = dem; d->ban = ng_ban; d->buoc = 1; }
     switch (d->buoc) {
     case 1: d->nen = ng_anh(&s->jpg[0], 96 * k, 96 * k, dem); break;
-    case 2: d->gh[0] = ng_anh(&s->jpg[1], 288 * k, 72 * k, dem); break;
-    case 3: d->gh[1] = ng_anh(&s->jpg[2], 120 * k, 72 * k, dem); break;
-    case 4: d->g[0] = ng_matna(&s->mn[0], 96 * k, 96 * k, k, 0); break;
-    case 5: d->g[1] = ng_matna(&s->mn[1], 288 * k, 72 * k, k, 1); break;
-    case 6: d->g[2] = ng_matna(&s->mn[2], 120 * k, 72 * k, k, 2); break;
-    case 7: for (int i = 0; i < 2; i++) d->sen[i] = ng_argb(&s->sp[i], 120 * k, 72 * k, dem); break;
-    case 8: ng_3d_doc(&d->d3.p, s->p3.b, s->p3.n); if (d->d3.p.co && !s->nuoc && (!s->so.b || !ng_3d_so(&d->d3, s->so.b, s->so.w, k))) d->d3.p.co = 0; break;
-    case 9: if (d->d3.id) d->d3.nm[0] = ng_3d_go(d->nen, 96 * k, 96 * k, k, d->d3.id, 96 * k, 0, 0, 1); break;
-    case 10: if (d->d3.id) d->d3.nm[1] = ng_3d_go(d->gh[0], 288 * k, 72 * k, k, d->d3.id, 96 * k, 0, d->g[1], 0); break;
-    case 11: if (d->d3.id) d->d3.nm[2] = ng_3d_go(d->gh[1], 120 * k, 72 * k, k, d->d3.id, 96 * k, 48 * k, d->g[2], 0); break;
+    case 2: d->g = ng_matna(&s->mn[0], 96 * k, 96 * k, k); break;
+    case 3: for (int i = 0; i < 2; i++) d->sen[i] = ng_argb(&s->sp[i], 120 * k, 72 * k, dem); break;
+    case 4: if (s->rg[2].b) rg_nap(&d->rg, &s->rg[0], &s->rg[1], &s->rg[2], k, dem); break;
+    case 5: if (d->rg.p.loai && s->so.b && ng_go_so(&d->go, s->so.b, s->so.w, k)) d->go.nm = ng_go_lam(d->nen, 96 * k, k, d->go.id); break;
+    case 6: if (d->nen) { double t = 0; size_t n = (size_t)96 * k * 96 * k; for (size_t i = 0; i < n; i += 5) { uint32_t v = d->nen[i]; t += (v >> 16 & 255) * 3 + (v >> 8 & 255) * 5 + (v & 255); } d->rg.tb = (int)(t * 5 / n / 9) + 1; if (d->rg.p.loai) rg_van(&d->rg, d->nen, d->g, n); } break;
     default: {
         int w = 2 * NG_R * k, h = 2 * NG_R * k * 2 / 3; d->bk = (uint8_t *)malloc((size_t)w * h);
         if (d->bk) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { float a = (x + .5f - w * .5f) / (w * .5f), b = (y + .5f - h * .5f) / (h * .5f), r = sqrtf(a * a + b * b) * 255; d->bk[(size_t)y * w + x] = r > 255 ? 255 : (uint8_t)r; }
-        if (d->nen && d->g[0] && d->bk) { ng_bo_dich(&ng_d); ng_d = *d; memset(d, 0, sizeof *d); ng_d.buoc = NG_XONG; }
+        if (d->nen && d->g && d->bk) { ng_bo_dich(&ng_d); ng_d = *d; memset(d, 0, sizeof *d); ng_d.buoc = NG_XONG; }
         else { ng_bo_dich(d); ng_s.co = 0; }            /* thieu bo nho: thoi, nen cu */
         return;
     }
@@ -240,19 +221,10 @@ static inline uint32_t ng_cong(uint32_t d, uint64_t s) {
     return 0xFF000000u | r << 16 | g << 8 | b;
 }
 
-#define NG_CK 11000
-static float ng_em(float u) { return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u); }
-
-/* cuong do sang cua hinh chim theo pha p (0 dau duong chay, 1 cuoi) tai thoi diem t trong chu ky */
-static float ng_chay(float u, float p) {
-    float d = u - p; if (d < -.08f) return 0;
-    return d < 0 ? expf(-(d / .022f) * (d / .022f)) : expf(-d / .16f) * .95f + .20f * expf(-d / .9f);
-}
-
-static void ng_khung(const int32_t *a, int n, int k) {
+static void ng_khung(const int32_t *a, int n, int k, const tgt *o) {
     /* a: 2, dem, ox, oy, y0, y1, ban_w, ncot, nHinh, nChan, nGon, [cot...], [x, y, loai]..., [x, y]..., [x, y, tuoi 0..255]... */
     static int64_t t0; int64_t t = fx_ms(); if (!t0) t0 = t; t -= t0; ng.t = t;
-    ng.dem = a[1] & 1; ng.dat = a[1] >> 1 & 1; ng.ox = a[2]; ng.oy = a[3]; ng.y0 = a[4]; ng.y1 = a[5]; ng.ban_w = a[6]; ng.ncol = a[7] > 96 ? 96 : a[7];
+    ng.dem = a[1] & 1; ng.dat = a[1] >> 1 & 1; ng.lan_s = a[1] >> 8 & 255; ng.lan_y = a[1] >> 16 & 0x7FFF; ng.ox = a[2]; ng.oy = a[3]; ng.y0 = a[4]; ng.y1 = a[5]; ng.ban_w = a[6]; ng.ncol = a[7] > 96 ? 96 : a[7];
     int p = 11, nh = a[8] > NG_F ? NG_F : a[8], nc = a[9] > 24 ? 24 : a[9], nr = a[10] > 32 ? 32 : a[10];
     if (p + a[7] * 2 + a[8] * 3 + a[9] * 2 + a[10] * 3 > n) { ng.k = 0; return; }
     int coc = p + a[7] * 3 + a[8] * 3 + a[9] * 2 + a[10] * 3 <= n; for (int i = 0; i < ng.ncol; i++) ng.co[i] = coc ? (uint32_t)a[n - a[7] + i] : 0;
@@ -277,31 +249,7 @@ static void ng_khung(const int32_t *a, int n, int k) {
         v *= mh; ng_mau(m1, m2, v * 1.15f - .25f, m); ng.l[i] = ng_lan(m, v); ng.q[i] = ng_lan(m1, v * .45f);
     }
     if (s->nuoc) { ng.nuoc_n[0] = (int)(t * 11 * k / 1000) % (96 * k); ng.nuoc_n[1] = (int)(t * 4 * k / 1000) % (96 * k); ng.nuoc_t[0] = 96 * k - 1 - (int)(t * 8 * k / 1000) % (96 * k); ng.nuoc_t[1] = 96 * k - 1 - (int)(t * 6 * k / 1000) % (96 * k); }
-    /* hinh chim: chu ky 11 giay, hinh sau cham hon hinh truoc 1,7 giay (anh sang chay doc pho) */
-    ng.nh = nh;
-    for (int i = 0; i < nh; i++) {
-        ng_hinh *h = &ng.h[i]; h->x = a[p + i * 3]; h->y = a[p + i * 3 + 1]; h->loai = a[p + i * 3 + 2]; h->w = h->loai == 0 ? 288 : 120; h->bat = 0; h->dx = 0; h->cn = h->ct = 65536; h->sn = h->st = 0; h->lech_x = h->lech_y = 0; h->nang = 0;
-        if (h->loai >= 2) { h->lech_y = (int)lroundf(.8f * k * sinf(t / 1300.f + i * 1.7f)); h->lech_x = (int)lroundf(.7f * k * sinf(t / 1900.f + i)); continue; }
-        int tc = (int)((t + NG_CK * 4 - i * 1700 % NG_CK) % NG_CK); if (tc >= 7400) continue;
-        if (h->loai == 1) { h->nang = ng_em((tc - 1500) / 1100.f) * (1 - ng_em((tc - 6200) / 1000.f)); if (h->nang > 0) h->nang *= .90f + .10f * cosf(tc / 330.f); }
-        float nen = 0, u = tc / 2600.f * 1.12f, tron = 0;
-        if (tc >= 2600) { tron = (tc - 2600) / 420.f; if (tron > 1) tron = 1; nen = .82f + .18f * cosf((tc - 2600) / 1100.f * 6.2831853f); }
-        float tat = 1;
-        if (h->loai == 0) {
-            float z = (tc - 3300) / 4100.f; if (z > 0) { h->dx = (int)(z * z * 190 * k); if (z > .5f) tat = powf(1 - (z - .5f) * 2, 1.4f); }
-            float A = 3.0f * k * ng_em((tc - 2700) / 1300.f);
-            short *g = (short *)realloc(h->song, sizeof(short) * (size_t)288 * k); if (!g) continue; h->song = g;
-            for (int x = 0; x < 288 * k; x++) { float q = (float)x / (288 * k); g[x] = (short)lroundf(A * (1.15f - .75f * q) * sinf(q * 16.5f + tc / 175.f)); }
-        } else {
-            float z = (tc - 2700) / 4500.f, e = ng_em(z), an = e * s->qn / 48.f * 6.2831853f, at = e * s->qt / 48.f * 6.2831853f; h->cn = (int)(cosf(an) * 65536); h->sn = (int)(sinf(an) * 65536); h->ct = (int)(cosf(at) * 65536); h->st = (int)(sinf(at) * 65536);
-            if (tc > 6300) tat = powf((7400 - tc) / 1100.f, 1.3f);
-        }
-        for (int j = 0; j < 256; j++) {
-            float ph = j / 255.f, v = tc < 2600 ? ng_chay(u, ph) : ng_chay(1.12f, ph) * (1 - tron) + tron * nen; int m[3]; v *= tat; if (v > 1) v = 1;
-            ng_mau(s->h1, s->h2, v * 1.15f - .25f, m); h->l[j] = ng_lan(m, v); h->q[j] = ng_lan(s->h1, v * .62f);
-        }
-        h->bat = 1;
-    }
+    ng.nh = nh; for (int i = 0; i < nh; i++) { ng_hinh *h = &ng.h[i]; h->x = a[p + i * 3]; h->y = a[p + i * 3 + 1]; h->loai = a[p + i * 3 + 2]; h->lech_y = (int)lroundf(.8f * k * sinf(t / 1300.f + i * 1.7f)); h->lech_x = (int)lroundf(.7f * k * sinf(t / 1900.f + i)); }
     p += a[8] * 3;
     /* vung sang duoi chan + gon song */
     ng.nc = nc; for (int i = 0; i < nc; i++) { ng.cx[i] = a[p + i * 2]; ng.cy[i] = a[p + i * 2 + 1]; }
@@ -322,17 +270,53 @@ static void ng_khung(const int32_t *a, int n, int k) {
         }
     }
     ng.nca = soca;
+    rg_khung(&ng_d.rg, o->x0 - o->tx, o->x1 - o->tx);
 }
 
 /* --------------------------------------------------------------- ve 1 o */
 static inline int ng_du(int a, int n) { a %= n; return a < 0 ? a + n : a; }
+
+/* to phan hinh song duoi nen cua o (mx, my) len mat gach da ve */
+static void rg_ve(tgt *o, const ng_dich *D, int mx, int my, int x0, int y0, int x1, int y1, int X0, int Y0) {
+    float g[49][3]; const rg_dl *d = &D->rg; if (!rg_quang(mx, my, g)) return; int k = ng.k, W = 96 * k, co = 0, q4 = 4 * k; float V = 0;
+    const rg_con *cc[RG_CON]; int nc = 0; for (int i = 0; i < rg_nc; i++) { const rg_con *c = &rg_c[i]; if (c->x1 >= (mx - RG_LX) * k && c->x0 <= (mx + 24) * k && c->y1 >= (my - RG_LY) * k && c->y0 <= (my + 24) * k) cc[nc++] = c; }
+    int nh = (24 + RG_LX) * k, le = RG_LY * k * nh + RG_LX * k, b1 = ((RG_LY * k * 7 / 8) * nh + RG_LX * k * 3 / 4), b2 = ((RG_LY * k * 5 / 8) * nh + RG_LX * k), b3 = ((RG_LY * k * 5 / 8) * nh + RG_LX * k / 2), bd = ng_muc ? 0 : ng.dem ? 84 : 108, r1 = RG_LY * k * 7 / 8, r2 = RG_LY * k * 5 / 8, c1 = RG_LX * k * 3 / 4, c2 = RG_LX * k, c3 = RG_LX * k / 2;
+    for (int i = nc - 1; i >= 0; i--) if (rg_o2(d, cc[i], mx, my, x0 - X0, y0 - Y0, x1 - X0, y1 - Y0, co)) { co = 1; if (cc[i]->V > V) V = cc[i]->V; }          /* con o tren ve truoc */
+    if (!d->van || !d->tru) return; const uint8_t *id = D->go.id; const int8_t *nm = D->go.nm; int lx = ng_du(mx - ng.ox, 96) * k, ly = ng_du(my - ng.oy, 96) * k, a1 = (int)(V * 238), a2 = (int)(V * (d->p.kh ? d->p.kh : 104));
+    for (int y = y0; y < y1; y++) {
+        int yy = y - Y0, j = yy / q4; float f = (float)(yy - j * q4) / q4, r[7][3]; for (int i = 0; i < 7; i++) for (int z = 0; z < 3; z++) r[i][z] = (g[j * 7 + i][z] * (1 - f) + g[j * 7 + 7 + i][z] * f) * (z ? 1.5f * 65536 : 65536);
+        size_t hang = (size_t)((ly + yy) % W) * W + lx; uint32_t *p = o->px + (size_t)y * o->w + X0; const uint32_t *van = d->van + hang; const uint16_t *tru = d->tru + hang; const uint8_t *I_ = id ? id + hang : 0; const int8_t *N = nm ? nm + hang * 2 : 0; const uint16_t *P = rg_P + le + (size_t)yy * nh; const uint8_t *A = rg_A + le + (size_t)yy * nh, *M = rg_M + le + (size_t)yy * nh;
+        int ca = 32000, cb = -1;                                    /* doan co hinh hoac bong do cua hang nay */
+        if (co) {
+            int q = yy + RG_LY * k; ca = rg_xa[q]; cb = rg_xb[q];
+            if (bd) { int e = q - r1, m = q - r2; if (rg_xb[e] >= 0) { if (rg_xa[e] + c1 < ca) ca = rg_xa[e] + c1; if (rg_xb[e] + c1 > cb) cb = rg_xb[e] + c1; } if (rg_xb[m] >= 0) { if (rg_xa[m] + c3 < ca) ca = rg_xa[m] + c3; if (rg_xb[m] + c2 > cb) cb = rg_xb[m] + c2; } }
+            ca -= RG_LX * k; cb -= RG_LX * k; if (ca < 0) ca = 0;
+        }
+        uint32_t cn = cb >= ca ? (uint32_t)(cb - ca + 1) : 0;
+        for (int i = (x0 - X0) / q4; i < 6 && X0 + i * q4 < x1; i++) {
+            int a = i * q4 < x0 - X0 ? x0 - X0 : i * q4, b = (i + 1) * q4 < x1 - X0 ? (i + 1) * q4 : x1 - X0, e = a - i * q4, dt = (int)(r[i + 1][0] - r[i][0]) / q4, dx = (int)(r[i + 1][1] - r[i][1]) / q4, dy = (int)(r[i + 1][2] - r[i][2]) / q4, t = (int)r[i][0] + dt * e, gx = (int)r[i][1] + dx * e, gy = (int)r[i][2] + dy * e, sang = r[i][0] > 262 || r[i + 1][0] > 262;
+            if (!sang && (!cn || ca >= b || cb < a)) continue;
+            for (int x = a; x < b; x++, t += dt, gx += dx, gy += dy) {
+                uint32_t c = p[x]; int hc = (uint32_t)(x - ca) < cn, al = hc ? A[x] : 0, che = al > 251 && (!I_ || I_[x]);          /* che: hinh che gan kin diem nay */
+                if (!che && t > 262) {
+                    int s = (t >> 8) * tru[x] >> 8; if (N) { int z = (N[x * 2] * gx + N[x * 2 + 1] * gy) >> 16; if (z > 0) s += z; else if (z < 0) { uint32_t v = (uint32_t)(256 + (z * 282 >> 8)); if (z < -78) v = 170; c = 0xFF000000u | ((c & 0xFF00FF) * v >> 8 & 0xFF00FF) | ((c & 0xFF00) * v >> 8 & 0xFF00); } }
+                    if (s > 0) c = ng_cong(c, d->qs[s > 255 ? 255 : s]); }
+                if (hc) {
+                    if (bd && !che) { int bo = (A[x - b1] * 2 + A[x - b2] + A[x - b3]) >> 2; if (bo) { uint32_t e = (uint32_t)(256 - (bo * bd >> 8)); c = 0xFF000000u | ((c & 0xFF00FF) * e >> 8 & 0xFF00FF) | ((c & 0xFF00) * e >> 8 & 0xFF00); } }      /* bong do cua con vat xuong lop duoi */
+                    if (al) {                                                                            /* van gach hien nhe tren hinh */
+                        uint32_t h = d->bang[M[x]][P[x] * rg_nd[al] >> 16], z = van[x], l = z >> 24, rb = ((h & 0xFF00FF) * l >> 7 & 0x1FF01FF) + (z & 0xFF00FF), r_ = rb >> 16, g_ = ((h >> 8 & 255) * l >> 7) + (z >> 8 & 255), b_ = rb & 0xFFFF; if (r_ > 255) r_ = 255; if (g_ > 255) g_ = 255; if (b_ > 255) b_ = 255;
+                        c = blend((uint32_t)(al * (I_ && !I_[x] ? a2 : a1) >> 8) << 24 | r_ << 16 | g_ << 8 | b_, c); } }
+                p[x] = c;
+            }
+        }
+    }
+}
 
 #ifndef J2N_G3THU
 #define ng_ep 0
 #else
 static int ng_ep;
 #endif
-static int ng_muc;               /* 0 du hieu ung ; 1, 2 bot dan khi may yeu (xem ng_do_khung) */
 static int ng_o(tgt *o, int mx, int my, int kieu, int lx, int ly) {
     int k = ng.k; if (!k || o->k != k) return 0;
     int X0 = lx * k, Y0 = ly * k, x0 = X0, y0 = Y0, x1 = X0 + 24 * k, y1 = Y0 + 24 * k;
@@ -340,24 +324,11 @@ static int ng_o(tgt *o, int mx, int my, int kieu, int lx, int ly) {
     if (x1 > o->w) x1 = o->w; if (y1 > o->h) y1 = o->h;
     if (x1 <= x0 || y1 <= y0) return 1;
     ng_nguon *s = &ng_s; int W = 96 * k, bx = mx * k - X0, by = my * k - Y0;          /* (x + bx, y + by) = toa do ban do, diem anh that */
-    int ox = ng.ox * k, oy = ng.oy * k, n = x1 - x0; ng_hinh *hc = 0; const uint32_t *gh = 0, *gm = 0; int gw = 0;
-    for (int i = 0; i < ng.nh && !hc; i++) { ng_hinh *h = &ng.h[i]; if (h->loai < 2 && ng_d.gh[h->loai] && mx >= h->x && mx < h->x + h->w && my >= h->y && my < h->y + 72) { hc = h; gh = ng_d.gh[h->loai]; gm = ng_d.g[1 + h->loai]; gw = h->w * k; } }
-    int kx3 = 0; float g4[4]; const ng_hinh *hb = hc; const uint32_t *gb = gh, *gbm = gm; int gbw = gw;
-    if (ng_d.d3.p.co && !ng_muc) {
-        for (int i = 0; i < ng.nh && !hb; i++) { ng_hinh *h = &ng.h[i]; if (h->loai < 2 && ng_d.gh[h->loai] && mx >= h->x && mx < h->x + h->w && my + 24 == h->y) { hb = h; gb = ng_d.gh[h->loai]; gbm = ng_d.g[1 + h->loai]; gbw = h->w * k; } }      /* o ngay tren hinh: dia nho len lan sang */
-        kx3 = ng_3d_o(&ng_d.d3, mx, my, kieu, hb, gbm, gbw, x0, y0, x1, y1, X0, Y0, bx, by, g4);
-    }
-#define NG_DV(x, y) ng_dv[(size_t)((y) - Y0) * 24 * k + (x) - X0]
-#define NG_SD(x, y) ng_sd[(size_t)((y) - Y0) * 24 * k + (x) - X0]
-    /* 1. nen */
-    if (s->nuoc && ng_3d_nuoc(o, &ng_d.d3, &ng_d, mx, my, x0, y0, x1, y1, X0, Y0)) { }
-    else if (kx3) ng_3d_mau(o, &ng_d.d3, &ng_d, hb, gb, gbw, mx, my, x0, y0, x1, y1, X0, Y0, kx3, g4);
-    else for (int y = y0; y < y1; y++) {
+    int ox = ng.ox * k, oy = ng.oy * k, n = x1 - x0;
+    /* 1. nen: gach nam yen */
+    for (int y = y0; y < y1; y++) {
         uint32_t *d = o->px + (size_t)y * o->w + x0;
-        if (hc) { memcpy(d, gh + (size_t)(y + by - hc->y * k) * gw + (x0 + bx - hc->x * k), (size_t)n * 4); continue; }
-        int v = ng_du(y + by - oy, W), u = x0 + bx - ox;
-        if (s->nuoc) { float q = (float)(y + by) / k; u += (int)lroundf(k * (.85f * sinf(q * .19f + ng.t / 640.f) + .45f * sinf(q * .43f - ng.t / 410.f))); }
-        u = ng_du(u, W); const uint32_t *p = ng_d.nen + (size_t)v * W; int m = W - u;
+        int v = ng_du(y + by - oy, W), u = ng_du(x0 + bx - ox, W); const uint32_t *p = ng_d.nen + (size_t)v * W; int m = W - u;
         if (m >= n) memcpy(d, p + u, (size_t)n * 4); else { memcpy(d, p + u, (size_t)m * 4); memcpy(d + m, p, (size_t)(n - m) * 4); }
     }
     /* bo via cua hang gach cuoi: mep sang, khe toi, mat dung toi dan */
@@ -393,63 +364,32 @@ static int ng_o(tgt *o, int mx, int my, int kieu, int lx, int ly) {
     }
     /* 3. anh sang cua o lap */
     if (s->kieu) {
-        const uint32_t *g0 = ng_d.g[0]; int pd = ng_du((ng_du(mx - ng.ox, 288) / 96) * s->bx + (ng_du(my - ng.oy, 288) / 96) * s->by, 256);
+        const uint32_t *g0 = ng_d.g; int pd = ng_du((ng_du(mx - ng.ox, 288) / 96) * s->bx + (ng_du(my - ng.oy, 288) / 96) * s->by, 256);
         for (int y = y0; y < yv; y++) {
-            uint32_t *d = o->px + (size_t)y * o->w; int v = ng_du(y + by - oy, W), u = ng_du(x0 + bx - ox, W); const uint32_t *p = g0 + (size_t)v * W, *f = gm ? gm + (size_t)(y + by - hc->y * k) * gw + (x0 + bx - hc->x * k) : 0;
+            uint32_t *d = o->px + (size_t)y * o->w; int v = ng_du(y + by - oy, W), u = ng_du(x0 + bx - ox, W); const uint32_t *p = g0 + (size_t)v * W;
             if (s->nuoc) {
                 const uint32_t *q1 = g0 + (size_t)ng_du(v + ng.nuoc_n[1], W) * W, *q2 = g0 + (size_t)ng_du(v * 1 + ng.nuoc_t[1] + 37 * k, W) * W; int u1 = ng_du(u + ng.nuoc_n[0], W), u2 = ng_du(u + ng.nuoc_t[0] + 41 * k, W);
                 for (int x = x0; x < x1; x++) {
-                    uint32_t a = q1[u1], b = q2[u2]; if (++u1 == W) u1 = 0; if (++u2 == W) u2 = 0;
+                    uint32_t a = q1[u1], b = q2[u2]; if (!(a & 0xFFFF00)) { int q = a & 255; x += q - 1; u1 += q; if (u1 >= W) u1 -= W; u2 += q; if (u2 >= W) u2 -= W; continue; } if (++u1 == W) u1 = 0; if (++u2 == W) u2 = 0;
                     uint32_t la = (a >> 16 & 255) + (a >> 8 & 255), lb = (b >> 16 & 255) + (b >> 8 & 255), e = la * lb >> 9; if (e < 4) continue; if (e > 255) e = 255;
                     uint32_t t = e * (uint32_t)s->manh / 255 * 5 / 4; if (t > 255) t = 255; int r = (s->m1[0] * (int)(255 - t) + s->m2[0] * (int)t) / 255, gg = (s->m1[1] * (int)(255 - t) + s->m2[1] * (int)t) / 255, bb = (s->m1[2] * (int)(255 - t) + s->m2[2] * (int)t) / 255; d[x] = blend(t << 24 | (uint32_t)r << 16 | (uint32_t)gg << 8 | (uint32_t)bb, d[x]);
                 }
                 continue;
             }
-            if (kx3) {
-                for (int x = x0; x < x1; x++) {
-                    if (NG_SD(x, y)) continue; int dv = NG_DV(x, y), r = y + by + dv; uint32_t m = g0[(size_t)ng_du(r - oy, W) * W + u + x - x0];
-                    if (!(m & 0xFFFF00) || hb && r >= hb->y * k && r < (hb->y + 72) * k && gbm[(size_t)(r - hb->y * k) * gbw + (x + bx - hb->x * k)] >> 31) continue;
-                    int e = (int)(m + (uint32_t)pd) & 255; uint64_t t = ng.l[e] * (m >> 16 & 255) + ng.q[e] * (m >> 8 & 255); if (t) d[x] = ng_cong(d[x], t);
-                }
-                continue;
-            }
             for (int x = x0; x < x1; x++) {
-                uint32_t m = p[u]; if (++u == W) u = 0;
-                if (f && f[x - x0] >> 31) continue;
-                if (!(m & 0xFFFF00)) continue;
+                uint32_t m = p[u]; if (!(m & 0xFFFF00)) { int q = m & 255; x += q - 1; u += q; if (u >= W) u -= W; continue; }
+                if (++u == W) u = 0;
                 int e = (int)(m + (uint32_t)pd) & 255; uint64_t t = ng.l[e] * (m >> 16 & 255) + ng.q[e] * (m >> 8 & 255); if (t) d[x] = ng_cong(d[x], t);
             }
         }
     }
+    /* 3b. hinh song duoi nen: quanh no gach sang len, khe va mep vien bat sang ; hinh hien qua mat gach, van gach va khe van nam tren */
+    if (rg_nc) rg_ve(o, &ng_d, mx, my, x0, y0, x1, yv, X0, Y0);
     /* 4. la sen noi tren mat nuoc */
     for (int i = 0; i < ng.nh; i++) {
         ng_hinh *h = &ng.h[i]; if (h->loai < 2 || !ng_d.sen[h->loai - 2]) continue;
         int hx = h->x * k + h->lech_x - bx, hy = h->y * k + h->lech_y - by, a0 = x0 > hx ? x0 : hx, a1 = x1 < hx + 120 * k ? x1 : hx + 120 * k, b0 = y0 > hy ? y0 : hy, b1 = yv < hy + 72 * k ? yv : hy + 72 * k; const uint32_t *q = ng_d.sen[h->loai - 2];
         for (int y = b0; y < b1; y++) { uint32_t *d = o->px + (size_t)y * o->w; const uint32_t *p = q + (size_t)(y - hy) * 120 * k - hx; for (int x = a0; x < a1; x++) if (p[x] >> 24) d[x] = blend(p[x], d[x]); }
-    }
-    /* 5. hinh chim phat sang: chay sang, bung sang, roi luon di (dai) / xoay (tron) */
-    for (int i = 0; i < ng.nh; i++) {
-        ng_hinh *h = &ng.h[i]; if (!h->bat || !ng_d.g[1 + h->loai]) continue;
-        const uint32_t *q = ng_d.g[1 + h->loai]; int w = h->w * k, H = 72 * k, hx = h->x * k + h->dx - bx, hy = h->y * k - by, r = (h->loai ? 0 : 4 * k) + kx3;
-        int a0 = x0 > hx ? x0 : hx, a1 = x1 < hx + w ? x1 : hx + w, b0 = y0 > hy - r ? y0 : hy - r, b1 = yv < hy + H + r ? yv : hy + H + r; if (a0 >= a1 || b0 >= b1) continue;
-        if (h->loai == 0) {
-            for (int y = b0; y < b1; y++) {
-                uint32_t *d = o->px + (size_t)y * o->w; int v = y - hy;
-                for (int x = a0; x < a1; x++) { int u = x - hx, vv = v - h->song[u]; if (kx3) { if (NG_SD(x, y)) continue; vv += NG_DV(x, y); } if ((unsigned)vv >= (unsigned)H) continue; uint32_t m = q[(size_t)vv * w + u]; if (!(m & 0xFFFF00)) continue; uint64_t t = h->l[m & 255] * (m >> 16 & 255) + h->q[m >> 23 & 254] * (m >> 8 & 255); if (t) d[x] = ng_cong(d[x], t); }
-            }
-        } else {
-            int cx = 60 * k, cy = 36 * k, R2 = (int)(s->r1 * k * s->r1 * k);
-            for (int y = b0; y < b1; y++) {
-                uint32_t *d = o->px + (size_t)y * o->w; int dy = (y - hy - cy) * 3 / 2, yn = y;
-                for (int x = a0; x < a1; x++) {
-                    if (kx3) { if (NG_SD(x, y)) continue; yn = y + NG_DV(x, y); dy = (yn - hy - cy) * 3 / 2; }
-                    int dx = x - hx - cx, rr = dx * dx + dy * dy, cc = h->cn, ss = h->sn; if (rr < R2) { cc = h->ct; ss = h->st; }
-                    int u, v; if (ss == 0) { u = x - hx; v = yn - hy; } else { u = (int)(((int64_t)dx * cc + (int64_t)dy * ss + 32768) >> 16) + cx; v = (int)((((int64_t)dy * cc - (int64_t)dx * ss) * 2 / 3 + 32768) >> 16) + cy; }
-                    if ((unsigned)u >= (unsigned)w || (unsigned)v >= (unsigned)H) continue;
-                    uint32_t m = q[(size_t)v * w + u]; if (!(m & 0xFFFF00)) continue; uint64_t t = h->l[m & 255] * (m >> 16 & 255) + h->q[m >> 23 & 254] * (m >> 8 & 255); if (t) d[x] = ng_cong(d[x], t);
-                }
-            }
-        }
     }
     /* 6. duoi chan: net gan chan sang len + quang nhe ; gon lan ra theo buoc chan */
     int bw = 2 * NG_R * k, bh = 2 * NG_R * k * 2 / 3;
@@ -458,9 +398,9 @@ static int ng_o(tgt *o, int mx, int my, int kieu, int lx, int ly) {
         for (int y = b0; y < b1; y++) {
             uint32_t *d = o->px + (size_t)y * o->w; const uint8_t *e = ng_d.bk + (size_t)(y - Y) * bw - X;
             if (gon) { const uint64_t *l = ng.lr[j]; for (int x = a0; x < a1; x++) { uint64_t t = l[e[x]]; if (t) d[x] = ng_cong(d[x], t << 8); } continue; }
-            const uint32_t *p; int u, w; if (gm) { p = gm + (size_t)(y + by - hc->y * k) * gw; u = a0 + bx - hc->x * k; w = gw; } else { p = ng_d.g[0] + (size_t)ng_du(y + by - oy, W) * W; u = ng_du(a0 + bx - ox, W); w = W; }
+            const uint32_t *p = ng_d.g + (size_t)ng_du(y + by - oy, W) * W; int u = ng_du(a0 + bx - ox, W);
             for (int x = a0; x < a1; x++) {
-                uint32_t m = p[u]; if (++u == w) u = 0; uint32_t f = (uint32_t)ng.lc[e[x]]; if (!f || kx3 && NG_SD(x, y)) continue;
+                uint32_t m = p[u]; if (++u == W) u = 0; uint32_t f = (uint32_t)ng.lc[e[x]]; if (!f) continue;
                 uint32_t L = (m >> 16 & 255) * f * 5 >> 11, G = ((m >> 8 & 255) * f >> 10) + (f * 22 >> 8); if (L + G < 2) continue;
                 uint64_t t = ((uint64_t)s->h2[0] * L + (uint64_t)s->h1[0] * G) << 42 | ((uint64_t)s->h2[1] * L + (uint64_t)s->h1[1] * G) << 21 | ((uint64_t)s->h2[2] * L + (uint64_t)s->h1[2] * G); d[x] = ng_cong(d[x], t);
             }
@@ -502,7 +442,7 @@ static void ng_hat(tgt *o) {
     ng_nguon *s = &ng_s; if (!ng.k || o->k != ng.k || !s->hat || !s->mat || ng.y1 <= ng.y0) return;
     int X0 = o->x0 - o->tx, X1 = o->x1 - o->tx, B = 40, sl = 3; float ga = s->mat / 255.f; int64_t t = ng.t;
     for (int c = (X0 - 40) / B - 1; c * B < X1 + 40; c++) for (int j = 0; j < sl; j++) {
-        uint32_t h0 = ng_bam((uint32_t)(c * 73856093) ^ (uint32_t)(j * 19349663 + 77)); int dai = 2600 + (int)(h0 % 2400); int64_t tt = t + (h0 >> 8) % 5000; uint32_t vong = (uint32_t)(tt / dai), hh = ng_bam(h0 ^ vong * 2654435761u); float f = (float)(tt % dai) / dai;
+        uint32_t h0 = ng_bam((uint32_t)c * 73856093u ^ ((uint32_t)j * 19349663u + 77)); int dai = 2600 + (int)(h0 % 2400); int64_t tt = t + (h0 >> 8) % 5000; uint32_t vong = (uint32_t)(tt / dai), hh = ng_bam(h0 ^ vong * 2654435761u); float f = (float)(tt % dai) / dai;
         if (ng_so(hh + 9) > ga) continue;
         float x = c * B + ng_so(hh + 1) * B, y = ng.y0 + 4 + ng_so(hh + 2) * (ng.y1 - ng.y0 - 6), a1 = ng_so(hh + 3), a2 = ng_so(hh + 4); if (!ng_gach(x, y)) continue;
         float A = sinf(f * 3.14159f), r = 1.2f + a1 * .9f, goc = 0, lat = 1; A = powf(A, .7f);
@@ -522,7 +462,7 @@ static void ng_hat(tgt *o) {
 #include "ngco.c"
 
 #include <time.h>
-/* tu giu muot: nen gach an trung binh qua 9 ms moi khung (khoang 2 giay lien) thi bot 1 muc: 1 vien gach nam yen (van phat sang), co khong bui ; 2 bo ca hat bay. Nhe lai 10 giay lien thi
+/* tu giu muot: nen gach an trung binh qua 9 ms moi khung (khoang 2 giay lien) thi bot 1 muc: 1 hinh duoi nen khong co bong do ; 2 bo ca hat bay. Co lan xuong gach KHONG BAO GIO bo (quan tri 28/12 23:00: "dung cho no cat nhu nay"). Nhe lai 10 giay lien thi
  * thu len muc cu, moi lan thu ma van nang thi lan sau doi lau gap 3. Doi kieu nen thi tinh lai tu dau */
 static float ng_tb; static double ng_tk; static int ng_cham, ng_tot, ng_doi = 600;
 static double ng_dong(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec * 1e3 + t.tv_nsec * 1e-6; }
@@ -558,13 +498,13 @@ static void ng_lenh1(int32_t *a, int n, tgt *o, int lx, int ly) {
     switch (a[0]) {
     case 9: ng_bo_nguon(&ng_s2); *kq = 1; break;
     case 1: {
-        int l = a[1], w = a[2], h = a[3], m = a[4]; ng_nguon *s = &ng_s2; ng_b *b = l < 3 ? &s->jpg[l] : l < 6 ? &s->mn[l - 3] : l < 11 ? &s->sp[l - 6] : l == 11 ? &s->so : l == 12 ? &s->p3 : 0; if (!b || w <= 0 || h <= 0 || m <= 0) { *kq = 0; break; }
+        int l = a[1], w = a[2], h = a[3], m = a[4]; ng_nguon *s = &ng_s2; ng_b *b = l < 3 ? &s->jpg[l] : l < 6 ? &s->mn[l - 3] : l < 11 ? &s->sp[l - 6] : l == 11 ? &s->so : l >= 13 && l <= 15 ? &s->rg[l - 13] : 0; if (!b || w <= 0 || h <= 0 || m <= 0) { *kq = 0; break; }
         free(b->b); b->b = 0; b->w = w; b->h = h; b->n = m; *kq = 0;
         if (l < 3) { if (n < 5 + (m + 3) / 4) break; b->b = (uint8_t *)malloc((size_t)m); if (b->b) memcpy(b->b, a + 5, (size_t)m); }
-        else if (l == 12) { if (n < 5 + (m + 3) / 4) break; b->b = (uint8_t *)malloc((size_t)m); if (b->b) memcpy(b->b, a + 5, (size_t)m); }
+        else if (l == 13 || l == 15) { if (n < 5 + (m + 3) / 4) break; b->b = (uint8_t *)malloc((size_t)m); if (b->b) memcpy(b->b, a + 5, (size_t)m); }
         else if (n < 5 + (int64_t)w * h) break;
         else if (l == 11) { b->b = (uint8_t *)malloc((size_t)w * h); if (b->b) for (size_t i = 0; i < (size_t)w * h; i++) b->b[i] = (uint8_t)a[5 + i]; }
-        else if (l < 6) { b->b = (uint8_t *)malloc((size_t)w * h * 3); if (b->b) for (size_t i = 0; i < (size_t)w * h; i++) { uint32_t v = (uint32_t)a[5 + i]; b->b[i * 3] = v >> 16; b->b[i * 3 + 1] = v >> 8; b->b[i * 3 + 2] = v; } }
+        else if (l < 6 || l == 14) { b->b = (uint8_t *)malloc((size_t)w * h * 3); if (b->b) for (size_t i = 0; i < (size_t)w * h; i++) { uint32_t v = (uint32_t)a[5 + i]; b->b[i * 3] = v >> 16; b->b[i * 3 + 1] = v >> 8; b->b[i * 3 + 2] = v; } }
         else { b->b = (uint8_t *)malloc((size_t)w * h * 4); if (b->b) memcpy(b->b, a + 5, (size_t)w * h * 4); }
         *kq = b->b != 0; break;
     }
@@ -574,14 +514,14 @@ static void ng_lenh1(int32_t *a, int n, tgt *o, int lx, int ly) {
         s->hat = p[19]; s->mat = p[20]; for (int i = 0; i < 3; i++) { s->t1[i] = p[21 + i]; s->t2[i] = p[24 + i]; } s->r1 = (p[27] << 8 | p[28]) / 8.f; s->qn = (int8_t)p[29]; s->qt = (int8_t)p[30]; s->nc = p[31] > 8 ? 8 : p[31]; for (int i = 0; i < s->nc * 3; i++) s->ms[i / 3][i % 3] = p[32 + i];
         ng_bo_nguon(&ng_s); ng_s = *s; memset(s, 0, sizeof *s); ng_s.co = 1; ng_ban++; if (!ng_ep) ng_muc = 0; ng_tb = 0; ng_cham = ng_tot = 0; ng_doi = 600; *kq = 1; break;
     }
-    case 2: ng_nds = 0; if (o) ng_khung(a, n, o->k); a[4] = ng.k != 0; break;
+    case 2: ng_nds = 0; if (o) ng_khung(a, n, o->k, o); a[4] = ng.k != 0; break;
     case 3: {            /* a[3]: bit 0 mep duoi co bo via ; bit 1 ve ngay (game ve vat len o nay lien sau do) */
         *kq = 0; if (!o || !ng.k || o->k != ng.k) break; *kq = 1; if (a[3] & 2) { ng_o(o, a[1], a[2], a[3] & 1, lx, ly); break; }
         if (ng_nds && (ng_dt.px != o->px || ng_dt.x0 != o->x0 || ng_dt.y0 != o->y0 || ng_dt.x1 != o->x1 || ng_dt.y1 != o->y1) || ng_nds >= 640) ng_xa(); if (!ng_nds) ng_dt = *o; ng_vo *v = &ng_ds[ng_nds++]; v->mx = a[1]; v->my = a[2]; v->kieu = a[3]; v->lx = lx; v->ly = ly; break;
     }
     case 4: if (o) { ng_xa(); ng_mep(o, lx, ly); if (ng_muc < 2) ng_hat(o); } break;
     case 7: nc_tr = a[1]; nc_tg = a[2]; nc_tb = a[3]; nc_tm = a[4]; break;       /* tone cua co quanh nen ; a[4] = do dam 0..255, 0 = de mep cu */
-    case 5: ng_bo_nguon(&ng_s); ng_bo_nguon(&ng_s2); ng_bo_dich(&ng_d); ng_bo_dich(&ng_d2); for (int i = 0; i < NG_F; i++) { free(ng.h[i].song); ng.h[i].song = 0; } ng.k = 0; ng.nh = 0; break;
+    case 5: ng_bo_nguon(&ng_s); ng_bo_nguon(&ng_s2); ng_bo_dich(&ng_d); ng_bo_dich(&ng_d2); ng.k = 0; ng.nh = 0; break;
     default: break;
     }
 }
