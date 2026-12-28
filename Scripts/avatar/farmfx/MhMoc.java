@@ -9,6 +9,7 @@ import javax.microedition.lcdui.Image;
  *  - Moi hop mo bang luong day thanh len ; toi vien ngoc nao thi duoc chon 1 mon cua moc do, chon xong thanh ve 0. May chu (HopVipMoc) giu so, app chi ve.
  *  - Moi doan giua 2 vien ngoc: nua dau di nhanh, cang gan vien ngoc cang cham, thieu 1 luong cung chua cham (con khe toi).
  *  - KHONG ghi so nao trong game (quan tri 29/12 01:05 VN "đừng ghi mốc bao nhiêu bao nhiêu lượng trên"): khong ghi moc bao nhieu, da tich bao nhieu, con thieu bao nhieu. Gan toi thi vien ngoc hung sang dan.
+ *  - Moi moc 1 trong 2 kieu, admin dat tren web (29/12 01:46 "mốc kia là nhận rương... cho 2 lựa chọn"): RUONG = mo ra quay nhu mo hop, trung ngau nhien 1 mon ; TU CHON 1 mon.
  *  - Cac vien ngoc cach deu nhau, to bang nhau (quan tri 29/12 01:26 VN "cho nó kiểu chia đều tí" ; ban dau doan dang chay noi rong ra, bi che xau).
  *  - Dai nang luong chay lien tuc, moi doan 1 mau theo vien ngoc ; may Java ve co goc, khong phong, khong quang sang.
  */
@@ -20,7 +21,8 @@ final class MhMoc {
     private final MoHop m;
     /** so moc ; 0 = admin chua dat moc nao, khong ve gi */
     int n;
-    private int[] id = new int[0], ngoc = id;
+    private int[] id = new int[0], ngoc = id, loai = id, kieu = id;
+    private String[] ten;
     private long[] can = new long[0], du = can;
     private int[][] item, sl, han;
     private boolean[][] co;
@@ -34,6 +36,11 @@ final class MhMoc {
     boolean hoi, dang;
     private long dangLuc;
     int nhanMon, nhanSl, nhanHan, nhanNgoc;
+    /** vua mo ruong: luong bu (do da co), hinh, ten ruong ; the de xep day quay */
+    int nhanBu, nhanKieu = 1;
+    String nhanTen = "";
+    int[][] nhanDay;
+    private boolean nhanRuong;
     /** tam dau thanh, tam vien cuoi, truc ngang */
     private int xa, xb, cy;
     private long veTruoc;
@@ -50,16 +57,17 @@ final class MhMoc {
 
     // ------------------------------------------------------------------ so lieu
 
-    /** duoi goi S_MAN ; true = vua nhan do cua moc (nhanMon...) */
-    boolean doc(DataInputStream d) throws Exception {
+    /** duoi goi S_MAN ; 1 = vua nhan do tu chon, 2 = vua mo ruong (nhanMon...) ; 0 = khong */
+    int doc(DataInputStream d) throws Exception {
         if (d.available() < 17) {
             n = 0;
-            return false;
+            return 0;
         }
         long a = d.readLong();
         d.readLong();                               // luong duoc tra lai chua tru: may chu tu tinh, app khong can
         int k = d.readByte(), cu = xem < n ? id[xem] : -1, mon = chon >= 0 && xem < n && chon < item[xem].length ? item[xem][chon] : -1;
-        int[] i1 = new int[k], i2 = new int[k];
+        int[] i1 = new int[k], i2 = new int[k], i3 = new int[k], i4 = new int[k];
+        String[] tr = new String[k];
         long[] c = new long[k];
         int[][] it = new int[k][], s = new int[k][], h = new int[k][];
         boolean[][] q = new boolean[k][];
@@ -67,6 +75,9 @@ final class MhMoc {
             i1[i] = d.readInt();
             c[i] = d.readLong();
             i2[i] = d.readByte();
+            i3[i] = d.readByte();
+            i4[i] = d.readByte();
+            tr[i] = d.readUTF();
             int z = d.readShort();
             it[i] = new int[z];
             s[i] = new int[z];
@@ -79,12 +90,29 @@ final class MhMoc {
                 q[i][j] = d.readByte() == 1;
             }
         }
-        boolean nhan = d.readByte() == 1;
-        if (nhan) {
+        int nhan = d.readByte();
+        if (nhan > 0) {
             nhanMon = d.readInt();
             nhanSl = d.readInt();
             nhanHan = d.readShort();
             nhanNgoc = d.readByte();
+            nhanRuong = nhan == 2;
+            nhanBu = 0;
+        }
+        if (nhan == 2) {
+            int z = d.readInt(), m2 = Math.min(5, nhanNgoc);
+            nhanBu = d.readInt();
+            nhanDay = new int[][]{{nhanMon, m2, nhanSl}};
+            for (int i = 0; i < k; i++) {
+                if (i1[i] == z) {
+                    nhanKieu = i4[i];
+                    nhanTen = tr[i];
+                    nhanDay = new int[it[i].length][];
+                    for (int j = 0; j < it[i].length; j++) {
+                        nhanDay[j] = new int[]{it[i][j], m2, s[i][j]};
+                    }
+                }
+            }
         }
         if (k != n) {
             du = new long[k];
@@ -92,6 +120,9 @@ final class MhMoc {
         n = 0;                                      // luong ve khong doc mang dang doi do
         id = i1;
         ngoc = i2;
+        loai = i3;
+        kieu = i4;
+        ten = tr;
         can = c;
         item = it;
         sl = s;
@@ -104,7 +135,7 @@ final class MhMoc {
             }
         }
         chon = -1;
-        for (int j = 0; k > 0 && j < it[xem].length; j++) {
+        for (int j = 0; k > 0 && i3[xem] == 0 && j < it[xem].length; j++) {
             if (it[xem][j] == mon && !q[xem][j]) {
                 chon = j;
             }
@@ -341,10 +372,11 @@ final class MhMoc {
             }
         }
         if (k >= 0) {                                               // vien cao nhat da toi: nhac bam vao chon
-            int w = main.a.L.a("Chọn") + 12, h = Math.min(L + 1, 15), xc = Math.max(x0 + w / 2 + 1, Math.min(x(k + 1), x1 - w / 2 - 2));
+            String nh = loai[k] == 1 ? "Mở" : "Chọn";
+            int w = main.a.L.a(nh) + (loai[k] == 1 ? 18 : 12), h = Math.min(L + 1, 15), xc = Math.max(x0 + w / 2 + 1, Math.min(x(k + 1), x1 - w / 2 - 2));
             int yn = cy + (hd ? 15 : 12) - (hd ? Math.abs(VeBan.sin((int) (nay / 4 % 360))) * 2 / 1024 : 0);
             VeBan.nut(g, xc - w / 2, yn, w, h, 0x2A9A5E, null, true);
-            MoHop.chu(g, "Chọn", xc, yn + h / 2 - L / 2, 2, 0);
+            MoHop.chu(g, nh, xc, yn + h / 2 - L / 2, 2, 0);
         }
     }
 
@@ -378,6 +410,9 @@ final class MhMoc {
     private void chonDau() {
         cuon = 0;
         chon = -1;
+        if (ruong()) {                              // ruong: khong chon mon, san khau hien cai ruong
+            return;
+        }
         for (int j = item[xem].length - 1; j >= 0; j--) {
             if (!co[xem][j]) {
                 chon = j;
@@ -392,8 +427,12 @@ final class MhMoc {
         return MoHop.tenMon(item[xem][chon], sl[xem][chon], han[xem][chon]);
     }
 
+    private boolean ruong() {
+        return n > 0 && loai[xem] == 1;
+    }
+
     private boolean chonDuoc() {
-        return n > 0 && chon >= 0 && chon < item[xem].length && !co[xem][chon] && toi(xem);
+        return ruong() ? toi(xem) && item[xem].length > 0 : n > 0 && chon >= 0 && chon < item[xem].length && !co[xem][chon] && toi(xem);
     }
 
     void veMan(Graphics g, int W, int H, int leT, int leP, int leD, boolean ngang, long nay) {
@@ -404,7 +443,8 @@ final class MhMoc {
         int L = main.a.L.a(), mau = ngoc[xem], y0 = 28 + cao(ngang), y1 = H - leD, x0 = leT, x1 = W - leP;
         int wl = ngang ? (x1 - x0) * 42 / 100 : x1 - x0, cx = x0 + wl / 2, bw = Math.min(ngang ? 180 : 230, wl - 16), s, yMon, yTen;
         MoHop.dat(rNhan, cx - bw / 2, y1 - 38, bw, 32);
-        String tieu = toi(xem) ? "Được chọn 1 món" : "Đồ của mốc này";
+        boolean ru = ruong();
+        String tieu = ru ? ngang || chon >= 0 ? "Trong rương có" : ten[xem] : toi(xem) ? "Được chọn 1 món" : "Đồ của mốc này";
         if (ngang) {
             yTen = y1 - 40 - L - 4;
             s = Math.min(150, yTen - y0 - 8);
@@ -427,7 +467,12 @@ final class MhMoc {
         if (hd && !dang && chonDuoc()) {                          // du moc: nut nhan toa sang theo nhip
             MoHop.hinhMo(g, "mh_sang", MoHop.vua((bw + 20) * 4, 64), cx, rNhan[1] + 16, MoHop.pha(0x201404, 0xC98A1C, 150 + VeBan.sin((int) (nay / 4 % 360)) * 100 / 1024));
         }
-        if (chon >= 0 && chon < item[xem].length) {
+        if (ru && chon < 0) {                                      // cai ruong: nhun nhe, du moc thi rung doi mo
+            int q = s * 256 / 118, nang = hd ? VeBan.sin((int) (nay / 9 % 360)) * 3 / 1024 : 0, u = (int) (nay % 2600), ru2 = toi(xem) && !dang && u < 520 ? VeBan.sin(u * 5 % 360) * 2 / 1024 : 0;
+            MoHop.hinhHop(g, "mh_than" + kieu[xem], q, cx + ru2, yMon + nang);
+            MoHop.hinhHop(g, "mh_nap" + kieu[xem], q, cx + ru2, yMon + nang);
+            MoHop.chuTo(g, ngang ? ten[xem] : "Trong rương có", cx, yTen, 0, hd ? 300 : 256, wl - 14);
+        } else if (chon >= 0 && chon < item[xem].length) {
             int t = item[xem][chon], nang = hd ? VeBan.sin((int) (nay / 9 % 360)) * 3 / 1024 : 0;
             OAnh.phong = 4;
             boolean duoc = MoHop.veMon(g, t, cx, yMon + nang, s * 86 / 100, s * 86 / 100, true);
@@ -449,9 +494,12 @@ final class MhMoc {
         String c;
         int m2 = 0x54606E;
         if (dang) {
-            c = "đang nhận...";
+            c = ru ? "đang mở..." : "đang nhận...";
         } else if (!toi(xem)) {
             c = "Chưa đủ mốc";
+        } else if (ru) {
+            c = "Mở rương";
+            m2 = 0xE09A1E;
         } else if (chon < 0) {
             c = "Chọn 1 món";
         } else if (co[xem][chon]) {
@@ -503,7 +551,8 @@ final class MhMoc {
     /** hoi lai truoc khi nhan: thanh ve 0 la khong lay lai duoc */
     private void veHoi(Graphics g, int W, int H, long nay) {
         int L = main.a.L.a(), w = Math.min(W - 28, 290);
-        String[] d = MoHop.xuong("Nhận " + tenChon() + "?", w - 24);
+        boolean ru = ruong();
+        String[] d = MoHop.xuong(ru ? "Mở " + ten[xem] + "?" : "Nhận " + tenChon() + "?", w - 24);
         int h = (d.length + 1) * (L + 3) + 56, x = W / 2 - w / 2, y = H / 2 - h / 2;
         CtHinh.mo(g, 0, 0, W, H, 0xA0000000);
         g.setColor(0x141A26);
@@ -512,12 +561,12 @@ final class MhMoc {
         for (int i = 0; i < d.length; i++) {
             MoHop.chu(g, d[i], W / 2, y + 10 + i * (L + 3), 2, CHU[ngoc[xem]]);
         }
-        MoHop.chu(g, "Nhận xong thanh tích về 0.", W / 2, y + 12 + d.length * (L + 3), 2, 0);
+        MoHop.chu(g, ru ? "Mở xong thanh tích về 0." : "Nhận xong thanh tích về 0.", W / 2, y + 12 + d.length * (L + 3), 2, 0);
         int b = (w - 30) / 2, yb = y + h - 38;
         MoHop.dat(rKhong, x + 10, yb, b, 30);
         MoHop.dat(rCo, x + w - 10 - b, yb, b, 30);
         VeBan.nut(g, rKhong[0], rKhong[1], b, 30, 0x3A475A, "Để sau", true);
-        VeBan.nut(g, rCo[0], rCo[1], b, 30, 0xE09A1E, "Nhận", true);
+        VeBan.nut(g, rCo[0], rCo[1], b, 30, 0xE09A1E, ru ? "Mở" : "Nhận", true);
     }
 
     // ------------------------------------------------------------------ cham, phim
@@ -539,7 +588,7 @@ final class MhMoc {
             d.writeByte(1);
             d.writeInt(id[xem]);
             d.writeLong(can[xem]);
-            d.writeInt(item[xem][chon]);
+            d.writeInt(ruong() ? -1 : item[xem][chon]);
             dang = true;
             dangLuc = System.currentTimeMillis();
             MoHop.gui(MoHop.C_LAI, bo.toByteArray());
@@ -549,7 +598,7 @@ final class MhMoc {
     }
 
     String tieuNhan() {
-        return "Quà tích lượng";
+        return nhanRuong ? nhanTen : "Quà tích lượng";
     }
 
     void nhan(int x, int y) {
@@ -583,7 +632,10 @@ final class MhMoc {
         } else if (MoHop.trong(rLuoi, x, y)) {
             int k = item[xem].length, w = rLuoi[2], cot = Math.max(1, (w - 6) / (O + 4)), le = (w - cot * (O + 4) + 4) / 2, a = x - rLuoi[0] - le, b = y - rLuoi[1] - 4 + cuon;
             if (a >= 0 && b >= 0 && a / (O + 4) < cot && b / (O + 4) * cot + a / (O + 4) < k) {
-                chon = b / (O + 4) * cot + a / (O + 4);
+                int c = b / (O + 4) * cot + a / (O + 4);
+                chon = ruong() && c == chon ? -1 : c;               // ruong: cham mon de xem to, cham lai thi ve cai ruong
+            } else if (ruong()) {
+                chon = -1;
             }
         }
     }
@@ -612,8 +664,8 @@ final class MhMoc {
         } else if (ngang != 0) {
             sang(ngang);
         } else if (doc != 0 && n > 0 && item[xem].length > 0) {
-            chon = (chon + doc + item[xem].length) % item[xem].length;
-            int cot = Math.max(1, (rLuoi[2] - 6) / (O + 4)), y = chon / cot * (O + 4);
+            chon = ruong() ? (chon + 1 + doc + item[xem].length + 1) % (item[xem].length + 1) - 1 : (chon + doc + item[xem].length) % item[xem].length;
+            int cot = Math.max(1, (rLuoi[2] - 6) / (O + 4)), y = Math.max(0, chon) / cot * (O + 4);
             cuon = Math.max(y + O + 8 - rLuoi[3], Math.min(cuon, y));
         }
         return false;

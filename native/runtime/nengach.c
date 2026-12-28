@@ -62,6 +62,7 @@ static struct {
     uint32_t co[96] /* o co */, cot[96], via[96];  /* cot ban do: bit r = hang r la gach ; via: o gach do co bo via o mep duoi */
     int nuoc_n[2], nuoc_t[2];
     int lan_y, lan_s;           /* loi di chinh cho hinh song duoi nen: hang giua (diem game), co (phan tram) ; 0 = khong co */
+    int lan_c[96];              /* tam loi di tai tung cot, 1/16 diem (ban 79: giua mat nen nhin thay cua dung cho do) */
 } ng;
 
 #include "nggo.c"
@@ -228,6 +229,7 @@ static void ng_khung(const int32_t *a, int n, int k, const tgt *o) {
     int p = 11, nh = a[8] > NG_F ? NG_F : a[8], nc = a[9] > 24 ? 24 : a[9], nr = a[10] > 32 ? 32 : a[10];
     if (p + a[7] * 2 + a[8] * 3 + a[9] * 2 + a[10] * 3 > n) { ng.k = 0; return; }
     int coc = p + a[7] * 3 + a[8] * 3 + a[9] * 2 + a[10] * 3 <= n; for (int i = 0; i < ng.ncol; i++) ng.co[i] = coc ? (uint32_t)a[n - a[7] + i] : 0;
+    for (int i = 0; i < ng.ncol; i++) ng.lan_c[i] = a[1] & 4 && n >= 2 * a[7] ? a[n - 2 * a[7] + i] : ng.lan_y * 16;
     for (int i = 0; i < ng.ncol; i++) { ng.cot[i] = (uint32_t)a[p + i]; ng.via[i] = (uint32_t)a[p + a[7] + i]; }
     p += a[7] * 2;
     ng_dung(k, ng.dem);

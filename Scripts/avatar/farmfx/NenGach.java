@@ -402,7 +402,9 @@ public final class NenGach {
     // ------------------------------------------------------------------ xep hinh chim theo ban do
 
     private static short[] xepMap;
-    private static int xepA, soHinh, chanDau, lanY, lanS;
+    private static int xepA, soHinh, chanDau, lanS;
+    /** tam loi di tai tung cot, 1/16 diem */
+    private static int[] lan;
     /** lenh dau khung gui xuong may ve: 11 so dau, cot gach, hinh, chan, gon */
     private static int[] kh;
     private static final int CHAN = 24, GON = 32;
@@ -431,6 +433,59 @@ public final class NenGach {
     /** o co cua bo gach chung (ke ca co co ghe, cot den, thung rac, hang rao, goc cay): chu de phu tuyet / do / vang thi may ve van biet day la co de lam mep mem */
     private static boolean laCo(int m) {
         return m >= 4 && m <= 6 || m == 11 || m >= 22 && m <= 24 || m == 29 || m == 31 || m >= 38 && m <= 41 || m == 59 || m == 97 || m == 110;
+    }
+
+    /** mat nen nhin thay cua cot c quanh k hang gach tu r0: y dau << 16 | y cuoi (co ru vao 6 diem mep tren, hang bo via con thay 18 diem) ; -1 = cot nay khong du k hang */
+    private static int mep(short[] d, int e, int f, int c, int r0, int k) {
+        for (int r = r0; r < r0 + k; r++) {
+            if (!nen(d[r * e + c])) {
+                return -1;
+            }
+        }
+        int a = r0, b = r0 + k;
+        while (a > 0 && nen(d[(a - 1) * e + c])) {
+            a--;
+        }
+        while (b < f && nen(d[b * e + c])) {
+            b++;
+        }
+        return a * O + (a > 0 ? 6 : 0) << 16 | b * O + (b == f ? 0 : loai(d[b * e + c]) > 0 ? 18 : -3);
+    }
+
+    /** cot c nam sau vat to dung giua loi di (bien quang cao): khong dat vong tron o do, bi che nua nhin lech */
+    private static boolean bien(int c, int y0, int y1) {
+        Vector l = ir.l;
+        for (int i = l == null ? -1 : l.size() - 1; i >= 0; i--) {
+            Object o = l.elementAt(i);
+            if (o instanceof cc && !(o instanceof HdVat && ((HdVat) o).phang)) {
+                cc t = (cc) o;
+                int w = t.f == 835 ? 120 : t.g;                     // 835 = bien quang cao co ghe ; vat khac: be ngang chi biet khi hinh da tai
+                if (w >= 60 && t.ax > y0 && t.ax <= y1 && (c + 1) * O > t.aw - w / 2 && c * O < t.aw + w / 2) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** mep tren cua phan lon cac cot (loi vao an len tren chi vai cot, khong tinh) */
+    private static int mepTren(short[] d, int e, int f, int r0, int k) {
+        int[] dem = new int[f + 1];
+        int m = 0;
+        for (int c = 0; c < e; c++) {
+            int z = mep(d, e, f, c, r0, k);
+            if (z >= 0) {
+                int h = (z >> 16) / O;
+                dem[h]++;
+                m = dem[h] > dem[m] ? h : m;
+            }
+        }
+        return m * O + (m > 0 ? 6 : 0);
+    }
+
+    /** o gach, ke ca o co bien quang cao dung tren gach */
+    private static boolean nen(int m) {
+        return loai(m) == 0 || ir.y < 0 && m == 152;
     }
 
     private static void xep() {
@@ -478,7 +533,7 @@ public final class NenGach {
         if (tot >= 5) {
             for (int c = 0; c < e;) {
                 int s = c;
-                while (c < e && v[r0][c] && v[r0 + 1][c] && v[r0 + 2][c]) {
+                while (c < e && v[r0][c] && v[r0 + 1][c] && v[r0 + 2][c] && !bien(c, r0 * O + 24, r0 * O + 132)) {
                     c++;
                 }
                 int n = c - s;
@@ -504,56 +559,101 @@ public final class NenGach {
                 if (sx == 0) {
                     continue;
                 }
-                int lech = (n - het) / 2, bu = (x[0] & 7) == 1 ? 2 : 0;           // hinh tron cat nen lech 2 o
                 if (!coC0) {
                     coC0 = true;
-                    c0 = s + lech - bu;
-                } else if (!coSen) {
-                    int du = ((s + lech - bu - c0) % 4 + 4) % 4;
-                    lech = lech >= du ? lech - du : lech + 4 - du;
-                    if (lech + het > n) {
-                        continue;
-                    }
+                    c0 = s;
                 }
+                int x0 = s * O + (n - het) * O / 2, tren = mepTren(d, e, f, r0, 3);                 // can giua ca hai chieu: ngang theo doan gach, doc theo mat nen nhin thay o dung cho do (quan tri 29/12 01:47)
                 for (int i = 0; i < sx && so < 24; i++) {
-                    h[so * 3] = (s + lech + (x[i] >> 3)) * O;
-                    h[so * 3 + 1] = r0 * O;
+                    int hx = x0 + (x[i] >> 3) * O, tr = tren, t2 = 0, du = f * O, d2 = f * O;
+                    for (int q = (hx + 14) / O; q <= (hx + 105) / O && q < e; q++) {
+                        int z = mep(d, e, f, q, r0, 3);
+                        if (z >= 0) {
+                            int b = z & 0xFFFF;
+                            z >>= 16;
+                            t2 = z > tr ? tr : Math.max(t2, z);     // bo qua 1 cot vuong (goc vuon hoa, thung rac): lay mep thu nhi
+                            tr = Math.max(tr, z);
+                            d2 = b < du ? du : Math.min(d2, b);
+                            du = Math.min(du, b);
+                        }
+                    }
+                    tr = Math.max(tren, t2);
+                    du = d2 < f * O ? d2 : du;
+                    h[so * 3] = hx;
+                    h[so * 3 + 1] = (tr + du) / 2 - 36;
                     h[so * 3 + 2] = x[i] & 7;
                     so++;
                 }
             }
         }
         soHinh = so;
-        lanY = lanS = 0;                                            // loi di chinh cho con vat boi duoi nen: dai 3 hang, khong co thi 2 hang, 1 hang (con vat nho lai theo)
+        lanS = 0;                                                   // loi di chinh cho con vat boi duoi nen: dai 3 hang, khong co thi 2 hang, 1 hang (con vat nho lai theo)
+        int yd = 0, yc = 0;
+        lan = new int[e];                                           // moi cot 1 tam: con vat boi dung giua mat nen, toi cho co be co thi luon len
         for (int k = 3; k > 0 && lanS == 0; k--) {
-            int dai = k == 3 ? tot : 0, r1 = r0;
-            for (int r = 0; k < 3 && r + k <= f; r++) {
+            int dai = 0, r1 = 0, s1 = 0;
+            for (int r = 0; r + k <= f; r++) {
                 int n = 0;
                 for (int c = 0; c < e; c++) {
-                    n = v[r][c] && v[r + k - 1][c] ? n + 1 : 0;
+                    boolean du = true;
+                    for (int i = r; i < r + k; i++) {
+                        du &= v[i][c];
+                    }
+                    n = du ? n + 1 : 0;
                     if (n > dai) {
                         dai = n;
                         r1 = r;
                     }
                 }
             }
-            if (dai >= (k == 1 ? 6 : 5)) {
-                lanY = r1 * O + k * O / 2;
-                lanS = k == 3 ? 100 : k == 2 ? 72 : 46;
+            if (dai < (k == 1 ? 6 : 5)) {
+                continue;
+            }
+            lanS = k == 3 ? 100 : k == 2 ? 72 : 46;
+            yd = mepTren(d, e, f, r1, k);
+            for (int c = 0; c < e; c++) {
+                int z = mep(d, e, f, c, r1, k);
+                lan[c] = z < 0 ? -1 : Math.max(yd, z >> 16) + (z & 0xFFFF) >> 1;
+                if (z >= 0) {
+                    yc = Math.max(yc, z & 0xFFFF);
+                }
+            }
+            for (int c = 0; c < e; c++) {                          // cot vuong vat: lay cot gan nhat
+                for (int q = 1; q < e && lan[c] < 0; q++) {
+                    int t = c - q >= 0 && lan[c - q] >= 0 ? lan[c - q] : c + q < e ? lan[c + q] : -1;
+                    if (t >= 0) {
+                        lan[c] = t | 1 << 20;
+                    }
+                }
+            }
+            for (int c = 0; c < e; c++) {
+                lan[c] = (lan[c] & 0xFFFFF) * 16;
+            }
+            for (int l = 0; l < 2; l++) {
+                int[] m = new int[e];
+                for (int c = 0; c < e; c++) {
+                    int t = 0;
+                    for (int q = -4; q <= 4; q++) {
+                        t += lan[Math.max(0, Math.min(e - 1, c + q))];
+                    }
+                    m[c] = t / 9;
+                }
+                lan = m;
             }
         }
-        int[] a = new int[11 + 3 * e + so * 3 + CHAN * 2 + GON * 3];          // e so cuoi: cot co
+        int[] a = new int[11 + 4 * e + so * 3 + CHAN * 2 + GON * 3];          // 2e so cuoi: tam loi di tung cot (1/16 diem), cot co
         a[0] = 2;
         a[2] = c0 * O;
         a[3] = Math.max(0, r0) * O;
-        a[4] = tot >= 5 ? r0 * O : hc < 0 ? 0 : hd * O;
-        a[5] = tot >= 5 ? (r0 + 3) * O : (hc + 1) * O;
+        a[4] = lanS > 0 ? yd : hc < 0 ? 0 : hd * O;
+        a[5] = lanS > 0 ? yc : (hc + 1) * O;
         a[6] = e * O;
         a[7] = e;
         a[8] = so;
         System.arraycopy(cot, 0, a, 11, e);
         System.arraycopy(via, 0, a, 11 + e, e);
         System.arraycopy(h, 0, a, 11 + 2 * e, so * 3);
+        System.arraycopy(lan, 0, a, a.length - 2 * e, e);
         System.arraycopy(coc, 0, a, a.length - e, e);
         chanDau = 11 + 2 * e + so * 3;
         kh = a;
@@ -657,7 +757,7 @@ public final class NenGach {
                 nr++;
             }
             kh[0] = 2;
-            kh[1] = (ir.j == 1 ? 1 : 0) | (ir.y >= 0 ? 2 : 0) | lanS << 8 | lanY << 16;          // 2: canh nen la cat / dat
+            kh[1] = (ir.j == 1 ? 1 : 0) | (ir.y >= 0 ? 2 : 0) | 4 | lanS << 8;          // 2: canh nen la cat / dat
             int giu = kh[4];
             kh[9] = nc;
             kh[10] = nr;
@@ -759,6 +859,12 @@ public final class NenGach {
         return jTs[i] << 8 | jTs[i + 1] & 255;
     }
 
+    /** tam loi di tai x (diem ban do) */
+    private static int lan(int x) {
+        int t = Math.max(0, Math.min((lan.length - 1) * O * 16 - 1, x * 16 - O * 8)), c = t / (O * 16), q = t % (O * 16);
+        return c + 1 >= lan.length ? lan[lan.length - 1] / 16 : (lan[c] + (lan[c + 1] - lan[c]) * q / (O * 16)) / 16;
+    }
+
     /** con vat boi / bay duoi nen: khung hinh ve san, chi hien tren o gach */
     private static void jBoi(Graphics g) {
         Image m = jAnh[20];
@@ -769,11 +875,12 @@ public final class NenGach {
         int nf = jTs[0], fw = j2(1), fh = j2(3), ax = j2(5), ay = j2(7), v = jTs[9] & 255, cach = j2(10), ck = j2(12), e = a[7], cx = Cam.x(), rong = main.a.m, D = a[6] + 400, n = Math.max(1, (D + cach / 2) / cach);
         for (int i = 0; i < n; i++) {
             boolean lui = (jTs[14] & 1) != 0 && (i & 1) == 1;
-            int x = (int) ((jT % 36000000L * v / 1000 + i * D / n) % D) - 70, y = lanY + (int) ((jT / 700 + i * 3) % 8 < 4 ? 0 : 1) - ay, k = (int) ((jT + i * 370) % ck) * nf / ck;
+            int x = (int) ((jT % 36000000L * v / 1000 + i * D / n) % D) - 70, k = (int) ((jT + i * 370) % ck) * nf / ck;
             x = lui ? a[6] - x - (fw - ax) : x - ax;
             if (x > cx + rong || x + fw < cx) {
                 continue;
             }
+            int y = lan(x + fw / 2) + (int) ((jT / 700 + i * 3) % 8 < 4 ? 0 : 1) - ay;
             for (int c = Math.max(0, x / O); c < e && c * O < x + fw; c++) {
                 if (c * O > cx + rong || c * O + O < cx) {
                     continue;
@@ -851,15 +958,11 @@ public final class NenGach {
     private static void jO(int x, int y, int bo, Graphics g) {
         int[] a = kh;
         int e = a[7], n = a[8], q = 11 + 2 * e;
-        boolean co = false;
-        for (int i = 0; i < n && !co; i++, q += 3) {
-            if (a[q + 2] == 1 && jAnh[2] != null && x >= a[q] && x < a[q] + 120 && y >= a[q + 1] && y < a[q + 1] + 72) {
-                g.drawRegion(jAnh[2], x - a[q], y - a[q + 1], O, O, 0, x, y, 0);
-                co = true;
+        g.drawRegion(jNen, ((x - a[2]) % 96 + 96) % 96, ((y - a[3]) % 96 + 96) % 96, O, O, 0, x, y, 0);
+        for (int i = 0; i < n; i++, q += 3) {
+            if (a[q + 2] == 1) {
+                cat(jAnh[2], 0, a[q], a[q + 1], 120, x, y, g);
             }
-        }
-        if (!co) {
-            g.drawRegion(jNen, ((x - a[2]) % 96 + 96) % 96, ((y - a[3]) % 96 + 96) % 96, O, O, 0, x, y, 0);
         }
         if (bo == 1) {
             g.setColor(jMau);

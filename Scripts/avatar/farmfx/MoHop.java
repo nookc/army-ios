@@ -154,7 +154,6 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             }
             int toi = d.available() >= 4 ? d.readInt() : 0;
             moToiDa = toi > 0 ? toi : 1000;
-            boolean nhan = false;
             if (h.length == 0) {
                 return;
             }
@@ -166,7 +165,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
                 g.luong = l;
                 return;
             }
-            nhan = g.moc.doc(d);
+            int nhan = g.moc.doc(d);
             int id = g.hop.length > g.chon ? g.hop[g.chon].id : -1, c = 0;
             for (int i = 0; i < h.length; i++) {
                 if (h[i].id == id) {
@@ -185,8 +184,12 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             if (g.tt == MOC && g.moc.n == 0) {
                 g.tt = XEM;
             }
-            if (nhan && g.tt == MOC) {
-                g.hienMoc();
+            if (nhan > 0 && g.tt == MOC) {
+                if (nhan == 2) {
+                    g.quayRuong();
+                } else {
+                    g.hienMoc();
+                }
             }
             if (inst == null) {
                 g.mo();
@@ -431,6 +434,18 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         if (a.id != id) {
             return;
         }
+        xepDay(item, mau, sl, han, bo, doi, mau_);
+    }
+
+    /** vua mo ruong cua moc: quay nhu mo hop, day the la do trong ruong ; xong ve man hop, thanh rut ve 0 */
+    private void quayRuong() {
+        moc.dang = false;
+        nhieu = tuMo = false;
+        nhanMoc = true;
+        xepDay(moc.nhanMon, Math.min(5, moc.nhanNgoc), moc.nhanSl, moc.nhanHan, false, moc.nhanBu, moc.nhanDay);
+    }
+
+    private void xepDay(int item, int mau, int sl, int han, boolean bo, int doi, int[][] mau_) {
         boCuc();
         The[] kho = new The[mau_.length], v = new The[N];
         for (int i = 0; i < kho.length; i++) {
@@ -597,7 +612,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             luong += kqDoi;
         }
         MhAm.im();
-        MhAm.keu(kqMau >= 5 ? MhAm.VANG : kqMau >= 3 ? MhAm.XIN : MhAm.THUONG);
+        MhAm.keu(kqMau >= 5 || nhanMoc ? MhAm.VANG : kqMau >= 3 ? MhAm.XIN : MhAm.THUONG);
     }
 
     /** tam vach dang o cho nao cua day the (1/256 diem) */
@@ -971,7 +986,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         chu(g, s, leT + 8, y, 0, 0x9CE8FF);
         chu(g, x, leT + 18 + main.a.L.a(s), y, 0, 0xFFDC5A);
         if (ngang && (tt == NAP || tt == CHAY)) {
-            chu(g, h().ten, W / 2, y, 2, 0);
+            chu(g, nhanMoc ? moc.nhanTen : h().ten, W / 2, y, 2, 0);
         }
         VeBan.nut(g, rDong[0], rDong[1], rDong[2], rDong[3], 0xC23A36, "X", true);
         if (rLoa[0] > 0) {
@@ -996,7 +1011,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
     }
 
     /** nhu hinh, them may Java: thu nho 1 lan roi giu lai */
-    private static void hinhHop(Graphics g, String ten, int q, int x, int y) {
+    static void hinhHop(Graphics g, String ten, int q, int x, int y) {
         Image im = VeBan.anh(ten);
         if (im != null && q != 256 && !hd()) {
             Image k = OAnh.javaPhong(im, new int[]{0, 0, im.getWidth(), im.getHeight()}, q);
@@ -1436,11 +1451,12 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             hinhMo(g, "mh_tia1", vua(256 * (ngang ? 19 : 24) / 10 * u / 256 + 8, 160), hx, hy - tr - 2, pha(0x3A3018, 0xC79A3C, 150 + k * 70 / 1024));
         }
         nguoi(g, hx - (hd() ? 124 : 74), day, true);
-        hinh(g, "mh_than" + a.kieu, co, hx + rung, hy);
+        int kieu = nhanMoc ? moc.nhanKieu : a.kieu;
+        hinh(g, "mh_than" + kieu, co, hx + rung, hy);
         if (u > 0) {
             hinhMo(g, "mh_sang", (256 + u * 5 / 2) * co / 256, hx, hy - tr - len / 2, 0xFFF3C4);
         }
-        hinh(g, "mh_nap" + a.kieu, co, hx + rung, hy - len);
+        hinh(g, "mh_nap" + kieu, co, hx + rung, hy - len);
         for (int i = 0; u > 0 && i < 12; i++) {                     // dom sang bay tu hop len day the
             int q = (int) ((nay + i * 733) % 1500), x = hx - 48 + (i * 397 % 97) + VeBan.sin((q / 3 + i * 50) % 360) * 5 / 1024, y = hy - tr - q * (hy - tr - cyD - CH / 2) / 1500;
             khung(g, "mh_sao", (q / 90 + i) % 5, 16, x - 8, y - 8);
@@ -1540,7 +1556,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             } else if (kqDoi > 0 && t > 500) {
                 chuTo(g, "Đã có: +" + VeBan.so(kqDoi) + " lượng", cx, Math.min(cy + s / 2 + 8, rLai[1] - main.a.L.a() * 3 / 2 - 6), 0xFFE27A, 280, W - 30);
             }
-            if (nhanMoc && t > 300) {
+            if (nhanMoc && kqDoi == 0 && t > 300) {
                 chu(g, moc.tieuNhan(), cx, Math.min(cy + s / 2 + 8, rLai[1] - main.a.L.a() - 6), 2, 0xFFE27A);
             }
             long w = m == 5 && !nhanMoc ? t - 900 : t;

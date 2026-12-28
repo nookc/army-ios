@@ -207,6 +207,8 @@ static void rg_dia(rg_con *c, const rg_dl *d, float t, float ph, float sang) {
 }
 static rg_con *rg_moi(float x, float y, float sc, int m0) { if (rg_nc >= RG_CON) return 0; rg_con *c = &rg_c[rg_nc]; c->n = c->ns = c->sac = c->lat = 0; c->x0 = c->y0 = 1 << 20; c->x1 = c->y1 = -(1 << 20); c->kx = x; c->ky = y; c->kd = sc; c->m0 = m0; c->ep = 1; return c; }
 static float rg_xung(rg_con *c, float t, float ck, float ph) { float q = t / ck + ph; q -= floorf(q); float g = q < .34f ? q / .34f : 0, x = g > 0 ? sinf(g * 3.14159265f) : 0; c->V = .88f + .12f * x; c->H = .62f + .60f * x; return g; }
+/* tam loi di tai x (diem ban do) */
+static float rg_lan(float x) { float c = (x - 12) / 24.f; int i; if (c < 0) c = 0; i = (int)c; if (i >= ng.ncol - 1) return ng.lan_c[ng.ncol > 0 ? ng.ncol - 1 : 0] / 16.f; c -= i; return (ng.lan_c[i] + (ng.lan_c[i + 1] - ng.lan_c[i]) * c) / 16.f; }
 /* dat con vat dang o trong man hinh. lx0..lx1 = doan ban do nhin thay (diem game) ; lan: yc = giua loi di, sc = co */
 static void rg_khung(const rg_dl *d, int lx0, int lx1) {
     rg_nc = 0; const rg_ts *p = &d->p; if (!p->loai || !d->px[0]) return; float t = (float)(ng.t % 36000000) / 1000.f;
@@ -216,7 +218,7 @@ static void rg_khung(const rg_dl *d, int lx0, int lx1) {
         const rg_vai *v = &p->v[z]; float sc = ng.lan_s * v->co / 10000.f, dai = 320 * sc, D = ng.ban_w + dai + 80, V = v->vt * sc; int n = (int)(D / (v->cach * ng.lan_s / 100.f) + .5f); if (n < 1) n = 1; if (n > 24) n = 24;
         for (int i = 0; i < n; i++) {
             float x = fmodf(t * V + i * D / n + z * 170.f, D) - 70 * sc; int lat = v->cv & 1; if (lat) x = ng.ban_w - x; float tr = lat ? 240 : 80, sau = lat ? 80 : 240; if (x + tr * sc < lx0 || x - sau * sc > lx1) continue;
-            rg_con *c = rg_moi(x, ng.lan_y + (v->dy + 4 * sinf(t * .37f + i * 2.f + z)) * ng.lan_s / 100.f, sc, v->m0); if (!c) return; c->lat = lat; float g = rg_xung(c, t, 9.f, i * .37f + z * .21f), ph = i * 2.4f + z;
+            rg_con *c = rg_moi(x, (rg_lan(x) + rg_lan(x + (lat ? 160 : -160) * sc)) * .5f + (v->dy + 4 * sinf(t * .37f + i * 2.f + z)) * ng.lan_s / 100.f, sc, v->m0); if (!c) return; c->lat = lat; float g = rg_xung(c, t, 9.f, i * .37f + z * .21f), ph = i * 2.4f + z;
             switch (v->loai) { case 1: rg_rong(c, d, v, t, ph, g); break; case 2: rg_phuong(c, d, t, ph, g); break; case 3: rg_dan(c, d, v, t, ph, g); break; case 4: rg_boi(c, d, v, t, ph, g); break; case 5: rg_xe(c, d, v, t, ph, g); break; case 6: rg_ma(c, d, v, t, ph, g); break; case 7: rg_tim(c, d, v, t, ph, g); break; case 8: rg_koi(c, d, v, t, ph, i); break; }
             if (c->n) rg_nc++;
         }
