@@ -265,6 +265,18 @@ final class MhAm {
         }
     }
 
+    /** lo mon (het vong hoac bam Bo qua): tat tieng vong quay */
+    static synchronized void im() {
+        Player x = quay;
+        if (dangQuay && x != null) {
+            try {
+                x.stop();
+            } catch (Throwable e) {
+            }
+        }
+        dangQuay = false;
+    }
+
     /** the vua qua vach: ban tron san khong co (het tay phat, vua bat loa giua chung) thi go tung tieng */
     static void the() {
         if (!dangQuay) {

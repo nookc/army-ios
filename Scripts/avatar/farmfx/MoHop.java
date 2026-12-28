@@ -596,7 +596,8 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         if (!nhieu) {
             luong += kqDoi;
         }
-        MhAm.keu(kqMau >= 5 ? 4 : kqMau >= 3 ? 3 : 2);
+        MhAm.im();
+        MhAm.keu(kqMau >= 5 ? MhAm.VANG : kqMau >= 3 ? MhAm.XIN : MhAm.THUONG);
     }
 
     /** tam vach dang o cho nao cua day the (1/256 diem) */
