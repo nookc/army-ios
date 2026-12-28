@@ -9,7 +9,7 @@ import javax.microedition.lcdui.Image;
  *  - Moi hop mo bang luong day thanh len ; toi vien ngoc nao thi duoc chon 1 mon cua moc do, chon xong thanh ve 0. May chu (HopVipMoc) giu so, app chi ve.
  *  - Moi doan giua 2 vien ngoc: nua dau di nhanh, cang gan vien ngoc cang cham, thieu 1 luong cung chua cham (con khe toi).
  *  - KHONG ghi so nao trong game (quan tri 29/12 01:05 VN "đừng ghi mốc bao nhiêu bao nhiêu lượng trên"): khong ghi moc bao nhieu, da tich bao nhieu, con thieu bao nhieu. Gan toi thi vien ngoc hung sang dan.
- *  - Doan dang chay duoc noi rong ra (gan nua thanh), cac vien xa thu nho nam khit lai ; qua vien nao thi thanh truot sang doan ke tiep.
+ *  - Cac vien ngoc cach deu nhau, to bang nhau (quan tri 29/12 01:26 VN "cho nó kiểu chia đều tí" ; ban dau doan dang chay noi rong ra, bi che xau).
  *  - Dai nang luong chay lien tuc, moi doan 1 mau theo vien ngoc ; may Java ve co goc, khong phong, khong quang sang.
  */
 final class MhMoc {
@@ -34,13 +34,13 @@ final class MhMoc {
     boolean hoi, dang;
     private long dangLuc;
     int nhanMon, nhanSl, nhanHan, nhanNgoc;
-    /** tam dau thanh, tam vien cuoi, truc ngang ; be rong 1 doan thu nho va phan noi them cua doan dang chay ; doan dang chay (1/256, truot dan) */
-    private int xa, xb, cy, nhoW, themW, doan = -1;
-    private long doanLuc;
+    /** tam dau thanh, tam vien cuoi, truc ngang */
+    private int xa, xb, cy;
+    private long veTruoc;
     /** thanh dang ha xuong bao nhieu (1/256 diem): chua du moc nao thi nam giua dai, du roi thi nhich len nhuong cho nut Chon */
     private int nhich = -1;
-    /** duong kinh vien to (2 dau doan dang chay) va vien xa */
-    private int cn, cnNho;
+    /** duong kinh cac vien */
+    private int cn;
     final int[] rThanh = new int[4];
     private final int[] rLuoi = new int[4], rNhan = new int[4], rCo = new int[4], rKhong = new int[4];
 
@@ -186,24 +186,9 @@ final class MhMoc {
         return n == 0 ? 0 : MoHop.hd() ? 35 + L : 25 + L;
     }
 
-    /** doan j (0..n-1) dang duoc noi bao nhieu phan (0..256) */
-    private int noi(int j) {
-        int d = j * 256 - doan;
-        return Math.max(0, 256 - (d < 0 ? -d : d));
-    }
-
-    /** tam vien thu i (0 = dau thanh) */
+    /** tam vien thu i (0 = dau thanh): chia deu */
     private int x(int i) {
-        int t = 0;
-        for (int j = 0; j < i; j++) {
-            t += noi(j);
-        }
-        return i == n ? xb : xa + nhoW * i + themW * t / 256;
-    }
-
-    /** duong kinh vien thu i: 2 dau doan dang chay to, cac vien khac nho */
-    private int co(int i) {
-        return cnNho + (cn - cnNho) * Math.max(i > 0 ? noi(i - 1) : 0, i < n ? noi(i) : 0) / 256;
+        return xa + (xb - xa) * i / n;
     }
 
     /** so luong v da di duoc bao nhieu phan cua doan dang chay (0..4096, tinh deu) */
@@ -220,7 +205,7 @@ final class MhMoc {
             return x(n) * 256;
         }
         long f = 4096 - phan(v), p = Math.min(4096 - f * f / 4096, 3960);
-        int x0 = x(i) + co(i) / 2 - 3, x1 = x(i + 1) - co(i + 1) / 2 + 2;
+        int x0 = x(i) + cn / 2 - 3, x1 = x(i + 1) - cn / 2 + 2;
         return x0 * 256 + (int) ((x1 - x0) * 256L * p / 4096);
     }
 
@@ -257,22 +242,12 @@ final class MhMoc {
         boolean hd = MoHop.hd();
         int L = main.a.L.a(), k = cao(ve), cao = cao(ngang), W = x1 - x0;
         MoHop.dat(rThanh, x0, y, W, cao);
-        cn = hd ? 36 : 24;
-        xa = x0 + (hd ? 24 : 15);
-        xb = x1 - (hd ? 25 : 16);
-        nhoW = n == 1 ? 0 : Math.min((xb - xa) / n, (xb - xa) * 52 / 100 / (n - 1));
-        themW = xb - xa - nhoW * n;
-        cnNho = Math.max(14, Math.min(cn, nhoW - 1));
-        int dich = Math.min(n - 1, k + 1) * 256;                 // doan dang chay: truot dan toi, khong nhay
-        if (doan < 0) {
-            doan = dich;
-        } else if (doan != dich) {
-            int bn = (int) Math.max(1, Math.min(120, nay - doanLuc)), d = dich - doan, b = d * bn / 170;
-            doan = Math.abs(d) < 5 ? dich : doan + (b == 0 ? d > 0 ? 1 : -1 : b);
-        }
+        cn = Math.max(hd ? 17 : 13, Math.min(hd ? 36 : 24, (W - 40) / n * 62 / 100));       // man hep, nhieu moc: vien nho lai de con thay doan thanh o giua
+        xa = x0 + cn / 2 + (hd ? 6 : 3);
+        xb = x1 - cn / 2 - (hd ? 7 : 4);
         int ha = k >= 0 ? 0 : (hd ? 5 : 6) * 256;
-        nhich = nhich < 0 ? ha : nhich + (ha - nhich) * (int) Math.max(1, Math.min(150, nay - doanLuc)) / 150;
-        doanLuc = nay;
+        nhich = nhich < 0 ? ha : nhich + (ha - nhich) * (int) Math.max(1, Math.min(150, nay - veTruoc)) / 150;
+        veTruoc = nay;
         cy = y + (hd ? 19 : 13) + (nhich + 128 >> 8);
         CtHinh.mo(g, x0, y, W, cao, 0x5A05070C);
         // ray
@@ -323,10 +298,10 @@ final class MhMoc {
                 g.fillRect(hx - 1, cy - 6, 2, 12);
             }
         }
-        o(g, "mh_dau", 0, 0, 36, 36, co(0) * 256 / 36 + (hd && ve > 0 ? VeBan.sin((int) (nay / 6 % 360)) * 5 / 1024 : 0), xa, cy);
+        o(g, "mh_dau", 0, 0, 36, 36, cn * 256 / 36 + (hd && ve > 0 ? VeBan.sin((int) (nay / 6 % 360)) * 5 / 1024 : 0), xa, cy);
         int gan = ve > 0 ? Math.max(0, phan(ve) - 2048) / 2 : 0;       // nua sau cua doan: 0..1024
         for (int i = 0; i < n; i++) {
-            int x = x(i + 1), mau = ngoc[i], cv = co(i + 1), q = cv * 256 / 36;
+            int x = x(i + 1), mau = ngoc[i], cv = cn, q = cv * 256 / 36;
             boolean on = ve >= can[i];
             long t = nay - du[i];
             if (hd) {
