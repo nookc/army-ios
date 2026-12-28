@@ -1,12 +1,13 @@
 #!/bin/bash
-# lam79.sh : dung 2 jar ban 79 = jar ban 78 (chua doi dia chi) + NenGach (hinh song duoi nen) + MoHop, MhMoc (thanh tich luong) + 6 hinh mh_* ; so ban 79
+# lam79.sh : dung 2 jar ban 79 = jar ban 78 (chua doi dia chi) + NenGach (hinh song duoi nen) + MoHop, MhMoc (thanh tich luong) + MhAm (tieng mo hop lam lai, 9 tep wav, chi app) + 6 hinh mh_* ; so ban 79
 export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=; A=/opt/gradle-8.14.3/lib/asm-tree-9.7.1.jar:/opt/gradle-8.14.3/lib/asm-9.7.1.jar
 F=${F:-/tmp/t308/f79}; BV=${BV:-/tmp/b79/Ban79.java}; ANH=${ANH:-/tmp/t308/moc/anh}; P=${P:-/tmp/b79/pt}; APP=${APP:-/tmp/b79/Avatar258.jar}; JAR=${JAR:-/tmp/b79/j/Avatar250-ban79.jar}; mkdir -p $P $(dirname $APP) $(dirname $JAR)
 cp /tmp/b78/Avatar258.jar $APP; cp /tmp/b78/j/Avatar250-ban78.jar $JAR
 python3 /tmp/hd/Scripts/avatar/tro69/dong_anh.py $ANH --app $APP --jar $JAR
+AM=${AM:-/tmp/t308/am/ra}; mkdir -p $P/am/tro; cp $AM/mh_*.wav $P/am/tro/; (cd $P/am && zip -q -r $APP tro)        # tieng mo hop: chi app
 for d in s c1 c2 r1 r2; do mkdir -p $P/$d; find $P/$d -mindepth 1 -delete; done
 j() { javac -nowarn "$@" 2>&1 | grep -v "^Picked\|^Note\|warning"; }
-L="NenGach MoHop MhMoc"; cp $F/*.java $P/s/; S=""; for c in $L; do S="$S $P/s/$c.java"; done
+L="NenGach MoHop MhMoc MhAm"; cp $F/*.java $P/s/; S=""; for c in $L; do S="$S $P/s/$c.java"; done
 j --release 8 -encoding UTF-8 -g -cp $APP:/tmp/hd/native/lib/out:/tmp/b66/stubcls -d $P/c1 $S; for c in $L; do [ -f $P/c1/$c.class ] || { echo "LOI BIEN DICH app ($c) - dung"; exit 1; }; done; (cd $P/c1 && zip -q -r $APP .)
 sed "s#-cp /tmp/b66/goc.jar#-encoding UTF-8 -cp $APP:/tmp/b66/stubcls#" /tmp/b66/j/lam.sh > $P/lam_j.sh; chmod +x $P/lam_j.sh; $P/lam_j.sh $P/s $P/c2 $L 2>&1 | grep -v "PatchH2\|Exception\|^ *[0-9]\|Picked"; for c in $L; do [ -f $P/c2/$c.class ] || { echo "LOI BIEN DICH jar ($c) - dung"; exit 1; }; done; (cd $P/c2 && zip -q -r $JAR .)
 javac -cp $A -d $P $BV 2>&1 | grep -v Picked

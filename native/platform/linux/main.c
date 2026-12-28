@@ -253,6 +253,18 @@ int plat_xoay(int ngang) {
     return 1;
 }
 
+/* J2N_AM=thu muc: ghi luc phat / dung tung tieng va luc bat dau quay (ms), cong-cu ghep_tieng.py ghep thanh duong tieng cua phim demo */
+static void am_ghi(const char *l, int h) {
+    const char *t = getenv("J2N_AM");
+    if (!t) return;
+    char f[512];
+    snprintf(f, sizeof f, "%s/log", t);
+    FILE *o = fopen(f, "a");
+    if (!o) return;
+    fprintf(o, "%lld %s %d\n", now_ms(), l, h);
+    fclose(o);
+}
+
 static void rec_start(const char *file, int w, int h, int fps) {
     pthread_mutex_lock(&rec_mu);
     if (!rec_pipe && w > 0 && h > 0) {
@@ -267,6 +279,7 @@ static void rec_start(const char *file, int w, int h, int fps) {
         rec_fps = fps > 0 ? fps : 30;
         rec_t0 = now_ms();
         rec_n = 0;
+        am_ghi("quay", 0);
         fprintf(stderr, "[harness] rec %s %dx%d %d khung/giay\n", file, w, h, rec_fps);
     }
     pthread_mutex_unlock(&rec_mu);
@@ -311,13 +324,22 @@ const char *plat_jar_path(void) { return g_jar; }
 
 static int g_sounds;
 int plat_sound_create(const uint8_t *d, int len, const char *type) {
-    (void)d;
     fprintf(stderr, "[harness] sound %s (%d byte)\n", type, len);
+    const char *t = getenv("J2N_AM");
+    if (t) {                                            /* cat tep am thanh lai de ghep vao phim demo */
+        char f[512];
+        snprintf(f, sizeof f, "%s/%d.wav", t, g_sounds);
+        FILE *o = fopen(f, "wb");
+        if (o) {
+            fwrite(d, 1, (size_t)len, o);
+            fclose(o);
+        }
+    }
     return g_sounds++;
 }
-void plat_sound_start(int h, int loops) { (void)h; (void)loops; }
-void plat_sound_stop(int h) { (void)h; }
-void plat_sound_close(int h) { (void)h; }
+void plat_sound_start(int h, int loops) { (void)loops; am_ghi("phat", h); }
+void plat_sound_stop(int h) { am_ghi("dung", h); }
+void plat_sound_close(int h) { am_ghi("dung", h); }
 void plat_sound_volume(int h, int l) { (void)h; (void)l; }
 
 const uint8_t *plat_jar_mem(size_t *len) {

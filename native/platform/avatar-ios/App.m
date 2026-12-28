@@ -1348,6 +1348,8 @@ static void log_roots(const char *when) {
 static NSMutableDictionary<NSNumber *, AVAudioPlayer *> *gSounds;
 static int gSoundNext;
 static pthread_mutex_t gSoundMu = PTHREAD_MUTEX_INITIALIZER;
+static NSMutableSet<NSNumber *> *gSoundTo;      /* ban 79: tieng loai "...;to" (man Mo hop) dang mo */
+static void am_to(int d);
 
 int plat_sound_create(const uint8_t *data, int len, const char *type) {
     @autoreleasepool {
@@ -1357,11 +1359,17 @@ int plat_sound_create(const uint8_t *data, int len, const char *type) {
     pthread_mutex_lock(&gSoundMu);
     if (!gSounds) gSounds = [NSMutableDictionary dictionary];
     int h = gSoundNext++;
+    BOOL to = p && type && strstr(type, ";to");
     if (p) {
         [p prepareToPlay];
         gSounds[@(h)] = p;
+        if (to) {
+            if (!gSoundTo) gSoundTo = [NSMutableSet set];
+            [gSoundTo addObject:@(h)];
+        }
     }
     pthread_mutex_unlock(&gSoundMu);
+    if (to) am_to(1);
     return h;
     }
 }
@@ -1393,7 +1401,10 @@ void plat_sound_close(int h) {
     AVAudioPlayer *p = gSounds[@(h)];
     [p stop];
     [gSounds removeObjectForKey:@(h)];
+    BOOL to = [gSoundTo containsObject:@(h)];
+    if (to) [gSoundTo removeObject:@(h)];
     pthread_mutex_unlock(&gSoundMu);
+    if (to) am_to(-1);
     }
 }
 
@@ -1413,6 +1424,25 @@ static AudioUnit gLmAU;                 /* tu day tro xuong: chi dung tren gLmQ 
 static int gLmDang = LM_KHONG;          /* AudioUnit dang chay kieu nao */
 static BOOL gLmMuonLoa, gLmMuonMic, gLmNen;
 static int gLmLuot;                     /* moi lan bat / tat mic tang 1: tra loi hop hoi quyen cua lan cu thi bo */
+
+/* ban 79 (quan tri 29/12 "am thanh khi quay hop nghe rat nho hoac khong nghe gi"): phien Ambient bi nut im lang cua iPhone tat tieng. Trong luc man Mo hop dang mo
+ * (co tieng loai ";to") thi dung Playback, tron voi nhac cua app khac ; nut loa tren man do de tat. Dong man thi tra ve Ambient nhu ca game. */
+static int gAmTo;                       /* so tieng ";to" dang mo ; chi doi tren gLmQ */
+static void am_nen(AVAudioSession *s, NSError **e) {
+    if (gAmTo > 0) [s setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault options:AVAudioSessionCategoryOptionMixWithOthers error:e];
+    else [s setCategory:AVAudioSessionCategoryAmbient mode:AVAudioSessionModeDefault options:0 error:e];
+}
+static void am_to(int d) {
+    if (!gLmQ) return;
+    dispatch_async(gLmQ, ^{
+        BOOL cu = gAmTo > 0;
+        gAmTo = MAX(0, gAmTo + d);
+        if (cu == (gAmTo > 0) || gLmDang == LM_NOI) return;
+        AVAudioSession *s = AVAudioSession.sharedInstance;
+        am_nen(s, nil);
+        if (gAmTo > 0) [s setActive:YES error:nil];
+    });
+}
 
 static OSStatus lm_phat(void *ref, AudioUnitRenderActionFlags *co, const AudioTimeStamp *ts, UInt32 bus, UInt32 n, AudioBufferList *io) {
     (void)ref; (void)co; (void)ts; (void)bus;
@@ -1507,7 +1537,7 @@ static void lm_dat(BOOL lai) {
     NSError *e = nil;
     lm_bo();
     if (gLmDang == LM_NOI && can != LM_NOI) {
-        [s setCategory:AVAudioSessionCategoryAmbient mode:AVAudioSessionModeDefault options:0 error:&e];
+        am_nen(s, &e);
         plat_log("[loa mic] micro dong");
     }
     gLmDang = LM_KHONG;
@@ -1524,7 +1554,7 @@ static void lm_dat(BOOL lai) {
             plat_log([[NSString stringWithFormat:@"[loa mic] khong mo duoc micro: %@", e.localizedDescription ?: @"?"] UTF8String]);
             gLmMuonMic = NO;
             gLmLuot++;
-            [s setCategory:AVAudioSessionCategoryAmbient mode:AVAudioSessionModeDefault options:0 error:nil];
+            am_nen(s, nil);
             j2n_mic_tt(J2N_MIC_LOI);
             can = gLmMuonLoa ? LM_NGHE : LM_KHONG;
         } else {

@@ -474,7 +474,31 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         tChay = tuMo ? 2500 : nhieu ? 4200 : T_CHAY;
         tt = NAP;
         luc = System.currentTimeMillis();
-        MhAm.keu(1);
+        MhAm.keu(MhAm.NAP);
+        tiengQuay();
+    }
+
+    /** lich the qua vach cua luot nay -> tron san tieng ca vong */
+    private void tiengQuay() {
+        if (!MhAm.co()) {
+            return;
+        }
+        int[] t = new int[N + 4];
+        int n = 0, truoc = -1;
+        for (int i = 0; i <= tChay; i += 2) {
+            int k = (viTri(i) + (CW + KHE) * 128) / ((CW + KHE) * 256);
+            if (k != truoc) {
+                if (truoc >= 0 && n < t.length) {
+                    t[n++] = i;
+                }
+                truoc = k;
+            }
+        }
+        MhAm.chuan(t, n, tChay, tChay + T_DUNG + T_TO);
+    }
+
+    boolean dangTu() {
+        return tuMo;
     }
 
     private static The the(int item, int mau, int sl) {
@@ -512,6 +536,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         } else if (tt == NAP && t >= T_NAP) {
             tt = CHAY;
             luc = nay;
+            MhAm.phat();
         } else if (tt == CHAY && t >= tChay + T_DUNG + T_TO) {
             hien(nay);
         } else if (tt == HIEN && nhieu && t > (kqMau == 5 ? 2900 : 1500)) {
@@ -532,7 +557,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             int k = (viTri(nay - luc) + (CW + KHE) * 128) / ((CW + KHE) * 256);
             if (k != theTruoc) {
                 if (theTruoc >= 0) {
-                    MhAm.keu(0);
+                    MhAm.the();
                 }
                 theTruoc = k;
             }
@@ -1650,7 +1675,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
                 dong();
             }
         } else if (trong(rLoa, x, y)) {
-            MhAm.bat = !MhAm.bat;
+            MhAm.doi();
         } else if (tt == XEM) {
             if (trong(rMo, x, y) && trong(rMo, px, py)) {
                 bamMo();
