@@ -1477,7 +1477,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         int buoc = (CW + KHE) * 256, d = (vt + buoc / 2) % buoc, nghieng = !nap && t < tChay && d < 9 * 256 ? 2 - d / (4 * 256) : 0;
         vach(g, W / 2 - nghieng, cy, CH + 16);
         if (!ngang) {
-            chuTo(g, a.ten, W / 2, 28 + 10, 0, 340, W - 40);
+            chuTo(g, nhanMoc ? moc.nhanTen : a.ten, W / 2, 28 + 10, 0, 340, W - 40);
         }
         if (nap) {
             return;
