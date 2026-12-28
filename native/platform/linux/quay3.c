@@ -23,6 +23,8 @@ static int g3_quay_bo;          /* 1 = khung nay chi chay dang nguoi, khong ve *
 #define DL_OH 16
 #define DL_NO 2048
 static int dl_k, dl_ow, dl_oh, dl_xin; static uint64_t dl_moi[DL_NO]; static int dl_xong(const uint32_t *px) { (void)px; return 0; }
+#include <stddef.h>
+void kma_goi(uint32_t ma, uint64_t vt, uint8_t *b, size_t n) { (void)ma; (void)vt; (void)b; (void)n; }      /* o day goi de tran, khong ma hoa */
 #include "../../runtime/ct3d.c"
 #include "../../runtime/g3.c"
 #include "../../runtime/g3nv.c"
@@ -37,7 +39,8 @@ static uint8_t *doc(const char *p, long *n) { FILE *f = fopen(p, "rb"); if (!f) 
 int main(int c, char **v) {
     gw = atoi(v[3]); gh = atoi(v[4]); int fps = atoi(v[5]); kieu = v[2]; PFNEGLGETPLATFORMDISPLAYEXTPROC g = (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT"); gd = g(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, 0); EGLint A, B, n; eglInitialize(gd, &A, &B); eglBindAPI(EGL_OPENGL_ES_API); EGLint ca[] = {EGL_SURFACE_TYPE, 0, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE}, xa[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE}; EGLConfig cf; eglChooseConfig(gd, ca, &cf, 1, &n); gc = eglCreateContext(gd, cf, 0, xa); if (!eglMakeCurrent(gd, EGL_NO_SURFACE, EGL_NO_SURFACE, gc)) { fprintf(stderr, "khong mo duoc GL\n"); return 1; }
     glGenFramebuffers(1, &gfb); glGenRenderbuffers(1, &grb); glBindRenderbuffer(GL_RENDERBUFFER, grb); glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, gw, gh); glBindFramebuffer(GL_FRAMEBUFFER, gfb); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, grb); gpx = (uint32_t *)malloc((size_t)gw * gh * 4);
-    long k; uint8_t *q = doc(getenv("CANH"), &k); if (!c3_nap(q, (size_t)k)) return 1; q = doc(getenv("NV"), &k); if (!c3_nap(q, (size_t)k)) return 1; q = doc(getenv("GOI"), &k); G.a2c = 1; if (getenv("J2N_G3NHE") && atoi(getenv("J2N_G3NHE"))) { G.nhe = 1; g3_bm = 1024; } if (!g3_nap(q, (size_t)k)) { fprintf(stderr, "nap hong: %s\n", g3_loi); return 1; } free(q); g3_mac_dinh(); if (!g3_len_dong()) return 1; g3_a.tt = 2; memcpy(c3_h, g3_h, sizeof c3_h);
+    long k; uint8_t *q = doc(getenv("CANH"), &k); if (!c3_nap(q, (size_t)k)) return 1; q = doc(getenv("NV"), &k); if (!c3_nap(q, (size_t)k)) return 1; q = doc(getenv("GOI"), &k); if (getenv("GOI_MA")) g3_tep_nap((uint32_t)strtoul(getenv("GOI_MA"), 0, 16));      /* goi tai len: chuong trinh ve, tep trong phan phu (ct<ma>.dat o thu muc du lieu) */
+    G.a2c = 1; if (getenv("J2N_G3NHE") && atoi(getenv("J2N_G3NHE"))) { G.nhe = 1; g3_bm = 1024; } if (!g3_nap(q, (size_t)k)) { fprintf(stderr, "nap hong: %s\n", g3_loi); return 1; } free(q); g3_mac_dinh(); if (!g3_len_dong()) return 1; g3_a.tt = 2; memcpy(c3_h, g3_h, sizeof c3_h);
     double tu = fps && c > 6 ? atof(v[6]) : 0, den = fps && c > 7 ? atof(v[7]) : 1e9; if (fps) { char p[600]; snprintf(p, sizeof p, "ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r %d -i - -c:v libx264 -preset fast -crf %s -pix_fmt yuv420p -movflags +faststart %s", gw, gh, fps, getenv("CRF") ? getenv("CRF") : "19", v[2]); ong = popen(p, "w"); }
     FILE *f = fopen(v[1], "rb"); int32_t h[4]; long so = 0, ve = 0, da = 0; int moc = 6; uint32_t *tam = 0; size_t ntam = 0; int32_t *canh = 0; int nc = 0; double gio0 = c3_gio(); int32_t *dc = 0; uint32_t *lop = 0;
     while (fread(h, 4, 4, f) == 4) {
