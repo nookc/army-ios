@@ -34,6 +34,8 @@ final class CtNv {
     /** da dua hinh vao may 3D may lan, lan toi vao luc nao */
     /** so lan da dung hinh cho may ve 3D (0 = chua co hinh) ; hinhDu: 1 = da dung voi du mon, 2 = dung lai lan cuoi (ban net cao) */
     int hinhLan, hinhDu;
+    /** tang moi khi hinh cua nguoi nay phai dung lai tu dau (doi nguoi, doi do): luong dung hinh lam xong ban cu thi khong tinh */
+    int hinhMoc;
     /** hao quang: cap nhat luc nao, dang co hinh trong may ve khong */
     long hqT;
     boolean hq;
@@ -124,6 +126,20 @@ final class CtNv {
         co = true;
     }
 
+    /** dung lai hinh nguoi nay tu dau */
+    synchronized void doiHinh() {
+        hinhMoc++;
+        hinhLan = hinhDu = 0;
+        hinhT = 0;
+    }
+
+    synchronized void xongHinh(int moc, long nay) {
+        if (moc == hinhMoc) {
+            hinhLan = Math.max(1, hinhLan);
+            hinhT = nay;
+        }
+    }
+
     void xoaAnh() {
         n = 0;
         moi = true;
@@ -135,7 +151,7 @@ final class CtNv {
         ten = vang ? "" : ten1;
         mac = mac1;
         doi = doi1;
-        hinhLan = hinhDu = 0;
+        doiHinh();
         vaoT = System.currentTimeMillis();
         macTam = null;
         ha = 0;

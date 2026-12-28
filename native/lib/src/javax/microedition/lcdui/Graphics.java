@@ -229,7 +229,8 @@ public class Graphics {
         }
         if ((s >>> 24) == 0x47) {
             // Avatar ban 61: lan drawRegion ke tiep phong / thu theo he so (16 bit thap) / 256 - o do trong ruong, cua hang (OAnh)
-            hdPhong = s & 0xFFFF;
+            // ban 78: bit 16..23 = do dam 1..254 (0 = nguyen)
+            hdPhong = s & 0xFFFFFF;
             return;
         }
         if (s == 0x4846) {

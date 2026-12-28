@@ -1775,6 +1775,7 @@ static void autotest(void) {
     gJar = [NSBundle.mainBundle pathForResource:@"Avatar258" ofType:@"jar"];
     strlcpy(gDataDirC, gDataDir.fileSystemRepresentation, sizeof gDataDirC);
     if (gJar) strlcpy(gJarC, gJar.fileSystemRepresentation, sizeof gJarC);
+    { void j2n_dat_may(const char *s); j2n_dat_may(UIDevice.currentDevice.identifierForVendor.UUIDString.UTF8String); }      /* ban 78: khoa cua kho hinh tai ve gan voi may nay (khoma.c) */
     [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryAmbient error:nil];
 
     NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;

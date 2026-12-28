@@ -149,6 +149,9 @@ static void present_px(const uint32_t *px, int w, int h) {
     size_t n = (size_t)w * (size_t)h;
 #ifdef J2N_GL
     if (g3_trinh(px, w, h)) {
+#if defined(__linux__) && !defined(__ANDROID__)
+        if (front_can > 0 && getenv("J2N_LOP2D")) { void j2n_gl_anh(const uint32_t *px, int w, int h); front_can--; j2n_gl_anh(px, w, h); }      /* thu nghiem: chup rieng lop 2D */
+#endif
         pthread_mutex_lock(&fmu);
         frames++;
         pthread_mutex_unlock(&fmu);
@@ -305,6 +308,12 @@ void N_j2n_Disp_hdMoc(jctx *t, int32_t pha) {
         extern volatile int gfx_3d_khung;   /* ban 72: khung co ve 3D (ct3d.c tu chinh co ve) khong tinh vao viec ha do net cua game */
         int co3d = gfx_3d_khung;
         gfx_3d_khung = 0;
+#if defined(__linux__) && !defined(__ANDROID__)
+        if (co3d && getenv("J2N_HDLOG")) {          /* thu nghiem: khung co canh 3D ton bao nhieu CPU: game ve (logic + canh + lop 2D) / dua len man */
+            static int64_t tv, tt; static int n, ds[120]; extern int dl_do[4]; static int64_t luc; int64_t nay = hdm_now(); static int cach[120]; tv += ve_sum; tt += d; ve_sum = 0; cach[n] = luc ? (int)(nay - luc) : 0; luc = nay; ds[n] = (int)d;
+            if (++n >= 120) { qsort(ds, 120, sizeof ds[0], hdm_cmp); qsort(cach, 120, sizeof cach[0], hdm_cmp); fprintf(stderr, "[3d] khung %d us (giua %d, 95%% %d, dai nhat %d): game ve %d us, day man %d us ; cach nhau giua %d, 95%% %d, dai nhat %d ; lop 2D: %d lenh, ve lai %d o, %d lan bo\n", (int)(tt / n), ds[60], ds[114], ds[119], (int)(tv / n), (int)((tt - tv) / n), cach[60], cach[114], cach[119], dl_do[2] ? dl_do[0] / dl_do[2] : 0, dl_do[2] ? dl_do[1] / dl_do[2] : 0, dl_do[3]); n = 0; tv = tt = 0; dl_do[0] = dl_do[1] = dl_do[2] = dl_do[3] = 0; }
+        }
+#endif
         if (gfx_hd_info(0) == 0 && !co3d) { /* khong tinh khung dang ban phong to anh (luong phu tranh CPU) */
             hdm_sum += d;
             hdm_d[hdm_n++] = d > 1000000 ? 1000000 : (int)d;

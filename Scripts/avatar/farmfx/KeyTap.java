@@ -112,6 +112,7 @@ public final class KeyTap {
         if (soNhan > 0 && s.equals(NHAN[0])) {
             soNhan = 0;
         }
+        y = BanDoTp.yNhan(g, s, y);                 // ban 78: khu Chien truong sinh ton
         int w = f.a(s);
         int h = Math.max(8, f.a() + 2);
         int l = neo == 2 ? x - w / 2 : neo == 1 ? x - w : x;

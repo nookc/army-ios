@@ -25,6 +25,9 @@ final class Native {
     /** ban 69: ngon tay thu hai keo, a = -((2 << 24) + (y << 12 | x)) */
     static final int POINTER2_DRAG = 14;
 
+    /** ban 78: ma rieng cua may (ANDROID_ID): kho hinh tai ve ma hoa gan voi may nay ; goi truoc start */
+    static native void datMay(String ma);
+
     static native boolean start(Object assets, String dataDir, int w, int h);
 
     static native void post(int type, int a, int b);

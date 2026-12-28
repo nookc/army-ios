@@ -34,8 +34,73 @@ public final class AnhRong {
     private AnhRong() {
     }
 
+    // ------------------------------------------------------------------ ban 78: luong dung hinh nguoi cua Chien Truong Sinh Ton
+    /** luong do (null = khong co) : nguoi trong tran chi can dung yen 1 tu the -> chi tai dung hinh can, khong tai moi tu the, moi khung nhu ngoai game (20 nguoi mac do la 13 MB) */
+    static volatile Thread it;
+    /** hao quang dang ve: 1 = du khung (minh), 3 = 1/3 so khung (nguoi khac) */
+    static int itBuoc = 1;
+    /** Integer mon * 4 + buoc -> long[] {lan kiem gan nhat, 1 = du khung} */
+    private static final Hashtable itDu = new Hashtable();
+
+    private static f layIt(fa p, int tuThe) {
+        Integer k = new Integer(p.g);
+        int[] d = (int[]) dong.get(k);
+        if (d != null && d.length >= 3 && d[0] > 0) {
+            if (p.j != 3) {
+                return anhMa(d[1], 0);
+            }
+            int n = d.length - 1, b = n < 6 ? 1 : itBuoc;
+            long nay = System.currentTimeMillis();
+            Integer m = new Integer(p.g * 4 + b);
+            long[] du = (long[]) itDu.get(m);
+            if (du == null) {
+                du = new long[2];
+                itDu.put(m, du);
+            }
+            if (du[1] == 0 && (nay - du[0] >= 400 || nay < du[0])) {
+                du[0] = nay;
+                boolean ok = true;
+                for (int i = 0; i < n; i += b) {
+                    ok &= co(anhMa(d[1 + i], 0));
+                }
+                du[1] = ok ? 1 : 0;
+            }
+            if (du[1] != 0) {
+                f a = anhMa(d[1 + (int) (nay / d[0] % n) / b * b], 0);
+                if (co(a)) {
+                    return a;
+                }
+                du[0] = du[1] = 0;                              // khung vua bi don khoi bo nho: lay lai
+            }
+            return anhMa(d[1], 0);
+        }
+        int[] x = (int[]) bang.get(k);
+        return x != null && tuThe >= 0 && tuThe < x.length && x[tuThe] != 0 ? hinh(x[tuThe], 0) : null;
+    }
+
+    /** Integer mon -> long[] {khung mo rong nhat (-1 dang hoi may chu, 255 khong biet), luc hoi} */
+    private static final Hashtable rong = new Hashtable();
+
+    static void canhRong(int mon, int khung) {
+        rong.put(new Integer(mon), new long[]{khung, 0});
+    }
+
+    static boolean laApp() {
+        return !mayJava();
+    }
+
+    /** KhoAnh: hinh vua giai nen xong */
+    static void dat(int ma, f a) {
+        a.d = (int) (System.currentTimeMillis() / 1000L);
+        anh.put(new Integer(ma), a);
+    }
+
     public static f lay(fa p, int tuThe, gr g) {
         try {
+            if (it != null && Thread.currentThread() == it) {
+                f a = layIt(p, tuThe);
+                return a != null ? a : fx.b(ThuMuot.anh(p.c[tuThe], g));
+            }
             boolean coDong = !dong.isEmpty(), coBang = !bang.isEmpty();
             if (coDong || coBang) {                    // dongDung chi co khi da co bang
                 Integer k = new Integer(p.g);          // 1 lan tao khoa cho ca 2 bang (ham nay chay moi lan ve 1 mon do)
@@ -417,6 +482,24 @@ public final class AnhRong {
         int[] d = (int[]) dong.get(k), x = (int[]) bang.get(k);
         boolean theoGio = d != null && d.length >= 3;
         int n = theoGio ? d.length - 1 : p.c.length;
+        if (KhoAnh.hoTro && (theoGio || x != null)) {               // ban 78: may chu bao khung nao mo rong nhat -> chi tai dung 1 hinh
+            long nay = System.currentTimeMillis();
+            long[] v = (long[]) rong.get(k);
+            if (v == null) {
+                v = new long[]{-1, nay};
+                rong.put(k, v);
+                KhoAnh.hoiRong(p.g);
+            }
+            if (v[0] < 0 && nay - v[1] < 3000 && nay >= v[1]) {
+                return null;
+            }
+            if (v[0] >= 0 && v[0] < n) {
+                int i = (int) v[0];
+                f a = theoGio ? anhMa(d[1 + i], 0) : i < x.length && x[i] != 0 ? hinh(x[i], 0) : fx.b(p.c[i]);
+                tuThe[0] = theoGio ? 0 : i;
+                return co(a) ? a : null;
+            }
+        }
         f r = null;
         boolean thieu = false;
         for (int i = 0; i < n; i++) {
@@ -446,7 +529,9 @@ public final class AnhRong {
         if (a == null) {
             a = new f();                 // d = -1: chua co hinh (noi ve tu bo qua)
             anh.put(k, a);
-            hoi(ma);
+            if (!KhoAnh.xin(ma)) {
+                hoi(ma);
+            }
         } else if (a.d >= 0) {
             a.d = (int) (System.currentTimeMillis() / 1000L);
             if (laApp == 0) {
@@ -475,7 +560,7 @@ public final class AnhRong {
         }
     }
 
-    private static void hoi(int ma) {
+    static void hoi(int ma) {
         soHoi++;
         try {
             jr m = new jr((byte) 119);
@@ -527,6 +612,24 @@ public final class AnhRong {
             ThuDi.tin(d);                       // ban 77: pet di theo chu
             return true;
         }
+        if (sub == KhoAnh.S_KHO) {
+            try {
+                KhoAnh.tin(d);                  // ban 78: hinh giu trong may
+            } catch (Throwable t) {
+            }
+            return true;
+        }
+        if (sub == BanDoTp.S_KHU) {
+            try {
+                BanDoTp.tin(d);                 // ban 78: khu Chien truong sinh ton tren ban do thanh pho
+            } catch (Throwable t) {
+            }
+            return true;
+        }
+        if (sub == NenGach.S_NEN) {
+            NenGach.tin(d);                     // ban 78: nen gach
+            return true;
+        }
         if (sub == S_XE) {
             DxKieu.tin(d);
             return true;
@@ -543,6 +646,8 @@ public final class AnhRong {
                 if (d.readByte() != 0) {
                     bang.clear();
                     giuLuc.clear();
+                    rong.clear();
+                    itDu.clear();
                     quenCho();
                 }
                 int n = d.readShort();
@@ -577,9 +682,15 @@ public final class AnhRong {
                 int ma = d.readInt();
                 int len = d.readInt();
                 if (len > 0 && len < 2000000) {
-                    f a = tao(d, len);
-                    a.d = (int) (System.currentTimeMillis() / 1000L);
-                    anh.put(new Integer(ma), a);
+                    if (mayJava()) {
+                        f a = tao(d, len);
+                        a.d = (int) (System.currentTimeMillis() / 1000L);
+                        anh.put(new Integer(ma), a);
+                    } else {                                        // app: giai nen o luong rieng, giu lai trong may
+                        byte[] b = new byte[len];
+                        d.readFully(b);
+                        KhoAnh.nhan(ma, b, d.available() == 0 || d.readByte() != 1);
+                    }
                 }
             }
         } catch (Throwable t) {

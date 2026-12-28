@@ -40,7 +40,7 @@ static int g3_o0[G3_O * G3_O + 1], *g3_ov;
 static struct {
     int nap, W, H; float C[3], R[3], U[3], D[3], F, cy, yaw, pitch, t, Q[3], gio; float VP[16], S[2][16], sr[2], sc[2][3];
     GLuint ubo, bongFB[3], bongT[3], ban, coB4[4], coI[2], coVao[2], datVB, datIB, datVao, nuocVB, nuocIB, nuocVao, trongVao; int nuocN, coN[2], coLN[2]; float coX, coZ; int coMoi; int a2c, nhe; float caoco; double nn[8]; int dem[8]; float phoi; float kLod, kCo;         /* kLod: nhan cu ly doi mo hinh gon, kCo: do day co 0..1 */
-    int xaT, xaBuoc, xaNen; float xaC[3], xaS[16], xaSc[3];         /* bong xa dung dan qua nhieu khung vao tam du (xaT = tam dang dung 1 / 2) */
+    int bongCo, xaT, xaBuoc, xaNen; float xaC[3], xaS[16], xaSc[3];         /* bong xa dung dan qua nhieu khung vao tam du (xaT = tam dang dung 1 / 2) */
 } G;
 static const float G3_NANG[3] = {-.6113f, .743f, -.272f};
 static uint32_t g3_u32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
@@ -57,7 +57,13 @@ static GLuint g3_dich(GLenum k, const char *const *s, int n, const char *ten) {
     GLuint o = glCreateShader(k); glShaderSource(o, n, s, 0); glCompileShader(o); GLint ok = 0; glGetShaderiv(o, GL_COMPILE_STATUS, &ok);
     if (!ok) { char b[1600] = ""; glGetShaderInfoLog(o, sizeof b, 0, b); snprintf(g3_loi, sizeof g3_loi, "%s: %s", ten, b); fprintf(stderr, "[g3] loi dich %s\n%s\n", ten, b); glDeleteShader(o); return 0; } return o;
 }
+static char *g3_chu(const char *ten, char duoi);
+/* goi do hoa co the mang san chuong trinh ve moi (phan phu cuoi goi, loai 6, ten "<ten>.v" / "<ten>.f"): dich hong thi dung ban trong app */
+static int g3_tao1(int c, const char *ten, const char *v, const char *const *f, int nf, const char *const *u);
 static int g3_tao(int c, const char *ten, const char *v, const char *const *f, int nf, const char *const *u) {
+    char *a = g3_chu(ten, 'v'), *b = g3_chu(ten, 'f'); if (a || b) { const char *q[1] = {b}; int r = g3_tao1(c, ten, a ? a : v, b ? q : f, b ? 1 : nf, u); free(a); free(b); if (r) return 1; g3_loi[0] = 0; } return g3_tao1(c, ten, v, f, nf, u);
+}
+static int g3_tao1(int c, const char *ten, const char *v, const char *const *f, int nf, const char *const *u) {
     const char *vs[3] = {G3_DAU, G3_KHUNG, v}; char dn[96]; snprintf(dn, sizeof dn, "%s%s#define BM %d.\n", G.a2c ? "#define A2C 1\n" : "", G.nhe ? "#define NHE 1\n" : "", g3_bm); const char *fs[8] = {G3_DAU, dn, G3_KHUNG}; for (int i = 0; i < nf; i++) fs[3 + i] = f[i];
     GLuint a = g3_dich(GL_VERTEX_SHADER, vs, 3, ten), b = g3_dich(GL_FRAGMENT_SHADER, fs, 3 + nf, ten); if (!a || !b) return 0; GLuint p = glCreateProgram(); glAttachShader(p, a); glAttachShader(p, b); glLinkProgram(p); GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok); glDeleteShader(a); glDeleteShader(b);
     if (!ok) { char l[1600] = ""; glGetProgramInfoLog(p, sizeof l, 0, l); snprintf(g3_loi, sizeof g3_loi, "%s: %s", ten, l); fprintf(stderr, "[g3] loi noi %s\n%s\n", ten, l); glDeleteProgram(p); return 0; }
@@ -99,10 +105,20 @@ static void g3_dung_co(void);
 static int g3_nap_i, g3_nap_so; static void g3_nap_cuoi(void);
 /* nap tiep goi CT02 toi khi het gio cho phep (giay, dong ho don dieu) ; tra 0..1000 = da xong bao nhieu phan nghin, -1 = hong */
 static double g3_gio(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + t.tv_nsec * 1e-9; }
+/* ban 78: goi trong may da ma hoa (khoma.c), g3_kin = ma goi ; muc luc va tung khoi giai ra bo nho tam roi moi dua len GPU, khong bao gio giai ca goi */
+void kma_goi(uint32_t ma, uint64_t vt, uint8_t *b, size_t n);
+static uint32_t g3_kin; static uint8_t *g3_dh, *g3_kt; static size_t g3_ktn;
+static const uint8_t *g3_giai(const uint8_t *g, size_t off, size_t len) { if (!g3_kin) return g + off; if (g3_ktn < len + 16) { free(g3_kt); g3_ktn = len + 65536; g3_kt = (uint8_t *)malloc(g3_ktn); if (!g3_kt) { g3_ktn = 0; return 0; } } memcpy(g3_kt, g + off, len); kma_goi(g3_kin, off, g3_kt, len); return g3_kt; }
+uint8_t *g3_tep_lay(int loai, const char *ten, size_t *len);          /* g3app.c */
+static char *g3_chu(const char *ten, char duoi) {
+    char b[64]; size_t n = 0; snprintf(b, sizeof b, "%s.%c", ten, duoi); uint8_t *o = g3_tep_lay(6, b, &n); if (!o) return 0; char *q = n < 200000 ? (char *)realloc(o, n + 1) : 0; if (!q) { free(o); return 0; } q[n] = 0; return q;
+}
+static void g3_giai_xong(void) { free(g3_dh); free(g3_kt); g3_dh = g3_kt = 0; g3_ktn = 0; }
 static int g3_nap_tiep(const uint8_t *g, size_t n, double han) {
-    if (G.nap) return 1000; if (n < 8 || memcmp(g, "CT02", 4)) return -1; if (!g3_nap_i) { g3_nap_so = (int)g3_u32(g + 4); if (g3_nap_so < 4 || g3_nap_so > 4000 || 8 + (size_t)g3_nap_so * 24 > n) return -1; if (!g3_ct[CT_DAT].id && !g3_dung_ct()) return -1; }
+    if (G.nap) return 1000; if (n < 8) return -1; if (!g3_nap_i) { const uint8_t *q = g3_giai(g, 0, 8); if (!q || memcmp(q, "CT02", 4)) return -1; g3_nap_so = (int)g3_u32(q + 4); if (g3_nap_so < 4 || g3_nap_so > 4000 || 8 + (size_t)g3_nap_so * 24 > n) return -1; if (g3_kin) { size_t m = 8 + (size_t)g3_nap_so * 24; free(g3_dh); g3_dh = (uint8_t *)malloc(m); q = g3_giai(g, 0, m); if (!g3_dh || !q) return -1; memcpy(g3_dh, q, m); } if (!g3_ct[CT_DAT].id && !g3_dung_ct()) return -1; }
+    const uint8_t *dh = g3_kin ? g3_dh : g; if (!dh) return -1;
     while (g3_nap_i < g3_nap_so) {
-        const uint8_t *e = g + 8 + 24 * g3_nap_i; int k = e[0] | e[1] << 8, id = e[2] | e[3] << 8; uint32_t off = g3_u32(e + 4), len = g3_u32(e + 8), a = g3_u32(e + 12), b = g3_u32(e + 16), c = g3_u32(e + 20); if ((size_t)off + len > n || !g3_du(k, id, len, a, b, c)) return -1; const uint8_t *p = g + off; g3_nap_i++;
+        const uint8_t *e = dh + 8 + 24 * g3_nap_i; int k = e[0] | e[1] << 8, id = e[2] | e[3] << 8; uint32_t off = g3_u32(e + 4), len = g3_u32(e + 8), a = g3_u32(e + 12), b = g3_u32(e + 16), c = g3_u32(e + 20); if ((size_t)off + len > n || !g3_du(k, id, len, a, b, c)) return -1; const uint8_t *p = g3_giai(g, off, len); if (!p) return -1; g3_nap_i++;
         if (k == 1 || k == 2) { if (id < G3_NTX && (b & 255) < sizeof G3_DANG / sizeof G3_DANG[0]) g3_nap_tex(id, k, p, a, b); } else if (k == 3) { if (id < G3_NMH) g3_nap_mh(id, p, a, b, c); }
         else if (k == 4) {
             if (id == 0 && len >= G3_N * G3_N * 2) { for (int j = 0; j < G3_N * G3_N; j++) g3_h[j] = (int16_t)(p[j * 2] | p[j * 2 + 1] << 8) * .01f; }
@@ -111,7 +127,7 @@ static int g3_nap_tiep(const uint8_t *g, size_t n, double han) {
         }
         if (g3_gio() > han) return g3_nap_i * 990 / g3_nap_so;
     }
-    if (!g3_vat || !g3_co || !g3_mauco) return -1; g3_nap_cuoi(); return 1000;
+    g3_giai_xong(); if (!g3_vat || !g3_co || !g3_mauco) return -1; g3_nap_cuoi(); return 1000;
 }
 static int g3_nap(const uint8_t *g, size_t n) { return g3_nap_tiep(g, n, 1e18) == 1000; }
 static void g3_nap_cuoi(void) {
@@ -129,7 +145,7 @@ static void g3_nap_cuoi(void) {
     G.nap = 1; G.coMoi = 1; G.xaT = -1; G.kLod = 1; G.kCo = 1;
 }
 /* ---------------------------------------------------------------- luoi dat: 16 x 16 manh, moi manh 17 x 17 dinh + vat ao, 4 co luoi */
-static struct { int dau[4], so[4]; } g3_dl; static float g3_ymin[256], g3_ymax[256], g3_sai[3][256];
+static struct { int dau[4], so[4], tong; } g3_dl; static float g3_ymin[256], g3_ymax[256], g3_sai[3][256];
 typedef struct { float x, z, h; int8_t n[2]; int8_t pad[2]; } g3dd;
 static void g3_dung_dat(void) {
     int V1 = 17 * 17 + 4 * 17; g3dd *v = (g3dd *)malloc((size_t)256 * V1 * sizeof(g3dd)), *o = v;
@@ -143,7 +159,8 @@ static void g3_dung_dat(void) {
         for (int j = 0; j < 16; j += s) for (int i = 0; i < 16; i += s) { int a = j * 17 + i, b = a + s, c = a + s * 17 + s, d = a + s * 17; *q++ = (uint16_t)a; *q++ = (uint16_t)b; *q++ = (uint16_t)c; *q++ = (uint16_t)a; *q++ = (uint16_t)c; *q++ = (uint16_t)d; }
         for (int k = 0; k < 4; k++) for (int i = 0; i < 16; i += s) { int p0 = k == 0 ? i : k == 1 ? 16 * 17 + i : k == 2 ? i * 17 : i * 17 + 16, p1 = k == 0 ? i + s : k == 1 ? 16 * 17 + i + s : k == 2 ? (i + s) * 17 : (i + s) * 17 + 16, r0 = 289 + k * 17 + i, r1 = r0 + s; *q++ = (uint16_t)p0; *q++ = (uint16_t)r0; *q++ = (uint16_t)p1; *q++ = (uint16_t)p1; *q++ = (uint16_t)r0; *q++ = (uint16_t)r1; }
         g3_dl.so[m] = (int)(q - ix) - g3_dl.dau[m]; }
-    glGenBuffers(1, &G.datIB); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, G.datIB); glBufferData(GL_ELEMENT_ARRAY_BUFFER, (q - ix) * 2, ix, GL_STATIC_DRAW); free(ix); for (int i = 0; i < 3; i++) glEnableVertexAttribArray((GLuint)i); glBindVertexArray(0);
+    int tong = g3_dl.tong = (int)(q - ix); uint32_t *ib = (uint32_t *)malloc((size_t)256 * tong * 4); for (int c = 0; c < 256; c++) for (int i = 0; i < tong; i++) ib[c * tong + i] = (uint32_t)(ix[i] + c * V1);
+    glGenBuffers(1, &G.datIB); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, G.datIB); glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)256 * tong * 4, ib, GL_STATIC_DRAW); free(ib); free(ix); glBindBuffer(GL_ARRAY_BUFFER, G.datVB); for (int i = 0; i < 3; i++) glEnableVertexAttribArray((GLuint)i); glVertexAttribPointer(0, 2, GL_FLOAT, 0, sizeof(g3dd), (void *)0); glVertexAttribPointer(1, 1, GL_FLOAT, 0, sizeof(g3dd), (void *)8); glVertexAttribPointer(2, 2, GL_BYTE, 1, sizeof(g3dd), (void *)12); glBindVertexArray(0);
     /* mat nuoc: luoi vuong 65 x 65, giãn dan ra xa trong shader */
     int M = 64; float *w = (float *)malloc((size_t)(M + 1) * (M + 1) * 8); uint16_t *t = (uint16_t *)malloc((size_t)M * M * 12); for (int j = 0; j <= M; j++) for (int i = 0; i <= M; i++) { w[(j * (M + 1) + i) * 2] = i * 2.0f / M - 1; w[(j * (M + 1) + i) * 2 + 1] = j * 2.0f / M - 1; } int nt = 0; for (int j = 0; j < M; j++) for (int i = 0; i < M; i++) { int a = j * (M + 1) + i; t[nt++] = (uint16_t)a; t[nt++] = (uint16_t)(a + 1); t[nt++] = (uint16_t)(a + M + 2); t[nt++] = (uint16_t)a; t[nt++] = (uint16_t)(a + M + 2); t[nt++] = (uint16_t)(a + M + 1); }
     glGenVertexArrays(1, &G.nuocVao); glBindVertexArray(G.nuocVao); glGenBuffers(1, &G.nuocVB); glBindBuffer(GL_ARRAY_BUFFER, G.nuocVB); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(M + 1) * (M + 1) * 8, w, GL_STATIC_DRAW); glGenBuffers(1, &G.nuocIB); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, G.nuocIB); glBufferData(GL_ELEMENT_ARRAY_BUFFER, nt * 2, t, GL_STATIC_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, 0, 8, 0); glBindVertexArray(0); G.nuocN = nt; free(w); free(t);
@@ -200,9 +217,10 @@ static void g3_chot(int k) {              /* xep theo mo hinh (dem) */
 /* xa nhat tung loai (m) va moc doi mo hinh gon */
 static float g3_xam[64], g3_m1[64], g3_m2[64];
 #define G3_XB 8                      /* bong xa dung xong trong bay nhieu khung */
+static int g3_gom_bong = 1;
 static void g3_gom(void) {
     g3_gb.n = 0; for (int k = 0; k < 3; k++) {
-        if (k == 2 && G.xaT < 0) { g3_nl[2] = 0; continue; } float Rm = k == 0 ? 900 : 40;
+        if (k == 2 && G.xaT < 0 || k == 1 && !g3_gom_bong) { g3_nl[k] = 0; continue; } float Rm = k == 0 ? 900 : 40;
         for (int j = 0; j < G3_O; j++) for (int i = 0; i < G3_O; i++) { int o = j * G3_O + i; if (g3_o0[o] == g3_o0[o + 1] || k == 2 && (i * 3 + j * 5) % G3_XB != G.xaBuoc) continue; float X = i * 16 + 8, Z = j * 16 + 8, d = hypotf(X - (k == 2 ? G.xaC[0] : G.C[0]), Z - (k == 2 ? G.xaC[2] : G.C[2])); if (d > (k == 2 ? 130 : Rm + 14)) continue; float Y = g3_cao(X, Z) + 5; if (k == 0 ? !g3_thay(X, Y, Z, 28) : !g3_trong_bong(k - 1, X, Y, Z, 30)) continue;
             for (int q = g3_o0[o]; q < g3_o0[o + 1]; q++) { const g3vat *v = g3_vat + g3_ov[q]; int lo = v->loai, id = lo * G3_LOD; const g3mh *m = &g3_mh[id]; if (!m->nv) continue; float e = hypotf(v->x - G.C[0], v->z - G.C[2]), r = m->r * v->s, h2 = (m->y1 - m->y0) * .5f * v->s, yc = v->y + m->y0 * v->s + h2, rr = sqrtf(r * r + h2 * h2); if (k < 2 && e > g3_xam[lo] * (lo == 6 || lo == 7 || lo == 33 ? G.kLod : 1) + r) continue; if (k == 0 ? !g3_thay(v->x, yc, v->z, rr) : !g3_trong_bong(k - 1, v->x, yc, v->z, rr)) continue;
                 if (k == 2) { static const uint32_t BE = 1u << 6 | 1u << 7 | 1u << 16 | 1u << 17 | 1u << 19 | 1u << 25; if (lo == 33 || lo < 32 && (BE >> lo & 1)) continue; } int l = e > g3_m2[lo] * G.kLod && g3_mh[id + 2].nv ? 2 : e > g3_m1[lo] * G.kLod && g3_mh[id + 1].nv ? 1 : 0; if (k == 2) l = G.kLod < .8f && g3_mh[id + 2].nv ? 2 : g3_mh[id + 1].nv ? 1 : 0; g3_them(id + l, v, .88f + .24f * v->r); } }
@@ -225,9 +243,9 @@ static float g3_tbm[5][4]; static const float G3_DG[5][4] = {{1 / 2.6f, .95f, 0,
 static int g3_bien;           /* chi khi tu kiem thu: thu tu / cach ve khac de tim loi cua may ve */
 #endif
 static void g3_ve_dat(void) {
-    const g3ct *c = &g3_ct[CT_DAT]; glUseProgram(c->id); glUniform4fv(c->u[0], 5, g3_tbm[0]); glUniform4fv(c->u[1], 5, G3_DG[0]); { static const uint8_t O[2][5] = {{3, 9, 10, 11, 12}, {4, 7, 8, 13, 14}}; for (int k = 0; k < 2; k++) for (int l = 0; l < 5; l++) g3_gan(O[k][l], GL_TEXTURE_2D, g3_tx[G3_LOPT + k * 8 + l].id); } g3_gan(5, GL_TEXTURE_2D, g3_tx[2].id); g3_gan(6, GL_TEXTURE_2D, g3_tx[3].id); glBindVertexArray(G.datVao); glBindBuffer(GL_ARRAY_BUFFER, G.datVB); glDisable(GL_CULL_FACE);
-    int V1 = 17 * 17 + 4 * 17; for (int o = 0; o < 256; o++) { float x0 = (o & 15) * 40.0f, z0 = (o >> 4) * 40.0f, h2 = (g3_ymax[o] - g3_ymin[o]) * .5f; if (!g3_thay(x0 + 20, (g3_ymax[o] + g3_ymin[o]) * .5f, z0 + 20, sqrtf(800 + h2 * h2))) continue; float dx = G.C[0] < x0 ? x0 - G.C[0] : G.C[0] > x0 + 40 ? G.C[0] - x0 - 40 : 0, dz = G.C[2] < z0 ? z0 - G.C[2] : G.C[2] > z0 + 40 ? G.C[2] - z0 - 40 : 0, d = sqrtf(dx * dx + dz * dz), e = d * .0045f; int m = d < 60 || g3_sai[0][o] > e ? 0 : d < 130 || g3_sai[1][o] > e ? 1 : g3_sai[2][o] > e ? 2 : 3;
-        size_t b = (size_t)o * V1 * sizeof(g3dd); glVertexAttribPointer(0, 2, GL_FLOAT, 0, sizeof(g3dd), (void *)b); glVertexAttribPointer(1, 1, GL_FLOAT, 0, sizeof(g3dd), (void *)(b + 8)); glVertexAttribPointer(2, 2, GL_BYTE, 1, sizeof(g3dd), (void *)(b + 12)); glDrawElements(GL_TRIANGLES, g3_dl.so[m], GL_UNSIGNED_SHORT, (void *)((size_t)g3_dl.dau[m] * 2)); G.dem[0]++; G.dem[1] += g3_dl.so[m] / 3; G.dem[7] += g3_dl.so[m] / 3; }
+    const g3ct *c = &g3_ct[CT_DAT]; glUseProgram(c->id); glUniform4fv(c->u[0], 5, g3_tbm[0]); glUniform4fv(c->u[1], 5, G3_DG[0]); { static const uint8_t O[2][5] = {{3, 9, 10, 11, 12}, {4, 7, 8, 13, 14}}; for (int k = 0; k < 2; k++) for (int l = 0; l < 5; l++) g3_gan(O[k][l], GL_TEXTURE_2D, g3_tx[G3_LOPT + k * 8 + l].id); } g3_gan(5, GL_TEXTURE_2D, g3_tx[2].id); g3_gan(6, GL_TEXTURE_2D, g3_tx[3].id); glBindVertexArray(G.datVao); glDisable(GL_CULL_FACE);
+    for (int o = 0; o < 256; o++) { float x0 = (o & 15) * 40.0f, z0 = (o >> 4) * 40.0f, h2 = (g3_ymax[o] - g3_ymin[o]) * .5f; if (!g3_thay(x0 + 20, (g3_ymax[o] + g3_ymin[o]) * .5f, z0 + 20, sqrtf(800 + h2 * h2))) continue; float dx = G.C[0] < x0 ? x0 - G.C[0] : G.C[0] > x0 + 40 ? G.C[0] - x0 - 40 : 0, dz = G.C[2] < z0 ? z0 - G.C[2] : G.C[2] > z0 + 40 ? G.C[2] - z0 - 40 : 0, d = sqrtf(dx * dx + dz * dz), e = d * .0045f; int m = d < 60 || g3_sai[0][o] > e ? 0 : d < 130 || g3_sai[1][o] > e ? 1 : g3_sai[2][o] > e ? 2 : 3;
+        glDrawElements(GL_TRIANGLES, g3_dl.so[m], GL_UNSIGNED_INT, (void *)(((size_t)o * g3_dl.tong + g3_dl.dau[m]) * 4)); G.dem[0]++; G.dem[1] += g3_dl.so[m] / 3; G.dem[7] += g3_dl.so[m] / 3; }
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 static void g3_ve_troi(void) { const g3ct *c = &g3_ct[CT_TROI]; float T[9]; for (int i = 0; i < 3; i++) { T[i] = G.D[i] + G.U[i] * (G.cy - G.H * .5f) / G.F; T[3 + i] = G.R[i] * G.W * .5f / G.F; T[6 + i] = G.U[i] * G.H * .5f / G.F; } glUseProgram(c->id); glUniform3fv(c->u[0], 3, T); g3_gan(8, GL_TEXTURE_2D, g3_tx[4].id); glDepthFunc(GL_LEQUAL); glDepthMask(0); glBindVertexArray(G.trongVao); glDrawArrays(GL_TRIANGLES, 0, 3); glDepthMask(1); glDepthFunc(GL_LESS); }
@@ -241,12 +259,13 @@ static void g3_ubo(int k) {
     glBindBuffer(GL_UNIFORM_BUFFER, G.ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof K_, &K_, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, G.ubo);
 }
 /* ve 1 khung vao khung GL dich (0 = mat man) */
+static int g3_bong_thua = 1;          /* bong gan dung lai moi may khung 1 lan */
 static void g3_ve(GLuint dich) {
-    if (!G.nap) return; memset(G.dem, 0, sizeof G.dem); g3_rai_co(); g3_mt_gan();
+    if (!G.nap) return; memset(G.dem, 0, sizeof G.dem); g3_rai_co(); static unsigned dk; int moi = !G.bongCo || g3_bong_thua < 2 || ++dk % (unsigned)g3_bong_thua == 0; if (moi) { g3_mt_gan(); G.bongCo = 1; } g3_gom_bong = moi;
     /* bong xa (cay, nha dung yen): dung dan vao tam du, xong moi doi ; di xa 9 m thi dung tam moi */
     int dau = 0; if (G.xaT < 0 && (!G.xaNen || hypotf(G.Q[0] - G.xaSc[0], G.Q[2] - G.xaSc[2]) > 9)) { G.xaT = G.xaNen == 1 ? 2 : 1; G.xaBuoc = 0; memcpy(G.xaC, G.Q, 12); g3_mt_nang(G.xaS, G.xaC, G3_XA, 150); G.sr[1] = G3_XA; dau = 1; }
     for (int lap = 0; lap < (G.xaNen ? 1 : G3_XB); lap++) { g3_gom();
-        for (int k = 0; k < 2; k++) { if (k && G.xaT < 0 || !k && lap) continue; glBindFramebuffer(GL_FRAMEBUFFER, G.bongFB[k ? G.xaT : 0]); glViewport(0, 0, g3_bm, g3_bm); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LESS); glDepthMask(1); glDisable(GL_BLEND); glCullFace(GL_BACK); glFrontFace(GL_CCW); if (!k || dau) glClear(GL_DEPTH_BUFFER_BIT); if (k) dau = 0; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.6f, 3); glUseProgram(g3_ct[CT_BONG].id); g3_ubo(k); glUniformMatrix4fv(g3_ct[CT_BONG].u[0], 1, 0, k ? G.xaS : G.S[0]); g3_ve_ban(k + 1); if (!k && g3_bong_dong) g3_bong_dong(0); glDisable(GL_POLYGON_OFFSET_FILL); }
+        for (int k = 0; k < 2; k++) { if (k && G.xaT < 0 || !k && (lap || !moi)) continue; glBindFramebuffer(GL_FRAMEBUFFER, G.bongFB[k ? G.xaT : 0]); glViewport(0, 0, g3_bm, g3_bm); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LESS); glDepthMask(1); glDisable(GL_BLEND); glCullFace(GL_BACK); glFrontFace(GL_CCW); if (!k || dau) glClear(GL_DEPTH_BUFFER_BIT); if (k) dau = 0; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.6f, 3); glUseProgram(g3_ct[CT_BONG].id); g3_ubo(k); glUniformMatrix4fv(g3_ct[CT_BONG].u[0], 1, 0, k ? G.xaS : G.S[0]); g3_ve_ban(k + 1); if (!k && g3_bong_dong) g3_bong_dong(0); glDisable(GL_POLYGON_OFFSET_FILL); }
         if (G.xaT > 0 && ++G.xaBuoc >= G3_XB) { G.xaNen = G.xaT; G.xaT = -1; memcpy(G.S[1], G.xaS, 64); memcpy(G.xaSc, G.xaC, 12); } }
     g3_ubo(0); glBindFramebuffer(GL_FRAMEBUFFER, dich); glViewport(0, 0, G.W, G.H); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LESS); glDepthMask(1); glDisable(GL_BLEND); glCullFace(GL_BACK); glFrontFace(GL_CCW); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); g3_gan(0, GL_TEXTURE_2D, G.bongT[0]); g3_gan(1, GL_TEXTURE_2D, G.bongT[G.xaNen]); g3_gan(2, GL_TEXTURE_2D, g3_tx[7].id);
 #ifdef G3_TT

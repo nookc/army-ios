@@ -6,11 +6,13 @@ import javax.microedition.lcdui.Image;
 /**
  * Chien Truong Sinh Ton, app ban 75: canh ve bang GPU (runtime/g3app.c). Goi ban do ~34 MB may chu gui 1 lan (kenh 119, lenh con 114, tung khoi 48 KB nen rieng),
  * luu trong may, dut giua chung lan sau tai tiep. May khong co OpenGL ES 3, may chu khong co goi, nap hong: ve kieu cu nhu ban 74.
+ * Ban 78 (quan tri 28/12: "admin up do hoa len web, nguoi choi vao sanh tu tai, khoi up lai app"): may chu doi goi thi app xin bang ma tung khoi (lenh con 2), khoi nao giong goi dang co thi chep lai,
+ * chi tai phan khac. Goi moi con co the mang tep thay cho hinh / luoi / tieng trong app (runtime/g3app.c). Tai khong duoc thi choi bang goi cu.
  */
 final class CtTai {
     static final int LENH = 114;
     private static final int MA = 0x43543344, KHOI = 49152;
-    private static final int HOI = 0, TAI = 1, NAP = 2, XONG = 3, CU = -1;
+    private static final int HOI = 0, TAI = 1, NAP = 2, XONG = 3, SO = 4, CU = -1;
     /** may nay ve bang GPU duoc khong: 0 chua hoi, 1 duoc, 2 khong ; nap hong 1 lan thi thoi toi luc mo lai app */
     private static int gpu;
     private int buoc = HOI;
@@ -25,6 +27,13 @@ final class CtTai {
     private int phan, loi, treo;
     private long coT;                                               // luc nhan khoi gan nhat
     private boolean goiCu;
+    /** may chu doi goi do hoa: maCu = goi dang co trong may (0 = khong), bang ma khoi goi moi, da so toi khoi nao */
+    private int maCu, soKe, thieu0;
+    private boolean daSo;
+    private int[] dauM, bang;
+    private long soT;
+    /** goi co mang tep rieng (dung xong thi nap lai ban do va tieng) */
+    private int coTep;
     /** chu bao loi (het cho trong) */
     String bao;
     private long baoT;
@@ -74,6 +83,16 @@ final class CtTai {
                 a[7 + (j >> 2)] |= (b[j] & 255) << (j & 3) * 8;
             }
             ve.addElement(a);
+        } else if (k == 2) {                                        // ma tung khoi cua goi dang dung
+            int m = d.readInt(), n = d.readUnsignedShort();
+            int[] a = new int[6 + n];
+            a[0] = 12;
+            a[2] = m;
+            a[3] = n;
+            for (int i = 0; i < n; i++) {
+                a[6 + i] = d.readInt();
+            }
+            ve.addElement(a);
         }
     }
 
@@ -91,8 +110,8 @@ final class CtTai {
                 return true;
             }
             if (nay - vaoT > 9000) {                                // may chu cu, khong biet lenh nay
-                buoc = CU;
-                return true;
+                thoi();
+                return buoc == CU;
             }
             if (nay - hoiT > 2500) {
                 hoiT = nay;
@@ -104,14 +123,25 @@ final class CtTai {
             int[] a = (int[]) ve.elementAt(0);
             ve.removeElementAt(0);
             if (a.length == 5) {
-                if (buoc == HOI) {
+                if (buoc == HOI || (buoc == TAI || buoc == SO) && a[0] != ma) {      // dang tai do ma quan tri vua doi goi khac: tai goi moi luon
+                    daSo &= a[0] == ma;
                     dau(g, a, nay);
+                }
+            } else if (a[0] == 12) {
+                if (buoc == SO && a[2] == ma && a[3] == so) {
+                    a[4] = co;
+                    bang = a;
+                    soKe = 0;
                 }
             } else if (buoc == TAI) {
                 khoi(g, a, nay);
             }
         }
+        if (buoc == SO) {
+            so(g, nay);
+        }
         if (buoc == TAI) {
+            KhoAnh.nhip(nay, false);
             xin(nay);
         } else if (buoc == NAP) {
             nap(g);
@@ -119,7 +149,42 @@ final class CtTai {
         return buoc == XONG || buoc == CU && bao == null;
     }
 
+    /** khong tai duoc nua: co goi cu trong may thi choi bang goi cu, khong thi ve kieu cu */
+    private void thoi() {
+        if (maCu != 0) {
+            ma = maCu;
+            maCu = 0;
+            buoc = NAP;
+        } else {
+            buoc = CU;
+        }
+    }
+
+    /** chep cac khoi khong doi tu goi cu sang, xong thi hoi lai con thieu khoi nao de tai */
+    private void so(Graphics g, long nay) {
+        if (bang == null) {
+            if (nay - soT > 5000) {                                 // may chu khong tra bang: tai ca goi
+                daSo = true;
+                dau(g, dauM, nay);
+            }
+            return;
+        }
+        bang[0] = 12;
+        bang[1] = 1;
+        bang[3] = so;                                               // may ve ghi de o nay
+        bang[5] = soKe;
+        int r = lenh(g, bang);
+        if (r < 0 || r >= so) {
+            bang = null;
+            daSo = true;
+            dau(g, dauM, nay);
+        } else {
+            soKe = r;
+        }
+    }
+
     private void dau(Graphics g, int[] t, long nay) {
+        dauM = t;
         ma = t[0];
         co = t[1];
         so = t[2];
@@ -129,6 +194,10 @@ final class CtTai {
             buoc = CU;
             return;
         }
+        int[] q = new int[6];
+        q[0] = 12;
+        q[2] = ma;
+        maCu = lenh(g, q) == 1 ? q[1] : 0;
         int[] a = new int[5 + (so + 31) / 32];
         a[0] = 5;
         a[2] = ma;
@@ -139,11 +208,13 @@ final class CtTai {
             return;
         }
         if (a[1] == ma) {
+            maCu = 0;
+            coTep = a[2];
             buoc = NAP;
             return;
         }
         if (t[4] <= 0) {                                            // may chu dang tat phan tai ban do
-            buoc = CU;
+            thoi();
             return;
         }
         if (a[2] < 0) {
@@ -160,18 +231,59 @@ final class CtTai {
                 xinT[i] = -1;
             }
         }
-        phan = conThieu;
+        phan = thieu0 = conThieu;
         canKe = 0;
+        if (maCu != 0 && !daSo && conThieu * 4 > so * 3) {          // co goi cu, goi moi chua co may: so tung khoi truoc
+            bang = null;
+            soKe = 0;
+            soT = nay;
+            buoc = SO;
+            CtGame.gui(LENH, new byte[]{2});
+            return;
+        }
         buoc = TAI;
         dauT = tocT = coT = nay;
         dangXin = 0;
+    }
+
+    /** da co ban do: lan dau thi tai not hinh nhan vat (KhoAnh) roi moi vao sanh ; tra true = xong, khong can, hoac nguoi choi bam Vao luon (phan con lai tai tiep o sanh) */
+    private boolean boHinh, dangHinh;
+    private long hinhT;
+    private final int[] rVao = {-1, 0, 0, 0};
+
+    boolean hinh(long nay) {
+        if (boHinh) {
+            return true;
+        }
+        KhoAnh.nhip(nay, true);
+        if (hinhT == 0) {
+            hinhT = nay;
+        }
+        int p = KhoAnh.phan();
+        if (p < 0 || !KhoAnh.nhieu() || p == 0 && nay - hinhT > 8000) {
+            boHinh = true;
+            dangHinh = false;
+            return true;
+        }
+        dangHinh = true;
+        return false;
+    }
+
+    /** cham vao nut Vao luon */
+    boolean cham(int x, int y) {
+        if (dangHinh && rVao[0] >= 0 && x >= rVao[0] - 6 && x < rVao[0] + rVao[2] + 6 && y >= rVao[1] - 6 && y < rVao[1] + rVao[3] + 6) {
+            boHinh = true;
+            dangHinh = false;
+            return true;
+        }
+        return false;
     }
 
     /** het cho trong: bao roi choi kieu cu */
     private void het(long nay) {
         bao = "Máy hết chỗ trống, cần thêm " + (co / 1048576 + 5) + " MB";
         baoT = nay;
-        buoc = CU;
+        thoi();
     }
 
     private void khoi(Graphics g, int[] a, long nay) {
@@ -194,16 +306,22 @@ final class CtTai {
             if (r == -1) {
                 het(nay);
             } else if (++loi > 40) {
-                buoc = CU;
+                thoi();
             }
             return;
         }
         xinT[i] = -1;
         phan--;
         if (r == 2) {
-            buoc = NAP;
+            buoc = HOI;
+            dau(g, dauM, nay);                                      // goi da nam trong may: doc muc luc roi dung
         } else if (phan <= 0) {                                     // du khoi ma goi khong dung ma kiem tra: tai lai tu dau
-            buoc = ++loi > 41 ? CU : HOI;
+            if (++loi > 41) {
+                thoi();
+                return;
+            }
+            buoc = HOI;
+            daSo = true;
             loi += 20;
             hoiT = -99999;
             vaoT = nay;
@@ -214,7 +332,7 @@ final class CtTai {
     private void xin(long nay) {
         if (nay - coT > 40000) {                                    // 40 giay khong ve khoi nao: hoi lai tu dau (giu phan da tai), 2 lan van khong co thi ve kieu cu
             if (++treo > 2) {
-                buoc = CU;
+                thoi();
             } else {
                 buoc = HOI;
                 hoiT = -99999;
@@ -282,6 +400,9 @@ final class CtTai {
             buoc = CU;
         } else if (r >= 1000) {
             buoc = XONG;
+            if (coTep > 0) {
+                CtGame.napLai();
+            }
         } else {
             napP = r;
         }
@@ -325,8 +446,28 @@ final class CtTai {
     void ve(Graphics g, int w, int h, long nay) {
         int bw = Math.min(360, w - 36), x = (w - bw) / 2, y = h - (h < 260 ? 34 : 52), p = 0;
         String s = "Đang vào chiến trường...", c = "";
+        rVao[0] = -1;
         if (bao != null) {
             s = bao;
+        } else if (dangHinh) {
+            p = Math.max(0, KhoAnh.phan());
+            s = "Đang tải hình nhân vật " + p / 10 + "%";
+            c = p > 0 ? KhoAnh.chu() : "";
+            if (nay - hinhT > 1500) {
+                rVao[2] = 104;
+                rVao[3] = 30;
+                rVao[0] = (w - rVao[2]) / 2;
+                rVao[1] = y - 66;
+                CtHud.nutChu(g, rVao, rVao[0], rVao[1], rVao[2], rVao[3], "Vào luôn", false, false);
+            }
+        } else if (buoc == SO) {
+            p = soKe * 1000 / Math.max(1, so);
+            s = "Có đồ họa mới, đang kiểm tra...";
+        } else if (buoc == TAI && maCu != 0) {
+            p = (thieu0 - phan) * 1000 / Math.max(1, thieu0);
+            s = "Đang tải cập nhật đồ họa " + p / 10 + "%";
+            long ca = (long) nen * thieu0 / so, da = (long) nen * (thieu0 - phan) / so;
+            c = ca < 1048576 ? da / 1024 + " / " + (ca + 1023) / 1024 + " KB" : mb(da) + " / " + mb(ca) + " MB";
         } else if (buoc == TAI) {
             p = (so - phan) * 1000 / so;
             s = "Đang tải bản đồ " + p / 10 + "%";
@@ -342,7 +483,7 @@ final class CtTai {
         }
         g.setColor(0x26313A);
         g.fillRect(x, y, bw, 8);
-        if (buoc == HOI || buoc == TAI && p == 0) {                 // chua co so lieu: vach chay qua lai
+        if (buoc == HOI || (buoc == TAI || dangHinh) && p == 0) {                 // chua co so lieu: vach chay qua lai
             int q = (int) (nay / 5 % (bw + 80)) - 80, a = Math.max(0, q), e = Math.min(bw, q + 80);
             g.setColor(0xFFB23E);
             g.fillRect(x + a, y, e - a, 8);

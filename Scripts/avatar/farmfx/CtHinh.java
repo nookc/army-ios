@@ -32,6 +32,7 @@ final class CtHinh {
 
     static void dong() {
         KHO.clear();
+        THU.clear();
         mo_ = new int[0];
         moRong = 0;
     }
@@ -44,6 +45,68 @@ final class CtHinh {
         }
         int w = im.getWidth();
         g.drawRegion(im, 0, k * h, w, h, 0, x - w / 2, y - h / 2, 0);
+    }
+
+    /** ban 78: nhu giua, ve theo co va do ro (phan tram) nguoi choi tu chinh */
+    static void nut(Graphics g, String ten, int k, int h, int x, int y, int co, int mo) {
+        if (co == 100 && mo >= 100) {
+            giua(g, ten, k, h, x, y);
+            return;
+        }
+        Image im = a(ten);
+        if (im == null) {
+            return;
+        }
+        int w = im.getWidth();
+        if (CtVe3.co()) {                                           // app: may ve lay thang tu hinh net cao
+            int q = 256 * co / 100;
+            g.setStrokeStyle(0x47000000 | (mo >= 100 ? 0 : mo * 255 / 100) << 16 | q);
+            g.drawRegion(im, 0, k * h, w, h, 0, x - (w * q + 128) / 256 / 2, y - (h * q + 128) / 256 / 2, 0);
+            return;
+        }
+        im = thu(im, ten, k, h, co, mo);
+        if (im != null) {
+            g.drawImage(im, x - im.getWidth() / 2, y - im.getHeight() / 2, 0);
+        }
+    }
+
+    private static final Hashtable THU = new Hashtable();
+
+    /** may Java: tu thu phong khung hinh (4 mau 1 diem) va giam do dam, nho lai */
+    private static Image thu(Image im, String ten, int k, int h, int co, int mo) {
+        String m = ten + "/" + k + "/" + co + "/" + mo;
+        Object o = THU.get(m);
+        if (o == null) {
+            if (THU.size() > 40) {
+                THU.clear();
+            }
+            try {
+                int w = im.getWidth(), dw = Math.max(1, w * co / 100), dh = Math.max(1, h * co / 100);
+                int[] s = new int[w * h], d = new int[dw * dh];
+                im.getRGB(s, 0, w, 0, k * h, w, h);
+                for (int y = 0; y < dh; y++) {
+                    int y1 = (4 * y + 1) * h / (4 * dh) * w, y2 = (4 * y + 3) * h / (4 * dh) * w;
+                    for (int x = 0; x < dw; x++) {
+                        int x1 = (4 * x + 1) * w / (4 * dw), x2 = (4 * x + 3) * w / (4 * dw), al = 0, r = 0, l = 0, b = 0;
+                        for (int i = 0; i < 4; i++) {
+                            int c = s[(i < 2 ? y1 : y2) + ((i & 1) == 0 ? x1 : x2)], a = c >>> 24;
+                            al += a;
+                            r += (c >> 16 & 255) * a;
+                            l += (c >> 8 & 255) * a;
+                            b += (c & 255) * a;
+                        }
+                        if (al > 0) {
+                            d[y * dw + x] = al * mo / 400 << 24 | r / al << 16 | l / al << 8 | b / al;
+                        }
+                    }
+                }
+                o = Image.createRGBImage(d, dw, dh, true);
+            } catch (Throwable e) {
+                o = KHONG;
+            }
+            THU.put(m, o);
+        }
+        return o == KHONG ? null : (Image) o;
     }
 
     static void goc(Graphics g, String ten, int k, int h, int x, int y) {
@@ -65,6 +128,21 @@ final class CtHinh {
     /** o chu nhat trong mo, argb = do trong << 24 | mau */
     static void mo(Graphics g, int x, int y, int w, int h, int argb) {
         if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (CtVe3.co()) {                                           // app: 1 lenh cho ca o (hang nao cung lay chung 1 hang diem)
+            if (mo_.length < w) {
+                mo_ = new int[Math.max(w, 640)];
+                moRong = 0;
+            }
+            if (moMau != argb || moRong == 0) {
+                for (int i = 0; i < mo_.length; i++) {
+                    mo_[i] = argb;
+                }
+                moMau = argb;
+                moRong = mo_.length;
+            }
+            g.drawRGB(mo_, 0, 0, x, y, w, h, true);
             return;
         }
         int r = 128, c = 16;

@@ -610,6 +610,16 @@ static void *game_main(void *arg) {
     return 0;
 }
 
+/* ban 78: ma rieng cua may (ANDROID_ID), khoa cua kho hinh tai ve gan voi may nay (khoma.c) ; goi truoc start */
+void j2n_dat_may(const char *s);
+JNIEXPORT void JNICALL JNIFN(datMay)(JNIEnv *e, jclass cls, jstring ma) {
+    (void)cls;
+    if (!ma) return;
+    const char *d = (*e)->GetStringUTFChars(e, ma, 0);
+    j2n_dat_may(d);
+    (*e)->ReleaseStringUTFChars(e, ma, d);
+}
+
 JNIEXPORT jboolean JNICALL JNIFN(start)(JNIEnv *e, jclass cls, jobject assets, jstring dataDir, jint w, jint h) {
     (void)cls;
     if (gStarted) return JNI_TRUE;

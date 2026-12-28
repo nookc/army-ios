@@ -1734,11 +1734,13 @@ public final class HdUi {
         if (hd) {
             nenTroi();
         }
+        NenGach.dauKhung(g);
         try {
             o.b(g);     // nen (o gach mat dat): giu phang, khong do bong (chi nhuom mau theo chu de)
         } catch (Throwable e) {
             loiVe("nen", o, null, e);
         }
+        NenGach.cuoiNen(g);
         if (hd) {
             try {
                 // ban do ngoai troi hep hon man hinh (vd khu sinh thai rong 504 tren man 540): bao le trong 2 ben de may ve

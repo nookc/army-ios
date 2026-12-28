@@ -197,8 +197,17 @@ static zent *jar_find(const char *name) {
     return 0;
 }
 
+#ifdef J2N_GL
+uint8_t *g3_tep_doc(const char *ten, size_t *len);      /* g3app.c */
+#endif
 /* doc tep trong jar vao bo dem moi (malloc); NULL neu khong co */
 uint8_t *j2n_jar_read(const char *name, size_t *len) {
+#ifdef J2N_GL
+    if (name[0] == 'c' && name[1] == 't' && (name[2] == '/' || (name[2] == '4' && name[3] == '/'))) {      /* hinh, luoi, am thanh cua Chien Truong Sinh Ton: goi do hoa may chu gui co tep cung ten thi dung tep do */
+        uint8_t *o = g3_tep_doc(name, len);
+        if (o) return o;
+    }
+#endif
     zent *z = jar_find(name);
     if (!z) return 0;
     size_t lp = z->loff;
@@ -293,29 +302,51 @@ static void rms_path(const char *name, char *out, size_t n) {
     snprintf(out, n, "%s/rms_%s.db", plat_data_dir(), hex);
 }
 
+/* ban 78 (khoma.c): kho chi la bo nho dem tai tu may chu (bang mon do, hinh) thi ma hoa tren dia */
+int kma_rms_can(const char *n);
+void kma_rms_ghi(uint8_t *d, const uint8_t *v, size_t n);
+int kma_rms_doc(uint8_t *d, size_t *n);
+static int rms_ghi(const char *p, const uint8_t *b, size_t n);
+
 jobj N_j2n_Rms_load(jctx *t, jobj name) {
     char p[1024];
     rms_path(rt_str_cstr(name), p, sizeof p);
+    int kin = kma_rms_can(rt_str_cstr(name));
     FILE *f = u8fopen(p, "rb");
     if (!f) return 0;
     fseek(f, 0, SEEK_END);
     long n = ftell(f);
     fseek(f, 0, SEEK_SET);
+    if (kin && n > 0) {
+        uint8_t *b = (uint8_t *)malloc((size_t)n + 32);
+        size_t m = (size_t)n;
+        int r = b && fread(b, 1, m, f) == m ? kma_rms_doc(b, &m) : -1;
+        fclose(f);
+        jobj a = r < 0 ? 0 : rt_newarr(t, &rt_arr_B, (int32_t)m);      /* tep cua may khac / hong: coi nhu chua co, game tu tai lai */
+        if (a) memcpy(AD(a, uint8_t), r ? b + 28 : b, m);
+        if (a && !r) {                                                 /* tep cua app cu chua ma hoa: ghi lai ngay */
+            uint8_t *d = (uint8_t *)malloc(m + 28);
+            if (d) {
+                kma_rms_ghi(d, b, m);
+                rms_ghi(p, d, m + 28);
+                free(d);
+            }
+        }
+        free(b);
+        return a;
+    }
     jobj arr = rt_newarr(t, &rt_arr_B, (int32_t)n);
     if (arr && n > 0 && fread(AD(arr, uint8_t), 1, (size_t)n, f) != (size_t)n) arr = 0;
     fclose(f);
     return arr;
 }
 
-int32_t N_j2n_Rms_save(jctx *t, jobj name, jobj data) {
-    (void)t;
-    char p[1024], tmp[1100];
-    rms_path(rt_str_cstr(name), p, sizeof p);
+static int rms_ghi(const char *p, const uint8_t *b, size_t n) {
+    char tmp[1100];
     snprintf(tmp, sizeof tmp, "%s.tmp", p);
     FILE *f = u8fopen(tmp, "wb");
     if (!f) return 0;
-    size_t n = data ? (size_t)ALEN(data) : 0;
-    int ok = n == 0 || fwrite(AD(data, uint8_t), 1, n, f) == n;
+    int ok = n == 0 || fwrite(b, 1, n, f) == n;
     ok = (fflush(f) == 0) && ok;
     file_sync(f);
     fclose(f);
@@ -324,6 +355,22 @@ int32_t N_j2n_Rms_save(jctx *t, jobj name, jobj data) {
         return 0;
     }
     return u8rename_over(tmp, p) == 0;   /* ghi nguyen tu: mat dien giua chung khong hong kho cu */
+}
+
+int32_t N_j2n_Rms_save(jctx *t, jobj name, jobj data) {
+    (void)t;
+    char p[1024];
+    rms_path(rt_str_cstr(name), p, sizeof p);
+    size_t n = data ? (size_t)ALEN(data) : 0;
+    if (n && kma_rms_can(rt_str_cstr(name))) {
+        uint8_t *d = (uint8_t *)malloc(n + 28);
+        if (!d) return 0;
+        kma_rms_ghi(d, AD(data, uint8_t), n);
+        int ok = rms_ghi(p, d, n + 28);
+        free(d);
+        return ok;
+    }
+    return rms_ghi(p, data ? AD(data, uint8_t) : 0, n);
 }
 
 int32_t N_j2n_Rms_delete(jctx *t, jobj name) {
@@ -1032,3 +1079,5 @@ int32_t N_j2n_LoaMic_ghi(jctx *t, jobj b, int32_t off, int32_t len) {
 int g3_giai_nen(uint8_t *ra, size_t nra, const uint8_t *vao, size_t nvao) { uLongf n = (uLongf)nra; return uncompress(ra, &n, vao, (uLong)nvao) == Z_OK && n == nra; }
 uint32_t g3_crc(uint32_t c, const uint8_t *p, size_t n) { return (uint32_t)crc32(c, p, (uInt)n); }
 #endif
+
+#include "khoma.c"          /* ban 78: kho hinh mon do ma hoa, khoa theo app + may */

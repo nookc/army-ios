@@ -38,7 +38,8 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
     /** ms: bat nap, chay, dung lai, phong to */
     static final int T_NAP = 900, T_CHAY = 6400, T_DUNG = 420, T_TO = 420;
     static final int XEM = 0, CHO = 1, NAP = 2, CHAY = 3, HIEN = 4, BANG = 5;
-    static final int MO_TOI_DA = 1000;
+    /** moi luot mo toi da bao nhieu hop: may chu bao (lan 307, admin dat tren web) ; may chu cu: 1.000 */
+    static int moToiDa = 1000;
     static final int DAI = 0x12161E;
 
     static MoHop inst;
@@ -70,6 +71,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
     private int trung, lech;         // the trung, lech trong the (1/256 diem)
     private int kqItem, kqMau, kqSl, kqHan;
     private boolean kqBo;            // do co han, da tu xoa
+    private int kqDoi;               // ban 78: da co vinh vien, doi ra chung nay luong
     private String bao = "";
     private long baoDen, choLuc, moLuc;
     private int cuon, cuonMax, qua = -1;
@@ -144,6 +146,8 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
                     a.phan[k] = d.readInt();
                 }
             }
+            int toi = d.available() >= 4 ? d.readInt() : 0;
+            moToiDa = toi > 0 ? toi : 1000;
             if (h.length == 0) {
                 return;
             }
@@ -169,6 +173,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             g.luong = l;
             g.hienTl = tl;
             g.tuXoa = (co & 2) != 0;
+            g.soMo = Math.min(g.soMo, moToiDa);
             if (inst == null) {
                 g.mo();
             }
@@ -180,7 +185,8 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         }
         if (sub == S_KQ) {
             int id = d.readInt(), item = d.readInt(), mau = d.readByte(), sl = d.readInt(), han = d.readShort();
-            boolean bo = d.readByte() != 0;
+            int co = d.readByte(), doi = co == 2 ? d.readInt() : 0;         // ban 78: 2 = da co vinh vien, doi ra luong
+            boolean bo = co == 1;
             int n = d.readByte();
             int[][] m = new int[n][3];
             for (int i = 0; i < n; i++) {
@@ -191,18 +197,18 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             g.xu = d.readLong();
             g.luong = d.readLong();
             if (g.tuMo) {
-                g.gomVao(item, mau, sl, han, bo, 1);
+                g.gomVao(item, mau, sl, han, bo, 1, doi);
             }
             g.nhieu = false;
-            g.ketQua(id, item, mau, sl, han, bo, m);
+            g.ketQua(id, item, mau, sl, han, bo, doi, m);
         } else if (sub == S_NHIEU) {
             int id = d.readInt(), so = d.readInt();
             String dung = d.readUTF();
             int n = d.readShort();
             java.util.Vector v = new java.util.Vector();
             for (int i = 0; i < n; i++) {
-                int item = d.readInt(), mau = d.readByte(), sl = d.readInt(), han = d.readShort(), bo = d.readByte(), lan = d.readInt();
-                v.addElement(new int[]{item, mau, sl, han, bo, lan});
+                int item = d.readInt(), mau = d.readByte(), sl = d.readInt(), han = d.readShort(), co = d.readByte(), doi = co == 2 ? d.readInt() : 0, lan = d.readInt();
+                v.addElement(new int[]{item, mau, sl, han, co == 1 ? 1 : 0, lan, doi});
             }
             int c = d.readByte();
             int[][] m = new int[c][3];
@@ -219,7 +225,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
                 g.bangSo = so;
                 g.bangDung = dung;
                 g.nhieu = true;
-                g.ketQua(id, a[0], a[1], a[2] / Math.max(1, a[5]), a[3], a[4] != 0, m);
+                g.ketQua(id, a[0], a[1], a[2] / Math.max(1, a[5]), a[3], a[4] != 0, a[6] / Math.max(1, a[5]), m);
             }
         } else if (sub == S_LOI) {
             String s = d.readUTF();
@@ -370,24 +376,25 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         bamMo();
     }
 
-    private void gomVao(int item, int mau, int sl, int han, boolean bo, int lan) {
+    private void gomVao(int item, int mau, int sl, int han, boolean bo, int lan, int doi) {
         for (int i = 0; i < gom.size(); i++) {
             int[] a = (int[]) gom.elementAt(i);
-            if (a[0] == item && a[1] == mau && a[3] == han && a[4] != 0 == bo) {
+            if (a[0] == item && a[1] == mau && a[3] == han && a[4] != 0 == bo && a[6] > 0 == doi > 0) {
                 a[2] += sl;
                 a[5] += lan;
+                a[6] += doi;
                 return;
             }
         }
         int k = 0;                                              // hiem len truoc, xu luong sau cung trong mau
         while (k < gom.size()) {
             int[] a = (int[]) gom.elementAt(k);
-            if (a[1] < mau || a[1] == mau && a[0] < 0 && item >= 0) {
+            if (a[1] < mau || a[1] == mau && (a[0] < 0 && item >= 0 || a[6] > 0 && doi == 0 && item >= 0)) {
                 break;
             }
             k++;
         }
-        gom.insertElementAt(new int[]{item, mau, sl, han, bo ? 1 : 0, lan}, k);
+        gom.insertElementAt(new int[]{item, mau, sl, han, bo ? 1 : 0, lan, doi}, k);
     }
 
     /** bang tong ket */
@@ -401,7 +408,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
     }
 
     /** may chu da chot mon: xep day the tu mau may chu gui (boc theo ti le that), mon trung dat o the 'trung' */
-    private void ketQua(int id, int item, int mau, int sl, int han, boolean bo, int[][] mau_) {
+    private void ketQua(int id, int item, int mau, int sl, int han, boolean bo, int doi, int[][] mau_) {
         Hop a = h();
         if (a.id != id) {
             return;
@@ -443,6 +450,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         kqSl = sl;
         kqHan = han;
         kqBo = bo;
+        kqDoi = doi;
         day = v;
         theTruoc = -1;
         tChay = tuMo ? 2500 : nhieu ? 4200 : T_CHAY;
@@ -518,11 +526,15 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
                 } else if (a[0] == QUA_LUONG) {
                     luong += a[2];
                 }
+                luong += a[6];
             }
         } else if (kqItem == QUA_XU) {                   // tien trung: luc nay moi cong len man
             xu += kqSl;
         } else if (kqItem == QUA_LUONG) {
             luong += kqSl;
+        }
+        if (!nhieu) {
+            luong += kqDoi;
         }
         MhAm.keu(kqMau >= 5 ? 4 : kqMau >= 3 ? 3 : 2);
     }
@@ -924,7 +936,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         VeBan.nut(g, rMo[0], rMo[1], rMo[2], rMo[3], tt == CHO ? 0x54606E : giu && trong(rMo, px, py) ? 0xB97A12 : 0xE09A1E, tt == CHO ? "đang mở..." : chuMo(a, soMo, rMo[2] - 10), true);
         VeBan.nut(g, rAuto[0], rAuto[1], rAuto[2], rAuto[3], tuMo ? 0xB04A3A : giu && trong(rAuto, px, py) ? 0x1F6B4A : 0x2A8A5E, tuMo ? "Dừng" : "Tự mở", true);
         VeBan.nut(g, rTru[0], rTru[1], rTru[2], rTru[3], 0x33445E, "-", soMo > 1);
-        VeBan.nut(g, rCong[0], rCong[1], rCong[2], rCong[3], 0x33445E, "+", soMo < MO_TOI_DA);
+        VeBan.nut(g, rCong[0], rCong[1], rCong[2], rCong[3], 0x33445E, "+", soMo < moToiDa);
         CtHinh.mo(g, rSo[0], rSo[1], rSo[2], rSo[3], 0xB0000000);
         g.setColor(0x7C8AA0);
         g.drawRect(rSo[0], rSo[1], rSo[2] - 1, rSo[3] - 1);
@@ -982,6 +994,9 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
                 String t = main.a.L.a("đã xóa") > O - 2 ? "xóa" : "đã xóa";
                 CtHinh.mo(g, x + 1, y + 1, O - 2, O - 2, 0x9E0B1018);
                 chu(g, t, x + O / 2, y + O / 2 - main.a.L.a() / 2 - 1, 2, 0xFFB0A0);
+            } else if (a[6] > 0) {                                  // da co: mo di, ghi so luong doi duoc
+                CtHinh.mo(g, x + 1, y + 1, O - 2, O - 2, 0x8E0B1018);
+                chu(g, "+" + VeBan.gon(a[6]), x + O / 2, y + O / 2 - main.a.L.a() / 2 - 1, 2, 0xFFE27A);
             }
             if (bangXem == i) {
                 g.setColor(0xFFFFFF);
@@ -997,7 +1012,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         }
         if (bangXem >= 0 && bangXem < n) {
             int[] a = (int[]) gom.elementAt(bangXem);
-            String s = tenMon(a[0], a[2], a[3]) + (a[4] != 0 ? ", đã tự xóa" : "");
+            String s = tenMon(a[0], a[2], a[3]) + (a[4] != 0 ? ", đã tự xóa" : a[6] > 0 ? (a[5] > 1 ? " x" + VeBan.so(a[5]) : "") + ", đã có: +" + VeBan.so(a[6]) + " lượng" : "");
             int bw = Math.min(w, main.a.L.a(s) + 20), bh = main.a.L.a() + 10;
             VeBan.khung(g, x0 + (w - bw) / 2, y0 + h - bh - 3, bw, bh, 7);
             chu(g, CtHinh.gon(s, 0, w - 16), x0 + w / 2, y0 + h - bh + 2, 2, CHU[a[1]]);
@@ -1019,7 +1034,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
     private int toiDa() {
         Hop a = h();
         long n = a.gia <= 0 ? 1 : (a.loaiTien == 0 ? xu : luong) / a.gia;
-        return (int) Math.max(1, Math.min(MO_TOI_DA, n));
+        return (int) Math.max(1, Math.min(moToiDa, n));
     }
 
     private void moNhap() {
@@ -1027,7 +1042,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             return;
         }
         try {
-            TextBox t = new TextBox("Mở mấy hộp? (tối đa " + VeBan.so(toiDa()) + ")", "", 4, TextField.NUMERIC);
+            TextBox t = new TextBox("Mở mấy hộp? (tối đa " + VeBan.so(toiDa()) + ")", "", 6, TextField.NUMERIC);
             t.addCommand(cXong = new Command("OK", Command.OK, 1));
             t.addCommand(new Command("Hủy", Command.BACK, 2));
             t.setCommandListener(this);
@@ -1048,7 +1063,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             try {
                 int n = Integer.parseInt(t.getString().trim());
                 if (n > 0) {
-                    soMo = Math.min(MO_TOI_DA, n);
+                    soMo = Math.min(moToiDa, n);
                 }
             } catch (Throwable e) {
             }
@@ -1429,6 +1444,8 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             chuTo(g, tenMon(kqItem, kqSl, kqHan), cx, ngang ? 38 : Math.max(36, cy - s / 2 - 44), CHU[m], 380, W - 30);
             if (kqBo && t > 500) {
                 chu(g, "Đồ có hạn, đã tự xóa", cx, Math.min(cy + s / 2 + 8, rLai[1] - main.a.L.a() - 6), 2, 0xFFB0A0);
+            } else if (kqDoi > 0 && t > 500) {
+                chuTo(g, "Đã có: +" + VeBan.so(kqDoi) + " lượng", cx, Math.min(cy + s / 2 + 8, rLai[1] - main.a.L.a() * 3 / 2 - 6), 0xFFE27A, 280, W - 30);
             }
             long w = m == 5 ? t - 900 : t;
             if (w < 200) {
@@ -1550,7 +1567,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             } else if (trong(rTru, x, y)) {
                 soMo = Math.max(1, soMo - 1);
             } else if (trong(rCong, x, y)) {
-                soMo = Math.min(MO_TOI_DA, soMo + 1);
+                soMo = Math.min(moToiDa, soMo + 1);
             } else if (trong(rSo, x, y)) {
                 moNhap();
             } else if (trong(rTruoc, x, y)) {
@@ -1640,7 +1657,7 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
             } else if (k == KEY_NUM9) {
                 bamTu();
             } else {
-                soMo = Math.max(1, Math.min(MO_TOI_DA, soMo + (k == KEY_NUM1 ? -1 : 1)));
+                soMo = Math.max(1, Math.min(moToiDa, soMo + (k == KEY_NUM1 ? -1 : 1)));
             }
             return;
         }

@@ -24,27 +24,39 @@
 #include <signal.h>
 #include <sys/time.h>
 #include <ucontext.h>
-#define PROF_MAX 400000
-static uintptr_t *prof_pc;
+#include <sys/uio.h>
+#include <sys/syscall.h>
+#define PROF_MAX 60000
+#define PROF_SAU 28
+typedef struct { int tid, n; uintptr_t pc[PROF_SAU]; } profm;
+static profm *prof_pc;
 static volatile int prof_n;
 extern char __executable_start;
 
+/* moi mau: luong + chuoi goi (di theo con tro khung; ban do phai bien dich -fno-omit-frame-pointer) */
 static void prof_tick(int sig, siginfo_t *si, void *uc) {
     (void)sig; (void)si;
     int i = __atomic_fetch_add(&prof_n, 1, __ATOMIC_RELAXED);
-    if (i < PROF_MAX) {
+    if (i >= PROF_MAX) return;
+    profm *m = prof_pc + i;
+    m->tid = (int)syscall(SYS_gettid);
+    m->n = 0;
 #if defined(__x86_64__)
-        prof_pc[i] = (uintptr_t)((ucontext_t *)uc)->uc_mcontext.gregs[16];     /* REG_RIP */
-#elif defined(__aarch64__)
-        prof_pc[i] = (uintptr_t)((ucontext_t *)uc)->uc_mcontext.pc;
-#else
-        prof_pc[i] = 0;
-#endif
+    uintptr_t pc = (uintptr_t)((ucontext_t *)uc)->uc_mcontext.gregs[16], bp = (uintptr_t)((ucontext_t *)uc)->uc_mcontext.gregs[10];
+    m->pc[m->n++] = pc;
+    while (m->n < PROF_SAU && bp > 4096 && !(bp & 7)) {
+        uintptr_t v[2];
+        struct iovec a = {v, 16}, b = {(void *)bp, 16};
+        if (process_vm_readv(getpid(), &a, 1, &b, 1, 0) != 16 || !v[1]) break;
+        m->pc[m->n++] = v[1];
+        if (v[0] <= bp || v[0] - bp > (8u << 20)) break;
+        bp = v[0];
     }
+#endif
 }
 
 static void prof_start(void) {
-    prof_pc = (uintptr_t *)calloc(PROF_MAX, sizeof(uintptr_t));
+    prof_pc = (profm *)calloc(PROF_MAX, sizeof(profm));
     struct sigaction sa;
     memset(&sa, 0, sizeof sa);
     sa.sa_sigaction = prof_tick;
@@ -56,10 +68,14 @@ static void prof_start(void) {
 
 static void prof_dump(const char *file) {
     if (!prof_pc) return;
-    FILE *f = fopen(file, "w");
+    FILE *f = strcmp(file, "0") ? fopen(file, "w") : 0;
     int n = prof_n < PROF_MAX ? prof_n : PROF_MAX;
     if (f) {
-        for (int i = 0; i < n; i++) fprintf(f, "%lx\n", (unsigned long)(prof_pc[i] - (uintptr_t)&__executable_start));
+        for (int i = 0; i < n; i++) {
+            fprintf(f, "%d", prof_pc[i].tid);
+            for (int k = 0; k < prof_pc[i].n; k++) fprintf(f, " %lx", (unsigned long)(prof_pc[i].pc[k] - (uintptr_t)&__executable_start));
+            fputc(10, f);
+        }
         fclose(f);
     }
     fprintf(stderr, "[harness] prof %s %d mau\n", file, n);
@@ -187,6 +203,7 @@ void plat_gl_xong(void) {
         for (int x = 0; x < gl_w; x++) d[x] = 0xFF000000u | (s[x] & 255) << 16 | (s[x] & 0xFF00) | (s[x] >> 16 & 255);
     }
     pthread_mutex_unlock(&gl_mu);
+    if (getenv("J2N_LOP2D")) return;
     j2n_gl_anh(o, gl_w, gl_h);
     plat_present(o, gl_w, gl_h);
 }
@@ -642,6 +659,7 @@ int main(int argc, char **argv) {
     snprintf(g_data, sizeof g_data, "%s/data", g_out);
     mkdir(g_data, 0755);
     /* Avatar: J2N_SERVER=host[:cong] chuyen ket noi 127.0.0.1; J2N_HD=TenLop[,TenLop]:lan (vd FishGame:2) */
+    { void j2n_dat_may(const char *s); j2n_dat_may(getenv("J2N_MAY")); }      /* thu: gia lam may khac */
     const char *srv = getenv("J2N_SERVER");
     if (srv && srv[0]) j2n_set_server(srv);
     /* J2N_SERVER_DAT=tep: dia chi may chu ma hoa (giong server.dat trong APK / IPA) */

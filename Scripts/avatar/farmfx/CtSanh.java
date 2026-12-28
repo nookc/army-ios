@@ -144,6 +144,9 @@ final class CtSanh {
         if (CtVe3.co()) {
             CtHinh.giua(g, "nho", CtAm.bat ? 1 : 2, 28, b.aX, b.aY);
         }
+        if (b.cham) {
+            CtHinh.giua(g, "nho", 6, 28, b.tX, b.tY);
+        }
         if (o.coDoi && b.cham) {
             CtHinh.giua(g, "nhom", 0, 28, b.chatX(0), b.chatY(0));
         }

@@ -97,6 +97,9 @@ public final class LandFx {
 
     /** ir: thay cho ir.c.b(cot, hang, x, y, g) khi ve tile ban do. Ve tile goc roi phu mau neu la o dat cap 3+. */
     public static void oDat(ht h, int cot, int hang, int x, int y, Graphics g) {
+        if (NenGach.o(h, cot, hang, x, y, g)) {           // ban 78: nen gach may chu chon
+            return;
+        }
         h.b(cot, hang, x, y, g);
         if (ir.a != MAP_NONG_TRAI) {
             return;

@@ -33,6 +33,8 @@ final class CtTran {
     final BanDo3D map;
     // ---- gio
     private long lech;
+    /** goi vi tri toi dong deu khong (ms) ; dang noi suy lui bao nhieu ms (120 mang tot .. 300 mang chap chon) */
+    private float runMang = 20, lui130 = 130;
     private boolean coLech;
     /** chet bao nhieu giay thi nhay du lai (quan tri chinh) */
     private int hoiGiay = 5;
@@ -50,6 +52,8 @@ final class CtTran {
     boolean ban, ngam;
     /** app ban 75: nut Chay nhanh dang bat ; dang o tren khong (nhay, roi khoi mai) ; luc nhay, luc cham dat gan nhat */
     boolean nhanh, khong;
+    /** ban 78: bam Chay nhanh luc khong day can = tu chay thang toi truoc (keo man hinh de doi huong) ; bam lai, day can, ngam, bi guc thi thoi */
+    boolean tuChay;
     /** vua vao lai giua tran: cho anh chup dau tien moi biet minh dang dung tren noc hay duoi dat */
     private boolean choY;
     private long choYT;
@@ -413,6 +417,8 @@ final class CtTran {
         } else {
             lech += (l - lech) / 60;                        // tre mang tang dan: theo tu tu
         }
+        float e = Math.min(400, Math.max(0, l - lech));     // goi nay toi tre hon goi nhanh nhat bao nhieu: mang chap chon thi noi suy lui them mot chut cho nguoi khac di khong khung
+        runMang = e > runMang ? runMang + (e - runMang) * .5f : runMang + (e - runMang) * .015f;
         boolean oCho = d.readByte() != 0;
         if (oCho) {
             coNg = d.readByte();
@@ -1147,7 +1153,9 @@ final class CtTran {
     }
 
     synchronized void buoc(long nay, float dt) {
-        long ts = gio(nay) - 130;
+        float can = Math.max(120, Math.min(300, 95 + runMang * 1.15f));
+        lui130 += Math.max(-1.2f, Math.min(1.2f, can - lui130));
+        long ts = gio(nay) - (long) lui130;
         for (int i = 0; i < ng.length; i++) {
             CtNv v = ng[i];
             if (v != t) {
@@ -1274,7 +1282,10 @@ final class CtTran {
 
     private void di(long nay, float dt) {
         boolean du = t.tt == T_DU;
-        float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw), rx = fz, rz = -fx, a = canX, b = canY, m = (float) Math.sqrt(a * a + b * b);
+        if (tuChay && (ngam || du || t.tt == T_GUC || dangCuu())) {
+            tuChay = false;
+        }
+        float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw), rx = fz, rz = -fx, a = tuChay ? 0 : canX, b = tuChay ? 1 : canY, m = (float) Math.sqrt(a * a + b * b);
         if (m > 1) {
             a /= m;
             b /= m;
@@ -1383,9 +1394,15 @@ final class CtTran {
         CtAm.keu(CtAm.LAN, 26);
     }
 
-    /** nut Chay nhanh: bat / tat */
+    /** nut Chay nhanh: dang day can thi bat / tat chay nhanh theo huong can ; khong day can thi tu chay thang toi truoc, bam lai thi dung */
     void doiChay(long nay) {
-        nhanh = !nhanh;
+        if (tuChay) {
+            tuChay = nhanh = false;
+        } else if (canX * canX + canY * canY < .02f) {
+            tuChay = nhanh = true;
+        } else {
+            nhanh = !nhanh;
+        }
         if (nhanh) {
             ngam = false;
         }

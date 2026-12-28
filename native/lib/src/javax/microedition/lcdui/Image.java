@@ -14,6 +14,8 @@ public class Image {
     /* May HD (j2n.Disp.hdK() > 1): ban da phong to len he so cua dich ve nam trong kho cua C (runtime/hdkho.c);
      * bslot = o + 1 (0 = chua co), bgen = the he cua o luc cap (o bi thu hoi thi the he doi -> lam lai) */
     int bslot, bgen;
+    /* ban 78 (runtime/lopve.c): so rieng cua anh, dem so lan bi ve de, khung giao dien gan nhat co dung anh nay */
+    int so, doi, dlk;
     /* May HD: 1 = anh "min" (ve 3D, chuyen mau lien tuc) -> phong to bicubic; 0 = pixel art -> xBRZ; -1 = tu nhan dang */
     int smooth = -1;
     /** Graphics.setStrokeStyle(0x4846) dat: anh createRGBImage ke tiep co he so nay (dung 1 lan) */

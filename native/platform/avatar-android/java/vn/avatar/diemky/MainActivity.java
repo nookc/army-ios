@@ -269,6 +269,14 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** ban 78: ma rieng cua may cho kho hinh ma hoa (khong gui di dau) */
+    private void datMay() {
+        try {
+            Native.datMay(android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID));
+        } catch (Throwable e) {
+        }
+    }
+
     /** dia chi da luu (chi cho ban chua gan may chu: CI chay thu am start --es server ...) */
     String server() {
         String s = prefs.getString("server", null);
@@ -686,6 +694,7 @@ public final class MainActivity extends Activity {
         }
         Native.setHdKho(kho);
         Native.loaMic(LoaMic.kha(this));
+        datMay();
         if (!Native.start(getAssets(), data.getAbsolutePath(), gW, gH)) {
             Log.e(TAG, "khong khoi dong duoc runtime");
             new AlertDialog.Builder(this).setTitle("Lỗi").setMessage("Không khởi động được game (thiếu dữ liệu trong APK).")
@@ -735,6 +744,7 @@ public final class MainActivity extends Activity {
         }
         Native.setHd("FishGame", 2);
         Native.loaMic(LoaMic.kha(this));
+        datMay();
         if (!Native.start(getAssets(), data.getAbsolutePath(), gW, gH)) {
             Log.e(TAG, "khong khoi dong duoc runtime");
             new AlertDialog.Builder(this).setTitle("Lỗi").setMessage("Không khởi động được game (thiếu dữ liệu trong APK).")
