@@ -1,4 +1,5 @@
 import javax.microedition.lcdui.Graphics;
+import javax.microedition.lcdui.Image;
 
 /** Chien Truong Sinh Ton - sanh cho: ten, thanh tich, nut Tim tran, bang xep hang */
 final class CtSanh {
@@ -64,8 +65,8 @@ final class CtSanh {
         return b.nho ? 80 : b.w < 264 ? 131 : 152;
     }
 
-    static void ve(Graphics g, CtGame o, CtBo b, CtNv toi, CtNv ban, long nay) {
-        int w = rong(b), x = b.doc ? 10 : b.w - Math.max(b.leP, 6) - w, y;
+    static void ve(Graphics g, CtGame o, CtBo b, CtNv toi, CtNv ban, long nay, float dt) {
+        int w = rong(b), x = b.doc ? 10 : b.w - Math.max(b.leP, 6) - w;
         if (o.hangMo || o.banMo) {
             if (o.hangMo) {
                 hang(g, o, b, nay);
@@ -77,12 +78,52 @@ final class CtSanh {
             }
             return;
         }
-        boolean nho = nho(b), hai = o.kieu == 1 || o.coDoi, bo = boTieuDe(b, hai, o.doiBat);
-        int cCon = nho ? 22 : 28, cTo = nho ? 28 : 36, cHang = nho ? 22 : 28, cSo = nho ? 30 : 34, khe = nho ? 4 : 7, cao = cao(b, o.doiBat);
-        hai(g, o, b, toi, ban, hai, nay);
+        boolean hai = o.kieu == 1 || o.coDoi, bo = boTieuDe(b, hai, o.doiBat);
+        float an = o.xem.an();                                       // app: dang ngam ky nhan vat -> tung mon truot ra khoi man (chu khong lam mo dan duoc)
+        if (CtVe3.co() && b.cham) {
+            muiTen(g, o, o.xem.goiY(dt, !o.coMoi()), nay);
+        }
+        hai(g, o, b, toi, ban, hai, an > .02f, nay);
+        if (an < 1) {
+            int lx = b.doc ? 0 : (int) (an * (b.w - x + 10)), ly = b.doc ? (int) (an * (b.h - dinhDoc(b, o.doiBat) + 10)) : 0;
+            bang(g, o, b, hai, bo, x, w, lx, ly, nay);
+            int len = -(int) (an * 60);
+            g.translate(0, len);
+            if (CtVe3.co()) {
+                CtHinh.giua(g, "nho", CtAm.bat ? 1 : 2, 28, b.aX, b.aY);
+            }
+            if (b.cham) {
+                CtHinh.giua(g, "nho", 6, 28, b.tX, b.tY);
+            }
+            if (o.coDoi && b.cham) {
+                CtHinh.giua(g, "nhom", 0, 28, b.chatX(0), b.chatY(0));
+            }
+            g.translate(0, -len);
+        } else if (!b.cham) {
+            CtHinh.chu(g, "4 6 xoay, 2 8 gần xa, 5 xong", b.w / 2, b.h - 14, 2, 1);
+        }
+        if (nay - o.baoT < 3500 && o.bao != null && nay >= o.baoT) {
+            CtHud.thanh(g, o.bao, b.doc || an > .5f ? b.w / 2 : Math.max(CtHinh.rong(o.bao, 0) / 2 + 16, (x - b.leT) / 2 + b.leT), b.h / 3, 0);
+        }
+        CtHinh.giua(g, "nho", 0, 28, b.xX, b.xY);
+        if (o.coMoi()) {
+            loiMoi(g, o, b);
+        }
+    }
+
+    private static final String[] BAN_TT = {"Đồng đội đang vào...", "", "Đồng đội chưa sẵn sàng", "Đồng đội đang trong trận", "Đồng đội mất mạng"}, TK = {"Trận", "Top 1", "Hạ gục", "Boss", "Hạng"}, tkChu = new String[5];
+    private static int[] tkCu;
+
+    /** ten che do + cot nut + thanh tich, lech (lx, ly) diem luc dang truot ra / vao */
+    private static void bang(Graphics g, CtGame o, CtBo b, boolean hai, boolean bo, int x, int w, int lx, int ly, long nay) {
+        boolean nho = nho(b);
+        int cCon = nho ? 22 : 28, cTo = nho ? 28 : 36, cHang = nho ? 22 : 28, cSo = nho ? 30 : 34, khe = nho ? 4 : 7, cao = cao(b, o.doiBat), y;
+        g.translate(lx, ly);
         if (b.doc) {
-            if (!bo) {
+            if (!bo) {                                               // man doc: ten che do lui len tren, bang nut lui xuong duoi
+                g.translate(0, -2 * ly);
                 tieuDe(g, b.w < 264, b.w / 2 - (b.nho ? 12 : 0), b.nho ? 2 : 54);
+                g.translate(0, 2 * ly);
             }
             y = dinhDoc(b, o.doiBat);
             CtHinh.mo(g, 0, y - 8, b.w, b.h - y + 8, 0x90101820);
@@ -104,8 +145,7 @@ final class CtSanh {
             y += cCon + khe;
         }
         boolean tim = nay - o.timT < 3000, duoi = o.coDoi && !o.laChu;
-        String[] cho = {"Đồng đội đang vào...", "", "Đồng đội chưa sẵn sàng", "Đồng đội đang trong trận", "Đồng đội mất mạng"};
-        String chu = o.bat == 0 ? "Đang tạm đóng" : tim ? "Đang vào khu chờ..." : duoi ? o.toiSan ? "Bỏ sẵn sàng" : "Sẵn sàng" : o.coDoi && o.banTT != 1 ? cho[o.banTT < 0 || o.banTT > 4 ? 0 : o.banTT] : "Tìm trận";
+        String chu = o.bat == 0 ? "Đang tạm đóng" : tim ? "Đang vào khu chờ..." : duoi ? o.toiSan ? "Bỏ sẵn sàng" : "Sẵn sàng" : o.coDoi && o.banTT != 1 ? BAN_TT[o.banTT < 0 || o.banTT > 4 ? 0 : o.banTT] : "Tìm trận";
         CtHud.nutChu(g, o.r1, x, y, w, cTo, chu, o.bat != 0 && !tim && (duoi ? !o.toiSan : !o.coDoi || o.banTT == 1), o.bam(o.r1));
         if (tim) {                                                   // vach chay
             int q = (int) (nay / 6 % (w + 60)) - 60;
@@ -124,35 +164,26 @@ final class CtSanh {
         }
         y += cHang + khe;
         int[] k = o.tk;
-        String[] c = {"Trận", "Top 1", b.w < 200 ? "Hạ" : "Hạ gục", "Boss", "Hạng"};
+        if (k != tkCu) {                                             // so chi doi khi may chu gui lai: khung hinh nao cung doi ra chu la rac
+            for (int i = 0; i < 5; i++) {
+                tkChu[i] = i < 4 ? CtGame.so(k[i]) : k[4] > 0 ? String.valueOf(k[4]) : "-";
+            }
+            tkCu = k;
+        }
         int m = 5, bw = w / m;
         if (!b.doc) {
             CtHinh.mo(g, x, y, w, cSo, 0x90101820);
         }
         for (int i = 0; i < m; i++) {
-            CtHinh.chu(g, i == 4 ? k[4] > 0 ? String.valueOf(k[4]) : "-" : CtGame.so(k[i]), x + bw * i + bw / 2, y + 2, 2, i == 1 ? 3 : 0);
-            CtHinh.chu(g, c[i], x + bw * i + bw / 2, y + (nho ? 16 : 19), 2, 1);
+            CtHinh.chu(g, tkChu[i], x + bw * i + bw / 2, y + 2, 2, i == 1 ? 3 : 0);
+            CtHinh.chu(g, i == 2 && b.w < 200 ? "Hạ" : TK[i], x + bw * i + bw / 2, y + (nho ? 16 : 19), 2, 1);
         }
         if (!b.cham) {
-            String s = o.moiUid >= 0 ? "5 vào đội, phím phải: để sau" : duoi ? "5 sẵn sàng, # rời đội" : hai ? o.coDoi ? "5 tìm trận, # rời đội" : "5 tìm trận, 4 6 đơn / đội, # mời bạn" : "5 tìm trận, 4 6 đơn / đội, 0 xếp hạng";
+            String s = o.moiUid >= 0 ? "5 vào đội, phím phải: để sau" : duoi ? "5 sẵn sàng, # rời đội" : hai ? o.coDoi ? "5 tìm trận, # rời đội" : "5 tìm trận, 4 6 đơn / đội, # mời bạn" : CtVe3.co() ? "5 tìm trận, 4 6 đơn / đội, 2 ngắm, 0 xếp hạng" : "5 tìm trận, 4 6 đơn / đội, 0 xếp hạng";
             CtHinh.chu(g, s, b.w / 2, b.h - 14, 2, 1);
         }
-        if (nay - o.baoT < 3500 && o.bao != null && nay >= o.baoT) {
-            CtHud.thanh(g, o.bao, b.doc ? b.w / 2 : Math.max(CtHinh.rong(o.bao, 0) / 2 + 16, (x - b.leT) / 2 + b.leT), b.h / 3, 0);
-        }
-        CtHinh.giua(g, "nho", 0, 28, b.xX, b.xY);
-        if (CtVe3.co()) {
-            CtHinh.giua(g, "nho", CtAm.bat ? 1 : 2, 28, b.aX, b.aY);
-        }
-        if (b.cham) {
-            CtHinh.giua(g, "nho", 6, 28, b.tX, b.tY);
-        }
-        if (o.coDoi && b.cham) {
-            CtHinh.giua(g, "nhom", 0, 28, b.chatX(0), b.chatY(0));
-        }
-        if (o.coMoi()) {
-            loiMoi(g, o, b);
-        }
+        g.translate(-lx, -ly);
+        g.setClip(0, 0, b.w, b.h);
     }
 
     /** nut nua trai / nua phai cua cap Don | Doi 2 */
@@ -169,11 +200,11 @@ final class CtSanh {
     }
 
     /** hai cho dung o sanh: ten, san sang ; cho trong thi nut cong de moi ban */
-    private static void hai(Graphics g, CtGame o, CtBo b, CtNv toi, CtNv ban, boolean hai, long nay) {
+    private static void hai(Graphics g, CtGame o, CtBo b, CtNv toi, CtNv ban, boolean hai, boolean ngam, long nay) {
         int[] X = o.cho(0), Y = o.cho(1);
         if (X[0] > -9000 && toi != null) {
             int y = Math.min(b.h - 20, Y[0] + 5);
-            if (hai) {
+            if (hai && !ngam) {
                 ten(g, b, toi.ten, X[0], b.hep && o.coDoi ? y - 19 : y, !o.coDoi ? 0 : o.laChu ? 1 : o.toiSan ? 1 : 2, o.coDoi && !o.laChu ? 1 : 0);
             }
             CtHud.bong(g, toi, X[0], Y[0] - o.caoNguoi() - (o.coDoi && ban != null && ban.noi != null && nay - ban.noiT < 5200 ? 30 : 0), b, nay);
@@ -183,10 +214,15 @@ final class CtSanh {
         }
         int y = Math.min(b.h - 20, Y[1] + 5);
         if (o.coDoi) {
-            ten(g, b, ban == null ? "" : ban.ten, X[1], y, o.banTT == 1 ? 1 : 2, o.laChu ? 1 : 0);
+            if (!ngam) {
+                ten(g, b, ban == null ? "" : ban.ten, X[1], y, o.banTT == 1 ? 1 : 2, o.laChu ? 1 : 0);
+            }
             if (ban != null) {
                 CtHud.bong(g, ban, X[1], Y[1] - o.caoNguoi(), b, nay);
             }
+            return;
+        }
+        if (ngam) {
             return;
         }
         int c = b.nho || b.hep || b.h < 230 ? 40 : 64, yy = Y[1] - o.caoNguoi() * 55 / 100;
@@ -195,6 +231,82 @@ final class CtSanh {
         o.r3[2] = o.r3[3] = c + 8;
         CtHinh.giua(g, c == 40 ? "them_n" : "them", o.bam(o.r3) ? 1 : 0, c, X[1], yy);
         CtHinh.chu(g, "Mời bạn", X[1], yy + c / 2 + 3, 2, 0);
+    }
+
+    /** hai mui ten cong hai ben chan: nhan vat xoay duoc. Hinh tu tinh 1 lan (net x4, ben trai tren, ben phai duoi), co MR x MC diem luc 1 m = 128 diem */
+    private static Image mui;
+    private static final int MR = 56, MC = 40, MX = 35, MY = 12;
+
+    private static void muiTen(Graphics g, CtGame o, float dam, long nay) {
+        int[] X = o.cho(0), Y = o.cho(1);
+        if (dam <= 0 || X[0] < -9000) {
+            if (CtXem.biet) {
+                mui = null;
+            }
+            return;
+        }
+        if (mui == null) {
+            mui = hinhMui();
+        }
+        int q = Math.max(8, Math.min(200, (int) (o.xem.s * .5f))), a = (int) (dam * (205 + 45 * Math.sin(nay * .0034))) / 14 * 14;
+        for (int i = 0; i < 2 && a > 0; i++) {
+            g.setStrokeStyle(0x47000000 | Math.min(254, a) << 16 | q);
+            g.drawRegion(mui, 0, i * MC * 4, MR * 4, MC * 4, 0, X[0] + (i == 0 ? -(MX + MR) * q / 64 : MX * q / 64), Y[0] + 2 - MY * q / 64, 0);
+        }
+    }
+
+    /** lam san hinh luc man nap con che */
+    static void napMui() {
+        if (mui == null && !CtXem.biet) {
+            mui = hinhMui();
+        }
+    }
+
+    /** cung elip 84 x 26 diem quanh chan, thuon dan ve duoi, dau mui ten chu V ; trang nga, vien toi mo de doc duoc tren co lan tren cat */
+    private static Image hinhMui() {
+        int w = MR * 4, h = MC * 4, n = 30;
+        float[] d = new float[w * h];
+        for (int i = 0; i < d.length; i++) {
+            d[i] = 99;
+        }
+        float px = 0, py = 0;
+        for (int i = 0; i <= n; i++) {
+            double t = 1.15 - 1.36 * i / n;
+            float x = (84 * (float) Math.cos(t) - MX) * 4, y = (26 * (float) Math.sin(t) + MY) * 4;
+            if (i > 0) {
+                net(d, w, h, px, py, x, y, .5f + 3.4f * i / n);
+            }
+            px = x;
+            py = y;
+        }
+        net(d, w, h, px, py, px + 26, py + 20, 3.8f);
+        net(d, w, h, px, py, px - 11, py + 31, 3.8f);
+        int[] p = new int[w * h * 2];
+        for (int i = 0; i < d.length; i++) {
+            float a = Math.max(0, Math.min(1, .5f - d[i])), v = Math.max(0, 1 - Math.max(0, d[i]) / 9), t = .42f * v * v * (1 - a), r = (a + t) * Math.min(1, (i % w) / 70f);      // duoi mui ten mo dan
+            if (r > .004f) {
+                int c = (int) (255 * a / (a + t)), m = (int) (255 * r) << 24 | c << 16 | c * 248 / 255 << 8 | c * 228 / 255;
+                p[w * h + i] = m;
+                p[i / w * w + w - 1 - i % w] = m;                   // ban trai = soi guong
+            }
+        }
+        return Image.createRGBImage(p, w, h * 2, true);
+    }
+
+    /** khoang cach toi doan (ax ay)-(bx by) day 2 r, ghi vao d neu gan hon */
+    private static void net(float[] d, int w, int h, float ax, float ay, float bx, float by, float r) {
+        float ux = bx - ax, uy = by - ay, l = Math.max(1e-4f, ux * ux + uy * uy);
+        for (int y = Math.max(0, (int) (Math.min(ay, by) - 14)); y < h && y < Math.max(ay, by) + 14; y++) {
+            for (int x = Math.max(0, (int) (Math.min(ax, bx) - 14)); x < w && x < Math.max(ax, bx) + 14; x++) {
+                float vx = x + .5f - ax, vy = y + .5f - ay, t = Math.max(0, Math.min(1, (vx * ux + vy * uy) / l));
+                vx -= ux * t;
+                vy -= uy * t;
+                float k = (float) Math.sqrt(vx * vx + vy * vy) - r;
+                if (k < d[y * w + x]) {
+                    d[y * w + x] = k;
+                }
+            }
+        }
     }
 
     /** ten duoi chan + dau tich xanh (tt 1) / cham cam (2) / khong (0) */

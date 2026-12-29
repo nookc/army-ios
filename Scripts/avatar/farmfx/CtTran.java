@@ -91,6 +91,9 @@ final class CtTran {
     /** goc ngam len / xuong (may nhin chi nguoc theo mot phan, tam ngam di len tren man: nhan vat luon o trong man) */
     float npitch;
     private float ycs, rung, rungLuc;
+    /** tim cho dat may (tranh vat, khong lot vao trong vat) ; dang nhin theo ai */
+    private CtMay may;
+    private CtNv nhinCu;
     /** dung suon doc: cui them bao nhieu, mo rong truong nhin bao nhieu (da lam muot) */
     private float docMem, moRong;
     float giat;
@@ -523,6 +526,7 @@ final class CtTran {
         duY = h;
         y = ycs = map.cao(x, z) + duY;
         t.moi = true;
+        nhinCu = null;
         t.dat(T_DU, nay);
         pitchD = -.30f;
         ngam = false;
@@ -1466,38 +1470,26 @@ final class CtTran {
             p = Math.min(p, -.60f);                                 // nhin tu tren cao: da, bui canh ben khong che mat nguoi dang nam
         }
         npitch = p;
-        float lp = p > 0 ? Math.max(p * (doc_ ? .70f : .50f), p - (float) CtNv.at2(Math.tan(cfov / 2) * (doc_ ? .95f : .31f), 1)) : p, sy = (float) Math.sin(yaw), cw = (float) Math.cos(yaw), cp = (float) Math.cos(lp), sp = (float) Math.sin(lp), px = vx1, py = vy1 + len, pz = vz1;       // ngam len cao: may nhin chi nguoc theo mot phan
-        float dx = -sy * cp, dy = -sp, dz = -cw * cp, q = l;
-        map.boCay = true;
-        for (int k = 0; k < 4 && (k == 0 || q < 2.7f); k++) {       // lung sat tuong, vach: may toi gan thi vai lech thu lai theo, nhan vat van trong man
-            float ph = k == 0 ? phai : Math.min(phai, Math.max(0, (q - .35f) * .52f));
-            px = vx1;
-            pz = vz1;
-            if (ph > 0) {
-                float r = Math.max(0, Math.min(ph, map.tia(px, py, pz, cw, 0, -sy, ph + .4f) - .4f));
-                px += cw * r;
-                pz -= sy * r;
-            }
-            q = Math.max(.35f, Math.min(l, map.tia(px, py, pz, dx, dy, dz, l + .45f) - .45f));
+        float lp = p > 0 ? Math.max(p * (doc_ ? .70f : .50f), p - (float) CtNv.at2(Math.tan(cfov / 2) * (doc_ ? .95f : .31f), 1)) : p;       // ngam len cao: may nhin chi nguoc theo mot phan
+        if (may == null) {
+            may = new CtMay(map);
         }
-        map.boCay = false;
-        if (!du && q < 2 && wn < .1f) {                             // sau lung chi la suon dat (khong phai tuong, da): giu khoang cach, may nhin nhich len khoi mat dat, dau nguoi minh khong choan het man
-            float s = 0;
-            while (s < 2 && !map.day(px + dx * (s + .5f), py - .7f, pz + dz * (s + .5f), .3f)) {
-                s += .5f;
-            }
-            if (s > q) {
-                q = s;
+        if (nhinCu != v) {                                          // doi nguoi xem: may nhin sang thang cho nguoi do
+            nhinCu = v;
+            may.datLai();
+        }
+        may.gom(vx1, vy1, vz1, l + 3);
+        for (int i = 0; i < bo.length + ng.length; i++) {
+            CtNv k = i < bo.length ? bo[i] : ng[i - bo.length];
+            if (k != v && !(k == t && !conSong())) {
+                may.themNguoi(k, vx1, vz1);
             }
         }
-        lui = q < lui ? q : gan(lui, q, dt * 5);
-        cx = px + dx * lui;
-        cy = py + dy * lui;
-        cz = pz + dz * lui;
-        float san = Math.max(map.dat(cx, cz) + .35f, .25f);         // khong chui xuong duoi mat nuoc (nuoc o y = 0)
-        if (cy < san) {
-            cy = san;
-        }
+        may.buoc(vx1, vy1, vz1, yaw, lp, l, phai, len, 1 - wn, ban && conSong(), dt);
+        lui = may.xa;
+        cx = may.cx;
+        cy = may.cy;
+        cz = may.cz;
         float bu = 0, noi = 0;
         if (!du && lui > .6f) {                                     // suon doc: dat sau lung day may len cao hon nguoi -> cui them ; chua du thi mo rong truong nhin mot chut, sao cho ca nguoi minh lan tam ngam con trong man
             float ex = vx1 - cx, ez = vz1 - cz, duoi = (float) CtNv.at2(vy1 + .72f - cy, Math.max(.3f, (float) Math.sqrt(ex * ex + ez * ez))), kt = doc_ ? .95f : .31f, kd = doc_ ? .86f : .34f, nen = doc_ ? .92f : 1.33f, ta = 0;
@@ -1531,6 +1523,18 @@ final class CtTran {
         cfov = rong + moRong + (zom - rong) * wn + (t.tt == T_THUONG && conSong() ? Math.min(.05f, Math.max(0, (float) Math.sqrt(vx * vx + vz * vz) - 5.4f) * .035f) : 0);
     }
 
+    /** dau may nhin dang nam trong khoang than, dau, canh cua chinh minh */
+    boolean trongMinh() {
+        float a = cx - x, b = cz - z, h = cy - y;
+        return conSong() && h < 1.95f && h > -.3f && a * a + b * b < 1.1f;
+    }
+
+    /** tia tam ngam: chi tinh vat tu cho minh dung tro ra - than cay, thung nam giua may nhin va lung minh khong che duoc dich */
+    private float tiaNgam(float dx, float dy, float dz, float m) {
+        float s = Math.max(0, Math.min(lui - .4f, m));
+        return s + map.tia(cx + dx * s, cy + dy * s, cz + dz * s, dx, dy, dz, m - s);
+    }
+
     /** dich nam trong tam ngam (co noi rong nhe cho tay cham) + diem dan se toi */
     private void ngamDich() {
         float cp = (float) Math.cos(npitch), dx = (float) Math.sin(cyaw) * cp, dy = (float) Math.sin(npitch), dz = (float) Math.cos(cyaw) * cp, h2 = dx * dx + dz * dz, tam = TAM[sung] + lui;
@@ -1539,7 +1543,7 @@ final class CtTran {
         if (sung == DAM) {                                          // tay khong: ke gan nhat ngay truoc mat, khong can ngam
             chan = false;
             muc = ganDam();
-            float s = map.tia(cx, cy, cz, dx, dy, dz, 12);
+            float s = tiaNgam(dx, dy, dz, 12);
             ngX = muc != null ? muc.x : cx + dx * s;
             ngY = muc != null ? muc.y + Math.min(1, muc.cao() * .6f) : cy + dy * s;
             ngZ = muc != null ? muc.z : cz + dz * s;
@@ -1560,7 +1564,7 @@ final class CtTran {
                     continue;
                 }
                 float dem = Math.max(0, lech - to) * 3 + s * .02f;
-                if (dem < gl && map.tia(cx, cy, cz, dx, dy, dz, s) > s - to - .8f) {
+                if (dem < gl && tiaNgam(dx, dy, dz, s) > s - to - .8f) {
                     gl = dem;
                     gt = s;
                     g = v;
@@ -1589,7 +1593,7 @@ final class CtTran {
             ngZ = g.z + (cz + dz * gt - g.z) * .4f;
             ngY = Math.max(g.y + g.cao() * .18f, Math.min(g.y + g.cao() * .88f, yy));
         } else {
-            float s = map.tia(cx, cy, cz, dx, dy, dz, tam);
+            float s = tiaNgam(dx, dy, dz, tam);
             ngX = cx + dx * s;
             ngY = cy + dy * s;
             ngZ = cz + dz * s;
@@ -1776,6 +1780,714 @@ final class CtTran {
             if (k != toi && !ng[k].biLoai && !ng[k].vang && ng[k].co) {
                 xem = k;
                 return;
+            }
+        }
+    }
+}
+
+/**
+ * May nhin sau lung nguoi choi cua ban do 3D. Quy tac: khong lam mat vat o gan de nhuong cho cho may nhin - may nhin tu tranh:
+ *  - vat DAY (nha, mai, da, tuong, thung, xe): dau may la qua cau ban kinh R, khong lot vao trong, khong xuyen qua: rut lai gan nguoi (nhanh vao, cham ra), thap thi nhac len nhin qua noc ;
+ *  - vat MANH (than cay, canh to, cot, boss, nguoi khac): duoc nam giua, nhung may lach sang ben cho khong che nguoi ; dau may luon trot quanh, khong cham, khong lot vao trong ;
+ *  - tan la: tranh de dau may nam trong tan.
+ * Cho dat may tinh lai ~12 lan / giay (cho re nhat trong cac cho thu), may chay toi do bang lo xo tat dan nen khong giat. Hinh can lap theo dung mo hinh dang ve (cc/hinh_may.py), khac khoi can di lai cua BanDo3D.
+ */
+final class CtMay {
+    static final float R = .27f;
+    private static final int DAY = 15, MANH = 7, TAN = 7;
+    /** moi kieu hinh may so (ke ca so dau) */
+    private static final int[] SO = {7, 6, 8, 11};
+    /** kieu (0 hop, 1 tru dung, 2 ong, 3 lang tru 8 canh ; +4 = manh) roi hop: cx cz hx hz y0 y1 ; tru: cx cz r y0 y1 ; ong: x0 y0 z0 x1 y1 z1 r ; 8 canh: x0 x1 z0 z1 p0 p1 q0 q1 y0 y1 (p q: truc cheo 45 do) */
+    private static final float[][] KH = {
+        {6, 0, -.45f, 0, 1.19f, 5.17f, -.13f, .27f, 6, .45f, 1.73f, -.11f, 1.76f, 3.21f, .38f, .17f, 6, .54f, 2.26f, -.13f, -.75f, 3.35f, .55f, .15f, 6, .6f, 2.8f, -.13f, .85f, 3.71f, -1.14f, .15f, 6, .85f, 3.71f, -1.14f, .98f, 3.98f, -1.49f, .06f, 6, .68f, 3.34f, -.13f, 1.04f, 4.68f, 1.33f, .11f, 6, .78f, 3.87f, -.15f, .24f, 5.12f, -.34f, .11f, 6, .24f, 5.12f, -.34f, .12f, 5.56f, -.26f, .05f, 6, .93f, 4.4f, -.14f, 1.74f, 5.19f, -.19f, .11f},
+        {6, 0, -.45f, 0, -.37f, 4.7f, -.21f, .21f, 6, -.08f, 1.36f, -.01f, .96f, 2.38f, .25f, .15f, 6, .96f, 2.38f, .25f, 1.18f, 2.82f, .19f, .06f, 6, -.13f, 1.87f, -.04f, -.91f, 2.93f, .39f, .15f, 6, -.91f, 2.93f, .39f, -1.18f, 3.29f, .47f, .05f, 6, -.19f, 2.39f, -.05f, -.21f, 3, -.65f, .15f, 6, -.21f, 3, -.65f, -.35f, 3.58f, -1.28f, .09f, 6, -.26f, 2.9f, -.07f, .43f, 3.98f, .1f, .13f, 6, .43f, 3.98f, .1f, .72f, 4.28f, -.03f, .05f, 6, -.3f, 3.42f, -.11f, -1.06f, 4.39f, -.16f, .09f},
+        {6, 0, -.45f, 0, 1.19f, 6.38f, 1.49f, .59f, 6, 1.19f, 6.38f, 1.49f, 1.75f, 8.58f, 2.14f, .25f, 6, .27f, 1.15f, -.02f, .89f, .42f, -.07f, .21f, 6, .89f, .42f, -.07f, 1.91f, -.18f, -.15f, .18f, 6, .2f, 1.15f, .19f, .68f, .42f, .66f, .21f, 6, .68f, .42f, .66f, 1.49f, -.18f, 1.45f, .18f, 6, -.16f, 1.15f, .23f, -.66f, .1f, .95f, .27f, 6, -.66f, .1f, .95f, -.86f, -.18f, 1.24f, .12f, 6, -.27f, 1.15f, -.05f, -.84f, .42f, -.16f, .21f, 6, -.84f, .42f, -.16f, -1.75f, -.18f, -.33f, .18f, 6, -.2f, 1.15f, -.19f, -.64f, .42f, -.59f, .21f, 6, -.64f, .42f, -.59f, -1.34f, -.18f, -1.24f, .18f, 6, .11f, 1.15f, -.25f, .37f, .42f, -.81f, .21f, 6, .37f, .42f, -.81f, .77f, -.18f, -1.71f, .18f, 6, .48f, 3.77f, .79f, 1.75f, 5.13f, 1.07f, .24f, 6, 1.75f, 5.13f, 1.07f, 2.34f, 5.85f, .98f, .14f, 6, 2.34f, 5.85f, .98f, 3.83f, 6.86f, .48f, .15f, 6, .63f, 4.43f, .94f, -.17f, 6.48f, 1.79f, .23f, 6, -.17f, 6.48f, 1.79f, -.84f, 7.86f, 2.17f, .12f, 6, .77f, 5.08f, 1.12f, 1.02f, 6.2f, -.13f, .19f, 6, 1.02f, 6.2f, -.13f, 1.02f, 6.89f, -.63f, .12f, 6, 1.02f, 6.89f, -.63f, .82f, 7.58f, -1.08f, .09f, 6, .82f, 7.58f, -1.08f, .83f, 8.26f, -1.58f, .07f, 6, .97f, 5.71f, 1.3f, 1.52f, 6.52f, 2.24f, .17f, 6, 1.52f, 6.52f, 2.24f, 2.07f, 7.09f, 3.33f, .15f, 6, 2.07f, 7.09f, 3.33f, 2.33f, 7.53f, 3.77f, .06f, 6, 1.18f, 6.34f, 1.48f, .51f, 7.65f, 1.35f, .2f, 6, .51f, 7.65f, 1.35f, -.68f, 9.53f, 1.4f, .13f},
+        {6, 0, -.45f, 0, -.19f, 8.94f, .53f, .17f},
+        {6, 0, -.45f, 0, .51f, 3.23f, .22f, .24f, 6, .51f, 3.23f, .22f, 1.78f, 6.9f, .2f, .19f},
+        {6, 0, -.4f, 0, .1f, .8f, -.26f, .23f, 6, .1f, .8f, -.26f, -.03f, 1.38f, -.46f, .16f, 6, -.03f, 1.38f, -.46f, -.21f, 1.97f, -.45f, .13f, 6, -.21f, 1.97f, -.45f, -.34f, 2.55f, -.27f, .09f, 6, -.03f, 1.38f, -.46f, -.97f, 2.25f, -.02f, .14f, 6, -.33f, 2.52f, -.28f, .15f, 3.34f, .48f, .13f, 6, -.01f, 1.28f, -.42f, -1.27f, 1.89f, -.58f, .13f, 6, -.25f, 2.11f, -.41f, -.83f, 2.35f, .01f, .14f, 6, -.83f, 2.35f, .01f, -1.14f, 2.39f, .23f, .06f, 6, -.32f, 2.43f, -.3f, -.5f, 3.06f, -1.12f, .12f},
+        {},
+        {3, -.67f, .81f, -.67f, .74f, -.79f, .8f, -.56f, .73f, -.8f, .1f, 3, -.73f, .8f, -.71f, .75f, -.8f, .84f, -.74f, .81f, .1f, .41f, 3, -.73f, .71f, -.68f, .7f, -.77f, .76f, -.72f, .68f, .41f, .72f},
+        {3, -1.79f, 1.66f, -1.66f, 1.31f, -1.84f, 1.5f, -1.74f, 1.89f, -.8f, .26f, 3, -2.1f, 1.7f, -1.69f, 1.34f, -1.98f, 1.74f, -1.83f, 1.97f, .26f, .73f, 3, -2.11f, 1.75f, -1.66f, 1.39f, -2.01f, 1.64f, -1.91f, 1.88f, .73f, 1.19f, 3, -1.88f, 1.62f, -1.43f, 1.42f, -1.79f, 1.19f, -1.9f, 1.74f, 1.19f, 1.65f, 3, -1.33f, .86f, -1.09f, 1.24f, -1.11f, .64f, -1.53f, 1.29f, 1.65f, 2.12f},
+        {3, -3.5f, 4.65f, -3.65f, 3.46f, -4.01f, 3.36f, -3.65f, 3.68f, -.8f, .39f, 3, -3.6f, 4.73f, -3.57f, 3.5f, -4.02f, 3.48f, -3.79f, 3.8f, .39f, .98f, 3, -3.62f, 4.7f, -3.44f, 3.5f, -4.01f, 3.55f, -3.79f, 3.74f, .98f, 1.57f, 3, -3.62f, 4.54f, -3.28f, 3.42f, -3.93f, 3.38f, -3.79f, 3.48f, 1.57f, 2.15f, 3, -3.51f, 4, -3.15f, 3.04f, -3.59f, 3.05f, -3.42f, 3.34f, 2.15f, 2.74f, 3, -3.38f, 3.5f, -2.82f, 2.43f, -2.87f, 2.89f, -2.65f, 3.04f, 2.74f, 3.33f, 3, -3.21f, 3.2f, -2.61f, 2.28f, -2.7f, 2.52f, -2.48f, 2.7f, 3.33f, 3.92f, 3, -2.7f, 2.58f, -2.28f, 1.43f, -2.47f, 2.09f, -1.72f, 2.23f, 3.92f, 4.51f, 3, -1.72f, 1.91f, -1.82f, .59f, -1.92f, 1.53f, -.7f, 1.67f, 4.51f, 5.09f},
+        {0, 0, 0, 3.75f, 4.56f, -1.2f, 3.1f, 0, 0, 0, 4.27f, 5.12f, 2.62f, 3.05f, 0, 0, 0, 3.75f, 5.12f, 3.05f, 3.4f, 0, 0, 0, 3.05f, 5.12f, 3.4f, 3.8f, 0, 0, 0, 2.25f, 5.12f, 3.8f, 4.25f, 0, 0, 0, 1.4f, 5.12f, 4.25f, 4.7f, 0, 0, 0, .55f, 5.12f, 4.7f, 5.2f, 0, 1.8f, 1.65f, .44f, .44f, 4, 5.87f, 0, 0, -5.24f, 1.37f, .72f, -1, .18f, 0, 0, -5.28f, 1.62f, .88f, 2.55f, 3.08f, 5, -1.15f, -5.78f, .1f, .1f, 2.7f, 5, 1.15f, -5.78f, .1f, .1f, 2.7f, 0, -2.55f, -4.78f, .66f, .25f, 0, .43f},
+        {0, 0, 0, 4.46f, 4.16f, -1.2f, 7.29f, 0, 2.5f, 1.5f, 1.02f, 1.02f, 7.2f, 8.13f, 1, -2.2f, 1.6f, .76f, 6.6f, 8.2f, 1, -2.2f, 1.6f, .4f, 8.2f, 8.4f, 0, 0, -4.52f, 1.82f, .6f, 3.5f, 4.57f, 0, 0, -4.35f, 1, .5f, -.4f, .32f},
+        {0, 0, 0, 2.08f, 2.38f, -.9f, 2.45f, 0, -1.84f, 0, .62f, 2.88f, 2.18f, 2.62f, 0, -.61f, 0, .62f, 2.88f, 2.38f, 2.87f, 0, .61f, 0, .62f, 2.88f, 2.63f, 3.12f, 0, 1.84f, 0, .62f, 2.88f, 2.88f, 3.37f, 0, 0, -2.72f, .85f, .4f, -.4f, .02f, 0, 1.4f, 0, .68f, 2.38f, 2.4f, 3},
+        {0, 0, 0, 8.18f, 12.18f, -1.2f, .14f, 0, -7.88f, 0, .24f, 12.1f, 0, 5.3f, 0, 7.88f, 0, .24f, 12.1f, 0, 5.3f, 0, -5.7f, -12, 2.45f, .2f, 0, 4.4f, 0, 5.7f, -12, 2.45f, .2f, 0, 4.4f, 0, 0, -12, 8.02f, .2f, 4.15f, 5.35f, 0, 0, -11.98f, 7.2f, .16f, 5.3f, 6.35f, 0, 0, -11.98f, 5.6f, .16f, 6.3f, 7.1f, 0, 0, -11.98f, 3.2f, .16f, 7.05f, 7.65f, 0, -5.7f, 12, 2.45f, .2f, 0, 4.4f, 0, 5.7f, 12, 2.45f, .2f, 0, 4.4f, 0, 0, 12, 8.02f, .2f, 4.15f, 5.35f, 0, 0, 11.98f, 7.2f, .16f, 5.3f, 6.35f, 0, 0, 11.98f, 5.6f, .16f, 6.3f, 7.1f, 0, 0, 11.98f, 3.2f, .16f, 7.05f, 7.65f, 0, 0, 0, 2, 12.38f, 7.59f, 7.96f, 0, -2.8f, 0, .8f, 12.38f, 7.39f, 7.87f, 0, 2.8f, 0, .8f, 12.38f, 7.39f, 7.87f, 0, -4.3f, 0, .7f, 12.38f, 7.09f, 7.67f, 0, 4.3f, 0, .7f, 12.38f, 7.09f, 7.67f, 0, -5.6f, 0, .6f, 12.38f, 6.69f, 7.37f, 0, 5.6f, 0, .6f, 12.38f, 6.69f, 7.37f, 0, -6.65f, 0, .45f, 12.38f, 6.22f, 6.97f, 0, 6.65f, 0, .45f, 12.38f, 6.22f, 6.97f, 0, -7.4f, 0, .3f, 12.38f, 5.71f, 6.5f, 0, 7.4f, 0, .3f, 12.38f, 5.71f, 6.5f, 0, -7.88f, 0, .18f, 12.38f, 4.98f, 5.99f, 0, 7.88f, 0, .18f, 12.38f, 4.98f, 5.99f, 0, -5.6f, -7, .8f, .8f, .1f, 1.64f, 0, -5.6f, -5.4f, .8f, .8f, .1f, 1.64f, 0, -5.6f, -6.2f, .8f, .8f, 1.6f, 3.14f, 0, 5.4f, 6, .8f, .8f, .1f, 1.64f, 0, 5.4f, 7.8f, .8f, .8f, .1f, 1.64f, 0, 4, 7, .8f, .8f, .1f, 1.64f, 5, 0, -6.75f, .3f, 6.55f, 7.6f, 5, 0, -2.25f, .3f, 6.55f, 7.6f, 5, 0, 2.25f, .3f, 6.55f, 7.6f, 5, 0, 6.75f, .3f, 6.55f, 7.6f, 6, -3.4f, 7.2f, -9, 3.4f, 7.2f, -9, .16f, 6, -3.4f, 7.2f, -4.5f, 3.4f, 7.2f, -4.5f, .16f, 6, -3.4f, 7.2f, 0, 3.4f, 7.2f, 0, .16f, 6, -3.4f, 7.2f, 4.5f, 3.4f, 7.2f, 4.5f, .16f, 6, -3.4f, 7.2f, 9, 3.4f, 7.2f, 9, .16f},
+        {6, -1.4f, -1, -1.4f, -1.25f, 6.95f, -1.25f, .13f, 6, -1.4f, -1, 1.4f, -1.25f, 6.95f, 1.25f, .13f, 6, 1.4f, -1, -1.4f, 1.25f, 6.95f, -1.25f, .13f, 6, 1.4f, -1, 1.4f, 1.25f, 6.95f, 1.25f, .13f, 6, -1.3f, 1, -1.38f, 1.3f, 2.75f, -1.38f, .06f, 6, 1.3f, 1, -1.42f, -1.3f, 2.75f, -1.42f, .06f, 6, -1.3f, 1, -1.34f, 1.3f, 1, -1.34f, .07f, 6, -1.3f, 3, -1.38f, 1.3f, 4.75f, -1.38f, .06f, 6, 1.3f, 3, -1.42f, -1.3f, 4.75f, -1.42f, .06f, 6, -1.3f, 3, -1.34f, 1.3f, 3, -1.34f, .07f, 6, -1.38f, 1, 1.3f, -1.38f, 2.75f, -1.3f, .06f, 6, -1.42f, 1, -1.3f, -1.42f, 2.75f, 1.3f, .06f, 6, -1.34f, 1, 1.3f, -1.34f, 1, -1.3f, .07f, 6, -1.38f, 3, 1.3f, -1.38f, 4.75f, -1.3f, .06f, 6, -1.42f, 3, -1.3f, -1.42f, 4.75f, 1.3f, .06f, 6, -1.34f, 3, 1.3f, -1.34f, 3, -1.3f, .07f, 6, 1.3f, 1, 1.38f, -1.3f, 2.75f, 1.38f, .06f, 6, -1.3f, 1, 1.42f, 1.3f, 2.75f, 1.42f, .06f, 6, 1.3f, 1, 1.34f, -1.3f, 1, 1.34f, .07f, 6, 1.3f, 3, 1.38f, -1.3f, 4.75f, 1.38f, .06f, 6, -1.3f, 3, 1.42f, 1.3f, 4.75f, 1.42f, .06f, 6, 1.3f, 3, 1.34f, -1.3f, 3, 1.34f, .07f, 6, 1.38f, 1, -1.3f, 1.38f, 2.75f, 1.3f, .06f, 6, 1.42f, 1, 1.3f, 1.42f, 2.75f, -1.3f, .06f, 6, 1.34f, 1, -1.3f, 1.34f, 1, 1.3f, .07f, 6, 1.38f, 3, -1.3f, 1.38f, 4.75f, 1.3f, .06f, 6, 1.42f, 3, 1.3f, 1.42f, 4.75f, -1.3f, .06f, 6, 1.34f, 3, -1.3f, 1.34f, 3, 1.3f, .07f, 0, 0, 0, 1.87f, 1.87f, 4.7f, 5.02f, 0, 0, -1.77f, 1.87f, .1f, 4.98f, 6.09f, 0, 0, 1.77f, 1.87f, .1f, 4.98f, 6.09f, 0, -1.77f, 0, .1f, 1.87f, 4.98f, 6.09f, 0, 1.77f, 0, .1f, 1.87f, 4.98f, 6.09f, 0, 0, 0, 2.27f, 2.27f, 6.7f, 7.05f, 0, 0, 0, 1.8f, 1.8f, 7.05f, 7.4f, 0, 0, 0, 1.3f, 1.3f, 7.4f, 7.8f, 0, 0, 0, .75f, .75f, 7.8f, 8.2f, 0, 0, 0, .25f, .25f, 8.2f, 8.44f, 0, 0, -1.92f, .42f, .06f, -.8f, 5.95f, 0, -1.1f, 1, .4f, .4f, 5, 5.64f, 1, .9f, .9f, .32f, 5, 5.68f},
+        {0, 0, 0, 3.14f, 1.31f, -.05f, 2.66f},
+        {0, 0, 0, .63f, .63f, 0, 1.25f},
+        {1, 0, 0, .32f, 0, .93f},
+        {0, 0, 0, 1.62f, .32f, -.05f, .95f},
+        {0, 0, 0, 1.58f, .12f, -.6f, 1.2f},
+        {0, 0, 0, 2.05f, .35f, 0, .3f, 0, 0, 0, 2.05f, .18f, .3f, 1.07f, 0, 0, 0, 2.05f, .05f, 1, 1.97f},
+        {0, 0, -2.42f, 1.1f, .85f, 0, 1.68f, 0, 0, -1.05f, 1.18f, .72f, 0, 1.92f, 0, 0, -1.06f, 1, .62f, 1.9f, 2.45f, 0, 0, 1.42f, 1.24f, 1.75f, 0, 1.92f, 0, 0, .94f, 1.16f, 1.24f, 1.9f, 2.35f, 0, 0, .94f, .82f, 1.24f, 2.3f, 2.73f, 0, 0, 0, 1.18f, 3.26f, .3f, .9f},
+        {4, 0, 0, .86f, .86f, -.5f, .22f, 4, 0, 0, .75f, .75f, .2f, .37f, 5, 0, 0, .62f, .3f, .6f, 5, 0, 0, .58f, .6f, 3.75f},
+        {0, -2.2f, 0, .88f, .88f, -.8f, .4f, 0, 2.2f, 0, .88f, .88f, -.8f, .4f, 0, -2.2f, 0, .76f, .76f, .3f, 4.45f, 0, 2.2f, 0, .76f, .76f, .3f, 4.45f, 0, -2.2f, 0, .95f, .95f, 4.38f, 4.88f, 0, 2.2f, 0, .95f, .95f, 4.38f, 4.88f, 0, 0, 0, 3.32f, .81f, 4.85f, 5.93f, 0, 0, 0, 3.61f, 1.01f, 5.9f, 6.27f},
+        {0, 0, 0, 17.11f, 17.11f, -2, 1.75f, 0, 0, 0, 15.37f, 15.37f, 1.65f, 3.5f, 0, 0, 0, 13.63f, 13.63f, 3.4f, 5.25f, 0, 0, 0, 11.9f, 11.9f, 5.15f, 7, 0, 0, 0, 10.16f, 10.16f, 6.9f, 8.75f, 0, 0, 0, 8.42f, 8.42f, 8.65f, 10.5f, 0, 0, 0, 6.68f, 6.68f, 10.4f, 12.25f, 0, 0, 0, 4.95f, 4.95f, 12.15f, 14, 0, 0, 0, 3.21f, 3.21f, 13.9f, 15.75f},
+        {0, 0, 0, .43f, .12f, -.15f, 1.2f, 0, 0, 0, .56f, .26f, -.3f, .09f},
+        {0, 0, 0, 4.82f, 8.72f, -1.5f, .27f, 0, -4.32f, -5.85f, .3f, 2.65f, .2f, 5.95f, 0, -4.32f, -1.3f, .3f, 1.9f, .2f, 5.35f, 0, -4.32f, 2.4f, .3f, 1.8f, .2f, 3.6f, 0, -4.32f, 6.35f, .3f, 2.15f, .2f, 2.1f, 0, 4.32f, -6.6f, .3f, 1.9f, .2f, 5.9f, 0, 4.32f, -2.9f, .3f, 1.8f, .2f, 4.55f, 0, 4.32f, .95f, .3f, 2.05f, .2f, 2.5f, 0, 4.32f, 5.75f, .3f, 2.75f, .2f, 4.15f, 0, -2.95f, -8.22f, 1.66f, .34f, .2f, 5.6f, 0, 2.95f, -8.22f, 1.66f, .34f, .2f, 5.6f, 0, 0, -8.22f, 1.4f, .34f, 3.4f, 5.6f, 0, 0, -8.2f, 4.62f, .32f, 5.55f, 6.4f, 0, 0, -8.2f, 3.45f, .32f, 6.4f, 7.25f, 0, 0, -8.2f, 2.3f, .32f, 7.25f, 8.1f, 0, 0, -8.2f, 1.6f, .32f, 8.1f, 9.05f, 0, 0, -7.35f, 1.56f, 1.52f, 5.5f, 10.55f, 0, 0, -7.35f, 1.76f, 1.72f, 10.45f, 10.85f, 0, 0, -7.35f, 1.88f, 1.83f, 10.75f, 11.8f, 0, 0, -7.35f, 1.4f, 1.4f, 11.8f, 12.8f, 0, 0, -7.35f, .95f, .95f, 12.8f, 13.8f, 0, 0, -7.35f, .45f, .45f, 13.8f, 14.9f, 4, 0, -7.35f, .1f, .1f, 14.6f, 16.2f, 0, 0, 8.2f, 4.62f, .32f, .2f, 3.55f, 0, -2.4f, -4.95f, 1.12f, .2f, .25f, 1.22f, 0, 2.4f, -4.95f, 1.12f, .2f, .25f, 1.22f, 0, -2.4f, -1.95f, 1.12f, .2f, .25f, 1.22f, 0, 2.4f, -1.95f, 1.12f, .2f, .25f, 1.22f, 0, -2.4f, 1.05f, 1.12f, .2f, .25f, 1.22f, 0, 2.4f, 1.05f, 1.12f, .2f, .25f, 1.22f, 0, -2.4f, 4.05f, 1.12f, .2f, .25f, 1.22f, 0, 2.4f, 4.05f, 1.12f, .2f, .25f, 1.22f, 0, 2.02f, 8.2f, .38f, .32f, 3.5f, 4.26f, 0, -3.31f, 8.2f, .56f, .32f, 3.5f, 4.26f, 0, -.55f, 8.2f, .38f, .32f, 3.5f, 4.26f},
+        {0, 0, 0, 2.03f, 9.2f, .55f, 1.12f, 0, 0, -9.48f, 2, .4f, .33f, 1.1f, 0, 0, -10.2f, 2, .4f, .03f, .8f, 0, 0, -10.92f, 2, .4f, -.28f, .5f, 0, 0, -11.64f, 2, .4f, -.58f, .19f, 0, 0, -12.36f, 2, .4f, -.88f, -.11f, 0, 0, -13.08f, 2, .4f, -1.18f, -.41f, 0, 0, 9.48f, 2, .4f, .33f, 1.1f, 0, 0, 10.2f, 2, .4f, .03f, .8f, 0, 0, 10.92f, 2, .4f, -.28f, .5f, 0, 0, 11.64f, 2, .4f, -.58f, .19f, 0, 0, 12.36f, 2, .4f, -.88f, -.11f, 0, 0, 13.08f, 2, .4f, -1.18f, -.41f, 6, -1.95f, 1.98f, -8.8f, -1.95f, 1.98f, 8.8f, .07f, 6, -1.95f, 1.52f, -8.8f, -1.95f, 1.52f, 8.8f, .07f, 6, 1.95f, 1.98f, -8.8f, 1.95f, 1.98f, 8.8f, .07f, 6, 1.95f, 1.52f, -8.8f, 1.95f, 1.52f, 8.8f, .07f, 6, -1.95f, -2.6f, -8.6f, -1.95f, 2, -8.6f, .12f, 6, -1.95f, -2.6f, -6.45f, -1.95f, 2, -6.45f, .12f, 6, -1.95f, -2.6f, -4.3f, -1.95f, 2, -4.3f, .12f, 6, -1.95f, -2.6f, -2.15f, -1.95f, 2, -2.15f, .12f, 6, -1.95f, -2.6f, 0, -1.95f, 2, 0, .12f, 6, -1.95f, -2.6f, 2.15f, -1.95f, 2, 2.15f, .12f, 6, -1.95f, -2.6f, 4.3f, -1.95f, 2, 4.3f, .12f, 6, -1.95f, -2.6f, 6.45f, -1.95f, 2, 6.45f, .12f, 6, -1.95f, -2.6f, 8.6f, -1.95f, 2, 8.6f, .12f, 6, 1.95f, -2.6f, -8.6f, 1.95f, 2, -8.6f, .12f, 6, 1.95f, -2.6f, -6.45f, 1.95f, 2, -6.45f, .12f, 6, 1.95f, -2.6f, -4.3f, 1.95f, 2, -4.3f, .12f, 6, 1.95f, -2.6f, -2.15f, 1.95f, 2, -2.15f, .12f, 6, 1.95f, -2.6f, 0, 1.95f, 2, 0, .12f, 6, 1.95f, -2.6f, 2.15f, 1.95f, 2, 2.15f, .12f, 6, 1.95f, -2.6f, 4.3f, 1.95f, 2, 4.3f, .12f, 6, 1.95f, -2.6f, 6.45f, 1.95f, 2, 6.45f, .12f, 6, 1.95f, -2.6f, 8.6f, 1.95f, 2, 8.6f, .12f, 6, -1.85f, -.1f, -8.74f, -.62f, .52f, -8.74f, .08f, 6, -1.85f, -.1f, -4.44f, -.62f, .52f, -4.44f, .08f, 6, -1.85f, -.1f, -.14f, -.62f, .52f, -.14f, .08f, 6, -1.85f, -.1f, 4.16f, -.62f, .52f, 4.16f, .08f, 6, -1.85f, -.1f, 8.46f, -.62f, .52f, 8.46f, .08f, 6, 1.85f, -.1f, -8.6f, .62f, .52f, -8.6f, .08f, 6, 1.85f, -.1f, -4.3f, .62f, .52f, -4.3f, .08f, 6, 1.85f, -.1f, 0, .62f, .52f, 0, .08f, 6, 1.85f, -.1f, 4.3f, .62f, .52f, 4.3f, .08f, 6, 1.85f, -.1f, 8.6f, .62f, .52f, 8.6f, .08f},
+        {0, 0, 0, 1.08f, 1.9f, .2f, 1.22f, 0, 0, -2.45f, .78f, .72f, .28f, 1.52f, 0, 0, 2.45f, .78f, .72f, .28f, 1.52f},
+        {0, 0, 0, 1.74f, 1.98f, -.1f, .28f, 0, 0, 0, 1.5f, 1.98f, .28f, .72f, 0, 0, 0, 1.12f, 1.98f, .72f, 1.15f, 0, 0, 0, .72f, 1.98f, 1.15f, 1.6f, 0, 0, 0, .34f, 1.98f, 1.6f, 2.14f, 6, 0, 1.15f, -2.05f, 0, .15f, -2.62f, .2f, 6, 0, 1.15f, 2.05f, 0, .15f, 2.62f, .2f},
+        {0, 0, -.55f, 1, 3.8f, .2f, 1.3f, 0, 0, -.45f, 1.98f, 2.35f, .2f, 1.8f, 0, 0, 3.6f, .72f, 1.45f, .2f, 1.8f},
+        {3, -.97f, .88f, -1.03f, 1.15f, -.93f, .97f, -.87f, .85f, -.8f, .18f, 3, -.68f, .73f, -.95f, .95f, -.84f, .71f, -.84f, .93f, .18f, .56f, 3, -.33f, .61f, -.53f, .84f, -.39f, .56f, -.74f, .71f, .56f, .94f, 3, -.23f, .45f, -.49f, .8f, -.34f, .48f, -.69f, .4f, .94f, 1.32f, 3, -.04f, .46f, -.22f, .25f, -.08f, .38f, -.12f, .4f, 1.32f, 1.7f, 3, .09f, .42f, -.2f, .15f, -.03f, .32f, .02f, .39f, 1.7f, 2.08f},
+        {5, 0, 0, .11f, -.2f, 4.6f, 6, 0, 4.55f, 0, 0, 4.62f, -1.1f, .13f},
+        {1, 0, .05f, .55f, -.1f, .93f}
+    };
+    /** tan la (loai 0..6): tam x y z, nua rong ngang, nua cao ; nua cao am = hinh non tu y toi y + |nua cao| * 2 */
+    private static final float[][] LA = {{.9f, 5.1f, .17f, 2.75f, 2.6f}, {-.08f, 4.55f, -.1f, 2.25f, 2.2f}, {1.14f, 9.2f, 1.33f, 4.2f, 3.9f}, {0, .1f, 0, 2.3f, -4.6f}, {1.75f, 7.1f, .26f, 2.7f, 1.6f}, {}, {0, .25f, 0, 1.0f, .75f}};
+    /** da: ban kinh + cao cua hinh goc (nhu BanDo3D: tren suon doc may ve ha da xuong) */
+    private static final float[] DA_R = {.8466f, 2.1284f, 4.7326f}, DA_CAO = {.7150f, 2.1196f, 5.0949f};
+    private static final int O = 40;
+    private final BanDo3D map;
+    private final byte[] loai;
+    private final float[] ox, oy, oz, co, si, tl, bk = new float[KH.length];
+    private final int[] o0 = new int[O * O + 1], ov;
+    /** hinh can quanh nguoi khung nay (toa do ban do). day: kieu, x, z, cos, sin, y0, y1, roi so do (hop: nua rong x z ; tru: ban kinh ; 8 canh: 8 can) ; manh: hai dau + ban kinh ; tan: tam, nua rong, nua cao, he so */
+    private float[] day = new float[DAY * 64], manh = new float[MANH * 64], tan = new float[TAN * 24];
+    private int nd, nm, nt;
+    /** dang lech: ngang (m), cao (m), ti le cach xa ; toc do cua chung ; dich dang chay toi */
+    private float kx, ky, kq = 1, vx, vy, vq, dx, dy, dq = 1;
+    private float hen, tre, px, pz, yawT;
+    private boolean moi = true;
+    /** goc nhin khung nay: huong lui (don vi), truc phai ; cho muon dat: cach xa, lech vai, cao */
+    private float ux, uy, uz, rx, rz, l, phai, len;
+    /** ket qua: cho dat may, cach diem nhin bao xa */
+    float cx, cy, cz, xa;
+    // diem treo (tren vai) vua tinh
+    private float tx, ty, tz, tngang, tcao;
+
+    CtMay(BanDo3D map) {
+        this.map = map;
+        int n = map.soVat();
+        loai = new byte[n];
+        ox = new float[n];
+        oy = new float[n];
+        oz = new float[n];
+        co = new float[n];
+        si = new float[n];
+        tl = new float[n];
+        ov = new int[n];
+        float[] v = new float[5];
+        int[] dem = new int[O * O + 1];
+        for (int i = 0; i < n; i++) {
+            int k = map.vat(i, v);
+            loai[i] = (byte) k;
+            ox[i] = v[0];
+            oz[i] = v[1];
+            co[i] = v[2];
+            si[i] = v[3];
+            tl[i] = v[4];
+            float y = map.dat(v[0], v[1]);
+            if (k >= 7 && k <= 9) {
+                float r = DA_R[k - 7] * .62f * v[4], th = y;
+                for (int j = 0; j < 8; j++) {
+                    th = Math.min(th, map.dat(v[0] + (float) Math.cos(j * .7854) * r, v[1] + (float) Math.sin(j * .7854) * r));
+                }
+                y -= Math.min(DA_CAO[k - 7] * .5f * v[4], y - th);
+            } else if (k == 30) {                                   // bo xuong: may ve tu quay cho nam doc suon cat
+                double g = (v[0] < 130 ? 68 : 195) * (6.283185307 / 256);
+                co[i] = (float) Math.cos(g);
+                si[i] = (float) Math.sin(g);
+            }
+            oy[i] = k == 27 ? .1f : k == 28 ? y < .1f ? -.15f : y - .2f : k == 13 ? y - .10f : k == 26 ? y - .22f : k == 30 ? y - .60f : y;      // giong g3_nap_cuoi (g3.c)
+            dem[oCua(v[0], v[1]) + 1]++;
+        }
+        for (int i = 0; i < O * O; i++) {
+            dem[i + 1] += dem[i];
+        }
+        System.arraycopy(dem, 0, o0, 0, dem.length);
+        for (int i = 0; i < n; i++) {
+            ov[dem[oCua(ox[i], oz[i])]++] = i;
+        }
+        for (int k = 0; k < KH.length; k++) {                       // ban kinh bao ca vat (ke ca tan la)
+            float[] h = KH[k];
+            float b = k < LA.length && LA[k].length > 0 ? LA[k][3] + dai(LA[k][0], LA[k][2]) : 0;
+            for (int i = 0; i < h.length; i += SO[(int) h[i] & 3]) {
+                int t = (int) h[i] & 3;
+                b = Math.max(b, t == 0 ? dai(h[i + 1], h[i + 2]) + dai(h[i + 3], h[i + 4]) : t == 1 ? dai(h[i + 1], h[i + 2]) + h[i + 3] : t == 2 ? Math.max(dai(h[i + 1], h[i + 3]), dai(h[i + 4], h[i + 6])) + h[i + 7] : dai(Math.max(-h[i + 1], h[i + 2]), Math.max(-h[i + 3], h[i + 4])));
+            }
+            bk[k] = b;
+        }
+    }
+
+    private static int oCua(float x, float z) {
+        int i = (int) (x / 16), j = (int) (z / 16);
+        return (j < 0 ? 0 : j >= O ? O - 1 : j) * O + (i < 0 ? 0 : i >= O ? O - 1 : i);
+    }
+
+    private static float dai(float a, float b) {
+        return (float) Math.sqrt(a * a + b * b);
+    }
+
+    private static float kep(float v, float a, float b) {
+        return v < a ? a : v > b ? b : v;
+    }
+
+    private static float em(float a, float b, float v) {
+        v = kep((v - a) / (b - a), 0, 1);
+        return v * v * (3 - 2 * v);
+    }
+
+    /** vao tran, nhay cho, doi nguoi xem: dat may thang toi cho moi, khong keo tu cho cu */
+    void datLai() {
+        moi = true;
+    }
+
+    // ------------------------------------------------------------------ gom hinh can quanh nguoi
+
+    private float[] them(float[] a, int n, int m) {
+        if (n + m <= a.length) {
+            return a;
+        }
+        float[] b = new float[a.length * 2];
+        System.arraycopy(a, 0, b, 0, n);
+        return b;
+    }
+
+    /** them 1 vat day, tra ve cho ghi so do (sau 7 so chung) */
+    private int themDay(int kieu, float x, float z, float c, float n, float y0, float y1) {
+        day = them(day, nd, DAY);
+        day[nd] = kieu;
+        day[nd + 1] = x;
+        day[nd + 2] = z;
+        day[nd + 3] = c;
+        day[nd + 4] = n;
+        day[nd + 5] = y0;
+        day[nd + 6] = y1;
+        nd += DAY;
+        return nd - DAY + 7;
+    }
+
+    private void themOng(float x0, float y0, float z0, float x1, float y1, float z1, float r) {
+        manh = them(manh, nm, MANH);
+        manh[nm] = x0;
+        manh[nm + 1] = y0;
+        manh[nm + 2] = z0;
+        manh[nm + 3] = x1;
+        manh[nm + 4] = y1;
+        manh[nm + 5] = z1;
+        manh[nm + 6] = r;
+        nm += MANH;
+    }
+
+    /** goi dau moi khung: gom hinh can trong tam met quanh nguoi */
+    void gom(float x, float y, float z, float tam) {
+        nd = nm = nt = 0;
+        int i0 = (int) ((x - tam - 25) / 16), i1 = (int) ((x + tam + 25) / 16), j0 = (int) ((z - tam - 25) / 16), j1 = (int) ((z + tam + 25) / 16);
+        for (int j = Math.max(0, j0); j <= j1 && j < O; j++) {
+            for (int i = Math.max(0, i0); i <= i1 && i < O; i++) {
+                for (int k = o0[j * O + i]; k < o0[j * O + i + 1]; k++) {
+                    int v = ov[k], lo = loai[v];
+                    float ex = ox[v] - x, ez = oz[v] - z, b = lo < bk.length ? bk[lo] * tl[v] + tam : 0;
+                    if (ex * ex + ez * ez < b * b) {
+                        themVat(v, lo, y, tam);
+                    }
+                }
+            }
+        }
+    }
+
+    private void themVat(int v, int lo, float y, float tam) {
+        float[] h = KH[lo];
+        float s = tl[v], c = co[v], n = si[v], x = ox[v], z = oz[v], y0 = oy[v];
+        for (int i = 0; i < h.length; i += SO[(int) h[i] & 3]) {
+            int t = (int) h[i], k = t & 3;
+            float a = h[i + 1] * s, b = h[i + 2] * s;
+            if (k == 2) {
+                float e = h[i + 3] * s, f = h[i + 4] * s, g = h[i + 6] * s;
+                themOng(x + a * c + e * n, y0 + b, z - a * n + e * c, x + f * c + g * n, y0 + h[i + 5] * s, z - f * n + g * c, h[i + 7] * s);
+                continue;
+            }
+            int e = k == 0 ? 5 : k == 1 ? 4 : 9;
+            float duoi = y0 + h[i + e] * s, tren = y0 + h[i + e + 1] * s, wx = x + a * c + b * n, wz = z - a * n + b * c;
+            if (t >= 4) {
+                if (k == 1) {                                       // hop manh = de cot thap: than cot da lo
+                    themOng(wx, duoi + h[i + 3] * s * .6f, wz, wx, tren - h[i + 3] * s * .3f, wz, h[i + 3] * s);
+                }
+            } else if (tren > y - 1.5f && duoi < y + tam + 3) {
+                int p = themDay(k, k == 3 ? x : wx, k == 3 ? z : wz, c, n, duoi, tren);
+                for (int q = 0; q < (k == 0 ? 2 : k == 1 ? 1 : 8); q++) {
+                    day[p + q] = h[i + (k == 3 ? 1 : 3) + q] * s;
+                }
+            }
+        }
+        if (lo < LA.length && LA[lo].length > 0) {
+            float[] a = LA[lo];
+            tan = them(tan, nt, TAN);
+            tan[nt] = x + (a[0] * c + a[2] * n) * s;
+            tan[nt + 1] = y0 + a[1] * s;
+            tan[nt + 2] = z + (-a[0] * n + a[2] * c) * s;
+            tan[nt + 3] = a[3] * s;
+            tan[nt + 4] = a[4] * s;
+            nt += TAN;
+        }
+    }
+
+    /** boss, nguoi khac dung quanh day: vat manh = dau may duoc di vong qua, khong duoc lot vao trong. Boss sat ngay lung minh ma coi la vat day thi may bi ep vao gay ; con do thi may chon dung truoc boss, ne ngang hay lui ra sau (boss nhin xuyen mot nua) */
+    void themNguoi(CtNv v, float x, float z) {
+        float a = v.x - x, b = v.z - z, q = a * a + b * b;
+        if (q > 260 || !v.co || !v.song()) {
+            return;
+        }
+        if (v.boss) {
+            float r = CtTran.TO[v.loai - 2] * 1.15f;                // ke ca vai, tay buong
+            themOng(v.x, v.y + r * .6f, v.z, v.x, v.y + v.cao() - r * .6f, v.z, r);
+        } else if (q > .8f) {
+            themOng(v.x, v.y + .35f, v.z, v.x, v.y + 1.25f, v.z, .38f);
+        }
+    }
+
+    // ------------------------------------------------------------------ phep thu
+
+    /** qua cau ban kinh r di tu (ax ay az) theo huong don vi (ex ey ez): di duoc bao xa (toi da m) truoc khi cham vat day. Dang dung sat vat nao hon r thi duoc di them toi da 15 cm ve phia vat do (lien tuc, khong luc duoc luc khong) ;
+     *  dang o han trong vat (duoi hien, trong leu) thi bo qua vat do */
+    private float quet(float ax, float ay, float az, float ex, float ey, float ez, float m, float r) {
+        for (int i = 0; i < nd && m > 0; i += DAY) {
+            float t = cham(i, ax, ay, az, ex, ey, ez, m, r);
+            if (t < 0) {
+                t = sat(i, ax, ay, az);
+                t = t < -.35f ? m : Math.max(0, cham(i, ax, ay, az, ex, ey, ez, m, t - .15f));
+            }
+            if (t < m) {
+                m = t;
+            }
+        }
+        return m;
+    }
+
+    private static final float K2 = .70710677f;
+
+    /** cach mat vat day i bao xa (am = o trong) */
+    private float sat(int i, float ax, float ay, float az) {
+        float[] d = day;
+        float x = ax - d[i + 1], z = az - d[i + 2], v = Math.max(d[i + 5] - ay, ay - d[i + 6]), u = x * d[i + 3] - z * d[i + 4], w = x * d[i + 4] + z * d[i + 3];
+        if (d[i] == 0) {
+            u = Math.abs(u) - d[i + 7];
+            w = Math.abs(w) - d[i + 8];
+        } else if (d[i] == 1) {
+            u = dai(x, z) - d[i + 7];
+            w = -99;
+        } else {
+            float p = (u + w) * K2, q = (u - w) * K2, k = Math.max(d[i + 11] - p, p - d[i + 12]), n = Math.max(d[i + 13] - q, q - d[i + 14]);
+            u = Math.max(d[i + 7] - u, u - d[i + 8]);
+            w = Math.max(d[i + 9] - w, w - d[i + 10]);
+            u = Math.max(Math.max(u, w), Math.max(k, n));
+            w = -99;
+        }
+        float a = Math.max(u, 0), b = Math.max(w, 0), c = Math.max(v, 0), k = Math.max(u, Math.max(v, w));
+        return k <= 0 ? k : (float) Math.sqrt(a * a + b * b + c * c);
+    }
+
+    private float ca, cb;
+
+    /** cat tia (o + g t) voi dai lo..hi ; false = truot ngoai */
+    private boolean cat(float o, float g, float lo, float hi) {
+        if (g > 1e-5f || g < -1e-5f) {
+            float p = (lo - o) / g, q = (hi - o) / g;
+            ca = Math.max(ca, Math.min(p, q));
+            cb = Math.min(cb, Math.max(p, q));
+            return ca <= cb;
+        }
+        return o >= lo && o <= hi;
+    }
+
+    /** cho cham dau tien voi vat i phong to them r ; >= m = khong cham ; -1 = dang nam trong */
+    private float cham(int i, float ax, float ay, float az, float ex, float ey, float ez, float m, float r) {
+        float[] d = day;
+        ca = -1;
+        cb = m;
+        if (!cat(ay, ey, d[i + 5] - r, d[i + 6] + r)) {
+            return m;
+        }
+        float x = ax - d[i + 1], z = az - d[i + 2];
+        if (d[i] == 1) {
+            float R0 = d[i + 7] + r, A = ex * ex + ez * ez, B = x * ex + z * ez, C = x * x + z * z - R0 * R0, D = B * B - A * C;
+            if (R0 <= 0 || A < 1e-6f && C > 0 || A >= 1e-6f && D <= 0) {
+                return m;
+            }
+            if (A >= 1e-6f) {
+                D = (float) Math.sqrt(D);
+                ca = Math.max(ca, (-B - D) / A);
+                cb = Math.min(cb, (-B + D) / A);
+            }
+        } else {
+            float c = d[i + 3], s = d[i + 4], u = x * c - z * s, w = x * s + z * c, du = ex * c - ez * s, dw = ex * s + ez * c;
+            if (d[i] == 0) {
+                if (!cat(u, du, -d[i + 7] - r, d[i + 7] + r) || !cat(w, dw, -d[i + 8] - r, d[i + 8] + r)) {
+                    return m;
+                }
+            } else if (!cat(u, du, d[i + 7] - r, d[i + 8] + r) || !cat(w, dw, d[i + 9] - r, d[i + 10] + r) || !cat((u + w) * K2, (du + dw) * K2, d[i + 11] - r, d[i + 12] + r) || !cat((u - w) * K2, (du - dw) * K2, d[i + 13] - r, d[i + 14] + r)) {
+                return m;
+            }
+        }
+        return ca > cb || cb < 0 ? m : ca <= 0 ? -1 : ca;
+    }
+
+    /** suon dat sau lung: tia lui tu diem treo cham dat o dau (toi da m). Rut toi sat dat, nhung khong gan hon 2 m (dau may tu nhich len khoi mat dat) */
+    private float datSau(float m) {
+        float t = 0, n = 0;
+        while (t < m) {
+            n = Math.min(m, t + .8f);
+            if (ty + uy * n < map.dat(tx + ux * n, tz + uz * n)) {
+                for (int i = 0; i < 5; i++) {
+                    float c = (t + n) / 2;
+                    if (ty + uy * c < map.dat(tx + ux * c, tz + uz * c)) {
+                        n = c;
+                    } else {
+                        t = c;
+                    }
+                }
+                return Math.min(m, Math.max(2, t - .45f));
+            }
+            t = n;
+        }
+        return m;
+    }
+
+    private float gs;
+
+    /** cach giua doan A-B va truc ong i ; gs = cho gan nhat tren A-B (0..1) */
+    private float cach(int i, float ax, float ay, float az, float bx, float by, float bz) {
+        float[] m = manh;
+        float px_ = bx - ax, py_ = by - ay, pz_ = bz - az, qx = m[i + 3] - m[i], qy = m[i + 4] - m[i + 1], qz = m[i + 5] - m[i + 2], wx = ax - m[i], wy = ay - m[i + 1], wz = az - m[i + 2];
+        float a = px_ * px_ + py_ * py_ + pz_ * pz_ + 1e-6f, e = qx * qx + qy * qy + qz * qz + 1e-6f, f = qx * wx + qy * wy + qz * wz, c = px_ * wx + py_ * wy + pz_ * wz, b = px_ * qx + py_ * qy + pz_ * qz, n = a * e - b * b, s = n > 1e-5f ? kep((b * f - c * e) / n, 0, 1) : 0, t = (b * s + f) / e;
+        if (t < 0) {
+            t = 0;
+            s = kep(-c / a, 0, 1);
+        } else if (t > 1) {
+            t = 1;
+            s = kep((b - c) / a, 0, 1);
+        }
+        gs = s;
+        wx += px_ * s - qx * t;
+        wy += py_ * s - qy * t;
+        wz += pz_ * s - qz * t;
+        return (float) Math.sqrt(wx * wx + wy * wy + wz * wz);
+    }
+
+    /** diem nam sau trong tan la bao nhieu 0..1 */
+    private float trongTan(float x, float y, float z) {
+        float r = 0;
+        for (int i = 0; i < nt; i += TAN) {
+            float a = x - tan[i], b = y - tan[i + 1], c = z - tan[i + 2], w = tan[i + 3], h = tan[i + 4], q;
+            if (h < 0) {                                            // cay thong: non
+                float u = b / (-2 * h);
+                if (u < -.05f || u > 1) {
+                    continue;
+                }
+                w *= 1 - .85f * u;
+                q = (a * a + c * c) / (w * w);
+            } else {
+                q = (a * a + c * c) / (w * w) + b * b / (h * h);
+            }
+            if (q < 1.35f) {
+                r = Math.max(r, 1 - em(.55f, 1.35f, q));
+            }
+        }
+        return r;
+    }
+
+    /** dat diem treo (tx ty tz) tren vai: tu nguc nhac len cao (len + cao), roi lech sang phai (phai + ngang) ; vuong tran, vuong tuong thi toi do thoi */
+    private void treo(float x, float y, float z, float ngang, float cao) {
+        float h = .95f, n = len + cao - h, w = phai + ngang, a = w < 0 ? -w : w;
+        tcao = n > 0 ? quet(x, y + h, z, 0, 1, 0, n, .12f) : n;
+        ty = y + h + tcao;
+        tcao += h - len;
+        tngang = ngang;
+        tx = x;
+        tz = z;
+        if (a > .01f) {
+            float s = w < 0 ? -1 : 1, b = quet(x, ty, z, rx * s, 0, rz * s, a, R) * s;
+            tx += rx * b;
+            tz += rz * b;
+            tngang = b - phai;
+        }
+    }
+
+    /** gia cua cho dat may cach diem treo q: 0 = dep nhat ; hon "toiDa" thi thoi khong tinh tiep */
+    private float gia(float x, float y, float z, float q, float ngang, float cao, float toiDa) {
+        float k = 1 - q / l, g = 2.3f * k * k + .20f * (ngang < 0 ? -ngang : ngang) + (cao > 0 ? .24f * cao : -.34f * cao) + (phai > .2f && phai + ngang < -.25f ? .10f : 0);
+        if (g >= toiDa) {
+            return g;
+        }
+        float ax = tx + ux * q, ay = ty + uy * q, az = tz + uz * q, nen = Math.max(map.dat(ax, az) + .35f, .25f), che = 0, tam = 0;
+        if (ay < nen) {
+            g += .12f * (nen - ay);
+            ay = nen;
+        }
+        for (int i = 0; i < nm; i += MANH) {
+            float r = manh[i + 6], d = cach(i, ax, ay, az, ax, ay, az) - r;
+            if (d < R + .04f) {
+                g += 1.6f;
+            } else if (d < .75f) {
+                g += .45f * (.75f - d);
+            }
+            for (int e = 0; e < 2; e++) {                           // hai tia: toi nguc, toi dau
+                d = cach(i, ax, ay, az, x, y + (e == 0 ? .65f : 1.25f), z);
+                float w = .30f * gs + .02f, u = Math.min(r + w - d, 2 * Math.min(r, w));
+                if (u > 0 && gs > .02f && gs < .97f) {
+                    che += u / (2 * w);
+                }
+            }
+            d = cach(i, ax, ay, az, tx, ty, tz) - r;                // than nam ngay tam ngam
+            if (d < .16f && gs > .02f && gs < .93f) {
+                tam = Math.max(tam, (.16f - d) / .16f);
+            }
+        }
+        g += 1.15f * Math.min(1, che * .5f) + .40f * Math.min(1, tam);
+        if (g >= toiDa) {
+            return g;
+        }
+        if (nt > 0) {
+            g += 1.35f * trongTan(ax, ay, az);
+            for (int e = 1; e < 4; e++) {                           // tan la nam giua may va nguoi, giua may va tam ngam
+                float f = e * .25f, w = .16f - .03f * e;
+                g += w * (trongTan(ax + (x - ax) * f, ay + (y + 1 - ay) * f, az + (z - az) * f) + trongTan(ax + (tx - ax) * f, ay + (ty - ay) * f, az + (tz - az) * f));
+            }
+        }
+        float ex = x - ax, ey = y + 1 - ay, ez = z - az, d = (float) Math.sqrt(ex * ex + ey * ey + ez * ez) + .001f;      // vat day che mat nguoi (goc nha...)
+        if (quet(ax, ay, az, ex / d, ey / d, ez / d, d, .06f) < d - .5f) {
+            g += .8f;
+        }
+        return g;
+    }
+
+    private static final float[] NGANG = {0, -.45f, .45f, -.9f, .9f, -1.4f, -1.95f, -2.5f}, CAO = {0, .7f, -.45f, 1.4f}, XA = {1, .86f, .72f, .58f, .46f, .35f, .26f};
+    private float gq;
+
+    /** cho re nhat voi do lech nay ; gq = cach xa (ti le) */
+    private float thu(float x, float y, float z, float ngang, float cao, float toiDa) {
+        treo(x, y, z, ngang, cao);
+        float m = datSau(quet(tx, ty, tz, ux, uy, uz, l, R)), tot = 1e9f;
+        for (int i = 0; i <= XA.length; i++) {
+            float q = i == XA.length ? m : XA[i] * l;
+            if (q > m || i == XA.length && m >= l) {
+                continue;
+            }
+            float g = gia(x, y, z, q, ngang, cao, Math.min(tot, toiDa));
+            if (g < tot) {
+                tot = g;
+                gq = q / l;
+            }
+        }
+        return tot;
+    }
+
+    /** chon lai cho dat may. vung: dang ban / co dich trong tam: chi doi khi that can, cho khoi lac tam ngam */
+    private void chon(float x, float y, float z, boolean vung) {
+        float mac = thu(x, y, z, 0, 0, 1e9f), mq = gq;
+        if (mac < .05f && dx == 0 && dy == 0) {
+            dq = mq;
+            return;
+        }
+        float cu = dx == 0 && dy == 0 ? mac : thu(x, y, z, dx, dy, 1e9f), cq = dx == 0 && dy == 0 ? mq : gq, tot = mac, bx = 0, by = 0, bq = mq;
+        for (int j = 0; j < CAO.length; j++) {
+            for (int i = 0; i < NGANG.length; i++) {
+                if (i + j == 0 || phai < .2f && i > 4) {
+                    continue;
+                }
+                float g = thu(x, y, z, NGANG[i], CAO[j], tot);
+                if (g < tot) {
+                    tot = g;
+                    bx = NGANG[i];
+                    by = CAO[j];
+                    bq = gq;
+                }
+            }
+        }
+        if (tot < cu - (vung ? .45f : Math.max(.02f, .22f - tre * .22f))) {      // vua doi cho xong thi phai hon han moi doi nua: khong lac qua lac lai
+            dx = bx;
+            dy = by;
+            dq = bq;
+            tre = 0;
+        } else {
+            dq = cq;
+        }
+    }
+
+    // ------------------------------------------------------------------ moi khung
+
+    private void huong(float yaw, float p) {
+        float cp = (float) Math.cos(p);
+        rx = (float) Math.cos(yaw);
+        rz = -(float) Math.sin(yaw);
+        ux = rz * cp;
+        uy = -(float) Math.sin(p);
+        uz = -rx * cp;
+    }
+
+    private float lxV;
+
+    /** lo xo tat dan (khong vuot qua dich) ; lxV = toc do moi */
+    private float loXo(float a, float b, float v, float w, float dt) {
+        float k = w * dt, e = 1 / (1 + k + .48f * k * k + .235f * k * k * k), c = a - b, t = (v + w * c) * dt;
+        lxV = (v - w * t) * e;
+        return b + (c + t) * e;
+    }
+
+    /**
+     * (x y z) chan nguoi, (yaw, p) huong may nhin, l0 cach xa, phai0 lech vai, len0 cao diem nhin ; tu: 0 = ngam bang mat (khong tranh gi, chi khong lot tuong) .. 1 = nhin tu sau lung ;
+     * vung = dang ban. Goi themNguoi truoc cho boss va nguoi dung gan. Xong: cx cy cz, xa
+     */
+    void buoc(float x, float y, float z, float yaw, float p, float l0, float phai0, float len0, float tu, boolean vung, float dt) {
+        huong(yaw, p);
+        l = l0;
+        phai = phai0;
+        len = len0;
+        dt = kep(dt, .001f, .1f);
+        float mx = (x - px) / dt, mz = (z - pz) / dt, my = CtNv.goc(yaw - yawT) / dt;
+        px = x;
+        pz = z;
+        yawT = yaw;
+        if (moi || mx * mx + mz * mz > 900) {
+            mx = mz = my = 0;
+        }
+        hen -= dt;
+        tre += dt;
+        if (tu < .5f) {
+            dx = dy = 0;
+            dq = 1;
+        } else if (hen <= 0 || moi) {                               // tinh cho luc nguoi da di them, may da xoay them 1 chut: lach truoc khi than cay che toi
+            hen = .08f;
+            huong(yaw + kep(my, -3, 3) * .13f, p);
+            chon(x + mx * .16f, y, z + mz * .16f, vung);
+            huong(yaw, p);
+        }
+        // sap bi chan (nguoi dang di, dang xoay): rut vao, thu vai lai truoc tu tu, toi noi khoi giat
+        float sap = 1, ngang = dx * tu, cao = dy * tu, w = vung ? 4.5f : 6.5f, wn = w;
+        if (tu > .5f && !moi) {
+            for (int i = 1; i <= 2; i++) {
+                float s = i * .12f;
+                huong(yaw + kep(my, -4, 4) * s, p);
+                treo(x + mx * s, y, z + mz * s, kx, ky);
+                if (phai + kx > 0 ? tngang < Math.min(kx, ngang) - .01f : tngang > Math.max(kx, ngang) + .01f) {
+                    ngang = tngang;
+                    wn = 12;
+                }
+                sap = Math.min(sap, datSau(quet(tx, ty, tz, ux, uy, uz, l, R + .08f)) / l);
+            }
+            huong(yaw, p);
+        }
+        float muon = Math.min(dq, Math.max(sap, .12f));
+        if (moi) {
+            kx = dx;
+            ky = dy;
+            kq = muon;
+            vx = vy = vq = 0;
+        }
+        kx = loXo(kx, ngang, vx, wn, dt);
+        vx = lxV;
+        ky = loXo(ky, cao, vy, w, dt);
+        vy = lxV;
+        kq = loXo(kq, muon, vq, muon < kq ? 13 : 3.4f, dt);
+        vq = lxV;
+        // vat day: khong thuong luong
+        float q = l * kq, m = q;
+        treo(x, y, z, kx, ky);
+        q = Math.min(q, quet(tx, ty, tz, ux, uy, uz, q, R));
+        if (tu > .5f && q < m * .85f && !moi) {                     // bat than bi chan (tang da ngang vai vua lot ra sau lung...): tim cho thoang gan cho dang dung nhat, xe dich vai tac con hon bi keo giat toi sat gay
+            float tot = m - q + Math.abs(tngang - kx) + Math.abs(tcao - ky), a = 0, b = 0;
+            for (int k = 0; k < NE.length; k += 2) {
+                treo(x, y, z, kx + NE[k], ky + NE[k + 1]);
+                float g = Math.abs(tngang - kx) + Math.abs(tcao - ky) * 1.2f;
+                if (g < tot) {
+                    g += m - quet(tx, ty, tz, ux, uy, uz, m, R);
+                    if (g < tot - .1f) {
+                        tot = g;
+                        a = NE[k];
+                        b = NE[k + 1];
+                    }
+                }
+            }
+            treo(x, y, z, kx + a, ky + b);
+            q = Math.min(m, quet(tx, ty, tz, ux, uy, uz, m, R));
+            if (a != 0 || b != 0) {
+                kx = tngang;
+                ky = tcao;
+                vx = vy = 0;
+                hen = 0;
+            }
+        }
+        if (Math.abs(tngang - kx) > .005f) {                        // vuong tuong, vuong tran: nho cho bi ep vao, het vuong thi ra tu tu (nha ra ngay thi vai lai nam sat vat vua di qua)
+            kx = tngang;
+            vx = 0;
+        }
+        if (tcao < ky - .005f) {
+            ky = tcao;
+            vy = 0;
+        }
+        if (q < m) {
+            kq = q / l;
+            if (vq > 0) {
+                vq = 0;
+            }
+        }
+        xa = q;
+        cx = tx + ux * q;
+        cy = ty + uy * q;
+        cz = tz + uz * q;
+        float gan = .52f * tu * (1 - em(.9f, 2.3f, q));             // sat gay: nhac len nhin qua dau minh, tren dau may vuong mai thi toi do thoi (nhac ca diem treo thi co cho cham mai, may bi keo ve 0)
+        if (gan > .01f) {
+            cy += quet(cx, cy, cz, 0, 1, 0, gan, R);
+        }
+        float nen = Math.max(map.dat(cx, cz) + .35f, .25f);         // khong chui xuong duoi dat, mat nuoc (nuoc o y = 0)
+        if (cy < nen) {
+            cy = nen;
+        }
+        lach(dt);
+        moi = false;
+    }
+
+    /** cac cho thu (ngang, cao) khi bat than bi chan */
+    private static final float[] NE = {0, .25f, 0, .5f, -.35f, 0, .35f, 0, -.35f, .3f, 0, .85f, -.7f, 0, .7f, 0, -.7f, .4f, -1.1f, 0, 1.1f, 0, 0, 1.3f, -1.1f, .5f, -1.6f, 0, -2.2f, 0};
+
+    /** dau may dang bi than cay, boss day lech di bao nhieu (m) */
+    private float lx, ly, lz;
+
+    /** dau may sat vat nao qua thi day ra cho du R: khong cham tuong, trot quanh than cay, quanh boss */
+    private void lach(float dt) {
+        float x = cx, y = cy, z = cz;
+        for (int lan = 0; lan < 2; lan++) {
+            for (int i = 0; i < nm; i += MANH) {
+                float d = cach(i, cx, cy, cz, cx, cy, cz), c = manh[i + 6] + R + .02f;
+                if (d >= c) {
+                    continue;
+                }
+                float[] m = manh;
+                float qx = m[i + 3] - m[i], qy = m[i + 4] - m[i + 1], qz = m[i + 5] - m[i + 2], t = kep(((cx - m[i]) * qx + (cy - m[i + 1]) * qy + (cz - m[i + 2]) * qz) / (qx * qx + qy * qy + qz * qz + 1e-6f), 0, 1);
+                float ax = cx - m[i] - qx * t, ay = cy - m[i + 1] - qy * t, az = cz - m[i + 2] - qz * t, k = ax * rx + az * rz < 0 ? -1 : 1;
+                if (d < .02f) {
+                    ax = rx * k;
+                    ay = 0;
+                    az = rz * k;
+                    d = 1;
+                }
+                cx += ax / d * (c - (d == 1 ? 0 : d));
+                cy += ay / d * (c - (d == 1 ? 0 : d));
+                cz += az / d * (c - (d == 1 ? 0 : d));
+            }
+        }
+        float a = cx - x - lx, b = cy - y - ly, c = cz - z - lz, n = (float) Math.sqrt(a * a + b * b + c * c), k = moi || n < 11 * dt ? 1 : 11 * dt / n;      // duong lui cat ngang truc than cay, truc boss: phia bi day doi tu ben nay sang ben kia trong 1 khung -> cho troi qua, khong nhay
+        lx += a * k;
+        ly += b * k;
+        lz += c * k;
+        cx = x + lx;
+        cy = y + ly;
+        cz = z + lz;
+        for (int lan = 0; lan < 2; lan++) {                         // vat day: khong thuong luong, day sau cung
+            for (int i = 0; i < nd; i += DAY) {
+                float v = sat(i, cx, cy, cz), e = .04f;
+                if (v >= R || v < -.9f) {
+                    continue;
+                }
+                float gx = sat(i, cx + e, cy, cz) - v, gy = sat(i, cx, cy + e, cz) - v, gz = sat(i, cx, cy, cz + e) - v, g = (float) Math.sqrt(gx * gx + gy * gy + gz * gz);
+                if (g > .001f) {
+                    g = (R - v) / g;
+                    cx += gx * g;
+                    cy += gy * g;
+                    cz += gz * g;
+                }
             }
         }
     }
