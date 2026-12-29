@@ -145,8 +145,10 @@ static volatile int front_moi;      /* 1 = 'front' dang la khung moi nhat */
 #ifdef J2N_GL
 extern int g3_trinh(const uint32_t *px, int w, int h);          /* g3app.c: khung nay co canh 3D ve bang GPU -> ghep va day len mat ve GL */
 #endif
+extern void ng_het_khung(void);          /* nengach.c: do thoi gian ve 1 khung o do hoa Thuong */
 static void present_px(const uint32_t *px, int w, int h) {
     size_t n = (size_t)w * (size_t)h;
+    ng_het_khung();
 #ifdef J2N_GL
     if (g3_trinh(px, w, h)) {
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -256,8 +258,15 @@ void j2n_set_hd_anh(int on) { hd_anh = on != 0; }
 /* May HD: he so toan cuc (gfx.c) */
 extern int gfx_hdk;
 
+#ifdef J2N_G3THU
+void gfx_hd_set_k(int k);
+volatile int thu_hdk;               /* chi ban thu tren Linux: lenh "hdk N" doi he so net luc dang chay */
+#endif
 int32_t N_j2n_Disp_hdK(jctx *t) {
     (void)t;
+#ifdef J2N_G3THU
+    if (thu_hdk) { gfx_hd_set_k(thu_hdk); thu_hdk = 0; }
+#endif
     return gfx_hdk;
 }
 

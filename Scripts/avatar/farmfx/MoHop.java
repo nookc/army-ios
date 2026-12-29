@@ -983,6 +983,9 @@ public final class MoHop extends Canvas implements Runnable, CommandListener {
         CtHinh.mo(g, 0, 0, W, 28, 0x8C000000);
         int y = 14 - main.a.L.a() / 2;
         String s = VeBan.so(luong) + " lượng", x = VeBan.gon(xu) + " xu";
+        if (leT + 22 + main.a.L.a(s) + main.a.L.a(x) > (rLoa[0] > 0 ? rLoa[0] : rDong[0])) {
+            s = VeBan.gon(luong) + " lượng";                        // ban 83: man doc do hoa Thuong chu rong, xu de len hinh cai loa
+        }
         chu(g, s, leT + 8, y, 0, 0x9CE8FF);
         chu(g, x, leT + 18 + main.a.L.a(s), y, 0, 0xFFDC5A);
         if (ngang && (tt == NAP || tt == CHAY)) {

@@ -584,6 +584,8 @@ static void run_cmd(char *line) {
     }
     int k = sscanf(line, "%31s %d %d %d %d", op, &a, &b, &c, &d);
     if (k < 1) return;
+    if (!strcmp(op, "hdk")) { extern volatile int thu_hdk; thu_hdk = a; return; }      /* thu: doi he so net luc dang chay */
+    if (!strcmp(op, "thap")) { void ng_dat_thap(int v); ng_dat_thap(a); return; }         /* thu: gia lam may ve cham (nen gach giu bo x1) */
     if (!strcmp(op, "key")) {
         j2n_post(J2N_KEY_PRESS, a, 0);
         msleep(80);

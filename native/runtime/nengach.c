@@ -68,6 +68,11 @@ static struct {
 #include "nggo.c"
 #include "ngrong.c"
 
+/* ban 83: net cua man co luc khac net cua bo hinh nen dang co: do hoa Thuong (gfx_hdk = 0) ve man x1 hay x3 tuy khung truoc co hinh net cao hay khong ; may net cao dong nguoi thi ha x6 -> x4 roi len lai.
+ * Truoc day cu doi net la dung lai bo hinh tu dau, trong luc do hien nen xam cu: nhay nen (quan tri 29/12 15:23). Nay bo dang co van dung tiep qua man nhap (ng_th) toi khi bo moi dung xong.
+ * Do hoa Thuong: ban do co nen moi thi giu luon man x3 cho net khong doi qua doi lai ; may ve khong kip (ng_thap) thi giu bo x1, man x1 hay x3 nen van nhin nhu nhau */
+static tgt ng_th; static int ng_lech, ng_thap, ng_tsl, ng_nghi; static uint32_t *ng_tp, *ng_tg; static size_t ng_tn; static int *ng_tx; static int ng_txn; static float ng_tv = 8; static double ng_tdau; static double ng_dong(void);
+
 static void ng_bo_nguon(ng_nguon *s) {
     for (int i = 0; i < 3; i++) { free(s->jpg[i].b); free(s->mn[i].b); }
     for (int i = 0; i < 5; i++) free(s->sp[i].b);
@@ -233,8 +238,8 @@ static void ng_khung(const int32_t *a, int n, int k, const tgt *o) {
     for (int i = 0; i < ng.ncol; i++) { ng.cot[i] = (uint32_t)a[p + i]; ng.via[i] = (uint32_t)a[p + a[7] + i]; }
     p += a[7] * 2;
     ng_dung(k, ng.dem);
-    if (ng_d.buoc != NG_XONG || ng_d.k != k) { ng.k = 0; return; }
-    ng.k = k; ng_nguon *s = &ng_s;
+    if (ng_d.buoc != NG_XONG) { ng.k = 0; return; }
+    ng.k = k = ng_d.k; ng_nguon *s = &ng_s;
     /* anh sang cua o lap */
     float tt = (float)(t % (s->ck * 64)) / s->ck, mh = s->manh / 255.f;
     for (int i = 0; i < 256; i++) {
@@ -481,6 +486,46 @@ static void ng_do_khung(double ms) {
     if (++ng_cham > 90) { ng_muc++; ng_cham = 0; ng_tb = 5; }
 }
 /* o gach khong ve ngay ma gom lai, toi lenh 4 (sau khi ve het nen) chia cho cac luong cung ve: moi o 1 vung rieng cua man hinh nen khong dung nhau */
+/* man nhap co net cua bo hinh, cung khung logic voi man o ; ng_nhap: 0 = thieu bo nho */
+static tgt ng_man(const tgt *o) { tgt h = *o; h.px = ng_th.px; h.w = ng_th.w; h.h = ng_th.h; h.k = ng_th.k; return h; }
+static int ng_nhap(const tgt *o) {
+    int k = ng.k, w = (o->w + o->k - 1) / o->k * k, h = (o->h + o->k - 1) / o->k * k; size_t n = (size_t)w * h; if (w <= 0 || h <= 0) return 0;
+    if (n > ng_tn) { free(ng_tp); free(ng_tg); ng_tp = (uint32_t *)malloc(n * 4); ng_tg = (uint32_t *)malloc(n * 4); ng_tn = n; if (!ng_tp || !ng_tg) { free(ng_tp); free(ng_tg); ng_tp = ng_tg = 0; ng_tn = 0; return 0; } }
+    int nx = o->w > w ? o->w : w; if (nx > ng_txn) { free(ng_tx); ng_tx = (int *)malloc(sizeof(int) * (size_t)nx); ng_txn = ng_tx ? nx : 0; if (!ng_tx) return 0; }
+    ng_th = *o; ng_th.px = ng_tp; ng_th.w = w; ng_th.h = h; ng_th.k = k; return 1;
+}
+/* vung logic [x0, x1) x [y0, y1) cua man o -> man nhap, giu 1 ban de biet diem nao bi ve len */
+static void ng_vao(const tgt *o, const tgt *h, int x0, int y0, int x1, int y1) {
+    int K = o->k, k = h->k, a = x0 * k, b = x1 * k, c = y0 * k, d = y1 * k; if (a < 0) a = 0; if (c < 0) c = 0; if (b > h->w) b = h->w; if (d > h->h) d = h->h; if (a >= b) return;
+    for (int x = a; x < b; x++) { int u = (x * K + K / 2) / k; ng_tx[x] = u < o->w ? u : o->w - 1; }
+    for (int y = c; y < d; y++) { int v = (y * K + K / 2) / k; if (v >= o->h) v = o->h - 1; const uint32_t *p = o->px + (size_t)v * o->w; uint32_t *q = h->px + (size_t)y * h->w; for (int x = a; x < b; x++) q[x] = p[ng_tx[x]]; memcpy(ng_tg + (size_t)y * h->w + a, q + a, (size_t)(b - a) * 4); }
+}
+/* man nhap -> man o. het = 1: ca vung ; 0: chi nhung diem da bi ve len */
+static void ng_ra(tgt *o, const tgt *h, int x0, int y0, int x1, int y1, int het) {
+    int K = o->k, k = h->k; if (x0 < o->x0) x0 = o->x0; if (y0 < o->y0) y0 = o->y0; if (x1 > o->x1) x1 = o->x1; if (y1 > o->y1) y1 = o->y1; if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; int a = x0 * K, b = x1 * K, c = y0 * K, d = y1 * K; if (b > o->w) b = o->w; if (d > o->h) d = o->h; if (a >= b) return;
+    for (int x = a; x < b; x++) { int u = (x * k + k / 2) / K; ng_tx[x] = u < h->w ? u : h->w - 1; }
+    for (int y = c; y < d; y++) {
+        int v = (y * k + k / 2) / K; if (v >= h->h) v = h->h - 1; const uint32_t *p = h->px + (size_t)v * h->w, *g = ng_tg + (size_t)v * h->w; uint32_t *q = o->px + (size_t)y * o->w;
+        if (het) for (int x = a; x < b; x++) q[x] = p[ng_tx[x]]; else { int s = ng_tx[a], e = ng_tx[b - 1] + 1; if (!memcmp(p + s, g + s, (size_t)(e - s) * 4)) continue; for (int x = a; x < b; x++) { int u = ng_tx[x]; if (p[u] != g[u]) q[x] = p[u]; } }
+    }
+}
+/* cac hang man co the bi nen dung toi: gach, mep co, tone quanh no, hat bay len */
+static void ng_hang(const tgt *o, int ly, int *a, int *b) {
+    int r0 = 31, r1 = -1; for (int c = 0; c < ng.ncol; c++) { uint32_t m = ng.cot[c] | ng.via[c]; if (!m) continue; for (int r = 0; r < 31; r++) if (m >> r & 1) { if (r < r0) r0 = r; if (r > r1) r1 = r; } }
+    *a = r1 < 0 ? 0 : r0 * 24 - 76 + ly; *b = r1 < 0 ? 0 : r1 * 24 + 24 + 44 + ly; if (*a < o->y0) *a = o->y0; if (*b > o->y1) *b = o->y1; if (*a < 0) *a = 0;
+}
+/* disp.c goi khi khung vua ve xong: do hoa Thuong giu man x3 ma ca khung ve qua 21 ms (khong kip 40 khung / giay) thi thoi, ha ve x1 cho toi khi mo lai app */
+void ng_het_khung(void) {
+    if (ng_tdau == 0) return; double d = ng_dong() - ng_tdau; ng_tdau = 0; if (ng_thap || gfx_hdk > 1) return;
+#ifdef J2N_G3THU
+    { static int cham = -1; if (cham < 0) { const char *e = getenv("J2N_NGCHAM"); cham = e ? atoi(e) : 0; } d += cham; }          /* chi ban thu: gia lam may ve cham them bay nhieu ms */
+#endif
+    if (d > 80) d = 80;
+    ng_tv += ((float)d - ng_tv) * .03f; if (++ng_tsl > 160 && ng_tv > 21) ng_thap = 1;
+}
+#ifdef J2N_G3THU
+void ng_dat_thap(int v) { ng_thap = v; }         /* chi ban thu tren Linux: gia lam may yeu */
+#endif
 typedef struct { int mx, my, kieu, lx, ly; } ng_vo;
 static ng_vo ng_ds[640]; static int ng_nds; static tgt ng_dt;
 static void ng_vo1(int l, int i) { (void)l; const ng_vo *v = &ng_ds[i]; tgt o = ng_dt; ng_o(&o, v->mx, v->my, v->kieu, v->lx, v->ly); }
@@ -517,12 +562,19 @@ static void ng_lenh1(int32_t *a, int n, tgt *o, int lx, int ly) {
         s->hat = p[19]; s->mat = p[20]; for (int i = 0; i < 3; i++) { s->t1[i] = p[21 + i]; s->t2[i] = p[24 + i]; } s->r1 = (p[27] << 8 | p[28]) / 8.f; s->qn = (int8_t)p[29]; s->qt = (int8_t)p[30]; s->nc = p[31] > 8 ? 8 : p[31]; for (int i = 0; i < s->nc * 3; i++) s->ms[i / 3][i % 3] = p[32 + i];
         ng_bo_nguon(&ng_s); ng_s = *s; memset(s, 0, sizeof *s); ng_s.co = 1; ng_ban++; if (!ng_ep) ng_muc = 0; ng_tb = 0; ng_cham = ng_tot = 0; ng_doi = 600; *kq = 1; break;
     }
-    case 2: ng_nds = 0; if (o) ng_khung(a, n, o->k, o); a[4] = ng.k != 0; break;
+    case 2: ng_nds = 0; if (ng_lech) ng_nghi = 0; else if (ng_tp && ++ng_nghi > 200) { free(ng_tp); free(ng_tg); ng_tp = ng_tg = 0; ng_tn = 0; } ng_lech = 0;
+        if (o) {
+            int k = o->k; if (gfx_hdk < 2) { k = ng_thap ? 1 : 3; if (!ng_thap) { if (gfx_hd_seen < 3) gfx_hd_seen = 3; if (o->k == 3) ng_tdau = ng_dong(); } }          /* do hoa Thuong: giu man x3 khi ban do co nen moi */
+            ng_khung(a, n, k, o); if (ng.k && ng.k != o->k) { ng_lech = ng_nhap(o); if (!ng_lech) ng.k = 0; }
+        }
+        a[4] = ng.k != 0; break;
     case 3: {            /* a[3]: bit 0 mep duoi co bo via ; bit 1 ve ngay (game ve vat len o nay lien sau do) */
-        *kq = 0; if (!o || !ng.k || o->k != ng.k) break; *kq = 1; if (a[3] & 2) { ng_o(o, a[1], a[2], a[3] & 1, lx, ly); break; }
+        *kq = 0; if (!o || !ng.k || (o->k != ng.k && !ng_lech)) break; *kq = 1; tgt h_; if (ng_lech) { h_ = ng_man(o); if (a[3] & 2) { ng_o(&h_, a[1], a[2], a[3] & 1, lx, ly); ng_ra(o, &h_, lx, ly, lx + 24, ly + 24, 1); break; } o = &h_; }
+        if (a[3] & 2) { ng_o(o, a[1], a[2], a[3] & 1, lx, ly); break; }
         if (ng_nds && (ng_dt.px != o->px || ng_dt.x0 != o->x0 || ng_dt.y0 != o->y0 || ng_dt.x1 != o->x1 || ng_dt.y1 != o->y1) || ng_nds >= 640) ng_xa(); if (!ng_nds) ng_dt = *o; ng_vo *v = &ng_ds[ng_nds++]; v->mx = a[1]; v->my = a[2]; v->kieu = a[3]; v->lx = lx; v->ly = ly; break;
     }
-    case 4: if (o) { ng_xa(); ng_mep(o, lx, ly); if (ng_muc < 2) ng_hat(o); } break;
+    case 4: if (o && ng_lech) { tgt h_ = ng_man(o); int y0, y1; ng_hang(o, ly, &y0, &y1); ng_vao(o, &h_, o->x0, y0, o->x1, y1); ng_xa(); ng_mep(&h_, lx, ly); if (ng_muc < 2) ng_hat(&h_); ng_ra(o, &h_, o->x0, y0, o->x1, y1, 0); break; }
+        if (o) { ng_xa(); ng_mep(o, lx, ly); if (ng_muc < 2) ng_hat(o); } break;
     case 7: nc_tr = a[1]; nc_tg = a[2]; nc_tb = a[3]; nc_tm = a[4]; break;       /* tone cua co quanh nen ; a[4] = do dam 0..255, 0 = de mep cu */
     case 5: ng_bo_nguon(&ng_s); ng_bo_nguon(&ng_s2); ng_bo_dich(&ng_d); ng_bo_dich(&ng_d2); ng.k = 0; ng.nh = 0; break;
     default: break;
