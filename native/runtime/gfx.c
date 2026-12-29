@@ -1945,7 +1945,7 @@ void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj im
             int k = im->f_hd_I > 1 ? im->f_hd_I : 1, W = im->f_w_I, H = im->f_h_I;
             uint32_t *q = 0;
 #ifdef J2N_GL
-            if (ys & 8) { g3_nhan_hinh(xs, ys & 3, p, W, H, k, (float)xd, (float)yd, w == 2); return; }      /* w = 2: anh la 1 tam trong suot (da nhan do trong) */
+            if (ys & 8) { g3_nhan_hinh(xs, ys & 3, p, W, H, k, (float)xd, (float)yd, (w == 2) | (ys & 1 && anchor > 0 ? anchor << 4 : 0)); return; }      /* w = 2: anh la 1 tam trong suot (da nhan do trong) ; canh: neo = ma mon (0 = khong biet), xem g3mh.h */
 #endif
             if (ys & 2) {                        /* nua tren ve tren nen TRANG, nua duoi cung hinh do tren nen DEN -> tinh ra do trong that */
                 H /= 2;

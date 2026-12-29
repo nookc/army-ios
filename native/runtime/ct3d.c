@@ -1835,7 +1835,7 @@ static int c3_lenh(int32_t *a, int n, uint32_t *px, int stride, int x0, int y0, 
     if (a[0] == 1) { int len = a[1]; if (len <= 0 || (len + 3) / 4 + 2 > n || c3_ngoi >= 4) return 0; uint8_t *g = (uint8_t *)malloc((size_t)len + 16); memcpy(g, a + 2, (size_t)len); c3_goi_[c3_ngoi++] = g; a[0] = c3_nap(g, (size_t)len); if (!a[0]) c3_bo_het(); return a[0]; }
     if (a[0] == 4) { g3_bo_het(); c3_bo_het(); return 1; }
     if (a[0] == 11) { for (int y = y0; px && y < y0 + h; y++) memset(px + (size_t)y * stride + x0, 0, (size_t)w * 4); return 1; }      /* ban 78: xoa anh nhap thanh trong suot */
-    if (a[0] >= 5 && a[0] <= 9 || a[0] == 12) return g3_lenh_phu(a, n);
+    if (a[0] >= 5 && a[0] <= 9 || a[0] == 12 || a[0] == 13) return g3_lenh_phu(a, n);          /* 13: so do toc do, g3baocao.h */
 #ifdef J2N_GL
     if (a[0] == 10) return plat_xoay(a[1]);          /* {10, 1 / 0}: app man doc xoay ngang / tra ve man doc */
 #endif

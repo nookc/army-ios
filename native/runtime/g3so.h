@@ -2,15 +2,16 @@
  * Khong co tep, thieu ten, so hong: dung so san o day. Ngoai khoang: kep lai. Them "sanh." truoc ten = chi doi o sanh cho, khong ghi thi sanh theo tran.
  *   nang x y z         huong tu dat len mat troi          mau_nang r g b      mau_troi r g b     mau_dat r g b     suong r g b xa (met)
  *   phoi v             do sang ca canh, san co .60        canh_to v           co canh, 1 = san co (.5 .. 1.6)      canh_day v     do day canh (.3 .. 3)
+ *   canh_vay v         canh vay manh nhe, 1 = san co (0 .. 2)      canh_cong v    do khum chu S (0 .. 2)      canh_duong v   vao tran canh giuong cao them, rad (-.3 .. .4)
  *   hq_to v            co hao quang (.4 .. 1.8)           hq_dam v            do dam hao quang (0 .. 1)
  * Lop Java CtVe3.napSo doc cung tep nay: sanh.cho x z huong ; sanh.nguoi a b ; sanh.may xa cao ; may xa cao */
-typedef struct { float nang[3], mN[3], mT[3], mD[3], suong[4], phoi[1], canh[1], day[1], hq[1], dam[1]; } g3so;
-#define G3_SO_SAN {{-.6113f, .743f, -.272f}, {3.30f, 2.95f, 2.42f}, {.56f, .72f, .98f}, {.34f, .32f, .25f}, {.72f, .86f, 1.02f, 920}, {.60f}, {1}, {1}, {1}, {1}}
+typedef struct { float nang[3], mN[3], mT[3], mD[3], suong[4], phoi[1], canh[1], day[1], hq[1], dam[1], vay[1], cong[1], duong[1]; } g3so;
+#define G3_SO_SAN {{-.6113f, .743f, -.272f}, {3.30f, 2.95f, 2.42f}, {.56f, .72f, .98f}, {.34f, .32f, .25f}, {.72f, .86f, 1.02f, 920}, {.60f}, {1}, {1}, {1}, {1}, {1}, {1}, {0}}
 static g3so g3_so[2] = {G3_SO_SAN, G3_SO_SAN};          /* 0 tran, 1 sanh */
 #define G3_NANG g3_so[c3_sanh].nang
 static const struct { const char *ten; short cho, so; float nho, lon; } G3_SO_TEN[] = {
 #define S_(t, v, n, a, b) {t, offsetof(g3so, v) / sizeof(float), n, a, b}
-    S_("nang", nang, 3, -1, 1), S_("mau_nang", mN, 3, 0, 12), S_("mau_troi", mT, 3, 0, 6), S_("mau_dat", mD, 3, 0, 6), S_("suong", suong, 4, 0, 20000), S_("phoi", phoi, 1, .05f, 4), S_("canh_to", canh, 1, .5f, 1.6f), S_("canh_day", day, 1, .3f, 3), S_("hq_to", hq, 1, .4f, 1.8f), S_("hq_dam", dam, 1, 0, 1)
+    S_("nang", nang, 3, -1, 1), S_("mau_nang", mN, 3, 0, 12), S_("mau_troi", mT, 3, 0, 6), S_("mau_dat", mD, 3, 0, 6), S_("suong", suong, 4, 0, 20000), S_("phoi", phoi, 1, .05f, 4), S_("canh_to", canh, 1, .5f, 1.6f), S_("canh_day", day, 1, .3f, 3), S_("hq_to", hq, 1, .4f, 1.8f), S_("hq_dam", dam, 1, 0, 1), S_("canh_vay", vay, 1, 0, 2), S_("canh_cong", cong, 1, 0, 2), S_("canh_duong", duong, 1, -.3f, .4f)
 #undef S_
 };
 /* doc 1 so thap phan (khong theo ngon ngu may nhu strtof) ; 0 = khong phai so */

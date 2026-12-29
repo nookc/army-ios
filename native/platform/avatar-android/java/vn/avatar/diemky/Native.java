@@ -79,6 +79,9 @@ final class Native {
 
     static native int tronCan();
 
+    /** ban 85: do nong cua may 0 (mat) .. 3 (rat nong), cho muc net cua chien truong 3D */
+    static native void nong(int muc);
+
     /** ban 72 - loa mic: kha nang cua may (1 phat, 2 co micro) - goi truoc start ; lay mau de phat ; dua mau vua thu ; bao trang thai micro */
     static native void loaMic(int co);
 

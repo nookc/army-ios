@@ -467,6 +467,8 @@ void j2n_vsync(int64_t t_ns) {
     pthread_mutex_unlock(&vs_mu);
 }
 
+int j2n_man_hz(void) { int64_t p = vs_period_ns; return p > 0 ? (int)((1000000000LL + p / 2) / p) : 0; }          /* nhip quet cua man (g3muc.h, g3baocao.h) */
+
 /* Ui.serviceRepaints (luong game): vua xong 1 khung */
 void N_j2n_Disp_frameMark(jctx *t) {
     vs_game = t;

@@ -3,6 +3,7 @@
  *   nv_goc.h  anh, phong to sac net, tam hinh chung, luoi, boc luoi ; nv_than.h than tay chan ; nv_dau.h dau mat ; nv_khoi.h + nv_toc.h toc ; nv_mu.h mu, do cam tay ; nv_nen.h nen ETC2 ; nv_to.h chuong trinh ve + GPU ; canh: nv_canh.h (g3ct.c goi)
  * Nhin tu truoc phai y nhu hinh 2D ngoai game: cung dang, cung mau, cung net ; ben hong va sau lung dung tiep tu mau cua chinh hinh do. */
 #include "nv_goc.h"
+#include "nv_vl.h"
 #include "nv_than.h"
 #include "nv_dau.h"
 #include "nv_khoi.h"

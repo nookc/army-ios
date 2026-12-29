@@ -84,7 +84,7 @@ static void nv_etc2(const uint8_t *a, int w, int h, uint8_t *o) {
 static void nvh_nho(const uint8_t *a, int w, int h, uint8_t *b) {
     for (int j = 0; j < h / 2; j++) { const uint32_t *restrict p = (const uint32_t *)(const void *)a + (size_t)(j * 2) * w, *restrict q = p + w; uint32_t *restrict o = (uint32_t *)(void *)b + (size_t)j * (w / 2); for (int i = 0; i < w / 2; i++) { uint32_t x = p[i * 2], y = p[i * 2 + 1], z = q[i * 2], t = q[i * 2 + 1]; o[i] = (((x & 0xff00ffu) + (y & 0xff00ffu) + (z & 0xff00ffu) + (t & 0xff00ffu) + 0x20002u) >> 2 & 0xff00ffu) | (((x >> 8 & 0xff00ffu) + (y >> 8 & 0xff00ffu) + (z >> 8 & 0xff00ffu) + (t >> 8 & 0xff00ffu) + 0x20002u) >> 2 & 0xff00ffu) << 8; } }
 }
-static inline int nvh_co(const nvhinh *o, int m) { int w = o->w >> m, h = o->h >> m; return o->nen ? ((w + 3) / 4) * ((h + 3) / 4) * 16 : w * h * 4; }          /* byte cua tang m */
+static inline int nvh_co(const nvhinh *o, int m) { int w = o->w >> m, h = o->h >> m; return o->nen ? ((w + 3) / 4) * ((h + 3) / 4) * (o->nen > 1 ? 8 : 16) : w * h * 4; }          /* byte cua tang m ; nen = 2: ETC2 khong co do trong (g3mh.h), nua dung luong */
 /* luong phu: nhan luon vung nho rgba (malloc, w x h x 4), toi da so tang (dung truoc khi canh nho hon 4) ; nen = 1: ETC2. Het bo nho thi it tang hon hoac de nguyen RGBA8 */
 static void nvh_lam(nvhinh *o, uint8_t *rgba, int w, int h, int so, int nen) {
     memset(o, 0, sizeof *o); o->w = w; o->h = h; o->p[0] = rgba; if (!rgba) return; o->so = 1; for (int m = 1; m < so && m < NV_TANG && w >> m > 3 && h >> m > 3; m++) { if (!(o->p[m] = (uint8_t *)malloc((size_t)(w >> m) * (h >> m) * 4))) break; nvh_nho(o->p[m - 1], w >> (m - 1), h >> (m - 1), o->p[m]); o->so++; }
@@ -94,10 +94,10 @@ static void nvh_lam(nvhinh *o, uint8_t *rgba, int w, int h, int so, int nen) {
 static void nvh_bo(nvhinh *o) { for (int m = 0; m < NV_TANG; m++) { free(o->p[m]); o->p[m] = 0; } }
 /* luong ve: chep tiep toi khi het *con byte cua khung nay. 1 = du ca (o->tex), 0 = khung sau goi tiep. loc: khu mo khi nhin nghieng (1, 4, 8) */
 static int nvh_len(nvhinh *o, int *con, int loc) {
-    const GLenum T = GL_TEXTURE_2D, kieu = o->nen ? GL_COMPRESSED_RGBA8_ETC2_EAC : GL_RGBA8; if (!o->so) return 1; glActiveTexture(GL_TEXTURE0);
+    const GLenum T = GL_TEXTURE_2D, kieu = o->nen > 1 ? GL_COMPRESSED_RGB8_ETC2 : o->nen ? GL_COMPRESSED_RGBA8_ETC2_EAC : GL_RGBA8; if (!o->so) return 1; glActiveTexture(GL_TEXTURE0);
     if (!o->tex) { if (*con < 60000) return 0; glGenTextures(1, &o->tex); glBindTexture(T, o->tex); glTexStorage2D(T, o->so, kieu, o->w, o->h); glTexParameteri(T, GL_TEXTURE_MAX_LEVEL, o->so - 1); /* tam hinh khong du toi tang 1 x 1: vai trinh dieu khien khong tu kep so tang -> coi la hinh thieu, doc ra den */ glTexParameteri(T, GL_TEXTURE_MIN_FILTER, o->so > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR); glTexParameteri(T, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(T, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(T, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); if (loc > 1) glTexParameterf(T, GL_TEXTURE_MAX_ANISOTROPY_EXT, (float)loc); if (glGetError() == GL_OUT_OF_MEMORY) g3_het = 1; }
     glBindTexture(T, o->tex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); while (o->m < o->so) {
-        int m = o->m, w = o->w >> m, h = o->h >> m, hg = o->nen ? 4 : 1, bh = o->nen ? (w + 3) / 4 * 16 : w * 4, cl = (h - o->hang + hg - 1) / hg, n = *con / bh; if (n < 1) return 0; if (n > cl) n = cl; int y = o->hang, cao = y + n * hg > h ? h - y : n * hg; const uint8_t *p = o->p[m] + (size_t)(y / hg) * bh;          /* bh: byte 1 hang (nen: 1 hang o 4 x 4) */
+        int m = o->m, w = o->w >> m, h = o->h >> m, hg = o->nen ? 4 : 1, bh = o->nen ? (w + 3) / 4 * (o->nen > 1 ? 8 : 16) : w * 4, cl = (h - o->hang + hg - 1) / hg, n = *con / bh; if (n < 1) return 0; if (n > cl) n = cl; int y = o->hang, cao = y + n * hg > h ? h - y : n * hg; const uint8_t *p = o->p[m] + (size_t)(y / hg) * bh;          /* bh: byte 1 hang (nen: 1 hang o 4 x 4) */
         if (o->nen) glCompressedTexSubImage2D(T, m, 0, y, w, cao, kieu, n * bh, p); else glTexSubImage2D(T, m, 0, y, w, cao, GL_RGBA, GL_UNSIGNED_BYTE, p); *con -= n * bh; o->hang += cao; if (o->hang >= h) { o->hang = 0; o->m++; } }
     return 1;
 }

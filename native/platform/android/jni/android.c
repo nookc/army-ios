@@ -619,6 +619,13 @@ JNIEXPORT jint JNICALL JNIFN(tronCan)(JNIEnv *e, jclass cls) {
     (void)e; (void)cls;
     return tron_can();
 }
+/* do nong cua may 0..3 cho muc net cua chien truong 3D (runtime/g3muc.h) ; Java bao vao (MainActivity.doNong) */
+static volatile int gNong;
+int plat_nong(void) { return gNong; }
+JNIEXPORT void JNICALL JNIFN(nong)(JNIEnv *e, jclass cls, jint m) {
+    (void)e; (void)cls;
+    gNong = m < 0 ? 0 : m > 3 ? 3 : m;
+}
 
 int plat_open_url(const char *url) {
     JNIEnv *e = env();

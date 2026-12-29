@@ -1217,6 +1217,8 @@ void plat_vibrate(int ms) {
     });
 }
 
+/* do nong cua may 0..3 cho muc net cua chien truong 3D (runtime/g3muc.h) */
+int plat_nong(void) { return (int)NSProcessInfo.processInfo.thermalState; }
 void plat_exit(void) {
     exit(0);
 }

@@ -19,6 +19,12 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #endif
+#ifdef __ANDROID__
+#include <sys/system_properties.h>
+#elif defined(__APPLE__)
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#endif
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -860,7 +866,21 @@ int32_t N_j2n_Net_localPort(jctx *t, int32_t fd) {
 }
 
 /* ============================================================ he thong */
+/* ban 84: System.getProperty("j2n.may") = "ios iPhone13,2" / "android SM-A125F" / "pc ...": loai may cho so do toc do tran 3D (CtDo.java), khong phai so may, khong doc gi khac cua may */
+static void may_ten(char *b, size_t n) {
+#ifdef __ANDROID__
+    char m[PROP_VALUE_MAX + 1] = ""; __system_property_get("ro.product.model", m); snprintf(b, n, "android %s", m);
+#elif defined(__APPLE__)
+    char m[64] = ""; size_t l = sizeof m - 1; if (sysctlbyname("hw.machine", m, &l, 0, 0) != 0) m[0] = 0; m[sizeof m - 1] = 0; snprintf(b, n, "ios %s", m);
+#elif defined(_WIN32)
+    snprintf(b, n, "pc Windows");
+#else
+    snprintf(b, n, "pc Linux");
+#endif
+}
+
 jobj N_j2n_Sys_property0(jctx *t, jobj key) {
+    if (key) { const char *k = rt_str_cstr(key); if (k && !strcmp(k, "j2n.may")) { char b[140]; may_ten(b, sizeof b); return rt_str_utf8(t, b); } }
 #if defined(__linux__) && !defined(__ANDROID__)
     /* ban thu tren Linux: System.getProperty("j2n.env:TEN") = bien moi truong TEN (bat cong cu go loi cua client) */
     if (key) {

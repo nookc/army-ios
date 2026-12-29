@@ -208,7 +208,27 @@ public final class MainActivity extends Activity {
         }
         Native.soundPauseAll(false);
         LoaMic.nen(false);
+        nongTay.removeCallbacks(doNong);
+        nongTay.post(doNong);
     }
+
+    private final android.os.Handler nongTay = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** ban 85: 5 giay xem may nong toi dau 1 lan (Android 10 tro len), bao cho may ve 3D de ha net truoc khi may tu ha xung */
+    private final Runnable doNong = new Runnable() {
+        @Override
+        public void run() {
+            int m = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                try {
+                    int t = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).getCurrentThermalStatus();
+                    m = t <= 0 ? 0 : t <= 2 ? 1 : t == 3 ? 2 : 3;
+                } catch (Throwable ignored) {
+                }
+            }
+            Native.nong(m);
+            nongTay.postDelayed(this, 5000);
+        }
+    };
 
     /** ban 72: tra loi hop hoi quyen micro (loa mic trong Chien Truong Sinh Ton, chi hoi khi nguoi choi bam nut mic) */
     @Override
@@ -228,6 +248,7 @@ public final class MainActivity extends Activity {
         }
         Native.soundPauseAll(true);
         LoaMic.nen(true);
+        nongTay.removeCallbacks(doNong);
     }
 
     @Override
