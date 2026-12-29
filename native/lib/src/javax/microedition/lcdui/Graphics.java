@@ -28,6 +28,8 @@ public class Graphics {
     int hdKieu;
     /** May HD: kieu chuyen dong song cho cac lan ve anh ke tiep (C doc) */
     int hdLac;
+    /** May HD (ban 85): pet song dong - uon phan ngon (1/8 diem, co dau), di kem hdLac co bit 0x40000000 (C doc) */
+    int hdUon;
     /** May HD: duong chan cua vat dang ve (Integer.MIN_VALUE = khong co) - C doc de do bong */
     int hdChan = Integer.MIN_VALUE;
     /** May HD: 0 = vat the thuong; 0x100 | pha = manh cua nhan vat (khong ap nguong kich thuoc bong; pha nhip tho) */
@@ -68,6 +70,7 @@ public class Graphics {
         stroke = SOLID;
         hdp = j2n.Disp.hdK() > 1;       // May HD: hinh ve luon min o diem anh that
         hdLac = 0;
+        hdUon = 0;
         hdKieu = 0;
         hdChan = Integer.MIN_VALUE;
         hdChanK = 0;
@@ -179,6 +182,19 @@ public class Graphics {
         if ((s >>> 24) == 0x50) {
             // May HD (ban 66): bit 0 = khung sap ve la khung xen giua 2 nhip logic (NoiKhung) - hau ky canh dung lai bo dem loa cua khung truoc
             hdCanh(s);
+            return;
+        }
+        if ((s >>> 24) == 0x54) {
+            // May HD (ban 85): dang cua pet sap ve: nhay len << 16 (1/4 diem) | co - vuon doc << 8 (1/4 %, co dau) | nghieng (.5 %, co dau) ; 0 = thoi
+            hdLac = (s & 0xFFFFFF) == 0 ? 0 : 0x40000000 | (s & 0xFFFFFF);
+            hdUon = 0;
+            return;
+        }
+        if ((s >>> 24) == 0x55) {
+            hdUon = (byte) s;                   // uon phan ngon (1/8 diem, co dau) ; dat sau 0x54
+            if (hdUon != 0) {
+                hdLac |= 0x40000000;
+            }
             return;
         }
         if ((s >>> 24) == 0x51) {

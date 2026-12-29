@@ -1371,6 +1371,63 @@ static void ve_mau(tgt *o, const uint32_t *src, int stride, int sc, int xs, int 
     }
 }
 
+/* ban 85: PET SONG DONG (ThuDi.dang -> Graphics 0x54 / 0x55): ve tung hang anh voi cho dat doi theo dang cua pet luc do: nhay len (1/4 diem), co / vuon theo
+ * chieu doc (1/4 %), nghieng nguoi (.5 % do cao), uon phan ngon (1/8 diem) ; neo o duong chan. Chi doi hang va dich ngang nen nhanh nhu ve thuong,
+ * ve thang tu anh da nen chay, khong phai giai nen. 1 = da ve */
+static void rl_hang(uint32_t *d, int x0, int x1, const uint32_t *rl, int eh, int sy, int xs, int w, int lat, int X) {
+    const uint32_t *dau = rl + 1, *vt = dau + eh + 1, *dn = vt + eh, *p = dn + rl[0] + vt[sy];
+    int a0 = X > x0 ? X : x0, b0 = X + w < x1 ? X + w : x1, sa = lat ? xs + w - (b0 - X) : xs + (a0 - X), sb = lat ? xs + w - (a0 - X) : xs + (b0 - X);
+    uint32_t tam[1024];
+    if (b0 <= a0) return;
+    for (uint32_t i = dau[sy], het = dau[sy + 1]; i < het; i++) {
+        int x = (int)((dn[i] >> 16) & 0x7FFF), n = (int)(dn[i] & 0x7FFF), dac = dn[i] & 0x8000, mot = dn[i] >> 31, a = x > sa ? x : sa, b = x + n < sb ? x + n : sb, m = b - a;
+        if (x >= sb) break;
+        if (m > 0) {
+            uint32_t *dd = lat ? d + X + w - (b - xs) : d + X + (a - xs);
+            if (mot && dac) row_fill(dd, p[0], m);
+            else if (!mot && dac && !lat) memcpy(dd, p + (a - x), (size_t)m * 4);
+            else if (!mot && dac) row_dao(dd, p + (a - x), m);
+            else for (int c = 0; c < m; c += 1024) {
+                int k = m - c < 1024 ? m - c : 1024;
+                if (mot) row_fill(tam, p[0], k);
+                else if (lat) row_dao(tam, p + (a - x) + m - c - k, k);
+                row_blend(dd + c, mot || lat ? tam : p + (a - x) + c, k);
+            }
+        }
+        p += mot ? 1 : n;
+    }
+}
+static __thread int gfx_vung;   /* 1 = lan ve nay la drawRegion (than pet) ; bong tron duoi chan ve bang drawImage thi dung yen */
+static int ve_pet(tgt *o, hd_ent *pin, int sc, int kind, int xs, int ys, int w, int h, int tr, int px, int py, int chan, int lac, int uon_) {
+    if ((tr != 0 && tr != 2) || w <= 0 || h <= 0 || w > 400 || h > 400) return 0;
+    if (!pin->rl && !pin->giu && hd_rl_con > 0 && pin->w * pin->h >= 6000) { hd_rl_con--; hd_rl_doi(pin, 1); }
+    int W0 = w * sc, H0 = h * sc, X0 = px * sc, Y0 = py * sc, F = chan == NO_FOOT ? Y0 + H0 : (chan + o->ty) * sc, lat = tr == 2;
+    float nhay = (lac >> 16 & 255) * .25f * sc, co = 1.0f + (int8_t)(lac >> 8 & 255) * .0025f, ngh = (int8_t)(lac & 255) * .005f, uon = (int8_t)uon_ * .125f * sc, cao = F - Y0 > 8 ? F - Y0 : 8;
+    int ya = (int)floorf(F - nhay - (F - Y0) * co), yb = (int)ceilf(F - nhay + (Y0 + H0 - F) * co), x0 = o->x0 * sc, x1 = o->x1 * sc, y0 = o->y0 * sc, y1 = o->y1 * sc;
+    if (x1 > o->w) x1 = o->w;
+    if (y1 > o->h) y1 = o->h;
+    if (ya < y0) ya = y0;
+    if (yb > y1) yb = y1;
+    if (sc > gfx_hd_seen) gfx_hd_seen = sc;
+    uint32_t hang[1024];
+    if (!pin->rl && (lat || kind == 1) && W0 > 1024) return 0;
+    for (int Y = ya; Y < yb; Y++) {
+        float hs = (F - nhay - (Y + .5f)) / co, q = hs / cao;
+        int v = (int)floorf(F - hs) - Y0;
+        if (v < 0 || v >= H0) continue;
+        int X = X0 + (int)lroundf(hs * ngh + (q > 0 ? uon * q * q : 0)), sy = ys * sc + v;
+        if (sy < 0 || sy >= pin->h) continue;
+        uint32_t *d = o->px + (size_t)Y * o->w;
+        if (pin->rl) { rl_hang(d, x0, x1, pin->rl, pin->h, sy, xs * sc, W0, lat, X); continue; }
+        const uint32_t *s = pin->px + (size_t)sy * pin->w + (size_t)xs * sc;
+        int a = X > x0 ? X : x0, b = X + W0 < x1 ? X + W0 : x1;
+        if (b <= a) continue;
+        if (lat) { row_dao(hang, s, W0); s = hang; }
+        row_put(d + a, s + (a - X), b - a, kind);
+    }
+    return 1;
+}
+
 static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *im, hd_ent *pin, const uint32_t *src, int stride,
                     int sc, int kind, int xs, int ys, int w, int h, int tr, int px, int py) {
     if (G(self)->f_hdMau_I && tr == 0) {
@@ -1378,8 +1435,22 @@ static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *
         if (pin) hd_put(pin);
         return;
     }
+    int petl = G(self)->f_hdLac_I;
+    if (petl & 0x40000000) {
+        if (gfx_vung) {
+            if (pin && sc == o->k) {
+                int chan = G(self)->f_hdChan_I;
+                if (gfx_world && gfx_hd_fx >= 1 && chan != NO_FOOT && pin->shd) sh_cast(o, pin, xs, ys, w, h, tr, px, py, chan, 0);
+                if (ve_pet(o, pin, sc, kind, xs, ys, w, h, tr, px, py, chan, petl, G(self)->f_hdUon_I)) {
+                    hd_put(pin);
+                    return;
+                }
+            } else py -= (petl >> 16 & 255) / 4;
+        }
+        petl = 0;
+    }
     if (pin && sc == o->k && gfx_hd_fx >= 1) {
-        int lac = G(self)->f_hdLac_I, chan = G(self)->f_hdChan_I, ck = G(self)->f_hdChanK_I;
+        int lac = petl, chan = G(self)->f_hdChan_I, ck = G(self)->f_hdChanK_I;
         tgt o2;
         tgt *od = o;
         if (gfx_world && chan != NO_FOOT && lac != 3 && pin->shd) sh_cast(o, pin, xs, ys, w, h, tr, px, py, chan, ck != 0);
@@ -2005,7 +2076,9 @@ void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj im
     hd_ngay = o.k > 1 && o.k == gfx_hdk && G(self)->f_img_L && IMG(G(self)->f_img_L)->f_hd_I > 1;   /* anh ngoai man hinh cua game */
     src = img_px(t, im, o.k, &stride, &sc, &kind, &pin);
     hd_ngay = 0;
+    gfx_vung = 1;
     ve_them(self, &o, im, pin, src, stride, sc, kind, xs, ys, w, h, tr, px, py);
+    gfx_vung = 0;
 }
 
 /* ve mang diem anh (diem logic) ; src = 0: ca vung cung 1 mau c */

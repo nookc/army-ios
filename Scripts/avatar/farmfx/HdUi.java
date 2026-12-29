@@ -2046,6 +2046,7 @@ public final class HdUi {
         } catch (Throwable e) {
             loiVe("vat3", o, null, e);
         }
+        PhaoNo.qua(g);
     }
 
     /** hn.a(Graphics, x, y, boolean) (hinh nhan vat trong bang / phong game): ve 1 mon do - chi boc an toan */
@@ -2058,6 +2059,11 @@ public final class HdUi {
     }
 
     public static void veVat(js o, Graphics g) {
+        veVat0(o, g);
+        PhaoNo.qua(g);
+    }
+
+    private static void veVat0(js o, Graphics g) {
         if (!hd()) {
             try {
                 o.a(g);
@@ -2109,14 +2115,20 @@ public final class HdUi {
      * do (vePhan) - ten / bong thoai khong do bong; cac vat dong khac bao duong chan cho ca luot ve.
      */
     public static void veDong(js o, Graphics g) {
-        if (!ThuDi.truocKhiVe(o, g)) {          // ban 77: pet cham vao ai thi ve truoc nguoi do
+        if (!PhaoNo.giu(o) && !ThuDi.truocKhiVe(o, g)) {          // ban 77: pet cham vao ai thi ve truoc nguoi do ; ban 85: phao hoa ve sau cung
             veDong0(o, g);
         }
+        PhaoNo.qua(g);
     }
 
     static void veDong0(js o, Graphics g) {
+        gr pet = o instanceof gr ? (gr) o : null;                 // ban 85: pet song dong (nhay, nhun, nghieng nguoi) - ThuDi
         if (!hd() || bongTat || o instanceof hn || o.az == 7) {
+            int nhay = pet == null ? 0 : ThuDi.nhay(pet);
             try {
+                if (nhay != 0) {
+                    pet.R -= nhay;
+                }
                 o.a(g);
             } catch (Throwable e) {
                 loiVe("dong", o, null, e);
@@ -2126,10 +2138,17 @@ public final class HdUi {
                 } catch (Throwable e2) {
                 }
             }
+            if (nhay != 0) {
+                pet.R += nhay;
+            }
             return;
         }
         try {
             g.setStrokeStyle(0x4A000000 | ((o.ax * js.ay) & 0xFFFF));
+            if (pet != null) {
+                g.setStrokeStyle(0x54000000 | ThuDi.dang(pet) & 0xFFFFFF);
+                g.setStrokeStyle(0x55000000 | ThuDi.uon(pet) & 0xFF);
+            }
         } catch (Throwable e) {
         }
         try {
@@ -2138,6 +2157,9 @@ public final class HdUi {
             loiVe("dong", o, null, e);
         }
         try {
+            if (pet != null) {
+                g.setStrokeStyle(0x54000000);
+            }
             g.setStrokeStyle(0x4854);
         } catch (Throwable e) {
         }
