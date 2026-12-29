@@ -65,6 +65,7 @@ public final class NenGach {
                 boolean y = false;
                 try {
                     y = d.readByte() == 1;                          // may chu lan 309 tro di: 1 = khu nay de nen dung yen
+                    CayTo.kieu = d.readByte();                      // may chu lan 316 tro di: mau cay to ngoai troi
                 } catch (Throwable e) {
                 }
                 dung = y;
@@ -440,6 +441,10 @@ public final class NenGach {
         }
         // bo o rieng may chu gui (tilemap/N.png): 1, 2 = Hawaii, bai bien, Ai Cap ; 5 = Vuong quoc bong dem (duong da 4 - 6, xung quanh la dat)
         return ir.y != 1 && ir.y != 2 && ir.y != 5 ? -1 : m == 4 || m == 5 || m == 6 ? 0 : m == 3 && ir.y != 5 ? 1 : -1;
+    }
+
+    static boolean duong(int m) {
+        return loai(m) >= 0;
     }
 
     /** o co cua bo gach chung (ke ca co co ghe, cot den, thung rac, hang rao, goc cay): chu de phu tuyet / do / vang thi may ve van biet day la co de lam mep mem */

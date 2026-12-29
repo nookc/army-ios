@@ -196,7 +196,7 @@ static void ng_dung(int k, int dem) {
     ng_dich *d = &ng_d2; ng_nguon *s = &ng_s;
     if (!d->buoc || d->k != k || d->dem != dem || d->ban != ng_ban) { ng_bo_dich(d); d->k = k; d->dem = dem; d->ban = ng_ban; d->buoc = 1; }
     switch (d->buoc) {
-    case 1: d->nen = ng_anh(&s->jpg[0], 96 * k, 96 * k, dem); break;
+    case 1: d->nen = ng_anh(&s->jpg[0], 96 * k, 96 * k, dem && s->kieu); break;      /* ban 86: nen tron (khong anh sang) giu nguyen do sang ban dem nhu nen cu cua game */
     case 2: d->g = ng_matna(&s->mn[0], 96 * k, 96 * k, k); break;
     case 3: for (int i = 0; i < 2; i++) d->sen[i] = ng_argb(&s->sp[i], 120 * k, 72 * k, dem); break;
     case 4: if (s->rg[2].b) rg_nap(&d->rg, &s->rg[0], &s->rg[1], &s->rg[2], k, dem); break;

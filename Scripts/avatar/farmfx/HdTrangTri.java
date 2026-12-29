@@ -37,6 +37,9 @@ public final class HdTrangTri {
                 || ten.equals("cay_tinh_yeu") || ten.equals("banh_kem_to") || ten.equals("thap_hoa")) {
             return 5;
         }
+        if (ten.equals("den_tang")) {
+            return 6;                                       // app 86: Pho den long
+        }
         if (ten.equals("nha_keo") || ten.equals("vong_quay_ngua") || ten.equals("dai_phun") || ten.equals("bi_to") || ten.equals("chu_love") || ten.equals("khung_anh") || ten.equals("qua_cau")) {
             return 3;
         }
@@ -57,7 +60,8 @@ public final class HdTrangTri {
                 || ten.equals("den_ong_sao_to") || ten.equals("den_ca_chep") || ten.equals("den_sao_nho") || ten.equals("mam_banh")
                 || ten.equals("nha_nam") || ten.equals("nam_sang") || ten.equals("den_tien") || ten.equals("dom_dom_lo") || ten.equals("lau_dai_bien")
                 || ten.equals("cong_hoa") || ten.equals("khung_anh") || ten.equals("cay_tinh_yeu") || ten.equals("banh_kem_to") || ten.equals("nen_tim")
-                || ten.equals("den_long_trang") || ten.equals("xe_bong_ngo")) {
+                || ten.equals("den_long_trang") || ten.equals("xe_bong_ngo") || ten.equals("den_tang") || ten.equals("cot_den_mau") || ten.equals("den_sen_to")
+                || ten.equals("den_sen") || ten.equals("den_sen_vang") || ten.equals("den_xanh") || ten.equals("den_tim") || ten.equals("xich_du_den")) {
             return 3;
         }
         if (ten.equals("nen") || ten.equals("bi_ngo") || ten.equals("bi_to") || ten.equals("bi_khong_lo") || ten.equals("dau_lau_to") || ten.equals("bi_chong") || ten.equals("bu_nhin_bi")
@@ -76,7 +80,7 @@ public final class HdTrangTri {
             return 6;
         }
         String[] c = {"mai_to", "dao_chau", "chau_quat", "anh_dao_to", "chau_anh_dao", "cay_phong_to", "cay_tinh_yeu", "cay_bang", "cay_thong", "cay_thong_to", "thong_tuyet",
-                "huong_duong", "rong_bien", "chau_tulip", "hoa_pha_le", "bong_tim", "chum_bong", "dua_bien_to", "khi_cau", "cay_keo_bong", "keo_bong_gon"};
+                "huong_duong", "rong_bien", "chau_tulip", "hoa_pha_le", "bong_tim", "chum_bong", "dua_bien_to", "khi_cau", "cay_keo_bong", "keo_bong_gon", "tu_cau", "tu_cau_hong"};
         for (int i = 0; i < c.length; i++) {
             if (c[i].equals(ten)) {
                 return 4;
@@ -249,6 +253,9 @@ public final class HdTrangTri {
             case 15:                                // ban 37: Dai duong
                 return new String[][]{{"lau_dai_bien"}, {"san_ho", "rong_bien", "ruong_bau", "san_ho", "rong_bien", "sao_bien_da"},
                         {"vo_so", "ngoc_trai", "vo_so", "sao_bien_da"}};
+            case 17:                                // ban 86: Pho den long
+                return new String[][]{{"den_tang"}, {"tu_cau", "cot_den_mau", "hd_rao", "den_sen_to", "tu_cau_hong", "xich_du_den"},
+                        {"den_xanh", "den_sen", "den_tim", "den_sen_vang"}};
             case 16:                                // ban 37: Rung than tien
                 return new String[][]{{"nha_nam"}, {"nam_sang", "den_tien", "hoa_pha_le", "nam_sang", "den_tien"},
                         {"dom_dom_lo", "hoa_pha_le", "dom_dom_lo"}};
@@ -452,7 +459,7 @@ public final class HdTrangTri {
     static void giangDay(int map, int cd, Vector l, Vector daDat) {
         short[] L = ir.g;
         int E = ir.e, T = ir.i > 0 ? ir.i : 24;
-        if (cd < 1 || cd > 16 || !banDoTuDat(map) || L == null || E < 8 || L.length < E) {
+        if (cd < 1 || cd > 17 || !banDoTuDat(map) || L == null || E < 8 || L.length < E) {
             return;
         }
         // cot den duong: treo mon trang tri giua than cot
@@ -513,7 +520,7 @@ public final class HdTrangTri {
     static void raiDat(int map, int cd, Vector l, Vector daDat) {
         short[] M = ir.d;
         int E = ir.e, F = ir.f, T = ir.i > 0 ? ir.i : 24;
-        if (cd < 1 || cd > 16 || M == null || E < 8 || F < 4 || M.length < E * F || !(banDoTuDat(map) || map == 25)) {
+        if (cd < 1 || cd > 17 || M == null || E < 8 || F < 4 || M.length < E * F || !(banDoTuDat(map) || map == 25)) {
             return;
         }
         int h = 1103515245 * (map * 31 + cd) + 12345, x = 40;
@@ -562,7 +569,7 @@ public final class HdTrangTri {
             if (cd != dauCd) {
                 dauCd = cd;
                 dau.removeAllElements();
-                if (cd >= 1 && cd <= 16) {
+                if (cd >= 1 && cd <= 17) {
                     String to = boVat(cd)[0][0];
                     giang(dau, new Vector(), "day_" + cd, 4, 648, 17);
                     themVat(dau, new Vector(), to, 90, 66);

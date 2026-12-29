@@ -799,7 +799,7 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
             }
         }
     }
-    if (ngoai && song && !dem && (gfx_theme == 0 || gfx_theme == 5) && gfx_fx_bui > 0) th_life(fb, W, H, x0, y0, x1, y1, k, tx);   /* ban 37: + cong vien hoa */
+    if (ngoai && song && !dem && (gfx_theme == 0 || gfx_theme == 5 || gfx_theme == 17) && gfx_fx_bui > 0) th_life(fb, W, H, x0, y0, x1, y1, k, tx);   /* ban 37: + cong vien hoa */
     th_draw(fb, W, H, x0, y0, x1, y1, k, dem);
 #if defined(__linux__) && !defined(__ANDROID__)
     {

@@ -852,6 +852,26 @@ static void th_draw(uint32_t *fb, int W, int H, int x0, int y0, int x1, int y1, 
             const int *c = pm[h % 5];
             th_blit(fb, W, H, x0, y0, x1, y1, &th_st[TS_LA0 + quay], x0 + (int)(x * k), y0 + (int)(y * k), c[0], c[1], c[2], 245, 0);
         }
+    } else if (th == 17) {
+        /* --- PHO DEN LONG (ban 86): it la vang cam roi cham, dom sang am lo lung */
+        static const int pm[4][3] = {{255, 190, 56}, {250, 140, 40}, {236, 96, 34}, {255, 214, 92}};
+        for (int i = 0; i < 20; i++) {
+            unsigned h = th_hash((unsigned)i + 17017);
+            float fx = (h & 1023) / 1023.0f, fy = ((h >> 10) & 1023) / 1023.0f, fz = ((h >> 20) & 1023) / 1023.0f;
+            float sp = 9.0f + fz * 9.0f, mh = lh + 24.0f, mw = lw + 50.0f;
+            float y = fmodf(fy * mh + (float)t * sp, mh) - 12.0f;
+            float x = fmodf(fx * mw + sinf((float)t * (0.8f + fz * 0.9f) + fy * 25.0f) * (11.0f + fz * 10.0f) + (float)t * (5.0f + fz * 6.0f), mw) - 25.0f;
+            int quay = (int)((float)t * (2.2f + fz * 3.0f) + fx * 16.0f) & 3;
+            const int *c = pm[h % 4];
+            th_blit(fb, W, H, x0, y0, x1, y1, &th_st[TS_LA0 + quay], x0 + (int)(x * k), y0 + (int)(y * k), c[0], c[1], c[2], 240, 0);
+        }
+        for (int i = 0; i < 16; i++) {
+            unsigned h = th_hash((unsigned)i + 17117);
+            float fx = (h & 1023) / 1023.0f, fy = ((h >> 10) & 1023) / 1023.0f, fz = ((h >> 20) & 1023) / 1023.0f;
+            float x = fx * lw + sinf((float)t * (0.25f + fz * 0.3f) + fy * 20.0f) * 14.0f, y = (0.30f + fy * 0.62f) * lh + sinf((float)t * (0.4f + fz * 0.4f) + fx * 17.0f) * 7.0f;
+            float s = 0.5f + 0.5f * sinf((float)t * (1.2f + fz) + fx * 31.0f);
+            fx_dot_mau(fb, W, H, x0, y0, x1, y1, x0 + (int)(x * k), y0 + (int)(y * k), (int)(k * (1.0f + fz * 0.8f)) + 1, (int)(40 + 130 * s), 255, 214, 130);
+        }
     } else if (th == 14) {
         /* --- THIEU NHI (ban 37): dieu bay luon gio tren cao (duoi dieu luon song), bong bay mau bay len, phao giay it */
         static const int pm[6][3] = {{255, 90, 110}, {90, 170, 255}, {255, 206, 60}, {120, 210, 120}, {190, 120, 255}, {255, 150, 60}};
@@ -1090,6 +1110,7 @@ static void th_ground(uint32_t *px, int w, int h, int th, int k) {
         th_thu_nen(px, w, h, k);            /* ban 37: mua thu - co vang ua + la phong roi */
         return;
     }
+    if (th == 17) return;                   /* ban 86: Pho den long - giu nguyen mau dat co */
     if ((th >= 7 && th <= 16) || th == 3 || th == 5) {
         th_tet_nen(px, w, h, k, th);        /* ban 37: Tet - xac phao do / Nam moi - phao giay ...; vui nhon / cong vien hoa (nang cap) */
         return;

@@ -31,6 +31,8 @@ TEN = ["cong_hoa", "khung_anh", "huong_duong", "rom_bi", "bu_nhin", "co_day", "c
        "mam_cung", "den_long_trang", "lo_hoa_vang", "bat_huong"]
 # app 74: moi chu de co them day giang (day_), cong chao o loi ra phia sau Cong vien (cong_), mon treo tren cot den duong (tr_) - HdTrangTri.giangDay
 TEN += ["%s_%d" % (t, k) for t in ("day", "cong", "tr") for k in range(1, 17)] + ["rai_%d_%d" % (k, i) for k in range(1, 17) for i in (0, 1)]
+# app 86: Pho den long (chu de 17)
+TEN += ["day_17", "cong_17", "tr_17", "rai_17_0", "rai_17_1", "den_tang", "cot_den_mau", "tu_cau", "tu_cau_hong", "hd_rao", "xich_du_den", "den_sen_to", "den_sen", "den_sen_vang", "den_xanh", "den_tim"]
 I = {n: i for i, n in enumerate(TEN)}
 V = []
 
@@ -49,7 +51,7 @@ PHANG = ('la_thu', 'mang_tuyet', 'canh_hoa_dong')
 # ban 35 (quan tri 05/12 gui anh dung giua bai co hoa vang phia tren quang truong Cong vien: "ve cay thong hoac trang tri theo chu de no o day,
 # chinh giua nhu nay, cay thong phai to dep, halowin thi thay bang bi, qua bi, voi ca them chu de co hon ... o day se co mot dau lau to dep"):
 # VAT GIUA dat dung giua Cong vien (x 528, chan o mep duoi bai co hang 2) - to hon o nen khong xet o chan
-GIUA = ('cay_thong_to', 'bi_khong_lo', 'dau_lau_to', 'cay_bang', 'mai_to', 'bang_tet', 'bang_2027', 'nha_keo', 'anh_dao_to', 'den_ong_sao_to', 'dua_bien_to', 'cay_phong_to', 'vong_quay_ngua', 'lau_dai_bien', 'nha_nam', 'cay_tinh_yeu', 'banh_kem_to', 'thap_hoa')
+GIUA = ('cay_thong_to', 'bi_khong_lo', 'dau_lau_to', 'cay_bang', 'mai_to', 'bang_tet', 'bang_2027', 'nha_keo', 'anh_dao_to', 'den_ong_sao_to', 'dua_bien_to', 'cay_phong_to', 'vong_quay_ngua', 'lau_dai_bien', 'nha_nam', 'cay_tinh_yeu', 'banh_kem_to', 'thap_hoa', 'den_tang')
 TREO = ('mang_nhen', 'den_long', 'co_day')          # treo cao / giang ngang tren co: khong xet o chan
 LUOI = {
     11: """28 32 32 9 9 9 32 28 32 28 9 9 43 43 43 43 9 9 9 28 32 32 32 28 32 32 9 9 43 43 9 9 32 32 9 32 9 32 9 9 9 32 32 28
@@ -82,7 +84,7 @@ CV = 11
 def cv(cd, to, haiBen, trai, phai, nho, them=()):
     """to: vat giua ; haiBen: 2 ben vat giua ; trai: (60, 204) ; phai: (806, 850, 924, 996) ; nho: (228, 780)"""
     dat(CV, cd, to, 528, 70); dat(CV, cd, haiBen, 474, 66, 598, 66)
-    for t, x, y in zip(trai, (60, 204), (62, 66)): dat(CV, cd, t, x, y)
+    for t, x, y in zip(trai, (50, 212), (62, 66)): dat(CV, cd, t, x, y)          # app 86: 60 -> 50, 204 -> 212: khong che NPC Than Tai Xiu (80, 50), bien KHU (188)
     for t, x, y in zip(phai, (806, 850, 924, 996), (66, 68, 66, 62)): dat(CV, cd, t, x, y)
     for t, x in zip(nho, (228, 780)): dat(CV, cd, t, x, 46)
     for t in them: dat(CV, cd, *t)
@@ -106,6 +108,8 @@ cv(13, 'cay_phong_to', 'dong_la', ('bu_nhin', 'xe_bi_ngo'), ('xe_bi_ngo', 'gio_t
 cv(14, 'vong_quay_ngua', 'gau_bong', ('chong_chong', 'ngua_bap_benh'), ('ngua_bap_benh', 'gau_bong', 'khoi_go', 'chong_chong'), ('khoi_go', 'bong_da'))
 cv(15, 'lau_dai_bien', 'rong_bien', ('rong_bien', 'san_ho'), ('san_ho', 'ruong_bau', 'sao_bien_da', 'rong_bien'), ('vo_so', 'ngoc_trai'))
 cv(16, 'nha_nam', 'den_tien', ('den_tien', 'nam_sang'), ('nam_sang', 'hoa_pha_le', 'nam_sang', 'den_tien'), ('hoa_pha_le', 'dom_dom_lo'), [('dom_dom_lo', 156, 66)])
+
+cv(17, 'den_tang', 'cot_den_mau', ('tu_cau_hong', 'tu_cau'), ('hd_rao', 'den_sen_to', 'cot_den_mau', 'hd_rao'), ('den_sen', 'den_sen_vang'), [('den_xanh', 156, 66)])
 
 # ================= Khu giai tri (9): 1008 x 192. Chi co 1 dai co hep truoc day nha (hang o 1, y 24..48), con lai la san gach.
 # O co trong (khong co nha / quay): x 96..144, 240..264, 360..384, 456..504, 576..672, 768..816, 840..864, 912..936, 960..1008
@@ -144,6 +148,9 @@ dat(GT, 15, 'sao_bien_da', 924, 46); dat(GT, 15, 'vo_so', 852, 46)
 dat(GT, 16, 'nam_sang', 624, 46, 480, 46); dat(GT, 16, 'den_tien', 252, 46, 804, 46, 120, 44, 984, 44); dat(GT, 16, 'hoa_pha_le', 372, 44, 924, 46)
 dat(GT, 16, 'dom_dom_lo', 852, 46)
 
+dat(GT, 17, 'hd_rao', 624, 46); dat(GT, 17, 'tu_cau', 252, 46); dat(GT, 17, 'tu_cau_hong', 804, 46); dat(GT, 17, 'den_sen_to', 466, 46); dat(GT, 17, 'cot_den_mau', 120, 44, 984, 44)
+dat(GT, 17, 'den_xanh', 372, 44); dat(GT, 17, 'den_tim', 924, 46); dat(GT, 17, 'den_sen', 852, 46)
+
 # ================= Nong trai chung (25): 648 x 168; cong FARM cu o (207, 20), duong dat y 68..148, loi qua cong x ~160..255.
 # Vat dat tren bo co phia tren duong (y <= 66), ngoai loi qua cong va loi vao CUA HANG (x 360..408, app 74).
 # cong_trai = -2: anh cong FARM goc da bi thay bang anh trong suot (hdx/0976e328.png) nen cong moi PHAI luon duoc ve,
@@ -179,6 +186,8 @@ dat(NT, 15, 'san_ho', 148, 60, 432, 64); dat(NT, 15, 'rong_bien', 266, 62, 575, 
 dat(NT, 15, 'vo_so', 120, 64)
 dat(NT, 16, 'nam_sang', 148, 60, 432, 64); dat(NT, 16, 'den_tien', 266, 62, 575, 64); dat(NT, 16, 'hoa_pha_le', 306, 66); dat(NT, 16, 'dom_dom_lo', 508, 66)
 dat(NT, 16, 'hoa_pha_le', 120, 64)
+
+dat(NT, 17, 'cot_den_mau', 148, 60, 575, 64); dat(NT, 17, 'tu_cau', 266, 62); dat(NT, 17, 'hd_rao', 432, 64); dat(NT, 17, 'den_sen_to', 508, 66); dat(NT, 17, 'den_sen', 306, 66); dat(NT, 17, 'den_tim', 120, 64)
 
 # ---- kiem tra: khong vat nao (tru vat phang / vat treo) dung tren o khong phai co; nong trai: y <= 66 va ngoai loi cong
 loi = 0
