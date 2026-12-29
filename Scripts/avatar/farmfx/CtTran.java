@@ -1445,7 +1445,7 @@ final class CtTran {
         wn = gan(wn, ngam && conSong() ? 1 : 0, dt * 10);
         boolean chet = v.tt == T_CHET, guc = v.tt == T_GUC;
         // ngam xa: may nhin lao vao mat minh (nguoi, canh tu mo di) cho khong gi che ; tha ra thi lui lai
-        float l = chet ? 5.4f : (doc_ ? 5.0f : 6.4f) * (1 - wn) + .35f * wn, phai = chet ? 0 : (doc_ ? .72f : 1.25f) * (1 - wn), len = chet ? 1.2f : guc ? 1.45f : (doc_ ? 1.92f : 1.80f) - .35f * wn, p = pitch + giat * .012f;
+        float l = chet ? 5.4f : (doc_ ? 5.0f : 6.4f) * CtVe3.so[7] * (1 - wn) + .35f * wn, phai = chet ? 0 : (doc_ ? .72f : 1.25f) * (1 - wn), len = chet ? 1.2f : guc ? 1.45f : (doc_ ? 1.92f : 1.80f) + CtVe3.so[8] * (1 - wn) - .35f * wn, p = pitch + giat * .012f;
         if (du) {                                                   // dang treo du: lui xa, nang tam nhin cho thay ca tan du lan nguoi ; sap cham dat thi keo dan ve cho cu, khong giat
             float k = Math.min(1, duY / 10);
             k = k * k * (3 - 2 * k);

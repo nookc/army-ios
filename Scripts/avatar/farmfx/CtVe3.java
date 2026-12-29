@@ -88,6 +88,7 @@ final class CtVe3 {
         }
         if (!coGoi) {
             bo(g);                                                  // man truoc vua dong chua kip tra bo nho: bo het roi nap lai tu dau
+            napSo();
             coGoi = nap(g, "/ct/canh.bin") && nap(g, "/ct/nv.bin");
         }
         return coGoi;
@@ -874,13 +875,110 @@ final class CtVe3 {
      * Cho dung o sanh (x, z, huong may nhin). May GPU: mep vach da phia tay ho nuoc, nhin sang dong - nang chieu cheo tu vai phai may nhin vao mat nhan vat, sau lung la
      * ho, vach da, rung va nui lua. May ve cu (khong GPU) co o day cao che het nguoi: dung giua san can cu nhu truoc.
      */
-    private static final float[] SANH_GPU = {212.5f, 311, 1.693f}, SANH_CU = {395, 470, 3.051f};
+    private static final float[] SANH_CU = {395, 470, 3.051f};
+    /**
+     * So chinh sanh, may nhin: goi do hoa may chu gui doi duoc (tep "ct/so.txt" trong goi, cach ghi o dau g3so.h), khong phai len app. Thieu tep, thieu ten: so san.
+     * sanh.cho x z huong ; sanh.nguoi goc minh, goc ban ; sanh.may xa (lan), cao them (m) ; may (trong tran) xa (lan), cao them (m)
+     */
+    private static final float[] SO_SAN = {212.5f, 311, 1.693f, 2.60f, 3.68f, 1, 0, 1, 0}, SO_NHO = {8, 8, -7, -7, -7, .6f, -.6f, .7f, -.6f}, SO_LON = {632, 632, 7, 7, 7, 1.8f, 1.5f, 1.5f, 1.2f};
+    private static final String[] SO_TEN = {"sanh.cho", "sanh.nguoi", "sanh.may", "may"};
+    private static final int[] SO_CHO = {0, 3, 5, 7, 9};
+    /** 0 x, 1 z, 2 huong ; 3, 4 goc dung cua minh, ban ; 5, 6 may o sanh ; 7, 8 may trong tran */
+    static final float[] so = new float[SO_SAN.length];
+
+    static {
+        System.arraycopy(SO_SAN, 0, so, 0, so.length);
+    }
+
+    /** doc lai so chinh theo goi do hoa dang co trong may */
+    static void napSo() {
+        float[] q = new float[so.length];
+        System.arraycopy(SO_SAN, 0, q, 0, q.length);
+        try {
+            java.io.InputStream in = CtHinh.tep("/ct/so.txt");
+            if (in != null) {
+                byte[] b = new byte[8192];
+                int n = 0, r;
+                while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) {
+                    n += r;
+                }
+                in.close();
+                for (int i = 0; i < n; i++) {
+                    int d = i;
+                    while (i < n && b[i] != '\n') {
+                        i++;
+                    }
+                    dongSo(b, d, i, q);
+                }
+            }
+        } catch (Throwable e) {
+            System.arraycopy(SO_SAN, 0, q, 0, q.length);
+        }
+        System.arraycopy(q, 0, so, 0, q.length);
+    }
+
+    /** 1 dong "ten so so so" (b[d..c)) vao q ; du so moi nhan, ngoai khoang thi kep */
+    private static void dongSo(byte[] b, int d, int c, float[] q) {
+        while (d < c && b[d] <= ' ') {
+            d++;
+        }
+        int t = d;
+        while (t < c && b[t] > ' ') {
+            t++;
+        }
+        for (int k = 0; k < SO_TEN.length; k++) {
+            String ten = SO_TEN[k];
+            boolean la = ten.length() == t - d;
+            for (int i = 0; la && i < t - d; i++) {
+                la = ten.charAt(i) == b[d + i];
+            }
+            if (!la) {
+                continue;
+            }
+            int can = SO_CHO[k + 1] - SO_CHO[k], co = 0;
+            float[] v = new float[can];
+            int i = t;
+            while (co < can) {
+                while (i < c && (b[i] <= ' ' || b[i] == ',')) {
+                    i++;
+                }
+                boolean am = i < c && b[i] == '-', so1 = false;
+                if (am) {
+                    i++;
+                }
+                float x = 0, le = 0;
+                while (i < c && (b[i] >= '0' && b[i] <= '9' || b[i] == '.' && le == 0)) {
+                    if (b[i] == '.') {
+                        le = 1;
+                    } else {
+                        so1 = true;
+                        if (le == 0) {
+                            x = Math.min(1e6f, x * 10 + (b[i] - '0'));
+                        } else {
+                            le *= .1f;
+                            x += le * (b[i] - '0');
+                        }
+                    }
+                    i++;
+                }
+                if (!so1 || i < c && b[i] > ' ' && b[i] != ',') {
+                    return;
+                }
+                v[co++] = am ? -x : x;
+            }
+            for (i = 0; i < can; i++) {
+                int j = SO_CHO[k] + i;
+                q[j] = v[i] < SO_NHO[j] ? SO_NHO[j] : v[i] > SO_LON[j] ? SO_LON[j] : v[i];
+            }
+            return;
+        }
+    }
 
     /** sanh cho: minh (va dong doi neu di doi 2) ; may nhin quay quanh nguoi dang xem theo CtXem (nghieng, phong to, ngam ky), dua nhe khi khong ai dung toi */
     void sanh(Graphics g, boolean hai, CtNv ban, BanDo3D map, int w, int h, long nay, float dt, CtXem v) {
-        float[] o = gpu ? SANH_GPU : SANH_CU;
+        float[] o = gpu ? so : SANH_CU;
         float t = (nay & 0xFFFFFF) * .001f, yw = o[2] + .020f * (float) Math.sin(t * .3f), sx = (float) Math.sin(yw), sz = (float) Math.cos(yw), rx = (float) Math.cos(o[2]), rz = -(float) Math.sin(o[2]);
-        float X = o[0] + rx * v.giua(), Z = o[1] + rz * v.giua(), Y = map.cao(X, Z) + v.cao, xa = v.xa, cao = xa * (float) Math.sin(v.e), ngang = xa * (float) Math.cos(v.e), lech = (w * .5f - v.mx) / v.s;
+        float X = o[0] + rx * v.giua(), Z = o[1] + rz * v.giua(), Y = map.cao(X, Z) + v.cao, xa = v.xa * so[5], cao = xa * (float) Math.sin(v.e) + so[6], ngang = xa * (float) Math.cos(v.e), lech = (w * .5f - v.mx) / v.s;
         X += rx * v.ngang;
         Z += rz * v.ngang;
         float cx = X - sx * ngang + sz * lech, cz = Z - sz * ngang - sx * lech, day = map.dat(cx, cz) + .55f - Y, q = cao - day;
@@ -895,7 +993,7 @@ final class CtVe3 {
         dau(cx, Y + cao, cz, yw, nga, 2 * (float) CtNv.at2(w * .5f, F), t, dt, X, Y - v.cao, Z);
         a[3] = 1;                                                   // may ve: day la sanh, canh giu nguyen co
         for (int i = 0; i < (hai ? 2 : 1); i++) {
-            float k = v.cho(i), ax = o[0] + rx * k, az = o[1] + rz * k, ay = map.cao(ax, az), huong = o[2] + (i == 0 ? 2.60f : 3.68f) - v.goc(i);
+            float k = v.cho(i), ax = o[0] + rx * k, az = o[1] + rz * k, ay = map.cao(ax, az), huong = o[2] + so[3 + i] - v.goc(i);
             if (i == 0) {
                 nguoi(0, 100, 0, -1, 0, false, ax, ay, az, huong, 0, v.tro(0), 0, 0, 0);
             } else if (ban != null && ban.hinhLan > 0) {

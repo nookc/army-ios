@@ -34,6 +34,7 @@ final class CtTai {
     private long soT;
     /** goi co mang tep rieng (dung xong thi nap lai ban do va tieng) */
     private int coTep;
+    private static boolean tepTruoc;
     /** chu bao loi (het cho trong) */
     String bao;
     private long baoT;
@@ -400,9 +401,10 @@ final class CtTai {
             buoc = CU;
         } else if (r >= 1000) {
             buoc = XONG;
-            if (coTep > 0) {
+            if (coTep > 0 || tepTruoc) {                            // goi truoc co tep rieng ma goi nay khong: cung phai nap lai de ve hinh san trong app
                 CtGame.napLai();
             }
+            tepTruoc = coTep > 0;
         } else {
             napP = r;
         }

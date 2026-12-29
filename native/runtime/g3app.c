@@ -89,17 +89,19 @@ static int g3_chep(int32_t *a, int n) {
 /* phan phu cuoi goi do hoa: tep thay cho tep cung ten trong app (loai 5: "ct4/x.png", "ct/nv.bin", "ct/am/3.wav"...) va chuong trinh ve (loai 6). 12 byte cuoi: 'CTPH', vi tri bang, so dong ; moi dong 16 byte: loai,
  * crc32 ten, vi tri, dai. Nam o cuoi nen muc luc dau goi (va cac khoi cu) khong xe dich, app cu bo qua */
 static pthread_mutex_t g3_tmu = PTHREAD_MUTEX_INITIALIZER;
-static struct { uint32_t ma; int n; struct { uint32_t loai, ten, cho, dai; } m[96]; } g3_tt;
+static struct { uint32_t ma; int n; struct { uint32_t loai, ten, cho, dai; } m[512]; } g3_tt;
+uint8_t *g3_tep_doc(const char *ten, size_t *len);
 static void g3_tep_nap(uint32_t ma) {          /* goi da nam du trong may: doc bang phu */
-    if (g3_tt.ma == ma) return; char p[600]; g3_ten(p, sizeof p, ".dat", ma); int f = open(p, O_RDONLY); struct stat st; uint8_t d[12], *h = 0; int n = 0; uint32_t vt = 0; if (f >= 0 && fstat(f, &st) == 0 && st.st_size > 1000 && pread(f, d, 12, st.st_size - 12) == 12) { kma_goi(ma, (uint64_t)st.st_size - 12, d, 12); vt = g3_u32(d + 4); uint32_t so = g3_u32(d + 8); if (!memcmp(d, "CTPH", 4) && so > 0 && so <= 96 && vt + (uint64_t)so * 16 + 12 <= (uint64_t)st.st_size && (h = (uint8_t *)malloc(so * 16)) && pread(f, h, so * 16, vt) == (ssize_t)(so * 16)) { kma_goi(ma, vt, h, so * 16); n = (int)so; } }
+    if (g3_tt.ma == ma) return; char p[600]; g3_ten(p, sizeof p, ".dat", ma); int f = open(p, O_RDONLY); struct stat st; uint8_t d[12], *h = 0; int n = 0; uint32_t vt = 0; if (f >= 0 && fstat(f, &st) == 0 && st.st_size > 1000 && pread(f, d, 12, st.st_size - 12) == 12) { kma_goi(ma, (uint64_t)st.st_size - 12, d, 12); vt = g3_u32(d + 4); uint32_t so = g3_u32(d + 8); if (!memcmp(d, "CTPH", 4) && so > 0 && so <= 512 && vt + (uint64_t)so * 16 + 12 <= (uint64_t)st.st_size && (h = (uint8_t *)malloc(so * 16)) && pread(f, h, so * 16, vt) == (ssize_t)(so * 16)) { kma_goi(ma, vt, h, so * 16); n = (int)so; } }
     pthread_mutex_lock(&g3_tmu); g3_tt.ma = ma; g3_tt.n = 0; for (int i = 0; i < n; i++) { const uint8_t *e = h + 16 * i; uint32_t off = g3_u32(e + 8), len = g3_u32(e + 12); if (!len || len > 30000000u || (uint64_t)off + len > (uint64_t)st.st_size) continue; g3_tt.m[g3_tt.n].loai = g3_u32(e); g3_tt.m[g3_tt.n].ten = g3_u32(e + 4); g3_tt.m[g3_tt.n].cho = off; g3_tt.m[g3_tt.n++].dai = len; } pthread_mutex_unlock(&g3_tmu); free(h); if (f >= 0) close(f);
+    size_t l = 0; char *s = (char *)g3_tep_doc("ct/so.txt", &l); if (s && l < 60000) { char *q = (char *)realloc(s, l + 1); if (q) { s = q; s[l] = 0; } else { free(s); s = 0; } } else { free(s); s = 0; } g3_so_nap(s); free(s);          /* so chinh canh theo goi, khong co thi ve so san */
 }
 /* doc 1 tep trong goi (malloc) ; khong co thi tra 0 va app dung ban san trong no. Goi tu moi luong */
 uint8_t *g3_tep_lay(int loai, const char *ten, size_t *len) {
     if (!g3_tt.n) return 0; uint32_t h = g3_crc(0, (const uint8_t *)ten, strlen(ten)), cho = 0, dai = 0, ma; pthread_mutex_lock(&g3_tmu); ma = g3_tt.ma; for (int i = 0; i < g3_tt.n; i++) if (g3_tt.m[i].ten == h && (int)g3_tt.m[i].loai == loai) { cho = g3_tt.m[i].cho; dai = g3_tt.m[i].dai; break; } pthread_mutex_unlock(&g3_tmu); if (!dai) return 0;
     char p[600]; g3_ten(p, sizeof p, ".dat", ma); int f = open(p, O_RDONLY); if (f < 0) return 0; uint8_t *o = (uint8_t *)malloc(dai); int ok = o && pread(f, o, dai, cho) == (ssize_t)dai; close(f); if (!ok) { free(o); return 0; } kma_goi(ma, cho, o, dai); *len = dai; return o;
 }
-uint8_t *g3_tep_doc(const char *ten, size_t *len) { return g3_tep_lay(5, ten, len); }
+uint8_t *g3_tep_doc(const char *ten, size_t *len) { char b[200]; snprintf(b, sizeof b, "3/%s", ten); uint8_t *o = g3_tep_lay(5, b, len); return o ? o : g3_tep_lay(5, ten, len); }          /* "3/<ten>" = ban rieng cho app tu ban 81, app cu dung "<ten>" */
 #ifdef J2N_G3THU
 #include "g3thu.c"
 #endif

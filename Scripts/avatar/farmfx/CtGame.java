@@ -500,6 +500,8 @@ public final class CtGame extends Canvas implements Runnable {
         }
         CtAm.dong();
         CtAm.nap();
+        CtVe3.napSo();
+        CtHinh.dong();
     }
 
     private synchronized BanDo3D banDo() {

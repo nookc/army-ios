@@ -42,7 +42,8 @@ static struct {
     GLuint ubo, bongFB[3], bongT[3], ban, datVB, datIB, datVao, nuocVB, nuocIB, nuocVao, trongVao; int nuocN; float coX, coZ; int coMoi; int a2c, nhe; float caoco; double nn[8]; int dem[8]; float phoi, lech, tam; int loc; float kLod, kCo;         /* kLod: nhan cu ly doi mo hinh gon, kCo: do day co 0..1 ; lech: lech muc thu nho cua hinh (am = net hon), loc: do loc xien dang dat cho hinh dat, vat, tam: lop chi tiet gan toi bao nhieu met (0 = tat) */
     int bongCo, xaT, xaBuoc, xaNen; float xaC[3], xaS[16], xaSc[3];         /* bong xa dung dan qua nhieu khung vao tam du (xaT = tam dang dung 1 / 2) */
 } G;
-static const float G3_NANG[3] = {-.6113f, .743f, -.272f};
+#include <stddef.h>
+#include "g3so.h"          /* huong nang, mau sang, suong, co canh... : goi do hoa doi duoc */
 static uint32_t g3_u32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint32_t g3_bam(uint32_t x) { x ^= x >> 15; x *= 0x2c1b3c6du; x ^= x >> 12; x *= 0x297a2d39u; x ^= x >> 15; return x; }
 static float g3_cao(float x, float z) {
@@ -129,7 +130,8 @@ static uint32_t g3_kin; static uint8_t *g3_dh, *g3_kt; static size_t g3_ktn;
 static const uint8_t *g3_giai(const uint8_t *g, size_t off, size_t len) { if (!g3_kin) return g + off; if (g3_ktn < len + 16) { free(g3_kt); g3_ktn = len + 65536; g3_kt = (uint8_t *)malloc(g3_ktn); if (!g3_kt) { g3_ktn = 0; return 0; } } memcpy(g3_kt, g + off, len); kma_goi(g3_kin, off, g3_kt, len); return g3_kt; }
 uint8_t *g3_tep_lay(int loai, const char *ten, size_t *len);          /* g3app.c */
 static char *g3_chu(const char *ten, char duoi) {
-    char b[64]; size_t n = 0; snprintf(b, sizeof b, "%s.%c", ten, duoi); uint8_t *o = g3_tep_lay(6, b, &n); if (!o) return 0; char *q = n < 200000 ? (char *)realloc(o, n + 1) : 0; if (!q) { free(o); return 0; } q[n] = 0; return q;
+    char b[64]; size_t n = 0; snprintf(b, sizeof b, "3/%s.%c", ten, duoi); uint8_t *o = g3_tep_lay(6, b, &n);          /* "3/..." = chi cho app tu ban 81 ; nguoi, canh, boss, hat ban 81 noi khac ban cu nen chi nhan ten co 3/ */
+    if (!o) { static const char *const MOI[] = {"nguoi", "bongnguoi", "canh", "canhs", "canhb", "hq", "boss", "bongboss", "hat", 0}; for (int i = 0; MOI[i]; i++) if (!strcmp(ten, MOI[i])) return 0; o = g3_tep_lay(6, b + 2, &n); } if (!o) return 0; char *q = n < 200000 ? (char *)realloc(o, n + 1) : 0; if (!q) { free(o); return 0; } q[n] = 0; return q;
 }
 static void g3_giai_xong(void) { free(g3_dh); free(g3_kt); g3_dh = g3_kt = 0; g3_ktn = 0; }
 static int g3_nap_tiep(const uint8_t *g, size_t n, double han) {
@@ -287,7 +289,7 @@ static void g3_ve_giua(void) {
 }
 /* khung thong so chung cua moi chuong trinh ; k = 1: luot dung bong xa (gio dung yen cho bong khoi lech) */
 static void g3_ubo(int k) {
-    struct { float VP[16], S0[16], S1[16], C[4], N[4], mN[4], mT[4], mD[4], mS[4], P[4], Q[4], Tn[4], Td[4]; } K_; memcpy(K_.VP, G.VP, 64); memcpy(K_.S0, G.S[0], 64); memcpy(K_.S1, G.S[1], 64); memcpy(K_.C, G.C, 12); K_.C[3] = k ? 0 : G.t; memcpy(K_.N, G3_NANG, 12); K_.N[3] = G3_BR[0]; float mN[4] = {3.30f, 2.95f, 2.42f, 1}, mT[4] = {.56f, .72f, .98f, 0}, mD[4] = {.34f, .32f, .25f, 0}, mS[4] = {.72f, .86f, 1.02f, 1 / 920.0f}; memcpy(K_.mN, mN, 16); memcpy(K_.mT, mT, 16); memcpy(K_.mD, mD, 16); memcpy(K_.mS, mS, 16); K_.P[0] = (float)G.W; K_.P[1] = (float)G.H; K_.P[2] = k ? 0 : G.gio > 0 ? G.gio : 1; K_.P[3] = G.phoi > 0 ? G.phoi : .60f; memcpy(K_.Q, G.Q, 12); K_.Q[3] = G3_XA * .96f; K_.Tn[0] = G.lech; K_.Tn[1] = exp2f(G.lech); K_.Tn[2] = G.nhe || G.tam <= 0 ? 1000 : 1 / G.tam; K_.Tn[3] = g3_vong; K_.Td[0] = g3_td.cx; K_.Td[1] = g3_td.cz; K_.Td[2] = 1 / G3_TDM; K_.Td[3] = g3_td.fb ? 1 : 0;
+    struct { float VP[16], S0[16], S1[16], C[4], N[4], mN[4], mT[4], mD[4], mS[4], P[4], Q[4], Tn[4], Td[4]; } K_; memcpy(K_.VP, G.VP, 64); memcpy(K_.S0, G.S[0], 64); memcpy(K_.S1, G.S[1], 64); memcpy(K_.C, G.C, 12); K_.C[3] = k ? 0 : G.t; memcpy(K_.N, G3_NANG, 12); K_.N[3] = G3_BR[0]; const g3so *q = &g3_so[c3_sanh]; memcpy(K_.mN, q->mN, 12); K_.mN[3] = 1; memcpy(K_.mT, q->mT, 12); K_.mT[3] = 0; memcpy(K_.mD, q->mD, 12); K_.mD[3] = 0; memcpy(K_.mS, q->suong, 12); K_.mS[3] = 1 / q->suong[3]; K_.P[0] = (float)G.W; K_.P[1] = (float)G.H; K_.P[2] = k ? 0 : G.gio > 0 ? G.gio : 1; K_.P[3] = G.phoi > 0 ? G.phoi : q->phoi[0]; memcpy(K_.Q, G.Q, 12); K_.Q[3] = G3_XA * .96f; K_.Tn[0] = G.lech; K_.Tn[1] = exp2f(G.lech); K_.Tn[2] = G.nhe || G.tam <= 0 ? 1000 : 1 / G.tam; K_.Tn[3] = g3_vong; K_.Td[0] = g3_td.cx; K_.Td[1] = g3_td.cz; K_.Td[2] = 1 / G3_TDM; K_.Td[3] = g3_td.fb ? 1 : 0;
     glBindBuffer(GL_UNIFORM_BUFFER, G.ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof K_, &K_, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, G.ubo);
 }
 /* ve 1 khung vao khung GL dich (0 = mat man) */
@@ -295,6 +297,7 @@ static int g3_bong_thua = 1;          /* bong gan dung lai moi may khung 1 lan *
 static void g3_ve(GLuint dich) {
     if (!G.nap) return; memset(G.dem, 0, sizeof G.dem); g3_rai_co(); static unsigned dk; int moi = !G.bongCo || g3_bong_thua < 2 || ++dk % (unsigned)g3_bong_thua == 0; if (moi) { g3_mt_gan(); G.bongCo = 1; } g3_gom_bong = moi;
     /* bong xa (cay, nha dung yen): dung dan vao tam du, xong moi doi ; di xa 9 m thi dung tam moi */
+    { static float cu[3]; if (memcmp(cu, G3_NANG, 12)) { memcpy(cu, G3_NANG, 12); G.xaNen = 0; G.xaT = -1; } }          /* sanh va tran khac huong nang: dung lai bong xa */
     int dau = 0; if (G.xaT < 0 && (!G.xaNen || hypotf(G.Q[0] - G.xaSc[0], G.Q[2] - G.xaSc[2]) > 9)) { G.xaT = G.xaNen == 1 ? 2 : 1; G.xaBuoc = 0; memcpy(G.xaC, G.Q, 12); g3_mt_nang(G.xaS, G.xaC, G3_XA, 150); G.sr[1] = G3_XA; dau = 1; }
     for (int lap = 0; lap < (G.xaNen ? 1 : G3_XB); lap++) { g3_gom();
         for (int k = 0; k < 2; k++) { if (k && G.xaT < 0 || !k && (lap || !moi)) continue; glBindFramebuffer(GL_FRAMEBUFFER, G.bongFB[k ? G.xaT : 0]); glViewport(0, 0, g3_bm, g3_bm); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LESS); glDepthMask(1); glDisable(GL_BLEND); glCullFace(GL_BACK); glFrontFace(GL_CCW); if (!k || dau) glClear(GL_DEPTH_BUFFER_BIT); if (k) dau = 0; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.6f, 3); glUseProgram(g3_ct[CT_BONG].id); g3_ubo(k); glUniformMatrix4fv(g3_ct[CT_BONG].u[0], 1, 0, k ? G.xaS : G.S[0]); g3_ve_ban(k + 1, 1); if (!k && g3_bong_dong) g3_bong_dong(0); glDisable(GL_POLYGON_OFFSET_FILL); }
