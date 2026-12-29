@@ -6,7 +6,8 @@ import javax.microedition.lcdui.Image;
 
 /**
  * Ban 79 (quan tri 28/12 23:48, 29/12 00:01): THANH TICH LUONG trong man Mo hop va man tu chon do cua tung moc.
- *  - Moi hop mo bang luong day thanh len ; toi vien ngoc nao thi duoc chon 1 mon cua moc do, chon xong thanh ve 0. May chu (HopVipMoc) giu so, app chi ve.
+ *  - Moi hop mo bang luong day thanh len ; toi vien ngoc nao thi duoc nhan thuong cua moc do. May chu (HopVipMoc) giu so, app chi ve.
+ *  - Ban 82 (quan tri 29/12 14:02 VN "nhận r vẫn còn mốc đấy để đi dần về sau"): nhan xong thanh giu nguyen, vien da nhan co dau tich ; du het cac moc moi ve dau.
  *  - Moi doan giua 2 vien ngoc: nua dau di nhanh, cang gan vien ngoc cang cham, thieu 1 luong cung chua cham (con khe toi).
  *  - KHONG ghi so nao trong game (quan tri 29/12 01:05 VN "đừng ghi mốc bao nhiêu bao nhiêu lượng trên"): khong ghi moc bao nhieu, da tich bao nhieu, con thieu bao nhieu. Gan toi thi vien ngoc hung sang dan.
  *  - Moi moc 1 trong 2 kieu, admin dat tren web (29/12 01:46 "mốc kia là nhận rương... cho 2 lựa chọn"): RUONG = mo ra quay nhu mo hop, trung ngau nhien 1 mon ; TU CHON 1 mon.
@@ -22,6 +23,9 @@ final class MhMoc {
     /** so moc ; 0 = admin chua dat moc nao, khong ve gi */
     int n;
     private int[] id = new int[0], ngoc = id, loai = id, kieu = id;
+    /** tung moc: 0 = chua nhan, 1 = da nhan trong vong nay, 2 = da co het do cua moc ; giu = may chu biet dau nay (tu lan 311) */
+    private int[] nh = id;
+    private boolean giu;
     private String[] ten;
     private long[] can = new long[0], du = can;
     private int[][] item, sl, han;
@@ -114,6 +118,11 @@ final class MhMoc {
                 }
             }
         }
+        int[] i5 = new int[k];
+        boolean gi = d.available() > k && d.readByte() == k;
+        for (int i = 0; gi && i < k; i++) {
+            i5[i] = d.readByte();
+        }
         if (k != n) {
             du = new long[k];
         }
@@ -128,6 +137,8 @@ final class MhMoc {
         sl = s;
         han = h;
         co = q;
+        nh = i5;
+        giu = gi;
         xem = 0;
         for (int i = 0; i < k; i++) {
             if (i1[i] == cu) {
@@ -181,6 +192,28 @@ final class MhMoc {
             }
         }
         return k;
+    }
+
+    /** moc dau tien da du ma chua nhan (theo so luong v), -1 = khong co */
+    private int canNhan(long v) {
+        if (!giu) {
+            return cao(v);
+        }
+        for (int i = 0; i < n; i++) {
+            if (v >= can[i] && nh[i] == 0) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** nhan moc dang xem la du het ca vong */
+    private boolean cuoi() {
+        boolean c = tich >= can[n - 1];
+        for (int i = 0; i < n; i++) {
+            c &= i == xem || nh[i] != 0;
+        }
+        return c;
     }
 
     void nhip(long nay, boolean thay) {
@@ -271,12 +304,12 @@ final class MhMoc {
             return;
         }
         boolean hd = MoHop.hd();
-        int L = main.a.L.a(), k = cao(ve), cao = cao(ngang), W = x1 - x0;
+        int L = main.a.L.a(), k = cao(ve), nut = canNhan(ve), cao = cao(ngang), W = x1 - x0;
         MoHop.dat(rThanh, x0, y, W, cao);
         cn = Math.max(hd ? 17 : 13, Math.min(hd ? 36 : 24, (W - 40) / n * 62 / 100));       // man hep, nhieu moc: vien nho lai de con thay doan thanh o giua
         xa = x0 + cn / 2 + (hd ? 6 : 3);
         xb = x1 - cn / 2 - (hd ? 7 : 4);
-        int ha = k >= 0 ? 0 : (hd ? 5 : 6) * 256;
+        int ha = nut >= 0 ? 0 : (hd ? 5 : 6) * 256;
         nhich = nhich < 0 ? ha : nhich + (ha - nhich) * (int) Math.max(1, Math.min(150, nay - veTruoc)) / 150;
         veTruoc = nay;
         cy = y + (hd ? 19 : 13) + (nhich + 128 >> 8);
@@ -317,9 +350,9 @@ final class MhMoc {
         if (ve > 0 && k + 1 < n) {                             // dau dong chay: chop sang + tan lua bay nguoc lai
             int mau = ngoc[k + 1];
             if (hd) {
-                int nh = VeBan.sin((int) (nay / 3 % 360));
-                MoHop.hinhMo(g, "mh_sang", 130 + nh * 22 / 1024, hx, cy, MoHop.pha(TIA[mau], 0xFFFFFF, 90));
-                MoHop.hinhMo(g, "mh_hat", 470 + nh * 60 / 1024, hx, cy, 0xFFFFFF);
+                int nhi = VeBan.sin((int) (nay / 3 % 360));
+                MoHop.hinhMo(g, "mh_sang", 130 + nhi * 22 / 1024, hx, cy, MoHop.pha(TIA[mau], 0xFFFFFF, 90));
+                MoHop.hinhMo(g, "mh_hat", 470 + nhi * 60 / 1024, hx, cy, 0xFFFFFF);
                 for (int i = 0; i < 7; i++) {
                     int q = (int) ((nay + i * 211) % 900), z = i * 137 % 90;
                     MoHop.hinhMo(g, "mh_hat", (900 - q) * 170 / 900 + 24, hx - q * (14 + z / 5) / 900, cy + VeBan.sin((q / 2 + i * 71) % 360) * (3 + i % 3 * 2) / 1024 - q * (i % 3 - 1) * 5 / 900, MoHop.pha(CHU[mau], 0xFFFFFF, 110));
@@ -333,21 +366,21 @@ final class MhMoc {
         int gan = ve > 0 ? Math.max(0, phan(ve) - 2048) / 2 : 0;       // nua sau cua doan: 0..1024
         for (int i = 0; i < n; i++) {
             int x = x(i + 1), mau = ngoc[i], cv = cn, q = cv * 256 / 36;
-            boolean on = ve >= can[i];
+            boolean on = ve >= can[i], da = on && nh[i] != 0;
             long t = nay - du[i];
             if (hd) {
-                if (on) {                                           // vien da toi: tho, quang sang theo mau da, sao lap lanh
-                    int nh = VeBan.sin((int) ((nay / 5 + i * 70) % 360));
-                    MoHop.hinhMo(g, "mh_sang", (235 + nh * 45 / 1024) * cv / 36, x, cy, TIA[mau]);
-                    q += (i == k ? 12 : 5) * (1024 + nh) / 1024;
+                if (on && !da) {                                           // vien da toi: tho, quang sang theo mau da, sao lap lanh
+                    int nhi = VeBan.sin((int) ((nay / 5 + i * 70) % 360));
+                    MoHop.hinhMo(g, "mh_sang", (235 + nhi * 45 / 1024) * cv / 36, x, cy, TIA[mau]);
+                    q += (i == nut ? 12 : 5) * (1024 + nhi) / 1024;
                     if (t >= 0 && t < 520) {
                         q += (int) (VeBan.sin((int) (t * 180 / 520)) * 90 / 1024);
                     }
                 }
                 if (i == k + 1 && gan > 0) {                        // sap toi: vien ngoc hung sang dan, tho nhanh dan
-                    int nh = VeBan.sin((int) (nay / (gan > 700 ? 2 : 4) % 360));
-                    MoHop.hinhMo(g, "mh_sang", (190 + gan * 70 / 1024 + nh * gan / 1024 * 46 / 1024) * cv / 36, x, cy, MoHop.pha(TOI[mau], TIA[mau], gan * 230 / 1024));
-                    q += gan * (1024 + nh) / 1024 * 7 / 1024;
+                    int nhi = VeBan.sin((int) (nay / (gan > 700 ? 2 : 4) % 360));
+                    MoHop.hinhMo(g, "mh_sang", (190 + gan * 70 / 1024 + nhi * gan / 1024 * 46 / 1024) * cv / 36, x, cy, MoHop.pha(TOI[mau], TIA[mau], gan * 230 / 1024));
+                    q += gan * (1024 + nhi) / 1024 * 7 / 1024;
                 }
                 if (sang && i == xem) {
                     oMo(g, "mh_vong", 0, 0, 64, 64, 172 * cv / 36, x, cy, 0xFFFFFF);
@@ -357,7 +390,10 @@ final class MhMoc {
                 g.drawArc(x - cv / 2 - 1, cy - cv / 2 - 1, cv + 1, cv + 1, 0, 360);
             }
             o(g, "mh_ngoc", on ? 36 : 0, (mau - 1) * 36, 36, 36, q, x, cy);
-            if (hd && on) {
+            if (da) {
+                dau(g, x + cv * 11 / 36, cy + cv * 11 / 36, Math.max(4, cv * 7 / 36));
+            }
+            if (hd && on && !da) {
                 for (int j = 0; j < 3; j++) {
                     int f = (int) ((nay + j * 640 + i * 230) / 80 % 24);
                     if (f < 5) {
@@ -371,12 +407,26 @@ final class MhMoc {
                 }
             }
         }
-        if (k >= 0) {                                               // vien cao nhat da toi: nhac bam vao chon
-            String nh = loai[k] == 1 ? "Mở" : "Chọn";
-            int w = main.a.L.a(nh) + (loai[k] == 1 ? 18 : 12), h = Math.min(L + 1, 15), xc = Math.max(x0 + w / 2 + 1, Math.min(x(k + 1), x1 - w / 2 - 2));
+        if (nut >= 0) {                                             // vien da toi ma chua nhan: nhac bam vao nhan
+            String nha = loai[nut] == 1 ? "Mở" : "Chọn";
+            int w = main.a.L.a(nha) + (loai[nut] == 1 ? 18 : 12), h = Math.min(L + 1, 15), xc = Math.max(x0 + w / 2 + 1, Math.min(x(nut + 1), x1 - w / 2 - 2));
             int yn = cy + (hd ? 15 : 12) - (hd ? Math.abs(VeBan.sin((int) (nay / 4 % 360))) * 2 / 1024 : 0);
             VeBan.nut(g, xc - w / 2, yn, w, h, 0x2A9A5E, null, true);
-            MoHop.chu(g, nh, xc, yn + h / 2 - L / 2, 2, 0);
+            MoHop.chu(g, nha, xc, yn + h / 2 - L / 2, 2, 0);
+        }
+    }
+
+    /** dau tich xanh: moc da nhan */
+    private static void dau(Graphics g, int x, int y, int r) {
+        g.setColor(0x08240F);
+        g.fillArc(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2, 0, 360);
+        g.setColor(0x27B35A);
+        g.fillArc(x - r, y - r, 2 * r, 2 * r, 0, 360);
+        g.setColor(0xFFFFFF);
+        int a = Math.max(1, r / 2);
+        for (int i = 0; i < 2; i++) {
+            g.drawLine(x - a, y - 1 + i, x - a / 4, y + a - 1 - a / 4 + i);
+            g.drawLine(x - a / 4, y + a - 1 - a / 4 + i, x + a, y - a + i);
         }
     }
 
@@ -395,8 +445,8 @@ final class MhMoc {
 
     /** cham vao thanh: mo man chon o vien vua cham ; cham vao dau thanh thi mo moc cao nhat da du hoac moc sap toi */
     void mo(int x) {
-        int k = cao(tich);
-        doi(x < xa + cn / 2 ? k >= 0 ? k : 0 : nutTai(x));
+        int k = canNhan(tich);
+        doi(x < xa + cn / 2 ? k >= 0 ? k : giu ? Math.min(n - 1, cao(tich) + 1) : 0 : nutTai(x));
         hoi = dang = false;
     }
 
@@ -432,7 +482,7 @@ final class MhMoc {
     }
 
     private boolean chonDuoc() {
-        return ruong() ? toi(xem) && item[xem].length > 0 : n > 0 && chon >= 0 && chon < item[xem].length && !co[xem][chon] && toi(xem);
+        return n > 0 && nh[xem] != 0 ? false : ruong() ? toi(xem) && item[xem].length > 0 : n > 0 && chon >= 0 && chon < item[xem].length && !co[xem][chon] && toi(xem);
     }
 
     void veMan(Graphics g, int W, int H, int leT, int leP, int leD, boolean ngang, long nay) {
@@ -444,7 +494,7 @@ final class MhMoc {
         int wl = ngang ? (x1 - x0) * 42 / 100 : x1 - x0, cx = x0 + wl / 2, bw = Math.min(ngang ? 180 : 230, wl - 16), s, yMon, yTen;
         MoHop.dat(rNhan, cx - bw / 2, y1 - 38, bw, 32);
         boolean ru = ruong();
-        String tieu = ru ? ngang || chon >= 0 ? "Trong rương có" : ten[xem] : toi(xem) ? "Được chọn 1 món" : "Đồ của mốc này";
+        String tieu = ru ? ngang || chon >= 0 ? "Trong rương có" : ten[xem] : toi(xem) && nh[xem] == 0 ? "Được chọn 1 món" : "Đồ của mốc này";
         if (ngang) {
             yTen = y1 - 40 - L - 4;
             s = Math.min(150, yTen - y0 - 8);
@@ -468,7 +518,7 @@ final class MhMoc {
             MoHop.hinhMo(g, "mh_sang", MoHop.vua((bw + 20) * 4, 64), cx, rNhan[1] + 16, MoHop.pha(0x201404, 0xC98A1C, 150 + VeBan.sin((int) (nay / 4 % 360)) * 100 / 1024));
         }
         if (ru && chon < 0) {                                      // cai ruong: nhun nhe, du moc thi rung doi mo
-            int q = s * 256 / 118, nang = hd ? VeBan.sin((int) (nay / 9 % 360)) * 3 / 1024 : 0, u = (int) (nay % 2600), ru2 = toi(xem) && !dang && u < 520 ? VeBan.sin(u * 5 % 360) * 2 / 1024 : 0;
+            int q = s * 256 / 118, nang = hd ? VeBan.sin((int) (nay / 9 % 360)) * 3 / 1024 : 0, u = (int) (nay % 2600), ru2 = toi(xem) && nh[xem] == 0 && !dang && u < 520 ? VeBan.sin(u * 5 % 360) * 2 / 1024 : 0;
             MoHop.hinhHop(g, "mh_than" + kieu[xem], q, cx + ru2, yMon + nang);
             MoHop.hinhHop(g, "mh_nap" + kieu[xem], q, cx + ru2, yMon + nang);
             MoHop.chuTo(g, ngang ? ten[xem] : "Trong rương có", cx, yTen, 0, hd ? 300 : 256, wl - 14);
@@ -497,6 +547,10 @@ final class MhMoc {
             c = ru ? "đang mở..." : "đang nhận...";
         } else if (!toi(xem)) {
             c = "Chưa đủ mốc";
+        } else if (nh[xem] == 1) {
+            c = "Đã nhận mốc này";
+        } else if (nh[xem] == 2) {
+            c = "Bạn đã có hết đồ này";
         } else if (ru) {
             c = "Mở rương";
             m2 = 0xE09A1E;
@@ -548,7 +602,7 @@ final class MhMoc {
         }
     }
 
-    /** hoi lai truoc khi nhan: thanh ve 0 la khong lay lai duoc */
+    /** hoi lai truoc khi nhan */
     private void veHoi(Graphics g, int W, int H, long nay) {
         int L = main.a.L.a(), w = Math.min(W - 28, 290);
         boolean ru = ruong();
@@ -561,7 +615,7 @@ final class MhMoc {
         for (int i = 0; i < d.length; i++) {
             MoHop.chu(g, d[i], W / 2, y + 10 + i * (L + 3), 2, CHU[ngoc[xem]]);
         }
-        MoHop.chu(g, ru ? "Mở xong thanh tích về 0." : "Nhận xong thanh tích về 0.", W / 2, y + 12 + d.length * (L + 3), 2, 0);
+        MoHop.chu(g, giu && !cuoi() ? "Thanh tích vẫn giữ nguyên." : ru ? "Mở xong thanh tích về 0." : "Nhận xong thanh tích về 0.", W / 2, y + 12 + d.length * (L + 3), 2, 0);
         int b = (w - 30) / 2, yb = y + h - 38;
         MoHop.dat(rKhong, x + 10, yb, b, 30);
         MoHop.dat(rCo, x + w - 10 - b, yb, b, 30);
