@@ -139,6 +139,7 @@ if [ -d "$HDAPP" ]; then
     xcrun simctl io "$DEV" screenshot "$OUT/g3_man_hinh.png" || true
     python3 "$N/tools/ppm_png.py" "$D3"
     cp "$D3"/g3_*.png "$D3/g3_xong.txt" "$OUT/" 2>/dev/null || true
+    cp "$D3/am_xong.txt" "$OUT/" 2>/dev/null || true; echo "== am thanh:"; cat "$D3/am_xong.txt" 2>/dev/null || echo "khong co am_xong.txt"
     kill $GP 2>/dev/null || true
     xcrun simctl terminate "$DEV" "$HBID" 2>/dev/null || true
     echo "== 3D:"; cat "$OUT/g3_xong.txt" 2>/dev/null || { echo "khong co g3_xong.txt"; tail -30 "$OUT/g3_console.log"; }

@@ -32,6 +32,16 @@ void plat_sound_start(int h, int loops);
 void plat_sound_stop(int h);
 void plat_sound_close(int h);
 void plat_sound_volume(int h, int level);
+/* tron am thanh trong app (amtron.c, ban 84): nen tang chi mo 1 duong ra loa va lay mau 16 bit 2 kenh tu tron_lay ; tron_tao tra -1 neu khong phai WAV PCM */
+int tron_tao(const uint8_t *wav, int len);
+void tron_phat(int h, int lap);
+void tron_dung(int h);
+void tron_to(int h, int to);
+void tron_dong(int h);
+void tron_dang(int mo);
+int tron_lay(int16_t *ra, int n, int hz);
+int tron_im_lau(void);
+int tron_can(void);
 void plat_log(const char *s);
 /* ---- mat ve 3D (OpenGL ES 3, ban 75: Chien Truong Sinh Ton). Chi nen tang nao bien dich voi -DJ2N_GL moi can cai dat.
    plat_gl_co: may co GLES 3 khong (hoi duoc bat cu luc nao). plat_gl_bat(1): xin mo mat ve phu kin man game, khong cho: 0 = dang mo, 1 = xong, -1 = hong ;

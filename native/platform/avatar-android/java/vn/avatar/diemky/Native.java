@@ -70,6 +70,15 @@ final class Native {
     /** Avatar 250 HD: chep khung nguyen byte (kenh R / B dao, ve bang bo loc mau) - nhanh cho khung net cao */
     static native int copyFrameRaw(Bitmap bmp, int last);
 
+    /** tron am thanh (LoaGame): lay n khung 16 bit 2 kenh -> so tieng dang keu ; duong ra dang chay (1) / da tat han (0) ; so khung da im lien tiep ; con tieng can phat khong */
+    static native int tronLay(short[] b, int n, int hz);
+
+    static native void tronDang(int mo);
+
+    static native int tronIm();
+
+    static native int tronCan();
+
     /** ban 72 - loa mic: kha nang cua may (1 phat, 2 co micro) - goi truoc start ; lay mau de phat ; dua mau vua thu ; bao trang thai micro */
     static native void loaMic(int co);
 
@@ -140,6 +149,11 @@ final class Native {
         }
     }
 
+    /** goi tu C: co tieng moi ma duong ra loa dang nghi */
+    static void loaGame() {
+        LoaGame.day();
+    }
+
     static void soundStart(final int h, final int loops) {
         am(new Runnable() {
             public void run() {
@@ -166,6 +180,7 @@ final class Native {
 
     /** app ra nen / vao lai: dung / phat tiep (cung luong am thanh - dung thu tu voi lenh phat dang cho) */
     static void soundPauseAll(final boolean pause) {
+        LoaGame.nen(pause);
         am(new Runnable() {
             public void run() {
                 Sound.pauseAll(pause);

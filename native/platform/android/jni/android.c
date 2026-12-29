@@ -57,6 +57,8 @@ int tkill(int tid, int sig) { return (int)syscall(__NR_tkill, tid, sig); }
 static JavaVM *gVm;
 static jclass gBridge;                 /* J2N_JNI_PATH (vn/army250/thuan/Native) */
 static jmethodID mShowText, mSndCreate, mSndStart, mSndStop, mSndClose, mSndVolume, mOpenUrl, mSms, mVibrate, mExit;
+static jmethodID mLoaGame;          /* ban 84: cau noi co loaGame()V -> tieng WAV do app tu tron (amtron.c) ; khong co thi moi tieng 1 tay phat nhu cu */
+static int gLoaXin;                 /* 1: duong ra loa dang chay hoac da xin mo */
 static pthread_key_t gEnvKey;
 static AAsset *gJarAsset;
 static const uint8_t *gJar;
@@ -185,6 +187,11 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     if ((*e)->ExceptionCheck(e)) {
         (*e)->ExceptionClear(e);
         mLoa = 0;
+    }
+    mLoaGame = (*e)->GetStaticMethodID(e, c, "loaGame", "()V");
+    if ((*e)->ExceptionCheck(e)) {
+        (*e)->ExceptionClear(e);
+        mLoaGame = 0;
     }
     mMic = mLoa ? (*e)->GetStaticMethodID(e, c, "mic", "(Z)V") : 0;
     if ((*e)->ExceptionCheck(e)) {
@@ -519,7 +526,12 @@ void plat_show_textbox(const char *title, const char *text, int max, int cons) {
     (*e)->DeleteLocalRef(e, x);
 }
 
+#define AM_TRON 0x10000             /* so hieu tieng tu tron = AM_TRON + so cua tron_tao */
 int plat_sound_create(const uint8_t *data, int len, const char *type) {
+    if (mLoaGame) {
+        int q = tron_tao(data, len);
+        if (q >= 0) return q + AM_TRON;
+    }
     JNIEnv *e = env();
     if (!e) return -1;
     jbyteArray a = (*e)->NewByteArray(e, len);
@@ -537,6 +549,15 @@ int plat_sound_create(const uint8_t *data, int len, const char *type) {
 }
 
 void plat_sound_start(int h, int loops) {
+    if (h >= AM_TRON) {             /* duong ra dang chay thi chi ghi 2 con so, khong qua Java */
+        tron_phat(h - AM_TRON, loops);
+        if (__atomic_load_n(&gLoaXin, __ATOMIC_SEQ_CST) || __atomic_exchange_n(&gLoaXin, 1, __ATOMIC_SEQ_CST)) return;
+        JNIEnv *j = env();
+        if (!j) return;
+        (*j)->CallStaticVoidMethod(j, gBridge, mLoaGame);
+        clear_exc(j);
+        return;
+    }
     JNIEnv *e = env();
     if (!e) return;
     (*e)->CallStaticVoidMethod(e, gBridge, mSndStart, (jint)h, (jint)loops);
@@ -544,6 +565,10 @@ void plat_sound_start(int h, int loops) {
 }
 
 void plat_sound_stop(int h) {
+    if (h >= AM_TRON) {
+        tron_dung(h - AM_TRON);
+        return;
+    }
     JNIEnv *e = env();
     if (!e) return;
     (*e)->CallStaticVoidMethod(e, gBridge, mSndStop, (jint)h);
@@ -551,6 +576,10 @@ void plat_sound_stop(int h) {
 }
 
 void plat_sound_close(int h) {
+    if (h >= AM_TRON) {
+        tron_dong(h - AM_TRON);
+        return;
+    }
     JNIEnv *e = env();
     if (!e) return;
     (*e)->CallStaticVoidMethod(e, gBridge, mSndClose, (jint)h);
@@ -558,10 +587,37 @@ void plat_sound_close(int h) {
 }
 
 void plat_sound_volume(int h, int level) {
+    if (h >= AM_TRON) {
+        tron_to(h - AM_TRON, level);
+        return;
+    }
     JNIEnv *e = env();
     if (!e) return;
     (*e)->CallStaticVoidMethod(e, gBridge, mSndVolume, (jint)h, (jint)level);
     clear_exc(e);
+}
+
+/* luong loa cua Java (LoaGame) */
+JNIEXPORT jint JNICALL JNIFN(tronLay)(JNIEnv *e, jclass cls, jshortArray b, jint n, jint hz) {
+    (void)cls;
+    static __thread int16_t t[2048];
+    if (n < 1 || n > 1024 || !b || (*e)->GetArrayLength(e, b) < n * 2) return 0;
+    int k = tron_lay(t, n, hz);
+    (*e)->SetShortArrayRegion(e, b, 0, n * 2, t);
+    return k;
+}
+JNIEXPORT void JNICALL JNIFN(tronDang)(JNIEnv *e, jclass cls, jint mo) {
+    (void)e; (void)cls;
+    tron_dang(mo);
+    __atomic_store_n(&gLoaXin, mo != 0, __ATOMIC_SEQ_CST);
+}
+JNIEXPORT jint JNICALL JNIFN(tronIm)(JNIEnv *e, jclass cls) {
+    (void)e; (void)cls;
+    return tron_im_lau();
+}
+JNIEXPORT jint JNICALL JNIFN(tronCan)(JNIEnv *e, jclass cls) {
+    (void)e; (void)cls;
+    return tron_can();
 }
 
 int plat_open_url(const char *url) {

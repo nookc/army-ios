@@ -1044,6 +1044,8 @@ void N_j2n_SoundPlayer_volume0(jctx *t, int32_t h, int32_t l) { (void)t; plat_so
 
 /* ============================================================ loa mic (ban 72): lop j2n.LoaMic, Connector.open("avtmic:") */
 #include "tieng.c"
+/* ============================================================ tron am thanh trong app (ban 84) */
+#include "amtron.c"
 
 int32_t N_j2n_LoaMic_kn(jctx *t) {
     (void)t;

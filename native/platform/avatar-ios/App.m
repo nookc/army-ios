@@ -622,9 +622,13 @@ static void ios_kb_hook(int show, int area);
     NSUInteger ci = [ts indexOfObject:@"-ct3d"];
     if (ci != NSNotFound && ci + 1 < ts.count) {
         extern void j2n_g3_tuthu(const char *dir);
+        extern void tr_tu_thu(const char *dir);
         _screen.frame = self.view.bounds;
         strlcpy(gDataDirC, ts[ci + 1].fileSystemRepresentation, sizeof gDataDirC);
-        j2n_g3_tuthu(gDataDirC);
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            tr_tu_thu(gDataDirC);
+            j2n_g3_tuthu(gDataDirC);
+        });
         return;
     }
 #endif
@@ -1201,8 +1205,14 @@ int plat_sms(const char *number, const char *text) {
     }
 }
 
+/* rung goi dich vu cua he thong, co luc mat vai chuc ms: khong lam tren luong giao dien (luong do bao nhip quet man hinh cho game) */
 void plat_vibrate(int ms) {
-    dispatch_async(dispatch_get_main_queue(), ^{
+    (void)ms;
+    static double cu;
+    double nay = CACurrentMediaTime();
+    if (nay - cu < .15) return;
+    cu = nay;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
     });
 }
@@ -1344,29 +1354,42 @@ static void log_roots(const char *when) {
     plat_log(b);
 }
 
-/* ---- am thanh: WAV (AVAudioPlayer). MIDI da duoc runtime/midi.c tong hop san thanh WAV */
+/* ---- am thanh. MIDI da duoc runtime/midi.c tong hop san thanh WAV.
+ * Ban 84: moi tieng WAV do app tu tron (runtime/amtron.c) va chi mo MOT duong ra loa (phan "duong ra loa" ben duoi). Truoc day moi tieng la 1 AVAudioPlayer, dung roi phat lai mat
+ * 5 - 60 ms ngay tren luong game / luong ve: dong nguoi ban nhau, gap boss la khung hinh dung cho tieng. AVAudioPlayer chi con cho loai tep khong phai WAV PCM, chay tren hang doi rieng gAmQ. */
+#define AM_TRON 0x10000                         /* so hieu tieng tu tron = AM_TRON + so cua tron_tao */
 static NSMutableDictionary<NSNumber *, AVAudioPlayer *> *gSounds;
 static int gSoundNext;
 static pthread_mutex_t gSoundMu = PTHREAD_MUTEX_INITIALIZER;
 static NSMutableSet<NSNumber *> *gSoundTo;      /* ban 79: tieng loai "...;to" (man Mo hop) dang mo */
 static void am_to(int d);
+static void tr_xin(void);
+static dispatch_queue_t am_q(void) {
+    static dispatch_queue_t q;
+    static dispatch_once_t mot;
+    dispatch_once(&mot, ^{ q = dispatch_queue_create("vn.avatar.amthanh", DISPATCH_QUEUE_SERIAL); });
+    return q;
+}
 
 int plat_sound_create(const uint8_t *data, int len, const char *type) {
     @autoreleasepool {
-    NSData *d = [NSData dataWithBytes:data length:(NSUInteger)len];
-    NSError *err = nil;
-    AVAudioPlayer *p = [[AVAudioPlayer alloc] initWithData:d error:&err];
-    pthread_mutex_lock(&gSoundMu);
-    if (!gSounds) gSounds = [NSMutableDictionary dictionary];
-    int h = gSoundNext++;
-    BOOL to = p && type && strstr(type, ";to");
-    if (p) {
+    int h = tron_tao(data, len);
+    AVAudioPlayer *p = nil;
+    if (h >= 0) h += AM_TRON;
+    else {
+        p = [[AVAudioPlayer alloc] initWithData:[NSData dataWithBytes:data length:(NSUInteger)len] error:nil];
         [p prepareToPlay];
+    }
+    pthread_mutex_lock(&gSoundMu);
+    if (h < 0) h = gSoundNext++;
+    BOOL to = (p || h >= AM_TRON) && type && strstr(type, ";to");
+    if (p) {
+        if (!gSounds) gSounds = [NSMutableDictionary dictionary];
         gSounds[@(h)] = p;
-        if (to) {
-            if (!gSoundTo) gSoundTo = [NSMutableSet set];
-            [gSoundTo addObject:@(h)];
-        }
+    }
+    if (to) {
+        if (!gSoundTo) gSoundTo = [NSMutableSet set];
+        [gSoundTo addObject:@(h)];
     }
     pthread_mutex_unlock(&gSoundMu);
     if (to) am_to(1);
@@ -1382,34 +1405,56 @@ static AVAudioPlayer *snd(int h) {
 }
 
 void plat_sound_start(int h, int loops) {
+    if (h >= AM_TRON) {
+        tron_phat(h - AM_TRON, loops);
+        tr_xin();
+        return;
+    }
     @autoreleasepool {
     AVAudioPlayer *p = snd(h);
     if (!p) return;
-    p.numberOfLoops = loops < 0 ? -1 : MAX(0, loops - 1);
-    p.currentTime = 0;
-    [p play];
+    dispatch_async(am_q(), ^{
+        p.numberOfLoops = loops < 0 ? -1 : MAX(0, loops - 1);
+        p.currentTime = 0;
+        [p play];
+    });
     }
 }
 
 void plat_sound_stop(int h) {
-    @autoreleasepool { [snd(h) stop]; }
+    if (h >= AM_TRON) {
+        tron_dung(h - AM_TRON);
+        return;
+    }
+    @autoreleasepool {
+    AVAudioPlayer *p = snd(h);
+    if (p) dispatch_async(am_q(), ^{ [p stop]; });
+    }
 }
 
 void plat_sound_close(int h) {
     @autoreleasepool {
     pthread_mutex_lock(&gSoundMu);
-    AVAudioPlayer *p = gSounds[@(h)];
-    [p stop];
-    [gSounds removeObjectForKey:@(h)];
+    AVAudioPlayer *p = h < AM_TRON ? gSounds[@(h)] : nil;
+    if (p) [gSounds removeObjectForKey:@(h)];
     BOOL to = [gSoundTo containsObject:@(h)];
     if (to) [gSoundTo removeObject:@(h)];
     pthread_mutex_unlock(&gSoundMu);
+    if (h >= AM_TRON) tron_dong(h - AM_TRON);
+    if (p) dispatch_async(am_q(), ^{ [p stop]; });
     if (to) am_to(-1);
     }
 }
 
 void plat_sound_volume(int h, int level) {
-    @autoreleasepool { snd(h).volume = MAX(0, MIN(100, level)) / 100.0f; }
+    if (h >= AM_TRON) {
+        tron_to(h - AM_TRON, level);
+        return;
+    }
+    @autoreleasepool {
+    AVAudioPlayer *p = snd(h);
+    if (p) dispatch_async(am_q(), ^{ p.volume = MAX(0, MIN(100, level)) / 100.0f; });
+    }
 }
 
 /* ============================================================ loa mic (ban 72, Chien Truong Sinh Ton): thu / phat 16 kHz mono cho runtime/tieng.c
@@ -1432,6 +1477,7 @@ static void am_nen(AVAudioSession *s, NSError **e) {
     if (gAmTo > 0) [s setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault options:AVAudioSessionCategoryOptionMixWithOthers error:e];
     else [s setCategory:AVAudioSessionCategoryAmbient mode:AVAudioSessionModeDefault options:0 error:e];
 }
+static void tr_dat(BOOL lai);
 static void am_to(int d) {
     if (!gLmQ) return;
     dispatch_async(gLmQ, ^{
@@ -1441,6 +1487,7 @@ static void am_to(int d) {
         AVAudioSession *s = AVAudioSession.sharedInstance;
         am_nen(s, nil);
         if (gAmTo > 0) [s setActive:YES error:nil];
+        tr_dat(YES);
     });
 }
 
@@ -1476,6 +1523,123 @@ static void lm_bo(void) {
     AudioUnitUninitialize(gLmAU);
     AudioComponentInstanceDispose(gLmAU);
     gLmAU = NULL;
+}
+
+/* ---- duong ra loa cua tieng game (ban 84): 1 RemoteIO chay lien tuc trong luc co tieng, lay mau tu tron_lay. Moi viec mo / dong lam tren gLmQ, luong game chi xin (tr_xin) roi di ngay.
+ * Im qua 8 giay thi dong cho do pin, co tieng moi thi mo lai (tieng dau tien tre vai chuc ms). */
+static AudioUnit gTrAU;
+static int gTrHz, gTrXin, gTrCanh, gTrLan;      /* gTrXin 1: da xin mo hoac dang mo ; gTrLan: so lan tron_lay (tu kiem thu) */
+
+static OSStatus tr_lay(void *ref, AudioUnitRenderActionFlags *co, const AudioTimeStamp *ts, UInt32 bus, UInt32 n, AudioBufferList *io) {
+    (void)ref; (void)ts; (void)bus;
+    AudioBuffer *b = &io->mBuffers[0];
+    if (!b->mData) return noErr;
+    UInt32 m = b->mDataByteSize / 4;
+    if (m > n) m = n;
+    if (!tron_lay((int16_t *)b->mData, (int)m, gTrHz)) *co |= kAudioUnitRenderAction_OutputIsSilence;
+    __atomic_add_fetch(&gTrLan, 1, __ATOMIC_RELAXED);
+    return noErr;
+}
+
+static void tr_bo(void) {
+    if (!gTrAU) return;
+    AudioOutputUnitStop(gTrAU);         /* tra ve roi thi chac chan khong con goi tr_lay */
+    AudioUnitUninitialize(gTrAU);
+    AudioComponentInstanceDispose(gTrAU);
+    gTrAU = NULL;
+    tron_dang(0);
+}
+
+static BOOL tr_tao(void) {
+    AVAudioSession *s = AVAudioSession.sharedInstance;
+    [s setActive:YES error:nil];
+    double hz = s.sampleRate;
+    gTrHz = hz >= 8000 && hz <= 96000 ? (int)(hz + .5) : 44100;
+    AudioComponentDescription d = {kAudioUnitType_Output, kAudioUnitSubType_RemoteIO, kAudioUnitManufacturer_Apple, 0, 0};
+    AudioComponent c = AudioComponentFindNext(NULL, &d);
+    AudioUnit u = NULL;
+    if (!c || AudioComponentInstanceNew(c, &u) != noErr || !u) return NO;
+    AudioStreamBasicDescription f;
+    memset(&f, 0, sizeof f);
+    f.mSampleRate = gTrHz;
+    f.mFormatID = kAudioFormatLinearPCM;
+    f.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+    f.mBytesPerPacket = f.mBytesPerFrame = 4;
+    f.mFramesPerPacket = 1;
+    f.mChannelsPerFrame = 2;
+    f.mBitsPerChannel = 16;
+    UInt32 mx = 4096;                   /* khoa man, doi tai nghe: he thong co the xin 1 lan nhieu khung */
+    AURenderCallbackStruct cb = {tr_lay, NULL};
+    OSStatus r = AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &f, sizeof f);
+    if (r == noErr) r = AudioUnitSetProperty(u, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &cb, sizeof cb);
+    if (r == noErr) AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &mx, sizeof mx);
+    if (r == noErr) r = AudioUnitInitialize(u);
+    if (r == noErr) {
+        tron_dang(1);
+        r = AudioOutputUnitStart(u);
+        if (r != noErr) {
+            tron_dang(0);
+            AudioUnitUninitialize(u);
+        }
+    }
+    if (r != noErr) {
+        AudioComponentInstanceDispose(u);
+        plat_log([[NSString stringWithFormat:@"[am thanh] khong mo duoc duong ra loa (loi %d)", (int)r] UTF8String]);
+        return NO;
+    }
+    gTrAU = u;
+    return YES;
+}
+
+/* 3 giay xem 1 lan: im lau thi dong */
+static void tr_canh(void) {
+    if (gTrCanh) return;
+    gTrCanh = 1;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), gLmQ, ^{
+        gTrCanh = 0;
+        if (!gTrAU) return;
+        if (tron_im_lau() > gTrHz * 8) {
+            __atomic_store_n(&gTrXin, 0, __ATOMIC_SEQ_CST);
+            tr_bo();
+            if (!tron_can()) return;    /* luong game vua xin dung luc dong: mo lai ngay */
+            __atomic_store_n(&gTrXin, 1, __ATOMIC_SEQ_CST);
+            if (!tr_tao()) {
+                __atomic_store_n(&gTrXin, 0, __ATOMIC_SEQ_CST);
+                return;
+            }
+        }
+        tr_canh();
+    });
+}
+
+/* tren gLmQ: mo (hoac mo lai: doi mic, tai nghe, het cuoc goi) duong ra loa neu dang can */
+static void tr_dat(BOOL lai) {
+    if (gLmNen) {
+        tr_bo();
+        __atomic_store_n(&gTrXin, 0, __ATOMIC_SEQ_CST);
+        return;
+    }
+    BOOL dang = gTrAU != NULL;
+    if (dang && !lai) return;
+    tr_bo();
+    if (!dang && !tron_can()) {
+        __atomic_store_n(&gTrXin, 0, __ATOMIC_SEQ_CST);
+        return;
+    }
+    __atomic_store_n(&gTrXin, 1, __ATOMIC_SEQ_CST);
+    if (tr_tao()) tr_canh();
+    else {                              /* cuoc goi dang giu loa...: nua giay sau moi cho xin lai, khong xin don dap theo tung tieng sung */
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), gLmQ, ^{
+            if (!gTrAU) __atomic_store_n(&gTrXin, 0, __ATOMIC_SEQ_CST);
+        });
+    }
+}
+
+/* luong game: co tieng vua xin phat. Dang chay san thi chi ton 1 phep doc */
+static void tr_xin(void) {
+    if (__atomic_load_n(&gTrXin, __ATOMIC_SEQ_CST) || !gLmQ) return;
+    if (__atomic_exchange_n(&gTrXin, 1, __ATOMIC_SEQ_CST)) return;
+    dispatch_async(gLmQ, ^{ tr_dat(NO); });
 }
 
 /* tao va chay AudioUnit ; loi thi tra ve NO, khong de lai gi */
@@ -1569,6 +1733,13 @@ static void lm_dat(BOOL lai) {
     }
 }
 
+/* doi kieu phien (bat / tat mic), het cuoc goi, doi tai nghe: duong ra loa cua tieng game cung phai mo lai theo tan so mau moi */
+static void lm_dat2(BOOL lai) {
+    int cu = gLmDang;
+    lm_dat(lai);
+    tr_dat(lai || (cu == LM_NOI) != (gLmDang == LM_NOI));
+}
+
 /* cuoc goi toi, khoa man, ra khoi app: tat mic va bao game (nguoi choi phai tu bat lai) */
 static void lm_ngat_mic(void) {
     if (!gLmMuonMic) return;
@@ -1581,7 +1752,7 @@ static void lm_ngat_mic(void) {
 static void lm_loa(int bat) {
     dispatch_async(gLmQ, ^{
         gLmMuonLoa = bat != 0;
-        lm_dat(NO);
+        lm_dat2(NO);
     });
 }
 
@@ -1590,7 +1761,7 @@ static void lm_mic(int bat) {
         gLmLuot++;
         gLmMuonMic = NO;
         if (!bat) {
-            lm_dat(NO);
+            lm_dat2(NO);
             return;
         }
         if (gLmNen) {
@@ -1602,7 +1773,7 @@ static void lm_mic(int bat) {
         AVAudioSessionRecordPermission q = s.recordPermission;
         if (q == AVAudioSessionRecordPermissionGranted) {
             gLmMuonMic = YES;
-            lm_dat(NO);
+            lm_dat2(NO);
         } else if (q == AVAudioSessionRecordPermissionDenied) {
             j2n_mic_tt(J2N_MIC_CAM);
         } else {                        /* lan dau: hop hoi quyen cua iPhone (cau giai thich: Info.plist NSMicrophoneUsageDescription) */
@@ -1612,7 +1783,7 @@ static void lm_mic(int bat) {
                         if (luot != gLmLuot) return;    /* da doi y trong luc hop con mo */
                         if (cho && !gLmNen) {
                             gLmMuonMic = YES;
-                            lm_dat(NO);
+                            lm_dat2(NO);
                         } else {
                             j2n_mic_tt(cho ? J2N_MIC_NGAT : J2N_MIC_CAM);
                         }
@@ -1632,27 +1803,27 @@ static void lm_khoi_dong(void) {
         BOOL dau = [n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan;
         dispatch_async(gLmQ, ^{
             if (dau) lm_ngat_mic();
-            lm_dat(YES);
+            lm_dat2(YES);
         });
     }];
     [nc addObserverForName:AVAudioSessionRouteChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
         NSUInteger vi = [n.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue];
         if (vi != AVAudioSessionRouteChangeReasonNewDeviceAvailable && vi != AVAudioSessionRouteChangeReasonOldDeviceUnavailable) return;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), gLmQ, ^{
-            if (gLmDang != LM_KHONG) lm_dat(YES);       /* cam / rut tai nghe: mo lai theo duong ra moi */
+            if (gLmDang != LM_KHONG || gTrAU) lm_dat2(YES);       /* cam / rut tai nghe: mo lai theo duong ra moi */
         });
     }];
     [nc addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
         dispatch_async(gLmQ, ^{
             lm_ngat_mic();
-            lm_dat(YES);
+            lm_dat2(YES);
         });
     }];
     [nc addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
         dispatch_sync(gLmQ, ^{          /* cho xong han truoc khi iPhone cho app ngu: micro chac chan da dong */
             gLmNen = YES;
             lm_ngat_mic();
-            lm_dat(NO);
+            lm_dat2(NO);
         });
     }];
     /* DidBecomeActive: phong khi iPhone khong bao "het cuoc goi" (co luc no khong bao) thi quay lai app van mo lai duoc loa */
@@ -1660,7 +1831,7 @@ static void lm_khoi_dong(void) {
         [nc addObserverForName:ten object:nil queue:nil usingBlock:^(NSNotification *n) {
             dispatch_async(gLmQ, ^{
                 gLmNen = NO;
-                lm_dat(NO);
+                lm_dat2(NO);
             });
         }];
     }
@@ -1673,6 +1844,58 @@ static void lm_khoi_dong(void) {
 }
 
 /* ============================================================ tu kiem thu (CI) */
+#if TARGET_OS_SIMULATOR
+/* so cach cu (moi tieng 1 AVAudioPlayer) voi cach moi (app tu tron): 1 lan dung + chinh to nho + phat lam luong goi dung bao lau ; ghi am_xong.txt */
+void tr_tu_thu(const char *dir) {
+    if (!gLmQ) lm_khoi_dong();
+    char p[1200];
+    snprintf(p, sizeof p, "%s/am_xong.txt", dir);
+    FILE *f = fopen(p, "w");
+    int n = 22050, dl = n * 2;
+    uint8_t *w = malloc((size_t)dl + 44);
+    uint32_t a[11] = {0x46464952, (uint32_t)dl + 36, 0x45564157, 0x20746d66, 16, 0x00010001, 22050, 44100, 0x00100002, 0x61746164, (uint32_t)dl};
+    memcpy(w, a, 44);
+    for (int i = 0; i < n; i++) {
+        int16_t v = (int16_t)(9000 * sin(i * .125));
+        memcpy(w + 44 + i * 2, &v, 2);
+    }
+    @autoreleasepool {
+        AVAudioPlayer *q = [[AVAudioPlayer alloc] initWithData:[NSData dataWithBytes:w length:(NSUInteger)dl + 44] error:nil];
+        [q prepareToPlay];
+        double t0 = CACurrentMediaTime(), mx = 0;
+        for (int i = 0; i < 60; i++) {
+            double t1 = CACurrentMediaTime();
+            [q stop];
+            q.volume = .4f;
+            q.currentTime = 0;
+            [q play];
+            t1 = CACurrentMediaTime() - t1;
+            if (t1 > mx) mx = t1;
+            usleep(15000);
+        }
+        if (f) fprintf(f, "cach cu: %.2f ms moi tieng (lau nhat %.1f)\n", (CACurrentMediaTime() - t0) * 1e3 / 60 - 15, mx * 1e3);
+        [q stop];
+    }
+    int h[4];
+    for (int i = 0; i < 4; i++) h[i] = plat_sound_create(w, dl + 44, "audio/x-wav");
+    double t0 = CACurrentMediaTime(), mx = 0;
+    for (int i = 0; i < 400; i++) {
+        double t1 = CACurrentMediaTime();
+        plat_sound_stop(h[i & 3]);
+        plat_sound_volume(h[i & 3], 40);
+        plat_sound_start(h[i & 3], 1);
+        t1 = CACurrentMediaTime() - t1;
+        if (t1 > mx) mx = t1;
+        usleep(2500);
+    }
+    (void)t0;
+    usleep(300000);
+    if (f) fprintf(f, "cach moi: lau nhat %.3f ms moi tieng ; duong ra %s, %d mau / giay, da lay %d lan, im %d khung\n", mx * 1e3, gTrAU ? "dang chay" : "KHONG MO DUOC", gTrHz, gTrLan, tron_im_lau());
+    for (int i = 0; i < 4; i++) plat_sound_close(h[i]);
+    free(w);
+    if (f) fclose(f);
+}
+#endif
 static void save_png(NSString *name) {
     int w = 0, h = 0, f = 0;
     uint32_t *buf = j2n_snapshot_any(&w, &h, &f);
