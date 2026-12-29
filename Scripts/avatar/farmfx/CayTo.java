@@ -4,7 +4,7 @@ import javax.microedition.lcdui.Image;
 /**
  * Ban 86: cay to ngoai troi (vat ma 0 cua lop cc, hinh 243 cua game) ve bang hinh net trong jar app: hdx/p_cay<mau><co>.png.
  * May chu dat mau (byte cuoi cua tin nen gach, xem NenGach.tin): 0 xanh, 1 phong cam, 2 vang, 3 hoa hong, 4 xen ke xanh va cam.
- * Do hoa Thuong va may Java khong co hinh nay: ve hinh 243 may chu gui nhu cu.
+ * Do hoa Thuong va may Java dung hinh nho normal/cay<mau><co>.png ; khong co thi ve hinh 243 may chu gui nhu cu.
  */
 final class CayTo {
     static int kieu = 4;
@@ -22,7 +22,15 @@ final class CayTo {
         } catch (Throwable e) {
         }
         if (im == null) {
-            fx.a(g, 243, x, y, 33);
+            try {
+                im = layNho(mau(x, y) * 2 + (che(x, y) ? 1 : 0));
+            } catch (Throwable e) {
+            }
+            if (im == null) {
+                fx.a(g, 243, x, y, 33);
+            } else {
+                g.drawImage(im, x, y + 2, 33);
+            }
             return;
         }
         g.setStrokeStyle(0x4884);                               // lay nhe theo gio, chan dung yen
@@ -57,6 +65,21 @@ final class CayTo {
             }
         }
         return anh[i];
+    }
+
+    private static final Image[] anhNho = new Image[8];
+    private static final boolean[] thuNho = new boolean[8];
+
+    /** do hoa Thuong, may Java: hinh 1 diem anh = 1 diem game trong jar (normal/cay<mau><co>.png) */
+    private static Image layNho(int i) {
+        if (anhNho[i] == null && !thuNho[i]) {
+            thuNho[i] = true;
+            try {
+                anhNho[i] = Image.createImage("/normal/cay" + (i >> 1) + (i & 1) + ".png");
+            } catch (Throwable e) {
+            }
+        }
+        return anhNho[i];
     }
 
     /** tan cay lon che mat loi di phia sau no? -> dung cay nho */
