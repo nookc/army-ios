@@ -139,9 +139,9 @@ public class Graphics {
             hdp = s == 0x4844 || j2n.Disp.hdK() > 1;
             return;
         }
-        if (s >= 0x4880 && s <= 0x4886) {
+        if (s >= 0x4880 && s <= 0x4889) {
             // May HD: cac lan ve anh ke tiep co "chuyen dong song" (1 vay canh, 2 thu cung nhun, 3 hao quang; app 74: 4 cay lay, 5 day giang
-            // dua, 6 mon treo dua), 0x4880 = thoi
+            // dua, 6 mon treo dua ; ban 88: 7 vat noi tren nuoc, 8 rem lieu truoc, 9 rem lieu sau), 0x4880 = thoi
             hdLac = s - 0x4880;
             return;
         }

@@ -11,6 +11,7 @@
 #define NG_R 26                 /* ban kinh vung sang duoi chan (diem logic, chieu ngang) */
 #define NG_F 56                 /* so dia tron + bui sen + khoang trong toi da 1 ban do */
 #define NG_C 14                 /* so ca toi da */
+#define NG_COT 200              /* so cot o toi da cua 1 ban do (ban 88: khu rong 132 cot, truoc la 96) */
 
 typedef struct { uint8_t *b; int n, w, h; } ng_b;
 typedef struct {
@@ -59,10 +60,10 @@ static struct {
     ng_ca c[NG_C];
     int cx[24], cy[24], rx[32], ry[32], ra[32];
     uint64_t lc[256], lr[32][256];
-    uint32_t co[96] /* o co */, cot[96], via[96];  /* cot ban do: bit r = hang r la gach ; via: o gach do co bo via o mep duoi */
+    uint32_t co[NG_COT] /* o co */, cot[NG_COT], via[NG_COT];  /* cot ban do: bit r = hang r la gach ; via: o gach do co bo via o mep duoi */
     int nuoc_n[2], nuoc_t[2];
     int lan_y, lan_s;           /* loi di chinh cho hinh song duoi nen: hang giua (diem game), co (phan tram) ; 0 = khong co */
-    int lan_c[96];              /* tam loi di tai tung cot, 1/16 diem (ban 79: giua mat nen nhin thay cua dung cho do) */
+    int lan_c[NG_COT];              /* tam loi di tai tung cot, 1/16 diem (ban 79: giua mat nen nhin thay cua dung cho do) */
 } ng;
 
 #include "nggo.c"
@@ -230,7 +231,7 @@ static inline uint32_t ng_cong(uint32_t d, uint64_t s) {
 static void ng_khung(const int32_t *a, int n, int k, const tgt *o) {
     /* a: 2, dem, ox, oy, y0, y1, ban_w, ncot, nHinh, nChan, nGon, [cot...], [x, y, loai]..., [x, y]..., [x, y, tuoi 0..255]... */
     static int64_t t0; int64_t t = fx_ms(); if (!t0) t0 = t; t -= t0; ng.dung = a[1] >> 3 & 1; if (ng.dung) t = 0; ng.t = t;
-    ng.dem = a[1] & 1; ng.dat = a[1] >> 1 & 1; ng.lan_s = a[1] >> 8 & 255; ng.lan_y = a[1] >> 16 & 0x7FFF; ng.ox = a[2]; ng.oy = a[3]; ng.y0 = a[4]; ng.y1 = a[5]; ng.ban_w = a[6]; ng.ncol = a[7] > 96 ? 96 : a[7];
+    ng.dem = a[1] & 1; ng.dat = a[1] >> 1 & 1; ng.lan_s = a[1] >> 8 & 255; ng.lan_y = a[1] >> 16 & 0x7FFF; ng.ox = a[2]; ng.oy = a[3]; ng.y0 = a[4]; ng.y1 = a[5]; ng.ban_w = a[6]; ng.ncol = a[7] > NG_COT ? NG_COT : a[7];
     int p = 11, nh = a[8] > NG_F ? NG_F : a[8], nc = a[9] > 24 ? 24 : a[9], nr = a[10] > 32 ? 32 : a[10];
     if (p + a[7] * 2 + a[8] * 3 + a[9] * 2 + a[10] * 3 > n) { ng.k = 0; return; }
     int coc = p + a[7] * 3 + a[8] * 3 + a[9] * 2 + a[10] * 3 <= n; for (int i = 0; i < ng.ncol; i++) ng.co[i] = coc ? (uint32_t)a[n - a[7] + i] : 0;

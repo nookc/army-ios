@@ -178,6 +178,21 @@ static int draw_img_gio(tgt *o, const uint32_t *src, int ss, int k, int xs, int 
         }
         return 1;
     }
+    if (lac == 7) {                                     /* ban 88: vat noi tren nuoc (thuyen, thien nga, den sen): bap benh, troi qua lai theo phan nho cua diem game ; mep duoi chim nhe trong nuoc */
+        int dy = (int)lroundf(k * 1.3f * sinf(tg * 1.35f + ph * 5)), dx = (int)lroundf(k * 2.6f * sinf(tg * .42f + ph * 3)), d = X0 + dx, xa = d > cx0 ? d : cx0, xb = d + W0 < cx1 ? d + W0 : cx1;
+        if (xb > xa) for (int v = 0; v < H0; v++) { int Y = py * k + v + dy; if (Y < cy0 || Y >= cy1) continue; row_put(o->px + (size_t)Y * o->w + xa, base + (size_t)v * ss + (xa - d), xb - xa, kind); }
+        return 1;
+    }
+    if (lac == 8 || lac == 9) {                         /* ban 88: rem lieu: chan tan dung yen, ngon la dua thanh song chay ngang ; lop sau dua nhe va lech pha nen thay chieu sau */
+        enum { NB = 512 }; static float sa[NB], ca[NB]; int B = 2 * k, nb = (W0 + B - 1) / B, xa = X0 > cx0 ? X0 : cx0, xb = X0 + W0 < cx1 ? X0 + W0 : cx1; if (nb > NB || xb <= xa) return nb <= NB; const float bien = (lac == 8 ? 2.9f : 1.9f) * k, p0 = ph + (lac == 8 ? 0 : 1.7f);
+        for (int b = 0; b < nb; b++) { float X = b * 2.f, g = tg * 1.12f + p0 - X * .034f, h = tg * 2.05f + p0 * 1.7f + X * .061f; sa[b] = sinf(g) + .34f * sinf(h); ca[b] = cosf(g) + .34f * cosf(h); }
+        for (int v = 0; v < H0; v++) {
+            int Y = py * k + v; if (Y < cy0 || Y >= cy1) continue; const uint32_t *s = base + (size_t)v * ss; uint32_t *d = o->px + (size_t)Y * o->w; float q = (v / (float)H0 - .16f) / .84f; if (q <= 0) { row_put(d + xa, s + (xa - X0), xb - xa, kind); continue; }
+            float f = bien * powf(q, 1.45f), cb = cosf(q * 1.1f) * f, sb = -sinf(q * 1.1f) * f;
+            for (int b = (xa - X0) / B; b < nb; b++) { int x = X0 + b * B, e = x + B < X0 + W0 ? x + B : X0 + W0, w = (int)floorf(sa[b] * cb + ca[b] * sb + .5f); if (x >= xb) break; if (x < xa) x = xa; if (e > xb) e = xb; int l = x - X0 - w; if (l < 0) { x -= l; l = 0; } if (l + e - x > W0) e = x + W0 - l; if (e > x) row_put(d + x, s + l, e - x, kind); }
+        }
+        return 1;
+    }
     enum { DM = 1024 };
     static int16_t lx[DM], ly[DM], y0[DM];
     if (W0 > DM || w < 60) return 0;

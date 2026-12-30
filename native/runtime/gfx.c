@@ -2043,6 +2043,7 @@ static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im,
 
 #include "ct3d.c"            /* ban 72: may ve 3D cua Dao San Boss (CPU, nhieu luong) */
 #include "nengach.c"         /* ban 78: nen gach co hinh chim phat sang, nuoc, ca koi, hat bay */
+#include "song.c"            /* ban 88: song, ho, thac, bai cat cua khu ngoai troi do may chu gui */
 #ifdef J2N_GL
 #include "g3.c"              /* ban 75: may ve GPU (OpenGL ES 3) cua Chien Truong Sinh Ton */
 #include "g3nv.c"
@@ -2181,6 +2182,7 @@ void N_javax_microedition_lcdui_Graphics_drawRGB(jctx *t, jobj self, jobj rgb, i
         }
         return;
     }
+    if (off == SH_MA) { tgt o; int ok = target(t, self, &o); sh_lenh(AD(rgb, int32_t), (int)ALEN(rgb), ok ? &o : 0, x + o.tx, y + o.ty); return; }      /* ban 88: song ho (song.c) */
     if (off == NG_MA) {                      /* ban 78: nen gach (xem nengach.c) ; x y = goc o (diem logic) */
         tgt o; int ok = target(t, self, &o); ng_lenh(AD(rgb, int32_t), (int)ALEN(rgb), ok ? &o : 0, x + o.tx, y + o.ty); return;
     }

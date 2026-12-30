@@ -1,13 +1,14 @@
 /* ngco.c - ban 78: mep co cua nen gach (quan tri 28/12 15:07: "dung cho no ranh gioi qua, bien doi tone mau co cho no hop"). Truoc day o co va o gach cat ngang thang tap.
  * Nay: 1) co canh gach ngả dan sang tone cua kieu nen (tro than quanh dung nham, phu suong quanh bang...) trong ~1 o, 2) bong mem cua mep co tren mat gach,
  * 3) bui co ru xuong / cham sang mat gach, mau lay tu chinh co dang ve o do nen ban nao, ngay hay dem deu khop. Chi lam voi o ben canh la CO (xanh la) ; duong, tuong, nuoc de yen. */
+#include "gop8.h"
 #define NC_KY 192               /* chu ky cua dai co (diem logic) */
 #define NC_XA 26                /* tone lan xa bao nhieu diem */
 typedef struct { int w, h, g; uint8_t *p; } nc_dai;          /* p: 2 byte / diem: do sang (128 = nguyen mau co), do trong ; g = hang / cot cua mep */
 static nc_dai nc_d[3];          /* 0 co o tren ru xuong, 1 co ben trai cham sang phai (ben phai lat guong), 2 co o duoi moc len */
 static nc_dai nc_dd[3];         /* nhu tren nhung la cat / dat (bo o rieng: bai bien, Vuong quoc bong dem): vet cat tran len mat gach, khong lay theo gio */
 static int nc_k, nc_tr, nc_tg, nc_tb, nc_tm, nc_dem = -1;
-static uint8_t *nc_m; static int nc_mw, nc_mh; static uint32_t nc_cot[192]; static int nc_n = -1;
+static uint8_t *nc_m; static int nc_mw, nc_mh; static uint32_t nc_cot[2 * NG_COT]; static int nc_n = -1;
 
 static uint32_t nc_hat_;
 static float nc_r(void) { nc_hat_ = ng_bam(nc_hat_ + 0x9E3779B9u); return ng_so(nc_hat_); }
@@ -73,8 +74,8 @@ static inline int nc_via(int c, int r) { return c >= 0 && c < ng.ncol && r >= 0 
 
 /* ban do do dam cua tone (luoi 2 diem): theo khoang cach toi o gach gan nhat, them van cho khoi deu */
 static void nc_xep(void) {
-    int n = ng.ncol; if (nc_m && nc_n == n && !memcmp(nc_cot, ng.cot, (size_t)n * 4) && !memcmp(nc_cot + 96, ng.via, (size_t)n * 4)) return;
-    nc_n = n; memcpy(nc_cot, ng.cot, (size_t)n * 4); memcpy(nc_cot + 96, ng.via, (size_t)n * 4); nc_mw = n * 12; nc_mh = 32 * 12; free(nc_m); nc_m = (uint8_t *)calloc((size_t)nc_mw * nc_mh, 1); if (!nc_m) { nc_n = -1; return; }
+    int n = ng.ncol; if (nc_m && nc_n == n && !memcmp(nc_cot, ng.cot, (size_t)n * 4) && !memcmp(nc_cot + NG_COT, ng.via, (size_t)n * 4)) return;
+    nc_n = n; memcpy(nc_cot, ng.cot, (size_t)n * 4); memcpy(nc_cot + NG_COT, ng.via, (size_t)n * 4); nc_mw = n * 12; nc_mh = 32 * 12; free(nc_m); nc_m = (uint8_t *)calloc((size_t)nc_mw * nc_mh, 1); if (!nc_m) { nc_n = -1; return; }
     for (int r = 0; r < 32; r++) for (int c = 0; c < n; c++) {
         if (nc_gach(c, r) || nc_via(c, r - 1)) continue; int co = 0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) co |= nc_gach(c + i, r + j) && !(j < 0 && nc_via(c + i, r + j)); if (!co) continue;
         for (int y = 0; y < 12; y++) for (int x = 0; x < 12; x++) {
@@ -112,19 +113,38 @@ static int nc_loc(int m[8][3], int g[3]) {
 typedef struct { short c, r, h, dat; int m[8][3]; } nc_canh;         /* dat: 0 la co, 1 vet tran (cat, dat, tuyet) */
 static nc_canh nc_ds[480]; static int nc_nds; static tgt nc_o; static int nc_lx, nc_ly;
 static void nc_dai_y(const tgt *o, int k, int i, int *a, int *b) { int y0 = o->y0 * k, y1 = o->y1 * k; if (y1 > o->h) y1 = o->h; *a = y0 + (y1 - y0) * i / NC_DAI; *b = y0 + (y1 - y0) * (i + 1) / NC_DAI; }
+/* 1 doan diem lien nhau: ngả sang tone nen, theo do sang cua chinh diem do (con thay van co) ; diem khong xanh thi giu nguyen */
+static void nc_tone_doan(uint32_t *d, const uint8_t *W, int n, int tr, int tg, int tb, int tm) {
+    int x = 0;
+#ifdef G8_CO
+    if (tm <= 256 && (tr | tg | tb) < 256) for (; x + 8 <= n; x += 8) {
+        g8 w = G8_BYTE(W + x), r, g, b; if (g8_het(w)) continue; g8_doc(d + x, &r, &g, &b); g8 e = G8_TRUKEP(g, G8_MAX(r, b)); if (g8_het(e)) continue; e = g8_chon(e, 23, G8_1(256), G8_NHAN(e, G8_1(11)));
+        w = G8_MIN(G8_NHANCAO(G8_NHAN(w, G8_1(tm)), e), G8_1(256)); g8 iw = G8_TRU(G8_1(256), w), s = G8_CONG(G8_PHAI(G8_CONG(G8_CONG(G8_NHAN(r, G8_1(77)), G8_NHAN(g, G8_1(150))), G8_NHAN(b, G8_1(29))), 8), G8_1(60)), m = G8_1(255);
+        #define NC_1(c, t) G8_PHAI(G8_CONG(G8_NHAN(c, iw), G8_NHAN(G8_MIN(g8_nhan8(s, t), m), w)), 8)
+        g8_ghi(d + x, NC_1(r, tr), NC_1(g, tg), NC_1(b, tb));
+        #undef NC_1
+    }
+#endif
+    for (; x < n; x++) {
+        int w = W[x]; if (!w) continue; int v = (int)d[x], r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255, m = r > b ? r : b, e = g - m; if (e <= 0) continue; e = e > 23 ? 256 : e * 11; w = w * tm * e >> 16; int s = ((r * 77 + g * 150 + b * 29) >> 8) + 60, R = tr * s >> 8, G = tg * s >> 8, B = tb * s >> 8;
+        if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255; r += (R - r) * w >> 8; g += (G - g) * w >> 8; b += (B - b) * w >> 8; d[x] = 0xFF000000u | (uint32_t)(r << 16 | g << 8 | b);
+    }
+}
 static void nc_tone1(int luong, int dai) {
     tgt *o = &nc_o; int k = ng.k, CX0 = o->x0 * k, CX1 = o->x1 * k, CY0, CY1; (void)luong; if (CX1 > o->w) CX1 = o->w; nc_dai_y(o, k, dai, &CY0, &CY1); if (CX1 <= CX0 || CY1 <= CY0) return;
     int ox = nc_lx * k, oy = nc_ly * k, tr = nc_tr, tg = nc_tg, tb = nc_tb; if (ng.dem) { tr = tr * 141 >> 8; tg = tg * 156 >> 8; tb = tb * 205 >> 8; }
     /* 1. tone */
-    int b2 = 2 * k; static __thread uint8_t *W; static __thread int Wn; int n = CX1 - CX0; if (Wn < n) { Wn = n + 64; W = (uint8_t *)realloc(W, (size_t)Wn); if (!W) { Wn = 0; return; } }
+    int b2 = 2 * k; static __thread uint8_t *W; static __thread int Wn; int n = CX1 - CX0 + 4 * b2; if (Wn < n) { Wn = n + 64; W = (uint8_t *)realloc(W, (size_t)Wn); if (!W) { Wn = 0; return; } }
     for (int j = (CY0 - oy) / b2 > 0 ? (CY0 - oy) / b2 : 0; j < nc_mh; j++) {
-        int ya = oy + j * b2, yb = ya + b2; if (ya >= CY1) break; const uint8_t *p = nc_m + (size_t)j * nc_mw, *q = j + 1 < nc_mh ? p + nc_mw : p; int i0 = (CX0 - ox) / b2 - 1, i1 = (CX1 - ox) / b2 + 1, co = 0; if (i0 < 0) i0 = 0; if (i1 > nc_mw - 1) i1 = nc_mw - 1; for (int i = i0; i <= i1 && !co; i++) co = p[i] | q[i]; if (!co) continue;
-        for (int y = ya < CY0 ? CY0 : ya; y < yb && y < CY1; y++) {
-            int f = (y - ya) * 256 / b2; memset(W, 0, (size_t)n);
-            for (int i = i0; i <= i1; i++) { int a = p[i] * (256 - f) + q[i] * f, b = i < nc_mw - 1 ? p[i + 1] * (256 - f) + q[i + 1] * f : a; if (!(a | b)) continue; if (!p[i]) a = 0; int xa = ox + i * b2 - CX0; for (int x = 0; x < b2; x++) { int X = xa + x; if ((unsigned)X < (unsigned)n) W[X] = (uint8_t)((p[i] ? a + (p[i + (i < nc_mw - 1)] ? (b - a) * x / b2 : 0) : 0) >> 8); } }
-            uint32_t *d = o->px + (size_t)y * o->w + CX0;
-            for (int x = 0; x < n; x++) { int w = W[x]; if (!w) continue; uint32_t v = d[x]; int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255, m = r > b ? r : b, e = g - m; if (e <= 0) continue; e = e > 24 ? 256 : e * 11; w = w * nc_tm * e >> 16; int s = (r * 77 + g * 150 + b * 29) >> 8; /* tone theo do sang cua chinh diem do: con thay van co */
-                int R = tr * (s + 60) >> 8, G = tg * (s + 60) >> 8, B = tb * (s + 60) >> 8; if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255; r += (R - r) * w >> 8; g += (G - g) * w >> 8; b += (B - b) * w >> 8; d[x] = 0xFF000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b; }
+        int ya = oy + j * b2, yb = ya + b2; if (ya >= CY1) break; const uint8_t *p = nc_m + (size_t)j * nc_mw, *q = j + 1 < nc_mh ? p + nc_mw : p; int i0 = (CX0 - ox) / b2 - 1, i1 = (CX1 - ox) / b2 + 1; if (i0 < 0) i0 = 0; if (i1 > nc_mw - 1) i1 = nc_mw - 1;
+        for (int i = i0; i <= i1; i++) {                       /* chi lam tung khuc co tone */
+            if (!p[i]) continue; int e = i; while (e <= i1 && p[e]) e++; int xa = ox + i * b2 - CX0, xb = xa + (e - i) * b2, u0 = xa < 0 ? 0 : xa, u1 = xb > CX1 - CX0 ? CX1 - CX0 : xb;
+            if (u1 > u0) for (int y = ya < CY0 ? CY0 : ya; y < yb && y < CY1; y++) {
+                int f = (y - ya) * 256 / b2; uint8_t *t = W;
+                for (int c = i; c < e; c++, t += b2) { int a = p[c] * (256 - f) + q[c] * f, b = c < nc_mw - 1 && p[c + 1] ? p[c + 1] * (256 - f) + q[c + 1] * f : a, bu = (b - a) * 16 / b2, z = a * 16; for (int x = 0; x < b2; x++, z += bu) t[x] = (uint8_t)(z >> 12); }
+                nc_tone_doan(o->px + (size_t)y * o->w + CX0 + u0, W + (u0 - xa), u1 - u0, tr, tg, tb, nc_tm);
+            }
+            i = e;
         } }
 }
 static void nc_bui1(int luong, int dai) {
@@ -146,25 +166,31 @@ static void nc_bui1(int luong, int dai) {
             continue;
         }
         {
-            const nc_dai *d = &(dat ? nc_dd : nc_d)[h == 0 ? 0 : h == 3 ? 2 : 1]; if (!d->p) continue; int doc = h == 1 || h == 2, Dg = d->g, day = doc ? d->w : d->h, L = 24 * k, goc = doc ? (r * 24 + c * 37) * k : (c * 24 + r * 53) * k, ky = NC_KY * k, via = nc_via(c, r) ? 18 * k : L;
-            for (int j = 0; j < day; j++) {      /* j: ngang qua mep, tu trong co ra gach */
-                int q = h == 3 ? Dg - 1 - j : j - Dg;                     /* so diem da ra khoi mep (am: con trong co) */
-                int lac = q > 0 && !dat ? (int)lroundf(.85f * k * (float)(q * q) / (64.f * k * k) * sinf(gio * 1.7f + c * .55f + r)) : 0;
-                if (!doc) {
-                    int y = h == 0 ? Y + j - Dg : Y + L + j - Dg; if (y < CY0 || y >= CY1) continue; uint32_t *t = o->px + (size_t)y * o->w; const uint8_t *s = d->p + (size_t)j * d->w * 2, *bs = j >= 2 * k ? s - (size_t)(2 * k - k / 2) * d->w * 2 : 0;
-                    for (int i = 0; i < L; i++) {
-                        int x = X + i; if (x < CX0 || x >= CX1) continue; int u = (goc + i - lac) % ky; if (u < 0) u += ky; int A = s[u * 2 + 1];
-                        if (q >= 0 && h == 0 && A < 255) { int e = q < 8 * k ? 8 * k - q : 0, z = e * e * 92 / (64 * k * k); if (bs) { int us = u - k; if (us < 0) us += ky; z += bs[us * 2 + 1] * 84 >> 8; } if (z > 150) z = 150; if (dat) z = z * 5 >> 3; if (z) { uint32_t v = t[x]; int f = 256 - z; t[x] = 0xFF000000u | ((v & 0xFF00FF) * f >> 8 & 0xFF00FF) | ((v & 0xFF00) * f >> 8 & 0xFF00); } }
-                        if (!A) continue; int z = i * 256 / (3 * k) - 85, a = z < 0 ? 0 : z >> 8, f = z < 0 ? 0 : z & 255, b; if (a > 7) a = 7; b = a < 7 ? a + 1 : 7; int S = s[u * 2]; uint32_t v = t[x]; int R = (m[a][0] * (256 - f) + m[b][0] * f) * S >> 15, G = (m[a][1] * (256 - f) + m[b][1] * f) * S >> 15, B = (m[a][2] * (256 - f) + m[b][2] * f) * S >> 15; if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255;
-                        A += A >> 7; int r0 = v >> 16 & 255, g0 = v >> 8 & 255, b0 = v & 255; t[x] = 0xFF000000u | (uint32_t)(r0 + ((R - r0) * A >> 8)) << 16 | (uint32_t)(g0 + ((G - g0) * A >> 8)) << 8 | (uint32_t)(b0 + ((B - b0) * A >> 8)); }
-                } else {
-                    int x = h == 1 ? X + j - Dg : X + L - 1 - j + Dg; if (x < CX0 || x >= CX1) continue;
-                    for (int i = 0; i < via; i++) {
-                        int y = Y + i; if (y < CY0 || y >= CY1) continue; int u = (goc + i - lac / 2) % ky; if (u < 0) u += ky; const uint8_t *s = d->p + ((size_t)u * d->w + j) * 2; int A = s[1]; uint32_t *t = o->px + (size_t)y * o->w + x;
-                        if (q >= 0 && A < 255) { int e = q < 6 * k ? 6 * k - q : 0, z = e * e * 78 / (36 * k * k); if (j >= k) z += s[-2 * k + 1] * 60 >> 8; if (z > 130) z = 130; if (dat) z >>= 1; if (z) { uint32_t v = *t; int f = 256 - z; *t = 0xFF000000u | ((v & 0xFF00FF) * f >> 8 & 0xFF00FF) | ((v & 0xFF00) * f >> 8 & 0xFF00); } }
-                        if (!A) continue; int z = i * 256 / (3 * k) - 85, a = z < 0 ? 0 : z >> 8, f = z < 0 ? 0 : z & 255, b; if (a > 7) a = 7; b = a < 7 ? a + 1 : 7; int S = s[0]; uint32_t v = *t; int R = (m[a][0] * (256 - f) + m[b][0] * f) * S >> 15, G = (m[a][1] * (256 - f) + m[b][1] * f) * S >> 15, B = (m[a][2] * (256 - f) + m[b][2] * f) * S >> 15; if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255;
-                        A += A >> 7; int r0 = v >> 16 & 255, g0 = v >> 8 & 255, b0 = v & 255; *t = 0xFF000000u | (uint32_t)(r0 + ((R - r0) * A >> 8)) << 16 | (uint32_t)(g0 + ((G - g0) * A >> 8)) << 8 | (uint32_t)(b0 + ((B - b0) * A >> 8)); }
-                } } }
+            const nc_dai *d = &(dat ? nc_dd : nc_d)[h == 0 ? 0 : h == 3 ? 2 : 1]; if (!d->p) continue; int doc = h == 1 || h == 2, Dg = d->g, day = doc ? d->w : d->h, L = 24 * k, goc = doc ? (r * 24 + c * 37) * k : (c * 24 + r * 53) * k, ky = NC_KY * k, via = nc_via(c, r) ? 18 * k : L, M[24 * 8][3]; if (k > 8) return;
+            for (int i = 0; i < L; i++) { int z = i * 256 / (3 * k) - 85, a = z < 0 ? 0 : z >> 8, f = z < 0 ? 0 : z & 255, b; if (a > 7) a = 7; b = a < 7 ? a + 1 : 7; for (int e = 0; e < 3; e++) M[i][e] = m[a][e] * (256 - f) + m[b][e] * f; }          /* mau co doc theo mep */
+            #define NC_TOI(t, z) do { uint32_t v = t; int f = 256 - (z); t = 0xFF000000u | ((v & 0xFF00FF) * f >> 8 & 0xFF00FF) | ((v & 0xFF00) * f >> 8 & 0xFF00); } while (0)
+            #define NC_PHU(t, A, S, i) do { uint32_t v = t; int R = M[i][0] * (S) >> 15, G = M[i][1] * (S) >> 15, B = M[i][2] * (S) >> 15, w = (A) + ((A) >> 7), r0 = v >> 16 & 255, g0 = v >> 8 & 255, b0 = v & 255; if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255; \
+                t = 0xFF000000u | (uint32_t)(r0 + ((R - r0) * w >> 8)) << 16 | (uint32_t)(g0 + ((G - g0) * w >> 8)) << 8 | (uint32_t)(b0 + ((B - b0) * w >> 8)); } while (0)
+            /* j: ngang qua mep, tu trong co ra gach ; q: so diem da ra khoi mep (am: con trong co) ; lac: dau la dua theo gio */
+            #define NC_LAC(q) ((q) > 0 && !dat ? (int)lroundf(.85f * k * (float)((q) * (q)) / (64.f * k * k) * sinf(gio * 1.7f + c * .55f + r)) : 0)
+            if (!doc) {
+                int i0 = X < CX0 ? CX0 - X : 0, i1 = X + L > CX1 ? CX1 - X : L;
+                for (int j = 0; j < day; j++) {
+                    int q = h == 3 ? Dg - 1 - j : j - Dg, y = h == 0 ? Y + j - Dg : Y + L + j - Dg; if (y < CY0 || y >= CY1) continue; uint32_t *t = o->px + (size_t)y * o->w + X; const uint8_t *s = d->p + (size_t)j * d->w * 2, *bs = j >= 2 * k ? s - (size_t)(2 * k - k / 2) * d->w * 2 : 0;
+                    int u = (goc + i0 - NC_LAC(q)) % ky, e = q < 8 * k ? 8 * k - q : 0, z0 = q >= 0 && h == 0 ? e * e * 92 / (64 * k * k) : -1; if (u < 0) u += ky;
+                    for (int i = i0; i < i1; i++) {
+                        int A = s[u * 2 + 1]; if (z0 >= 0 && A < 255) { int z = z0; if (bs) { int us = u - k; if (us < 0) us += ky; z += bs[us * 2 + 1] * 84 >> 8; } if (z > 150) z = 150; if (dat) z = z * 5 >> 3; if (z) NC_TOI(t[i], z); }
+                        if (A) NC_PHU(t[i], A, s[u * 2], i); if (++u == ky) u = 0; } }
+            } else {
+                int la[17 * 8], z0[17 * 8], j0 = 0, j1 = day; if (h == 1) { if (X - Dg < CX0) j0 = CX0 - X + Dg; if (X - Dg + day > CX1) j1 = CX1 - X + Dg; } else { if (X + L - 1 + Dg >= CX1) j0 = X + L + Dg - CX1; if (X + L - day + Dg < CX0) j1 = X + L + Dg - CX0; }
+                for (int j = j0; j < j1; j++) { int q = j - Dg, e = q < 6 * k ? 6 * k - q : 0; la[j] = NC_LAC(q) / 2; z0[j] = q >= 0 ? e * e * 78 / (36 * k * k) : -1; }
+                if (j1 > j0) for (int i = Y < CY0 ? CY0 - Y : 0; i < via && Y + i < CY1; i++) {
+                    uint32_t *t = o->px + (size_t)(Y + i) * o->w + (h == 1 ? X - Dg : X + L - 1 + Dg); int g = (goc + i) % ky;
+                    for (int j = j0; j < j1; j++) {
+                        int u = g - la[j]; if (u < 0) u += ky; else if (u >= ky) u -= ky; const uint8_t *s = d->p + ((size_t)u * d->w + j) * 2; int A = s[1]; uint32_t *dp = h == 1 ? t + j : t - j;
+                        if (z0[j] >= 0 && A < 255) { int z = z0[j]; if (j >= k) z += s[-2 * k + 1] * 60 >> 8; if (z > 130) z = 130; if (dat) z >>= 1; if (z) NC_TOI(*dp, z); }
+                        if (A) NC_PHU(*dp, A, s[0], i); } }
+            } }
     }
 }
 static void ng_mep(tgt *o, int lx, int ly) {
