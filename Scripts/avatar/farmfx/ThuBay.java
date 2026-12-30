@@ -18,6 +18,8 @@ public final class ThuBay {
     int msDung, msBay;
     private boolean duDung, duBay;
     private long xemDung, xemBay;
+    /** ban 87: khung nao da co hinh (luc xem lan cuoi) - dang tai thi ve khung da co gan nhat */
+    private boolean[] coDung, coBay;
 
     private ThuBay() {
     }
@@ -73,24 +75,29 @@ public final class ThuBay {
         }
         int[] ds = di ? bay : dung;
         boolean ok = true;
+        boolean[] co = new boolean[ds.length];
         for (int i = 0; i < ds.length; i++) {
-            if (!AnhRong.co(AnhRong.anhMa(ds[i]))) {
+            co[i] = AnhRong.co(AnhRong.anhMa(ds[i]));
+            if (!co[i]) {
                 ok = false;                                     // van goi het cac khung de app xin tai ca loat
             }
         }
         if (di) {
             xemBay = nay;
             duBay = ok;
+            coBay = co;
         } else {
             xemDung = nay;
             duDung = ok;
+            coDung = co;
         }
         return ok;
     }
 
     /**
      * ma hinh cua khung o pha nay ; 0 = chua tai du (ThuMuot ve 4 anh goc trong luc cho). Vong can ve chua co (dang tai / vua bi don khoi bo nho)
-     * ma vong kia da co: dung tam vong kia.
+     * ma vong kia da co: dung tam vong kia. Ban 87: ca 2 vong con dang tai thi ve khung DA CO gan nhat, tai toi dau cu dong toi do - truoc day phai du ca 24
+     * khung moi hien, trong luc cho thi ve hinh goc kieu cu (to hon, khac han) roi moi nhay sang hinh that.
      */
     int hinh(boolean di, int pha) {
         for (int lan = 0; lan < 2; lan++) {
@@ -102,6 +109,7 @@ public final class ThuBay {
             int ma = ds[pha * ds.length / VONG];
             if (AnhRong.co(AnhRong.anhMa(ma))) {
                 vuaDung = !v;
+                khung = -1;
                 return ma;
             }
             if (v) {                                            // khung bi don khoi bo nho: tai lai
@@ -112,14 +120,31 @@ public final class ThuBay {
                 xemDung = 0;
             }
         }
+        for (int lan = 0; lan < 2; lan++) {
+            boolean v = lan == 0 ? di : !di;
+            int[] ds = v ? bay : dung;
+            boolean[] co = v ? coBay : coDung;
+            for (int k = 0, g = pha * ds.length / VONG; co != null && k < ds.length; k++) {
+                int i = g - k < 0 ? g - k + ds.length : g - k;
+                if (co[i]) {
+                    if (AnhRong.co(AnhRong.anhMa(ds[i]))) {
+                        vuaDung = !v;
+                        khung = i;
+                        return ds[i];
+                    }
+                    co[i] = false;
+                }
+            }
+        }
         return 0;
     }
 
     private boolean vuaDung;
+    private int khung = -1;             // ban 87: khung dang ve tam trong luc tai ; -1 = theo pha
 
     /** do nhun cua yen o pha nay (diem anh HD = nua don vi game, duong = xuong) ; goi sau hinh() */
     int nhun(int pha) {
         byte[] b = vuaDung ? nhun : nhunBay;
-        return b[pha * b.length / VONG];
+        return b[khung >= 0 && khung < b.length ? khung : pha * b.length / VONG];
     }
 }

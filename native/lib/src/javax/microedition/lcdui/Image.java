@@ -7,6 +7,8 @@ public class Image {
     /* truong doc tu C - khong doi */
     int w, h;
     int[] argb;
+    /* ban 87: hinh tai ve giu o dang gon (runtime/gon.c: bang mau + doan, 1 byte / diem), khi do argb = null */
+    int[] gon;
     boolean mutable;
     int akind;       /* 0 dac, 1 chi trong suot hoan toan, 2 ban trong suot (C chon cach ve nhanh) */
     /* Avatar: anh net cao - w, h, argb la diem anh that, kich thuoc logic = w / hd (anh dt3/ ve tren man net cao) */
@@ -213,8 +215,38 @@ public class Image {
 
     private static native Image decode0(byte[] data, int off, int len);
 
+    private static native Image decodeGon0(byte[] data, int off, int len);
+
+    /** hinh gon: bung du diem anh vao argb */
+    private native void bung0();
+
+    /** hinh cua may chu (co danh dau he so net) va khong co ban ve lai trong goi app: giu o dang gon */
+    private static Image gon(byte[] data, int off, int len) {
+        try {
+            int d = heSoHd(data, off, len);
+            if (d < 2 || j2n.Disp.hdK() > 1 && j2n.HdGoi.tim(data, off, len) != null) {
+                return null;
+            }
+            Image i = decodeGon0(data, off, len);
+            if (i == null || i.w % d != 0 || i.h % d != 0) {
+                return null;
+            }
+            i.hd = d;
+            if (minHd(data, off, len)) {
+                i.smooth = 2;
+            }
+            return i;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     private static Image decode(byte[] data, int off, int len) {
-        Image i = decode0(data, off, len);
+        Image i = gon(data, off, len);
+        if (i != null) {
+            return i;
+        }
+        i = decode0(data, off, len);
         if (i == null) {
             throw new IllegalArgumentException("anh hong");
         }
@@ -386,6 +418,14 @@ public class Image {
         }
         if (Math.abs(scan) < ww) {
             throw new IllegalArgumentException();
+        }
+        boolean tam = argb == null && gon != null;
+        if (tam) {
+            bung0();
+        }
+        int[] argb = this.argb;
+        if (tam) {
+            this.argb = null;
         }
         if (hd > 1) {
             // anh net cao: lay mau theo luoi logic

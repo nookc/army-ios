@@ -100,6 +100,7 @@ int gfx_hdk;
 void j2n_set_hd_k(int k) { gfx_hdk = (k >= 2 && k <= HDK_MAX) ? k : 0; }   /* truoc khi chay game; dang chay: gfx_hd_set_k */
 
 /* anh lon hon muc nay (diem anh that sau phong to) thi phong to it hon / giu nguyen: tranh ngon bo nho */
+#include "gon.c"             /* ban 87: hinh tai ve giu o dang bang mau + doan, nho hon ~10 lan */
 #include "hdkho.c"
 #include "hd3d.c"
 #include "hdtheme.c"
@@ -166,7 +167,7 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
         }
     }
     if (!e) {
-        if (!im->f_argb__5b || im->f_w_I <= 0 || im->f_h_I <= 0 || im->f_w_I % s || im->f_h_I % s) {
+        if ((!im->f_argb__5b && !im->f_gon__5b) || im->f_w_I <= 0 || im->f_h_I <= 0 || im->f_w_I % s || im->f_h_I % s) {
             pthread_mutex_unlock(&hd_mu);
             return 0;
         }
@@ -212,7 +213,8 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
             pthread_mutex_unlock(&hd_mu);
             return 0;
         }
-        e->src = AD(im->f_argb__5b, uint32_t);
+        e->src = im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
+        e->gon = e->src ? 0 : AD(im->f_gon__5b, uint32_t);
         e->sw = im->f_w_I;
         e->sh = im->f_h_I;
         e->s = s;
@@ -221,27 +223,29 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
         e->pmode = md;
         e->est = est;
         e->next = -1;
-        hd_pin[slot] = im->f_argb__5b;
+        hd_pin[slot] = e->src ? im->f_argb__5b : im->f_gon__5b;
         hd_pend += est;
         if (hd_nworker == 0) hd_start_workers();
         if (hd_nworker < 0 || hd_ngay || (lw * lh <= HD_SYNC_PX && hd_sync_left > 0)) {
             /* anh nho: lam ngay (net tu khung dau), co han muc thoi gian moi khung */
             e->state = HD_BUILD;
-            const uint32_t *src = e->src;
+            const uint32_t *src = e->src, *gon = e->gon;
             int mode = e->pmode, smooth = e->smooth, sw = e->sw, sh = e->sh;
             pthread_mutex_unlock(&hd_mu);
+            uint32_t *bung = src || !gon ? 0 : gon_bung(gon);
             int64_t t0 = hd_now_us();
             int ow = 0, oh = 0, kind = 0, shm = 0;
             uint8_t *shp = 0;
-            uint32_t *px = hd_do(src, sw, sh, s, k, smooth, mode, &ow, &oh, &kind, &shp, &shm);
+            uint32_t *px = src || bung ? hd_do(bung ? bung : src, sw, sh, s, k, smooth, mode, &ow, &oh, &kind, &shp, &shm) : 0;
             int co = hd_flags_cu;
+            free(bung);
             int64_t dt = hd_now_us() - t0;
             pthread_mutex_lock(&hd_mu);
             e->flags = co;
             hd_sync_left -= (int)dt;
             hd_pend -= est;
             hd_pin[slot] = 0;
-            e->src = 0;
+            e->src = e->gon = 0;
             if (!px) {
                 e->state = HD_NONE;
                 pthread_mutex_unlock(&hd_mu);
@@ -291,7 +295,7 @@ static hd_ent *hd_get(struct O_javax_microedition_lcdui_Image *im, int rq) {
     return e;
 }
 
-/* bo dem ve cua anh cho dich he so k: diem anh, be rong hang, he so, kieu alpha. *pin != NULL: ve xong phai hd_put(*pin) */
+/* bo dem ve cua anh cho dich he so k: diem anh, be rong hang, he so, kieu alpha. *pin != NULL: ve xong phai hd_put(*pin). Ban 87: tra NULL ma *pin cung NULL = hinh gon (im->gon) */
 static const uint32_t *img_px(jctx *t, struct O_javax_microedition_lcdui_Image *im, int k, int *stride, int *sc, int *kind,
                               hd_ent **pin) {
     (void)t;
@@ -313,7 +317,7 @@ static const uint32_t *img_px(jctx *t, struct O_javax_microedition_lcdui_Image *
     *stride = im->f_w_I;
     *sc = s;
     *kind = im->f_akind_I;
-    return AD(im->f_argb__5b, uint32_t);
+    return im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
 }
 
 static int target(jctx *t, jobj g, tgt *o) {
@@ -1137,6 +1141,19 @@ static inline void row_dao(uint32_t *d, const uint32_t *s, int n) {
     for (; i < n; i++) d[i] = s[n - 1 - i];
 }
 
+#define GON_VE
+#include "gon.c"
+
+/* ban 87: hinh gon -> du diem anh trong argb (mang cua game). 0 = khong co hinh / het bo nho */
+static jobj anh_diem(jctx *t, struct O_javax_microedition_lcdui_Image *im) {
+    if (!im->f_argb__5b && im->f_gon__5b) {
+        const uint32_t *g = AD(im->f_gon__5b, uint32_t);
+        jobj m = rt_newarr(t, &rt_arr_I, (int)(g[1] * g[2]));
+        if (m) { gon_bung_vao(g, AD(m, uint32_t)); im->f_argb__5b = m; }
+    }
+    return im->f_argb__5b;
+}
+
 /* ban 66: ve anh da nen chay (hdkho.c hd_rl_make) - toa do diem anh that cua dich; tr 0 thuong, 1 lat doc, 2 lat ngang, 3 quay 180 */
 static void rl_ve(const tgt *o, const uint32_t *rl, int eh, int xs, int ys, int w, int h, int tr, int px, int py) {
     int vx0 = px > o->x0 ? px : o->x0, vy0 = py > o->y0 ? py : o->y0;
@@ -1428,7 +1445,7 @@ static int ve_pet(tgt *o, hd_ent *pin, int sc, int kind, int xs, int ys, int w, 
     return 1;
 }
 
-static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *im, hd_ent *pin, const uint32_t *src, int stride,
+static void ve_them_diem(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *im, hd_ent *pin, const uint32_t *src, int stride,
                     int sc, int kind, int xs, int ys, int w, int h, int tr, int px, int py) {
     if (G(self)->f_hdMau_I && tr == 0) {
         if (!pin || !pin->rl || hd_rl_doi(pin, 0)) ve_mau(o, pin ? pin->px : src, stride, sc, xs, ys, w, h, px, py, (uint32_t)G(self)->f_hdMau_I);
@@ -1511,13 +1528,33 @@ static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *
     draw_img(o, src, stride, sc, xs, ys, w, h, tr, px, py, kind);
 }
 
+/* ban 87: hinh gon chua co ban phong min thi ve thang tu dang gon ; nhuom mau, xoay 90 do (hiem) thi bung tam */
+static void ve_them(jobj self, tgt *o, struct O_javax_microedition_lcdui_Image *im, hd_ent *pin, const uint32_t *src, int stride,
+                    int sc, int kind, int xs, int ys, int w, int h, int tr, int px, int py) {
+    if (src || pin || !im->f_gon__5b) {
+        ve_them_diem(self, o, im, pin, src, stride, sc, kind, xs, ys, w, h, tr, px, py);
+        return;
+    }
+    const uint32_t *g = AD(im->f_gon__5b, uint32_t);
+    if ((G(self)->f_hdMau_I && tr == 0) || tr > 3) {
+        uint32_t *bung = gon_bung(g);
+        if (bung) ve_them_diem(self, o, im, 0, bung, stride, sc, kind, xs, ys, w, h, tr, px, py);
+        free(bung);
+        return;
+    }
+    int petl = G(self)->f_hdLac_I;
+    if ((petl & 0x40000000) && gfx_vung) py -= (petl >> 16 & 255) / 4;
+    gon_ve_anh(o, g, sc, xs, ys, w, h, tr, px, py);
+}
+
 static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im, int xs, int ys, int w, int h, int tr, int xd, int yd, int anchor,
                    int q, int vx, int vy, uint32_t mau);
+#define CO_HINH(im) ((im)->f_argb__5b || (im)->f_gon__5b)
 static uint64_t dl_dau_anh(jctx *t, struct O_javax_microedition_lcdui_Image *im);
 /* ghi 1 lan ve anh vao lop giao dien ; 0 = ve thang (neo sai thi de ham goc bao loi) */
 static int dl_ghi_anh(jctx *t, jobj self, struct O_javax_microedition_lcdui_Image *im, int loai, int xs, int ys, int w, int h, int tr, int x, int y, int anchor, int na, const int *a) {
     int px, py, tam = G(self)->f_hdVq_I != 0, q = loai == 3 ? G(self)->f_hdPhong_I & 0xFFFF : 0;
-    if (!im->f_argb__5b || w <= 0 || h <= 0) return 0;
+    if (!CO_HINH(im) || w <= 0 || h <= 0) return 0;
     if (q && !tam) {                        /* hinh phong / thu: khung bao theo co sau khi phong */
         w = (int)(((int64_t)w * q + 128) / 256);
         h = (int)(((int64_t)h * q + 128) / 256);
@@ -1547,9 +1584,9 @@ void N_javax_microedition_lcdui_Graphics_drawImage0(jctx *t, jobj self, jobj img
         if (!ok || ve_vung(t, &o, im, 0, 0, lw, lh, 0, x, y, anchor, G(self)->f_hdVq_I, G(self)->f_hdVx_I, G(self)->f_hdVy_I, (uint32_t)G(self)->f_hdMau_I)) return;
     }
     if (!anchor_pos(t, anchor, 0, x + o.tx, y + o.ty, lw, lh, 0, &px, &py)) return;
-    if (!ok || !im->f_argb__5b) return;
-    const uint32_t *src = AD(im->f_argb__5b, uint32_t);
-    if (src == o.px) {
+    if (!ok || !CO_HINH(im)) return;
+    const uint32_t *src = im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
+    if (src && src == o.px) {
         /* ve anh len chinh no: chep tam */
         size_t n = (size_t)im->f_w_I * im->f_h_I;
         uint32_t *tmp = (uint32_t *)malloc(n * 4);
@@ -1857,12 +1894,14 @@ static uint32_t *phong_make(const uint32_t *src, int stride, int sx, int sy, int
 /* mo: 0 = nguyen do dam ; 1..254 = hinh ve mo di (nut chien truong nguoi choi tu chinh, ban 78) */
 static const uint32_t *phong_get(struct O_javax_microedition_lcdui_Image *im, const uint32_t *src, int stride, int sx, int sy,
                                  int sw, int sh, int dw, int dh, int mo) {
-    uint32_t sum = phong_sum(src, stride, sx, sy, sw, sh);
+    const uint32_t *gon = src || !im->f_gon__5b ? 0 : AD(im->f_gon__5b, uint32_t);
+    uint32_t sum = gon ? GON_MA : phong_sum(src, stride, sx, sy, sw, sh);
+    const uint32_t *khoa = gon ? gon : src;
     phong_tick++;
     int cu = 0;
     for (int i = 0; i < PHONG_N; i++) {
         phong_ent *e = &phong_tab[i];
-        if (e->px && e->im == im && e->arr == src && e->sx == sx && e->sy == sy && e->sw == sw && e->sh == sh && e->dw == dw
+        if (e->px && e->im == im && e->arr == khoa && e->sx == sx && e->sy == sy && e->sw == sw && e->sh == sh && e->dw == dw
             && e->dh == dh && e->mo == mo && e->sum == sum) {
             e->last = phong_tick;
             return e->px;
@@ -1887,11 +1926,14 @@ static const uint32_t *phong_get(struct O_javax_microedition_lcdui_Image *im, co
         free(e->px);
         e->px = 0;
     }
-    uint32_t *p = phong_make(src, stride, sx, sy, sw, sh, dw, dh);
+    uint32_t *bung = gon ? gon_bung(gon) : 0;
+    if (gon && !bung) return 0;
+    uint32_t *p = phong_make(gon ? bung : src, gon ? (int)gon[1] : stride, sx, sy, sw, sh, dw, dh);
+    free(bung);
     if (!p) return 0;
     if (mo > 0 && mo < 255) for (int i = 0; i < dw * dh; i++) p[i] = (p[i] & 0xFFFFFF) | (((p[i] >> 24) * (uint32_t)mo + 127) / 255) << 24;
     e->mo = mo;
-    e->im = im; e->arr = src; e->sx = sx; e->sy = sy; e->sw = sw; e->sh = sh; e->dw = dw; e->dh = dh; e->sum = sum; e->px = p;
+    e->im = im; e->arr = khoa; e->sx = sx; e->sy = sy; e->sw = sw; e->sh = sh; e->dw = dw; e->dh = dh; e->sum = sum; e->px = p;
     e->last = phong_tick;
     phong_bytes += can;
     return p;
@@ -1902,11 +1944,11 @@ static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im
                     int yd, int anchor, uint32_t mau) {
     int mo = q >> 16 & 255;                                         /* bit 16..23: do dam 1..254, 0 = nguyen (ban 78) */
     q &= 0xFFFF;
-    if (q <= 0 || w <= 0 || h <= 0 || !im->f_argb__5b) return 0;
+    if (q <= 0 || w <= 0 || h <= 0 || !CO_HINH(im)) return 0;
     int s = im->f_hd_I > 1 ? im->f_hd_I : 1, k = o->k;
     if (xs < 0 || ys < 0 || (xs + w) * s > im->f_w_I || (ys + h) * s > im->f_h_I) return 0;
     /* nguon: anh it diem hon man (anh do cu, anh x2 len man x4) -> lay ban may HD da phong min (xBRZ / bicubic, hd_get) roi moi lay mau */
-    const uint32_t *nguon = AD(im->f_argb__5b, uint32_t);
+    const uint32_t *nguon = im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
     int stride = im->f_w_I, kind0;
     hd_ent *pin = 0;
     /* ban 62 (quan tri 14/12 03:26 "game phai muot k lag"): chi lay ban phong to (hd_get) khi o dich CAN nhieu diem anh hon anh goc.
@@ -1923,7 +1965,7 @@ static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im
         } else {
             if (pin) hd_put(pin);
             pin = 0;
-            nguon = AD(im->f_argb__5b, uint32_t);
+            nguon = im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
             stride = im->f_w_I;
         }
     }
@@ -1960,7 +2002,7 @@ static int ve_phong(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im
  * (phong_get) nen khung sau chi dan. Chi lat ngang / khong lat (nhan vat khong dung phep xoay). Tra 0 = khong lam duoc, ve thuong */
 static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im, int xs, int ys, int w, int h, int tr, int xd, int yd, int anchor,
                    int q, int vx, int vy, uint32_t mau) {
-    if ((tr != 0 && tr != 2) || q <= 0 || w <= 0 || h <= 0 || !im->f_argb__5b) return 0;
+    if ((tr != 0 && tr != 2) || q <= 0 || w <= 0 || h <= 0 || !CO_HINH(im)) return 0;
     int s = im->f_hd_I > 1 ? im->f_hd_I : 1, k = o->k;
     if (xs < 0 || ys < 0 || (xs + w) * s > im->f_w_I || (ys + h) * s > im->f_h_I) return 0;
     int px, py;
@@ -1970,7 +2012,7 @@ static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im,
     int ox = vx + o->tx, oy = vy + o->ty;
     int X0 = ox * k + (int)(((int64_t)(px - ox) * k * q) >> 8), Y0 = oy * k + (int)(((int64_t)(py - oy) * k * q) >> 8);
     if (X0 >= o->x1 * k || Y0 >= o->y1 * k || X0 + dw <= o->x0 * k || Y0 + dh <= o->y0 * k) return 1;
-    const uint32_t *nguon = AD(im->f_argb__5b, uint32_t);
+    const uint32_t *nguon = im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
     int stride = im->f_w_I, kind0;
     hd_ent *pin = 0;
     if (s < k && gfx_hdk > 1 && (dw > w * s || dh > h * s)) {
@@ -1983,7 +2025,7 @@ static int ve_vung(jctx *t, tgt *o, struct O_javax_microedition_lcdui_Image *im,
         } else {
             if (pin) hd_put(pin);
             pin = 0;
-            nguon = AD(im->f_argb__5b, uint32_t);
+            nguon = im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
             stride = im->f_w_I;
         }
     }
@@ -2011,7 +2053,7 @@ void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj im
                                                      int32_t h, int32_t tr, int32_t xd, int32_t yd, int32_t anchor) {
     struct O_javax_microedition_lcdui_Image *im = IMG(img);
     if (tr == C3_MAANH) {                    /* ban 72: hinh nhan vat cho may ve 3D: xs = cho, ys = 0 tam do / 1 canh, (xd, yd) = goc canh trong anh */
-        if (im->f_argb__5b) {
+        if (anh_diem(t, im)) {
             const uint32_t *p = AD(im->f_argb__5b, uint32_t);
             int k = im->f_hd_I > 1 ? im->f_hd_I : 1, W = im->f_w_I, H = im->f_h_I;
             uint32_t *q = 0;
@@ -2060,10 +2102,10 @@ void N_javax_microedition_lcdui_Graphics_drawRegion0(jctx *t, jobj self, jobj im
     int px, py;
     /* bo chay cu: neo tinh theo kich thuoc vung CHUA bien doi */
     if (!anchor_pos(t, anchor, 0, xd + o.tx, yd + o.ty, w, h, 0, &px, &py)) return;
-    if (!ok || !im->f_argb__5b) return;
-    const uint32_t *src = AD(im->f_argb__5b, uint32_t);
+    if (!ok || !CO_HINH(im)) return;
+    const uint32_t *src = im->f_argb__5b ? AD(im->f_argb__5b, uint32_t) : 0;
     int sc = im->f_hd_I > 1 ? im->f_hd_I : 1;
-    if (src == o.px) {
+    if (src && src == o.px) {
         size_t n = (size_t)im->f_w_I * im->f_h_I;
         uint32_t *tmp = (uint32_t *)malloc(n * 4);
         memcpy(tmp, src, n * 4);
@@ -2355,6 +2397,42 @@ jobj N_javax_microedition_lcdui_Image_decode0(jctx *t, jobj data, int32_t off, i
     return make_image(t, w, h, arr, kind);
 }
 
+/* ban 87: giai nen thang ra dang gon (khong tao tam 4 byte / diem trong bo nho game). null = hinh nho / qua 255 mau / hong: noi goi giai nen nhu cu */
+jobj N_javax_microedition_lcdui_Image_decodeGon0(jctx *t, jobj data, int32_t off, int32_t len) {
+    if (!data || len < 60) return 0;
+    const unsigned char *b = AD(data, unsigned char) + off;
+    if (b[0] != 0x89 || b[1] != 'P' || b[25] != 3) return 0;                /* chi PNG co bang mau (IHDR: kieu mau 3) */
+    int w0 = b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19], h0 = b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23];
+    if (w0 < 8 || h0 < 8 || w0 > 8000 || h0 > 8000 || (int64_t)w0 * h0 < GON_MIN) return 0;
+    int w, h, comp, kieu = 0;
+    unsigned char *px = stbi_load_from_memory(b, len, &w, &h, &comp, 4);
+    if (!px) return 0;
+    uint32_t pal[256];
+    uint8_t *ix = gon_mau(px, w, h, pal, &kieu), dac[256];
+    stbi_image_free(px);
+    if (!ix) return 0;
+    for (int i = 0; i < 256; i++) dac[i] = pal[i] >> 24 == 255;
+    size_t nd = 0, nq = 0;
+    for (int y = 0; y < h; y++) gon_cat(ix + (size_t)y * w, w, dac, 0, 0, &nd, &nq);
+    size_t dau = GON_BANG + 256, n = dau + (size_t)h * 2 + 1 + nd + (nq + 3) / 4;
+    jobj arr = n * 4 < (size_t)w * h * 3 ? rt_newarr(t, &rt_arr_I, (int)n) : 0;
+    if (!arr) { free(ix); return 0; }
+    uint32_t *g = AD(arr, uint32_t), *d = g + dau, *vt = d + h + 1, *dn = vt + h;
+    g[0] = GON_MA; g[1] = (uint32_t)w; g[2] = (uint32_t)h; g[3] = (uint32_t)nd; g[4] = (uint32_t)nq;
+    memcpy(g + GON_BANG, pal, sizeof pal);
+    uint8_t *q = (uint8_t *)(dn + nd);
+    nd = nq = 0;
+    for (int y = 0; y < h; y++) { d[y] = (uint32_t)nd; vt[y] = (uint32_t)nq; gon_cat(ix + (size_t)y * w, w, dac, dn, q, &nd, &nq); }
+    d[h] = (uint32_t)nd;
+    free(ix);
+    jobj r = make_image(t, w, h, 0, kieu);
+    if (r) IMG(r)->f_gon__5b = arr;
+    return r;
+}
+
+/* ban 87: Image.getRGB va cho nao can diem anh that: bung vao argb (noi goi tu bo argb sau khi dung) */
+void N_javax_microedition_lcdui_Image_bung0(jctx *t, jobj self) { anh_diem(t, IMG(self)); }
+
 jobj N_javax_microedition_lcdui_Image_createImage_6f34(jctx *t, jobj src, int32_t x, int32_t y, int32_t w, int32_t h,
                                                        int32_t tr) {
     if (!src) {
@@ -2387,6 +2465,8 @@ jobj N_javax_microedition_lcdui_Image_createImage_6f34(jctx *t, jobj src, int32_
     o.tx = o.ty = 0;
     o.color = 0;
     /* chep nguyen gia tri (ke ca alpha): ve "dac" roi chep alpha */
+    int tamGon = !im->f_argb__5b;
+    if (!anh_diem(t, im)) return 0;
     const uint32_t *s = AD(im->f_argb__5b, uint32_t);
     int bx, by, cx, cy, rx, ry;
     tsteps(w, h, tr, &bx, &by, &cx, &cy, &rx, &ry);
@@ -2396,6 +2476,7 @@ jobj N_javax_microedition_lcdui_Image_createImage_6f34(jctx *t, jobj src, int32_
             o.px[ly * ow + lx] = s[(size_t)(y + sy) * im->f_w_I + x + sx];
         }
     }
+    if (tamGon) im->f_argb__5b = 0;
     jobj r = make_image(t, ow, oh, arr, im->f_akind_I);
     if (r && sc > 1) IMG(r)->f_hd_I = sc;
     if (r) IMG(r)->f_smooth_I = im->f_smooth_I;

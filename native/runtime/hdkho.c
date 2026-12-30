@@ -32,6 +32,7 @@ typedef struct hd_ent {
     uint32_t last;              /* khung dung gan nhat */
     int state, pins, rq;        /* rq = he so duoc yeu cau */
     const uint32_t *src;        /* viec: nguon (mang GC duoc giu song boi hd_pin) */
+    const uint32_t *gon;        /* ban 87: nguon o dang gon (gon.c) thay cho src: luong phu bung tam, xong bo ngay */
     int sw, sh, s, smooth, mode, pmode;     /* mode = che do da yeu cau, pmode = che do xu ly that */
     size_t est;
     int next;
@@ -118,18 +119,20 @@ static void *hd_worker(void *arg) {
         if (hd_qh < 0) hd_qt = -1;
         hd_qn--;
         e->state = HD_BUILD;
-        const uint32_t *src = e->src;
+        const uint32_t *src = e->src, *gon = e->gon;
         int sw = e->sw, sh = e->sh, s = e->s, k = e->k, smooth = e->smooth, mode = e->pmode;
         pthread_mutex_unlock(&hd_mu);
+        uint32_t *bung = src || !gon ? 0 : gon_bung(gon);
         int ow = 0, oh = 0, kind = 0, shm = 0;
         uint8_t *shp = 0;
-        uint32_t *px = hd_do(src, sw, sh, s, k, smooth, mode, &ow, &oh, &kind, &shp, &shm);
+        uint32_t *px = src || bung ? hd_do(bung ? bung : src, sw, sh, s, k, smooth, mode, &ow, &oh, &kind, &shp, &shm) : 0;
         int co = hd_flags_cu;
+        free(bung);
         pthread_mutex_lock(&hd_mu);
         e->flags = co;
         hd_pend -= e->est;
         hd_pin[slot] = 0;
-        e->src = 0;
+        e->src = e->gon = 0;
         if (px) {
             e->px = px;
             e->w = ow;
