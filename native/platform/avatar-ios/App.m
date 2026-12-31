@@ -33,10 +33,14 @@
 #define HD_CANVAS "FishGame"
 
 static int gW = 240, gH = 426;          /* Canvas co so (man phong to = gap 2) */
-static uint32_t *gFront;
-static int gFrontW, gFrontH;
-static size_t gFrontCap;
-static pthread_mutex_t gFrontMu = PTHREAD_MUTEX_INITIALIZER;
+/* ban 91b (31/12 "phai muot hon, nhanh hon"): khung hinh xoay vong. Luong ve chep khung vao 1 bo dem ranh ; luc hien, CGImage doc THANG bo dem do. Truoc day moi khung phai chep them 1 lan, xin
+ * moi 10 - 14 MB bo nho, va luong ve cho luong giao dien chep xong. He thong dung xong anh thi goi khung_tra: bo dem ranh lai. */
+#define KH_SO 5
+typedef struct { uint32_t *px; size_t cap; int w, h, ban; } khung_t;            /* ban: dang ve vao / cho hien / he thong dang doc */
+static khung_t gKh[KH_SO];
+static int gKhMoi = -1;                 /* khung moi nhat chua hien */
+static pthread_mutex_t gKhMu = PTHREAD_MUTEX_INITIALIZER;
+void gfx_chep_lon(uint32_t *d, const uint32_t *s, size_t n);
 static volatile int gFrameNo, gShownNo;
 static NSString *gDataDir;
 static NSString *gJar;
@@ -254,6 +258,27 @@ static void gl_ra_nen(int nen) {
 }
 @end
 #endif
+
+static void khung_tra(void *k, const void *d, size_t n) {
+    (void)d; (void)n;
+    pthread_mutex_lock(&gKhMu);
+    ((khung_t *)k)->ban = 0;
+    pthread_mutex_unlock(&gKhMu);
+}
+
+/* anh tro thang vao bo dem cua khung k ; anh bi huy (ke ca khi tao hong) thi khung_tra chay */
+static CGImageRef khung_anh(khung_t *k) {
+    static CGColorSpaceRef cs;
+    if (!cs) cs = CGColorSpaceCreateDeviceRGB();
+    CGDataProviderRef dp = CGDataProviderCreateWithData(k, k->px, (size_t)k->w * k->h * 4, khung_tra);
+    if (!dp) {
+        khung_tra(k, NULL, 0);
+        return NULL;
+    }
+    CGImageRef img = CGImageCreate(k->w, k->h, 8, 32, (size_t)k->w * 4, cs, kCGBitmapByteOrder32Little | kCGImageAlphaNoneSkipFirst, dp, NULL, false, kCGRenderingIntentDefault);
+    CGDataProviderRelease(dp);
+    return img;
+}
 
 static CGImageRef make_image(const uint32_t *px, int w, int h) {
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
@@ -970,12 +995,16 @@ static void co_ngang(int pw, int ph, int *rong, int *cao) {
 - (void)tick {
     j2n_vsync((int64_t)(_link.timestamp * 1e9));
     int f = gFrameNo;
-    if (f == gShownNo || !gFront) return;
+    if (f == gShownNo) return;
+    pthread_mutex_lock(&gKhMu);
+    int i = gKhMoi;
+    gKhMoi = -1;
+    pthread_mutex_unlock(&gKhMu);
+    if (i < 0) return;
     gShownNo = f;
-    pthread_mutex_lock(&gFrontMu);
-    int w = gFrontW, h = gFrontH;
-    CGImageRef img = make_image(gFront, w, h);
-    pthread_mutex_unlock(&gFrontMu);
+    int w = gKh[i].w;
+    CGImageRef img = khung_anh(&gKh[i]);
+    if (!img) return;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     if (w != _shownW) {
@@ -1159,18 +1188,36 @@ static void ios_kb_hook(int show, int area) {
 /* ============================================================ nen tang */
 void plat_present(const uint32_t *fb, int w, int h) {
     size_t n = (size_t)w * (size_t)h;
-    pthread_mutex_lock(&gFrontMu);
-    if (!gFront || n > gFrontCap) {
-        free(gFront);
-        gFront = (uint32_t *)malloc(n * 4);
-        gFrontCap = gFront ? n : 0;
+    khung_t *k = NULL;
+    pthread_mutex_lock(&gKhMu);
+    for (int i = 0; i < KH_SO && !k; i++) if (!gKh[i].ban) k = &gKh[i];
+    if (!k && gKhMoi >= 0) {                    /* he thong con giu het: de len khung chua kip hien */
+        k = &gKh[gKhMoi];
+        gKhMoi = -1;
     }
-    if (gFront) {
-        memcpy(gFront, fb, n * 4);
-        gFrontW = w;
-        gFrontH = h;
+    if (k) k->ban = 1;
+    pthread_mutex_unlock(&gKhMu);
+    if (!k) return;
+    if (!k->px || n > k->cap) {
+        free(k->px);
+        k->px = NULL;
+        void *m = NULL;
+        if (posix_memalign(&m, 16384, (n * 4 + 16383) & ~(size_t)16383) == 0) k->px = (uint32_t *)m;
+        k->cap = k->px ? n : 0;
     }
-    pthread_mutex_unlock(&gFrontMu);
+    if (k->px) {
+        gfx_chep_lon(k->px, fb, n);
+        k->w = w;
+        k->h = h;
+    }
+    pthread_mutex_lock(&gKhMu);
+    if (k->px) {
+        if (gKhMoi >= 0) gKh[gKhMoi].ban = 0;   /* khung truoc chua kip hien: bo */
+        gKhMoi = (int)(k - gKh);
+    } else {
+        k->ban = 0;
+    }
+    pthread_mutex_unlock(&gKhMu);
     __atomic_add_fetch(&gFrameNo, 1, __ATOMIC_RELEASE);
 }
 

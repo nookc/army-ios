@@ -68,11 +68,27 @@ static int gW = 320, gH = 466;
 static int gStarted;
 
 /* khung trinh bay (kich thuoc theo khung moi nhat: man phong to cua Avatar lon hon gW x gH) */
-static uint32_t *gFront;
-static int gFrontW, gFrontH;
-static size_t gFrontCap;
+/* ban 91b: 3 bo dem khung xoay vong: luong ve ghi vao bo dem khong ai dung, luong giao dien doc khung moi nhat - khong ben nao phai cho ben nao chep xong */
+typedef struct { uint32_t *px; size_t cap; int w, h; } khung_t;
+static khung_t gKh[3];
+static int gKhMoi = -1, gKhDoc = -1;            /* khung moi nhat ; khung luong giao dien dang chep */
 static pthread_mutex_t gFrontMu = PTHREAD_MUTEX_INITIALIZER;
+void gfx_chep_lon(uint32_t *d, const uint32_t *s, size_t n);
 static volatile int gFrameNo;
+/* giu khung moi nhat de doc (f = so khung) ; NULL = chua co khung nao. Xong thi khung_tra() */
+static const khung_t *khung_giu(int *f) {
+    pthread_mutex_lock(&gFrontMu);
+    int i = gKhMoi;
+    gKhDoc = i;
+    *f = gFrameNo;
+    pthread_mutex_unlock(&gFrontMu);
+    return i < 0 ? 0 : &gKh[i];
+}
+static void khung_tra(void) {
+    pthread_mutex_lock(&gFrontMu);
+    gKhDoc = -1;
+    pthread_mutex_unlock(&gFrontMu);
+}
 
 /* nhat ky */
 static FILE *gLog;
@@ -301,16 +317,21 @@ const uint8_t *plat_jar_mem(size_t *len) {
 void plat_present(const uint32_t *fb, int w, int h) {
     size_t n = (size_t)w * (size_t)h;
     pthread_mutex_lock(&gFrontMu);
-    if (!gFront || n > gFrontCap) {
-        free(gFront);
-        gFront = (uint32_t *)malloc(n * 4);
-        gFrontCap = gFront ? n : 0;
+    int i = 0;
+    while (i == gKhMoi || i == gKhDoc) i++;     /* 3 bo dem, nhieu nhat 2 dang dung */
+    pthread_mutex_unlock(&gFrontMu);
+    khung_t *k = &gKh[i];
+    if (!k->px || n > k->cap) {
+        free(k->px);
+        k->px = (uint32_t *)malloc(n * 4);
+        k->cap = k->px ? n : 0;
     }
-    if (gFront) {
-        memcpy(gFront, fb, n * 4);
-        gFrontW = w;
-        gFrontH = h;
-    }
+    if (!k->px) return;
+    gfx_chep_lon(k->px, fb, n);
+    k->w = w;
+    k->h = h;
+    pthread_mutex_lock(&gFrontMu);
+    gKhMoi = i;
     __atomic_add_fetch(&gFrameNo, 1, __ATOMIC_RELEASE);
     pthread_mutex_unlock(&gFrontMu);
 }
@@ -775,29 +796,28 @@ JNIEXPORT void JNICALL JNIFN(textDone)(JNIEnv *e, jclass cls, jboolean ok, jstri
 JNIEXPORT jint JNICALL JNIFN(copyFrame)(JNIEnv *e, jclass cls, jobject bmp, jint last) {
     (void)cls;
     int f = __atomic_load_n(&gFrameNo, __ATOMIC_ACQUIRE);
-    if (f == last || !gFront) return f;
+    if (f == last) return f;
     AndroidBitmapInfo bi;
     if (AndroidBitmap_getInfo(e, bmp, &bi) != 0) return last;
     void *px = 0;
     if (AndroidBitmap_lockPixels(e, bmp, &px) != 0 || !px) return last;
-    pthread_mutex_lock(&gFrontMu);
-    if ((int)bi.width != gFrontW || (int)bi.height != gFrontH) {
+    const khung_t *kh = khung_giu(&f);
+    if (!kh || (int)bi.width != kh->w || (int)bi.height != kh->h) {
         /* khung moi khac kich thuoc (vao / ra ban ban ca): Java tao Bitmap moi theo frameSize() */
-        pthread_mutex_unlock(&gFrontMu);
+        khung_tra();
         AndroidBitmap_unlockPixels(e, bmp);
         return last;
     }
-    f = gFrameNo;
-    int fw = gFrontW, fh = gFrontH;
+    int fw = kh->w, fh = kh->h;
     for (int y = 0; y < fh; y++) {
-        const uint32_t *src = gFront + (size_t)y * fw;
+        const uint32_t *src = kh->px + (size_t)y * fw;
         uint32_t *dst = (uint32_t *)((uint8_t *)px + (size_t)y * bi.stride);
         for (int x = 0; x < fw; x++) {
             uint32_t c = src[x];   /* 0xAARRGGBB -> bo nho R,G,B,A (0xAABBGGRR) */
             dst[x] = 0xFF000000u | ((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF);
         }
     }
-    pthread_mutex_unlock(&gFrontMu);
+    khung_tra();
     AndroidBitmap_unlockPixels(e, bmp);
     return f;
 }
@@ -834,7 +854,7 @@ JNIEXPORT jint JNICALL JNIFN(frameSize)(JNIEnv *e, jclass cls) {
     (void)e;
     (void)cls;
     pthread_mutex_lock(&gFrontMu);
-    jint r = gFront ? (jint)(((uint32_t)gFrontW << 16) | ((uint32_t)gFrontH & 0xFFFF)) : 0;
+    jint r = gKhMoi >= 0 ? (jint)(((uint32_t)gKh[gKhMoi].w << 16) | ((uint32_t)gKh[gKhMoi].h & 0xFFFF)) : 0;
     pthread_mutex_unlock(&gFrontMu);
     return r;
 }
@@ -896,25 +916,24 @@ JNIEXPORT void JNICALL JNIFN(setHdLe)(JNIEnv *e, jclass cls, jint l, jint r, jin
 JNIEXPORT jint JNICALL JNIFN(copyFrameRaw)(JNIEnv *e, jclass cls, jobject bmp, jint last) {
     (void)cls;
     int f = __atomic_load_n(&gFrameNo, __ATOMIC_ACQUIRE);
-    if (f == last || !gFront) return f;
+    if (f == last) return f;
     AndroidBitmapInfo bi;
     if (AndroidBitmap_getInfo(e, bmp, &bi) != 0) return last;
     void *px = 0;
     if (AndroidBitmap_lockPixels(e, bmp, &px) != 0 || !px) return last;
-    pthread_mutex_lock(&gFrontMu);
-    if ((int)bi.width != gFrontW || (int)bi.height != gFrontH) {
-        pthread_mutex_unlock(&gFrontMu);
+    const khung_t *kh = khung_giu(&f);
+    if (!kh || (int)bi.width != kh->w || (int)bi.height != kh->h) {
+        khung_tra();
         AndroidBitmap_unlockPixels(e, bmp);
         return last;
     }
-    f = gFrameNo;
-    int fw = gFrontW, fh = gFrontH;
+    int fw = kh->w, fh = kh->h;
     if ((int)bi.stride == fw * 4) {
-        memcpy(px, gFront, (size_t)fw * fh * 4);
+        memcpy(px, kh->px, (size_t)fw * fh * 4);
     } else {
-        for (int y = 0; y < fh; y++) memcpy((uint8_t *)px + (size_t)y * bi.stride, gFront + (size_t)y * fw, (size_t)fw * 4);
+        for (int y = 0; y < fh; y++) memcpy((uint8_t *)px + (size_t)y * bi.stride, kh->px + (size_t)y * fw, (size_t)fw * 4);
     }
-    pthread_mutex_unlock(&gFrontMu);
+    khung_tra();
     AndroidBitmap_unlockPixels(e, bmp);
     return f;
 }

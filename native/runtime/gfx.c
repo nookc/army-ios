@@ -529,6 +529,21 @@ void N_javax_microedition_lcdui_Graphics_drawLine(jctx *t, jobj self, int32_t x1
     line_abs(&o, x1 + o.tx, y1 + o.ty, x2 + o.tx, y2 + o.ty);
 }
 
+/* ban 91b (31/12 "phai muot hon, nhanh hon"): to nen / chep anh nen gan kin man hinh thi chia dong cho cac luong phu. Chi luong ve cua game (la_ve, dat o hdCanh) va chi khi ve thang ra man */
+static __thread int la_ve;
+static struct { uint32_t *d; const uint32_t *s; size_t dw, ss; int n, h; uint32_t c; } lon_v;
+#define LON_HANG 32
+static inline void row_opaque(uint32_t *d, const uint32_t *s, int n);
+static int lon_duoc(const tgt *o, int w, int h) { if (!la_ve || o->px != gfx_fb || (int64_t)w * h < 220000) return 0; c3_mo_luong(); return 1; }
+static void lon_to(int l, int i) { (void)l; for (int y = i * LON_HANG, e = y + LON_HANG < lon_v.h ? y + LON_HANG : lon_v.h; y < e; y++) row_fill(lon_v.d + (size_t)y * lon_v.dw, lon_v.c, lon_v.n); }
+static void lon_chep(int l, int i) { (void)l; for (int y = i * LON_HANG, e = y + LON_HANG < lon_v.h ? y + LON_HANG : lon_v.h; y < e; y++) row_opaque(lon_v.d + (size_t)y * lon_v.dw, lon_v.s + (size_t)y * lon_v.ss, lon_v.n); }
+static void lon_khoi(int l, int i) { (void)l; size_t a = (size_t)i << 16, n = lon_v.dw - a; if (n > 1 << 16) n = 1 << 16; memcpy(lon_v.d + a, lon_v.s + a, n * 4); }
+/* chep n diem (khung vua ve xong -> bo dem hien thi) ; goi tu luong ve */
+void gfx_chep_lon(uint32_t *d, const uint32_t *s, size_t n) {
+    if (!la_ve || n < 220000) { memcpy(d, s, n * 4); return; }
+    c3_mo_luong(); lon_v.d = d; lon_v.s = s; lon_v.dw = n; c3_chay(lon_khoi, (int)((n + 65535) >> 16));
+}
+
 static void fill_abs(tgt *o, int x, int y, int w, int h) {
     int x0 = x, y0 = y, x1 = x + w, y1 = y + h;
     if (x0 < o->x0) x0 = o->x0;
@@ -543,6 +558,7 @@ static void fill_abs(tgt *o, int x, int y, int w, int h) {
     y0 *= k;
     y1 *= k;
     gfx_dem[3] += (int64_t)(x1 - x0) * (y1 - y0);
+    if (lon_duoc(o, x1 - x0, y1 - y0)) { lon_v.d = o->px + (size_t)y0 * o->w + x0; lon_v.dw = (size_t)o->w; lon_v.n = x1 - x0; lon_v.h = y1 - y0; lon_v.c = c; c3_chay(lon_to, (lon_v.h + LON_HANG - 1) / LON_HANG); return; }
     for (int yy = y0; yy < y1; yy++) row_fill(o->px + (size_t)yy * o->w + x0, c, x1 - x0);
 }
 
@@ -936,6 +952,12 @@ static inline void row_blend(uint32_t *d, const uint32_t *s, int n) {
     const uint32x4_t am = vdupq_n_u32(0xFF000000u);
     const uint16x8_t c128 = vdupq_n_u16(128);
     for (; i + 4 <= n; i += 4) {
+        if (i + 16 <= n) {                                  /* ban 91b: 16 diem deu trong / deu dac: lam 1 luot */
+            uint32x4_t p0 = vld1q_u32(s + i), p1 = vld1q_u32(s + i + 4), p2 = vld1q_u32(s + i + 8), p3 = vld1q_u32(s + i + 12), va = vandq_u32(vandq_u32(p0, p1), vandq_u32(p2, p3)), vo = vorrq_u32(vorrq_u32(p0, p1), vorrq_u32(p2, p3));
+            uint8x8_t ha = vshrn_n_u16(vreinterpretq_u16_u32(vo), 8), hb = vshrn_n_u16(vreinterpretq_u16_u32(va), 8);          /* byte cao cua tung nua: alpha o vi tri le */
+            if (!(vget_lane_u64(vreinterpret_u64_u8(ha), 0) & 0xFF00FF00FF00FF00ull)) { i += 12; continue; }
+            if ((vget_lane_u64(vreinterpret_u64_u8(hb), 0) & 0xFF00FF00FF00FF00ull) == 0xFF00FF00FF00FF00ull) { vst1q_u32(d + i, p0); vst1q_u32(d + i + 4, p1); vst1q_u32(d + i + 8, p2); vst1q_u32(d + i + 12, p3); i += 12; continue; }
+        }
         uint32x4_t sv = vld1q_u32(s + i);
         uint32x4_t a = vshrq_n_u32(sv, 24);
         if (vmaxvq_u32(a) == 0) continue;
@@ -994,6 +1016,7 @@ static void blit(tgt *o, const uint32_t *src, int sstride, int sx, int sy, int d
     if (dx + w > o->x1) w = o->x1 - dx;
     if (dy + h > o->y1) h = o->y1 - dy;
     if (w <= 0 || h <= 0) return;
+    if (kind == 0 && lon_duoc(o, w, h)) { gfx_dem[0] += (int64_t)w * h; lon_v.d = o->px + (size_t)dy * o->w + dx; lon_v.dw = (size_t)o->w; lon_v.s = src + (size_t)sy * sstride + sx; lon_v.ss = (size_t)sstride; lon_v.n = w; lon_v.h = h; c3_chay(lon_chep, (h + LON_HANG - 1) / LON_HANG); return; }
     for (int r = 0; r < h; r++) {
         const uint32_t *s = src + (size_t)(sy + r) * sstride + sx;
         uint32_t *d = o->px + (size_t)(dy + r) * o->w + dx;
@@ -1005,6 +1028,7 @@ static void blit(tgt *o, const uint32_t *src, int sstride, int sx, int sy, int d
  * pha 2 = ve xong the gioi: tat che do + hau ky canh (loa sang, tia nang, toi goc, bui sang) len dich hien tai */
 void N_javax_microedition_lcdui_Graphics_hdCanh(jctx *t, jobj self, int32_t pha) {
     if (gfx_hdk <= 1) return;
+    la_ve = 1;
     if (DL(self)) dl_bo();
     if (((uint32_t)pha >> 24) == 0x50) {
         gfx_khung_phu = pha & 1;        /* ban 66: khung xen giua 2 nhip logic */

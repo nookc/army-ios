@@ -45,6 +45,49 @@ static void sh_begin(tgt *o) {
     if (sh_cy1 > o->h) sh_cy1 = o->h;
 }
 
+/* 1 dong bong: diem X = ca..cb, mat na mp di toi (buoc 1) hoac lui (-1) ; st = muc toi da ap, a = do dam cua dong.
+ * na = a * mat na >> 8 ; chi lam toi khi na > muc cu. Cho chua co bong (hau het) lam 8 diem 1 luot, con lai tung diem nhu ban 91 */
+static inline void bong_diem(uint32_t *dp, uint8_t *st, int X, int cv, int a) {
+    if (cv < 6) return;
+    int na = a * cv >> 8, cu = st[X]; if (na <= cu) return;
+    st[X] = (uint8_t)na;
+    uint32_t f = cu ? (uint32_t)(((256 - na) << 8) / (256 - cu)) : (uint32_t)(256 - na), fb = f + ((256 - f) * 5 >> 4), v = dp[X];         /* kenh xanh duong toi it hon: bong hoi xanh (anh troi) */
+    dp[X] = 0xFF000000u | ((((v & 0xFF0000u) * f) >> 8) & 0xFF0000u) | ((((v & 0x00FF00u) * f) >> 8) & 0x00FF00u) | (((v & 0xFFu) * fb) >> 8);
+}
+static void bong_dong(uint32_t *dp, uint8_t *st, const uint8_t *mp, int buoc, int ca, int cb, int a) {
+    int X = ca;
+#if defined(__ARM_NEON) || defined(__aarch64__)
+    const uint16x8_t va = vdupq_n_u16((uint16_t)a), v6 = vdupq_n_u16(6), v256 = vdupq_n_u16(256);
+    for (; X + 8 <= cb; X += 8, mp += buoc * 8) {
+        uint8x8_t m8 = buoc > 0 ? vld1_u8(mp) : vrev64_u8(vld1_u8(mp - 7)); if (!vget_lane_u64(vreinterpret_u64_u8(m8), 0)) continue;
+        uint8x8_t c8 = vld1_u8(st + X); uint16x8_t cv = vmovl_u8(m8), na = vshrq_n_u16(vmulq_u16(cv, va), 8), co = vandq_u16(vcgeq_u16(cv, v6), vcgtq_u16(na, vmovl_u8(c8))); uint8x8_t co8 = vmovn_u16(co);
+        if (!vget_lane_u64(vreinterpret_u64_u8(co8), 0)) continue;
+        if (vget_lane_u64(vreinterpret_u64_u8(vand_u8(co8, c8)), 0)) { for (int i = 0; i < 8; i++) bong_diem(dp, st, X + i, mp[buoc * i], a); continue; }
+        vst1_u8(st + X, vbsl_u8(co8, vmovn_u16(na), c8));
+        uint16x8_t f = vsubq_u16(v256, na), fb = vaddq_u16(f, vshrq_n_u16(vmulq_n_u16(na, 5), 4)); uint8x8x4_t d = vld4_u8((const uint8_t *)(dp + X));
+        d.val[0] = vbsl_u8(co8, vshrn_n_u16(vmulq_u16(vmovl_u8(d.val[0]), fb), 8), d.val[0]); d.val[1] = vbsl_u8(co8, vshrn_n_u16(vmulq_u16(vmovl_u8(d.val[1]), f), 8), d.val[1]);
+        d.val[2] = vbsl_u8(co8, vshrn_n_u16(vmulq_u16(vmovl_u8(d.val[2]), f), 8), d.val[2]); d.val[3] = vorr_u8(d.val[3], co8); vst4_u8((uint8_t *)(dp + X), d);
+    }
+#elif defined(__SSE2__)
+    const __m128i z = _mm_setzero_si128(), va = _mm_set1_epi16((short)a), v5 = _mm_set1_epi16(5), v256 = _mm_set1_epi16(256), am = _mm_set1_epi32((int)0xFF000000u);
+    for (; X + 8 <= cb; X += 8, mp += buoc * 8) {
+        __m128i m8 = _mm_unpacklo_epi8(_mm_loadl_epi64((const __m128i *)(buoc > 0 ? mp : mp - 7)), z); if (_mm_movemask_epi8(_mm_cmpeq_epi16(m8, z)) == 0xFFFF) continue;
+        if (buoc < 0) m8 = _mm_shuffle_epi32(_mm_shufflehi_epi16(_mm_shufflelo_epi16(m8, 0x1B), 0x1B), 0x4E);
+        __m128i c = _mm_unpacklo_epi8(_mm_loadl_epi64((const __m128i *)(st + X)), z), na = _mm_srli_epi16(_mm_mullo_epi16(m8, va), 8), co = _mm_and_si128(_mm_cmpgt_epi16(m8, v5), _mm_cmpgt_epi16(na, c));
+        if (!_mm_movemask_epi8(co)) continue;
+        if (_mm_movemask_epi8(_mm_cmpeq_epi16(_mm_and_si128(co, c), z)) != 0xFFFF) { for (int i = 0; i < 8; i++) bong_diem(dp, st, X + i, mp[buoc * i], a); continue; }
+        _mm_storel_epi64((__m128i *)(st + X), _mm_packus_epi16(_mm_or_si128(_mm_and_si128(co, na), _mm_andnot_si128(co, c)), z));
+        __m128i f = _mm_sub_epi16(v256, na), fb = _mm_add_epi16(f, _mm_srli_epi16(_mm_mullo_epi16(na, v5), 4)), gl = _mm_unpacklo_epi16(f, f), gh = _mm_unpackhi_epi16(f, f), bl = _mm_unpacklo_epi16(fb, f), bh = _mm_unpackhi_epi16(fb, f);         /* thu tu kenh: B G | R A */
+        for (int q = 0; q < 2; q++) {
+            __m128i d = _mm_loadu_si128((const __m128i *)(dp + X + q * 4)), k = q ? _mm_unpackhi_epi16(co, co) : _mm_unpacklo_epi16(co, co), b0 = q ? bh : bl, g0 = q ? gh : gl;
+            __m128i lo = _mm_srli_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(d, z), _mm_unpacklo_epi32(b0, g0)), 8), hi = _mm_srli_epi16(_mm_mullo_epi16(_mm_unpackhi_epi8(d, z), _mm_unpackhi_epi32(b0, g0)), 8), r = _mm_or_si128(_mm_packus_epi16(lo, hi), am);
+            _mm_storeu_si128((__m128i *)(dp + X + q * 4), _mm_or_si128(_mm_and_si128(k, r), _mm_andnot_si128(k, d)));
+        }
+    }
+#endif
+    for (; X < cb; X++, mp += buoc) bong_diem(dp, st, X, *mp, a);
+}
+
 /* do bong cua vung anh (toa do logic xs, ys, w, h trong anh e; ve tai px, py tren dich) xuong mat dat duoi duong chan foot_l.
  * nho = manh cua nhan vat (dau, ao, quan... moi manh chi vai diem): khong ap nguong kich thuoc.
  * Dung mat na tinh san cua anh (e->shd: hinh dang ep det con 1/3 chieu cao, mep da lam mem): moi hang mat na -> 1 hang bong,
@@ -115,20 +158,7 @@ static void sh_cast(tgt *o, const hd_ent *e, int xs, int ys, int w, int h, int t
         /* con tro mat na ung voi X = ca, buoc +1 (khong lat) / -1 (lat ngang) */
         const uint8_t *mp = tr == 2 ? mr + (X0 + PW - 1 - (ca - lech - DX)) : mr + (X0 + (ca - lech - DX));
         int buoc = tr == 2 ? -1 : 1;
-        for (int X = ca; X < cb; X++, mp += buoc) {
-            int cv = *mp;
-            if (cv < 6) continue;
-            int na = a * cv >> 8;
-            int cu = st[X];
-            if (na <= cu) continue;
-            st[X] = (uint8_t)na;
-            /* tu muc toi cu len muc moi (hau het: chua co bong -> khong phai chia) */
-            uint32_t f = cu ? (uint32_t)(((256 - na) << 8) / (256 - cu)) : (uint32_t)(256 - na);
-            uint32_t fb = f + ((256 - f) * 5 >> 4);                       /* kenh xanh duong toi it hon: bong hoi xanh (anh troi) */
-            uint32_t v = dp[X];
-            dp[X] = 0xFF000000u | ((((v & 0xFF0000u) * f) >> 8) & 0xFF0000u) | ((((v & 0x00FF00u) * f) >> 8) & 0x00FF00u)
-                    | (((v & 0xFFu) * fb) >> 8);
-        }
+        bong_dong(dp, st, mp, buoc, ca, cb, a);
     }
 }
 

@@ -391,239 +391,168 @@ static int fx_ln;
 /* fb: bo dem W x H (diem anh that), vung [x0,x1) x [y0,y1), k = diem anh that / diem logic; (tx, ty) = do doi cua the gioi
  * tren man hinh (diem logic) de hieu ung bam theo ban do khi cuon */
 static int gfx_khung_phu;           /* ban 66: dang ve khung xen giua 2 nhip logic (client bao qua setStrokeStyle 0x5000000x) */
-static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int y1, int k, int tx, int ty) {
-    if (x0 < 0) x0 = 0;
-    if (y0 < 0) y0 = 0;
-    if (x1 > W) x1 = W;
-    if (y1 > H) y1 = H;
-    int rw = x1 - x0, rh = y1 - y0;
-#if defined(__linux__) && !defined(__ANDROID__)
-    {
-        static int dem;
-        if (getenv("J2N_BONGLOG") && (dem++ % 90) == 0)
-            fprintf(stderr, "[canh] vung %d..%d x %d..%d (W %d H %d k %d) co %d tx %d ty %d\n", x0, x1, y0, y1, W, H, k, gfx_canh_co, tx, ty);
+/* ban 91b (quan tri 31/12 20:08 "phai muot hon, nhanh hon"): tron hau ky theo HANG O (8 dong diem), moi hang doc lap nen chia cho cac luong phu; phan khong doi theo gio
+ * (quang sang goc) tinh san 1 lan. Ket qua giong het ban 91 tung diem (Linux thu: J2N_FXKIEM=1) */
+static void c3_mo_luong(void);
+static void c3_chay(void (*f)(int, int), int n);
+static struct { uint32_t *fb; int W, x0, y0, x1, y1, bw, bh, k, ngoai, song, dem, co_may, mw, do_bloom, nguong, co_nuoc, r; float ray_sc, ray_t; int sang, thay; uint16_t *ba, *bt; } fxj;
+static uint8_t *fx_goc;         /* quang sang goc: R G B moi o */
+static int fx_gw, fx_gh, fx_gd = -1;
+#define FX_HANG 4               /* moi viec: 4 hang o = 32 dong diem */
+
+static void fx_goc_tinh(int bw, int bh, int dem) {
+    if (fx_goc && fx_gw == bw && fx_gh == bh && fx_gd == dem) return;
+    if (!fx_goc || fx_gw * fx_gh < bw * bh) { free(fx_goc); fx_goc = (uint8_t *)malloc((size_t)bw * bh * 3); }
+    fx_gw = bw; fx_gh = bh; fx_gd = dem;
+    if (!fx_goc) return;
+    for (int by = 0; by < bh; by++)
+        for (int bx = 0; bx < bw; bx++) {
+            int qr = 0, qg = 0, qb = 0;
+            float qx = dem ? (float)(bw - bx) / bw : (float)bx / bw, qy = (float)by / bh, r2 = qx * qx * 0.9f + qy * qy * 1.9f;
+            if (r2 < 1.0f) {
+                float q = (1.0f - r2) * (1.0f - r2);
+                if (dem) { qr = (int)(q * 16); qg = (int)(q * 26); qb = (int)(q * 46); } else { qr = (int)(q * 46); qg = (int)(q * 34); qb = (int)(q * 10); }
+            }
+            uint8_t *d = fx_goc + ((size_t)by * bw + bx) * 3; d[0] = (uint8_t)qr; d[1] = (uint8_t)qg; d[2] = (uint8_t)qb;
+        }
+}
+
+/* 1 o 8 x 'hang' diem: p = min(255, (p * vg >> 8) + c), vg 1..256 */
+static inline void fx_o(uint32_t *p, int W, int hang, int vg, uint32_t c) {
+#if defined(__ARM_NEON) || defined(__aarch64__)
+    const uint8x16_t am = vreinterpretq_u8_u32(vdupq_n_u32(0xFF000000u)), cv = vreinterpretq_u8_u32(vdupq_n_u32(c)); const uint8x8_t f = vdup_n_u8((uint8_t)(vg > 255 ? 255 : vg));
+    for (int y = 0; y < hang; y++, p += W) {
+        uint8x16_t a = vld1q_u8((const uint8_t *)p), b = vld1q_u8((const uint8_t *)(p + 4));
+        if (vg < 256) { a = vcombine_u8(vshrn_n_u16(vmull_u8(vget_low_u8(a), f), 8), vshrn_n_u16(vmull_u8(vget_high_u8(a), f), 8)); b = vcombine_u8(vshrn_n_u16(vmull_u8(vget_low_u8(b), f), 8), vshrn_n_u16(vmull_u8(vget_high_u8(b), f), 8)); }
+        vst1q_u8((uint8_t *)p, vorrq_u8(vqaddq_u8(a, cv), am)); vst1q_u8((uint8_t *)(p + 4), vorrq_u8(vqaddq_u8(b, cv), am));
+    }
+#elif defined(__SSE2__)
+    const __m128i z = _mm_setzero_si128(), am = _mm_set1_epi32((int)0xFF000000u), cv = _mm_set1_epi32((int)c), f = _mm_set1_epi16((short)vg);
+    for (int y = 0; y < hang; y++, p += W) {
+        __m128i a = _mm_loadu_si128((const __m128i *)p), b = _mm_loadu_si128((const __m128i *)(p + 4));
+        a = _mm_packus_epi16(_mm_srli_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(a, z), f), 8), _mm_srli_epi16(_mm_mullo_epi16(_mm_unpackhi_epi8(a, z), f), 8)); b = _mm_packus_epi16(_mm_srli_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(b, z), f), 8), _mm_srli_epi16(_mm_mullo_epi16(_mm_unpackhi_epi8(b, z), f), 8));
+        _mm_storeu_si128((__m128i *)p, _mm_or_si128(_mm_adds_epu8(a, cv), am)); _mm_storeu_si128((__m128i *)(p + 4), _mm_or_si128(_mm_adds_epu8(b, cv), am));
+    }
+#else
+    for (int y = 0; y < hang; y++, p += W) for (int i = 0; i < 8; i++) { uint32_t v = p[i], f = (uint32_t)vg; v = ((v & 0xFF00FFu) * f >> 8 & 0xFF00FFu) | ((v & 0xFF00u) * f >> 8 & 0xFF00u); p[i] = fx_add(v, (int)(c >> 16 & 255), (int)(c >> 8 & 255), (int)(c & 255)); }
+#endif
+}
+
+/* o co loa sang: mau cong tung diem = noi suy 4 goc (gia tri A x 64, moi dong cong them D) + c, cat o 255 */
+static void fx_o_loa(uint32_t *p, int W, int hang, int vg, uint32_t c, const uint16_t *b00, const uint16_t *b10, const uint16_t *b01, const uint16_t *b11) {
+    int to = 0; for (int e = 0; e < 3; e++) to |= b00[e] | b10[e] | b01[e] | b11[e];
+#if defined(__ARM_NEON) || defined(__aarch64__)
+    if (to < 1024) {
+        static const uint16_t bac[8] = {0, 1, 2, 3, 4, 5, 6, 7}; const uint16x8_t i = vld1q_u16(bac), m = vdupq_n_u16(255); const uint8x16_t am = vreinterpretq_u8_u32(vdupq_n_u32(0xFF000000u)); const uint8x8_t f = vdup_n_u8((uint8_t)(vg > 255 ? 255 : vg));
+        #define FX_A(e) vmlaq_n_u16(vdupq_n_u16((uint16_t)(b00[e] * 64)), i, (uint16_t)((b10[e] - b00[e]) * 8))
+        #define FX_D(e) vmlaq_n_u16(vdupq_n_u16((uint16_t)((b01[e] - b00[e]) * 8)), i, (uint16_t)(b11[e] - b01[e] - b10[e] + b00[e]))
+        #define FX_C(A, n) vminq_u16(vaddq_u16(vshrq_n_u16(A, 6), n), m)
+        uint16x8_t A0 = FX_A(0), A1 = FX_A(1), A2 = FX_A(2); const uint16x8_t D0 = FX_D(0), D1 = FX_D(1), D2 = FX_D(2), n0 = vdupq_n_u16((uint16_t)(c >> 16 & 255)), n1 = vdupq_n_u16((uint16_t)(c >> 8 & 255)), n2 = vdupq_n_u16((uint16_t)(c & 255));
+        for (int y = 0; y < hang; y++, p += W) {
+            uint16x8x2_t q = vzipq_u16(vorrq_u16(FX_C(A2, n2), vshlq_n_u16(FX_C(A1, n1), 8)), FX_C(A0, n0)); A0 = vaddq_u16(A0, D0); A1 = vaddq_u16(A1, D1); A2 = vaddq_u16(A2, D2); uint8x16_t a = vld1q_u8((const uint8_t *)p), b = vld1q_u8((const uint8_t *)(p + 4));
+            if (vg < 256) { a = vcombine_u8(vshrn_n_u16(vmull_u8(vget_low_u8(a), f), 8), vshrn_n_u16(vmull_u8(vget_high_u8(a), f), 8)); b = vcombine_u8(vshrn_n_u16(vmull_u8(vget_low_u8(b), f), 8), vshrn_n_u16(vmull_u8(vget_high_u8(b), f), 8)); }
+            vst1q_u8((uint8_t *)p, vorrq_u8(vqaddq_u8(a, vreinterpretq_u8_u16(q.val[0])), am)); vst1q_u8((uint8_t *)(p + 4), vorrq_u8(vqaddq_u8(b, vreinterpretq_u8_u16(q.val[1])), am));
+        }
+        return;
+    }
+#elif defined(__SSE2__)
+    if (to < 1024) {
+        const __m128i i = _mm_setr_epi16(0, 1, 2, 3, 4, 5, 6, 7), m = _mm_set1_epi16(255), z = _mm_setzero_si128(), am = _mm_set1_epi32((int)0xFF000000u), f = _mm_set1_epi16((short)vg);
+        #define FX_A(e) _mm_add_epi16(_mm_set1_epi16((short)(b00[e] * 64)), _mm_mullo_epi16(i, _mm_set1_epi16((short)((b10[e] - b00[e]) * 8))))
+        #define FX_D(e) _mm_add_epi16(_mm_set1_epi16((short)((b01[e] - b00[e]) * 8)), _mm_mullo_epi16(i, _mm_set1_epi16((short)(b11[e] - b01[e] - b10[e] + b00[e]))))
+        #define FX_C(A, n) _mm_min_epi16(_mm_add_epi16(_mm_srli_epi16(A, 6), n), m)
+        __m128i A0 = FX_A(0), A1 = FX_A(1), A2 = FX_A(2); const __m128i D0 = FX_D(0), D1 = FX_D(1), D2 = FX_D(2), n0 = _mm_set1_epi16((short)(c >> 16 & 255)), n1 = _mm_set1_epi16((short)(c >> 8 & 255)), n2 = _mm_set1_epi16((short)(c & 255));
+        for (int y = 0; y < hang; y++, p += W) {
+            __m128i R = FX_C(A0, n0), bg = _mm_or_si128(FX_C(A2, n2), _mm_slli_epi16(FX_C(A1, n1), 8)), a = _mm_loadu_si128((const __m128i *)p), b = _mm_loadu_si128((const __m128i *)(p + 4)); A0 = _mm_add_epi16(A0, D0); A1 = _mm_add_epi16(A1, D1); A2 = _mm_add_epi16(A2, D2);
+            a = _mm_packus_epi16(_mm_srli_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(a, z), f), 8), _mm_srli_epi16(_mm_mullo_epi16(_mm_unpackhi_epi8(a, z), f), 8)); b = _mm_packus_epi16(_mm_srli_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(b, z), f), 8), _mm_srli_epi16(_mm_mullo_epi16(_mm_unpackhi_epi8(b, z), f), 8));
+            _mm_storeu_si128((__m128i *)p, _mm_or_si128(_mm_adds_epu8(a, _mm_unpacklo_epi16(bg, R)), am)); _mm_storeu_si128((__m128i *)(p + 4), _mm_or_si128(_mm_adds_epu8(b, _mm_unpackhi_epi16(bg, R)), am));
+        }
+        return;
     }
 #endif
-    if (rw < 160 * k || rh < 120 * k) return;           /* vung nho (cua so con): bo qua */
-    int bw = (rw + FXB - 1) / FXB, bh = (rh + FXB - 1) / FXB;
-    if (bw != fx_bw || bh != fx_bh) {
-        free(fx_bl);
-        free(fx_tm);
-        fx_bl = (uint16_t *)malloc((size_t)bw * bh * 3 * 2);
-        fx_tm = (uint16_t *)malloc((size_t)bw * bh * 3 * 2);
-        fx_bw = bw;
-        fx_bh = bh;
+    (void)to; for (int fy = 0; fy < hang; fy++, p += W) for (int i = 0; i < FXB; i++) {
+        int v[3]; for (int e = 0; e < 3; e++) { int l = b00[e] * (FXB - fy) + b01[e] * fy, r = b10[e] * (FXB - fy) + b11[e] * fy; v[e] = ((l * FXB + i * (r - l)) >> 6) + (int)(c >> (16 - 8 * e) & 255); if (v[e] > 255) v[e] = 255; }
+        uint32_t u = p[i], g = (uint32_t)vg; u = ((u & 0xFF00FFu) * g >> 8 & 0xFF00FFu) | ((u & 0xFF00u) * g >> 8 & 0xFF00u); p[i] = fx_add(u, v[0], v[1], v[2]);
     }
-    if (!fx_bl || !fx_tm) return;
-    if (bw != fx_vw || bh != fx_vh) {
-        free(fx_vg);
-        fx_vg = (uint16_t *)malloc((size_t)bw * bh * 2);
-        fx_vw = bw;
-        fx_vh = bh;
-        if (fx_vg)
-            for (int by = 0; by < bh; by++)
-                for (int bx = 0; bx < bw; bx++) {
-                    double dx = (bx + 0.5) / bw * 2 - 1, dy = (by + 0.5) / bh * 2 - 1;
-                    double rr = sqrt(dx * dx * 0.85 + dy * dy * 1.0);
-                    double t = (rr - 0.62) / (1.25 - 0.62);
-                    if (t < 0) t = 0;
-                    if (t > 1) t = 1;
-                    t = t * t * (3 - 2 * t);
-                    fx_vg[(size_t)by * bw + bx] = (uint16_t)(256 - t * 62);        /* goc toi ~24% */
-                }
+}
+#undef FX_A
+#undef FX_D
+#undef FX_C
+
+static void fx_hang(int by) {
+    uint32_t *fb = fxj.fb;
+    int W = fxj.W, x0 = fxj.x0, y0 = fxj.y0, x1 = fxj.x1, y1 = fxj.y1, bw = fxj.bw, bh = fxj.bh, mw = fxj.mw, dem = fxj.dem, ngoai = fxj.ngoai;
+    int py0 = y0 + by * FXB, hang = py0 + FXB < y1 ? FXB : y1 - py0, by1 = by + 1 < bh ? by + 1 : by;
+    int fade = 256 - by * 256 / bh; fade = fade * fade >> 8;            /* tia nang: manh o tren, tat dan xuong duoi */
+    int hz = 0;                                                         /* suong xa: phan tren cua canh hoi nhat, xanh hon */
+    if (ngoai && fxj.song && !dem && gfx_fx_ray > 0) { int lim = bh * 36 / 100; if (by < lim) { hz = (lim - by) * 256 / lim; hz = hz * hz * 15 >> 16; } }
+    const int32_t *m0 = 0, *m1 = 0; int mfy = 0;
+    if (fxj.co_may) { m0 = fx_may + (by / FXC) * mw; m1 = m0 + mw; mfy = by % FXC; }
+    const uint16_t *vr = fx_vg && gfx_fx_vig > 0 ? fx_vg + (size_t)by * bw : 0; const uint8_t *gr = ngoai && gfx_fx_ray > 0 && fx_goc ? fx_goc + (size_t)by * bw * 3 : 0;
+    const uint16_t *b0 = fxj.do_bloom ? fx_bl + (size_t)by * bw * 3 : 0, *b1 = fxj.do_bloom ? fx_bl + (size_t)by1 * bw * 3 : 0; int tia = gfx_fx_ray > 0 && fade > 8 && !dem && ngoai, vig = gfx_fx_vig;
+    uint32_t tm_[16]; for (int q = 0; q < 16; q++) { int ray = tia ? q * fade * gfx_fx_ray / 16000 : 0; tm_[q] = (uint32_t)(ray + (hz * 220 >> 8)) << 16 | (uint32_t)((ray * 240 >> 8) + (hz * 240 >> 8)) << 8 | (uint32_t)((ray * 200 >> 8) + hz); }        /* bang tia nang chi co muc 0..13 */
+    uint32_t *p = fb + (size_t)py0 * W + x0; float ty_ = by * FXB * 0.55f; int day = (x1 - x0) / FXB;
+    for (int bx = 0; bx < bw; bx++, p += FXB) {
+        int v = vr ? vig == 100 ? vr[bx] : 256 - (256 - vr[bx]) * vig / 100 : 256;
+        if (m0) {
+            int gx = bx / FXC, mfx = bx % FXC, v0 = m0[gx] * (FXC - mfx) + m0[gx + 1] * mfx, v1 = m1[gx] * (FXC - mfx) + m1[gx + 1] * mfx, mv = (v0 * (FXC - mfy) + v1 * mfy) >> 14;
+            if (mv > 0) v = v * (256 - mv) >> 8;
+        }
+        uint32_t c = tm_[tia ? fx_ray_lut[(unsigned)((bx * FXB + ty_) * fxj.ray_sc + fxj.ray_t) & 4095u] : 0]; if (gr) c += (uint32_t)gr[bx * 3] << 16 | (uint32_t)gr[bx * 3 + 1] << 8 | gr[bx * 3 + 2];
+        int L = 0; const uint16_t *a00 = 0, *a10 = 0, *a01 = 0, *a11 = 0;
+        if (b0) { int o = bx * 3, q = (bx + 1 < bw ? bx + 1 : bx) * 3; a00 = b0 + o; a10 = b0 + q; a01 = b1 + o; a11 = b1 + q; L = (a00[0] | a00[1] | a00[2] | a10[0] | a10[1] | a10[2] | a01[0] | a01[1] | a01[2] | a11[0] | a11[1] | a11[2]) > 1; }
+        if (!L && v >= 256 && !c) continue;
+        if (bx < day) { if (L) fx_o_loa(p, W, hang, v, c, a00, a10, a01, a11); else fx_o(p, W, hang, v, c); continue; }
+        uint32_t t[FXB * FXB]; int du = x1 - (x0 + bx * FXB); memset(t, 0, sizeof t);          /* o cuoi hang khong du 8 diem: lam tren ban nhap */
+        for (int y = 0; y < hang; y++) memcpy(t + y * FXB, p + (size_t)y * W, (size_t)du * 4); if (L) fx_o_loa(t, FXB, hang, v, c, a00, a10, a01, a11); else fx_o(t, FXB, hang, v, c); for (int y = 0; y < hang; y++) memcpy(p + (size_t)y * W, t + y * FXB, (size_t)du * 4);
     }
-    int64_t now = fx_ms();
-    int ngoai = gfx_canh_co & 1, song = gfx_canh_co & 2;
-    int dem = ngoai ? ((gfx_canh_co & 4) ? 1 : 0) : fx_dem(fb, W, x0, y0, x1, y1, k);
-    fx_dem_cu = dem;
-    /* nguong sang de loa. Ban 36: chu de Giang sinh phu tuyet trang ca ban do -> chi diem gan trang tinh moi loa (khong thi ca mat
-     * dat tuyet loa sang choi) */
-    int nguong = gfx_theme == 1 ? 246 : 218;
-    /* BAN DEM ngoai troi: ca canh toi di + nga xanh, cot den toa vung sang am. O SANG (bong thoai trang, bong den, bang hieu)
-     * thi khong lam toi - he so toi tinh theo do sang trung binh cua o (fx_lum) - nen chu trong bong thoai van ro net */
-    /* ban 49 (quan tri 09/12 05:23 - 05:24: nhan vat / canh ban dem bi toi, mo menu thi sang dep hon; "tat bo han may cai gay toi di"):
-     * KHONG lam toi canh ban dem nua (truoc: 186 / 226 tren 256 + nga xanh). Den ban dem, sao, hat sang van giu. */
-    int toi_dem = 256;
-    (void)song;
-    if (toi_dem < 256) {
-        if (fx_ln < bw * bh) {
-            free(fx_lum);
-            fx_lum = (uint8_t *)malloc((size_t)bw * bh);
-            fx_ln = fx_lum ? bw * bh : 0;
-        }
-        if (!fx_lum || gfx_fx_bloom <= 0) toi_dem = 256;
-    }
-    double tt = (double)(now % 6000000) / 1000.0;
-    /* --- bong may troi tren mat dat (ngoai troi, ban ngay): nhieu tan so thap tinh o luoi tho roi noi suy theo o */
-    int co_may = ngoai && !dem && gfx_fx_ray > 0;
-    int mw = bw / FXC + 2, mh = bh / FXC + 2;
-    /* ban 66: khung XEN GIUA 2 nhip (NoiKhung) dung lai bong may + bo dem loa cua khung chinh vua ve truoc do (cach 16 - 25 ms, toan mau tan so thap
-     * nen khong thay khac): bot ~1/8 thoi gian ve khung */
-    static int cu_ok, cu_bw, cu_bh, cu_dem, cu_ngoai, cu_bloom;
-    int lai = gfx_khung_phu && cu_ok && cu_bw == bw && cu_bh == bh && cu_dem == dem && cu_ngoai == ngoai;
-    cu_ok = 0;
-    if (co_may) {
-        if (mw != fx_mw || mh != fx_mh) {
-            free(fx_may);
-            fx_may = (int32_t *)malloc((size_t)mw * mh * sizeof(int32_t));
-            fx_mw = mw;
-            fx_mh = mh;
-        }
-        if (!fx_may) co_may = 0;
-    }
-    if (co_may && !(lai && mw == fx_mw && mh == fx_mh)) {
-        float cu = (float)(tt * 0.016), cv = (float)(tt * 0.006);
-        for (int gy = 0; gy < mh; gy++)
-            for (int gx = 0; gx < mw; gx++) {
-                float wx = (float)(x0 + gx * FXC * FXB) / k - (float)tx, wy = (float)(y0 + gy * FXC * FXB) / k - (float)ty;
-                float u = wx / 170.0f + cu, v = wy / 105.0f + cv;
-                float n = 0.65f * fx_vn(u, v) + 0.35f * fx_vn(u * 2.3f + 7.0f, v * 2.3f + 3.0f);
-                float q = (n - 0.46f) / 0.28f;
-                q = q < 0 ? 0 : q > 1 ? 1 : q;
-                q = q * q * (3.0f - 2.0f * q);
-                fx_may[gy * mw + gx] = (int32_t)(q * 38.0f * 256.0f * gfx_fx_ray / 100);
-            }
-    }
-    /* --- mat nuoc (ngoai troi): danh dau o co mau nuoc de them anh lap lanh */
-    int co_nuoc = ngoai && gfx_fx_bloom > 0;
-    if (co_nuoc) {
-        if (fx_nn < bw * bh) {
-            free(fx_nuoc);
-            fx_nuoc = (uint8_t *)malloc((size_t)bw * bh);
-            fx_nn = fx_nuoc ? bw * bh : 0;
-        }
-        if (!fx_nuoc) co_nuoc = 0;
-    }
-    int thay_nuoc = 0;
-    /* --- lay mau vung sang (moi o 4 diem), nguong mem */
-    int do_bloom = gfx_fx_bloom > 0, co_sang = 0;
-    if (lai) {
-        do_bloom = cu_bloom;
-    } else if (do_bloom) {
-        for (int by = 0; by < bh; by++) {
-            int py = y0 + by * FXB;
-            int ya = py + 2 < y1 ? py + 2 : y1 - 1, yb = py + 6 < y1 ? py + 6 : y1 - 1;
-            uint16_t *d = fx_bl + (size_t)by * bw * 3;
-            for (int bx = 0; bx < bw; bx++, d += 3) {
-                int pxx = x0 + bx * FXB;
-                int xa = pxx + 2 < x1 ? pxx + 2 : x1 - 1, xb = pxx + 6 < x1 ? pxx + 6 : x1 - 1;
-                uint32_t c0 = fb[(size_t)ya * W + xa], c1 = fb[(size_t)ya * W + xb], c2 = fb[(size_t)yb * W + xa],
-                         c3 = fb[(size_t)yb * W + xb];
-                int r = (int)(((c0 >> 16) & 255) + ((c1 >> 16) & 255) + ((c2 >> 16) & 255) + ((c3 >> 16) & 255)) >> 2;
-                int g = (int)(((c0 >> 8) & 255) + ((c1 >> 8) & 255) + ((c2 >> 8) & 255) + ((c3 >> 8) & 255)) >> 2;
-                int b = (int)((c0 & 255) + (c1 & 255) + (c2 & 255) + (c3 & 255)) >> 2;
-                if (co_nuoc) {
-                    /* nuoc dam (bien, ho tren ban do thanh pho) / nuoc nhat (song o khu sinh thai); troi nhat hon nen khong dinh */
-                    int nc = (b > 185 && b - r > 95 && r < 140 && g < 195 && g > r)
-                             || (b > 215 && g > 200 && r > 130 && r < 190 && b - r > 52);
-                    fx_nuoc[(size_t)by * bw + bx] = (uint8_t)nc;
-                    thay_nuoc |= nc;
-                }
-                int key = (r * 77 + g * 150 + b * 29) >> 8;     /* do sang (troi xanh / co khong tinh, trang va vang moi loa) */
-                if (toi_dem < 256) fx_lum[(size_t)by * bw + bx] = (uint8_t)key;
-                if (key <= nguong) {
-                    d[0] = d[1] = d[2] = 0;
-                } else {
-                    int wgt = (key - nguong) * 256 / (255 - nguong);       /* 0..256 */
-                    wgt = wgt * wgt >> 8;
-                    /* ban 36 (quan tri: "den hien tai dang bi loe sang qua"): dem 140 -> 92 */
-                    wgt = wgt * gfx_fx_bloom / 100 * (dem ? 92 : 126) / 256;       /* cuong do loa (cong bao hoa) */
-                    d[0] = (uint16_t)(r * wgt >> 8);
-                    d[1] = (uint16_t)(g * wgt >> 8);
-                    d[2] = (uint16_t)(b * wgt >> 8);
-                    co_sang = 1;
-                }
-            }
-        }
-        int r = (5 * k + 4) / FXB;
-        if (r < 1) r = 1;
-        if (co_sang) {
-            fx_blur(fx_bl, fx_tm, bw, bh, r);
-            fx_blur(fx_bl, fx_tm, bw, bh, r);
-        } else {
-            do_bloom = 0;
-        }
-        if (co_nuoc && thay_nuoc) {
-            /* NUOC LAP LANH: nhung vet sang nho nam ngang nhap nhay ngau nhien tren mat nuoc (moi o luoi 4 x 2 diem logic cua
-             * ban do co 10% la "diem lap lanh", sang / tat theo nhip rieng), tu lai thanh dai theo song cham. Chi o nam trong
-             * vung nuoc rong (4 o ke cung la nuoc). Cong vao bo dem loa SAU khi lam nhoe -> noi suy trong o, khong bi vuong. */
-            float tn = (float)fmod(tt, 3600.0);
-            int manh = dem ? 70 : 150, co = 0;
-            for (int by = 1; by < bh - 1; by++) {
-                const uint8_t *nr = fx_nuoc + (size_t)by * bw;
-                int wy = (y0 + by * FXB) / k - ty;
-                int cy = wy >> 1;
-                for (int bx = 1; bx < bw - 1; bx++) {
-                    if (!nr[bx] || !nr[bx - 1] || !nr[bx + 1] || !nr[bx - bw] || !nr[bx + bw]) continue;
-                    int wx = (x0 + bx * FXB) / k - tx;
-                    int cx = wx >> 2;
-                    unsigned hh = (((unsigned)cx * 73856093u) ^ ((unsigned)cy * 19349663u)) * 2654435761u;
-                    hh ^= hh >> 15;
-                    if ((hh & 1023u) > 102u) continue;
-                    float pha = (float)((hh >> 10) & 1023u) * (6.2831853f / 1023.0f);
-                    float nhip = 2.0f + (float)((hh >> 20) & 255u) * (2.6f / 255.0f);
-                    float sv = sinf(tn * nhip + pha);
-                    if (sv <= 0.5f) continue;
-                    float q = (sv - 0.5f) * 2.0f;
-                    float dai = 0.55f + 0.45f * sinf((float)wx * 0.045f + (float)wy * 0.10f - tn * 0.5f);
-                    int am = (int)(q * q * dai * manh);
-                    uint16_t *d = fx_bl + ((size_t)by * bw + bx) * 3;
-                    d[0] = (uint16_t)(d[0] + am * 215 / 256);
-                    d[1] = (uint16_t)(d[1] + am * 240 / 256);
-                    d[2] = (uint16_t)(d[2] + am);
-                    co = 1;
-                }
-            }
-            if (co) do_bloom = 1;
-        }
-        if (ngoai && dem && fx_den_n > 0) {
-            /* DEN BAN DEM: quang sang quanh bong den + vung sang elip tren mat dat duoi chan den (nhap nhay rat nhe).
-             * Ban 36 (quan tri gui anh Cong vien dem: "den hien tai dang bi loe sang qua"): quang + vung sang con ~55%, vung sang
-             * mat dat hep lai - truoc day 3 - 4 cot den canh nhau cong don thanh 1 mang trang choi */
-            float sk = (float)k / FXB;                  /* diem logic -> o */
-            for (int i = 0; i < fx_den_n; i++) {
-                float lx = ((float)fx_den[i].x * k - x0) / FXB, ly = ((float)fx_den[i].y * k - y0) / FXB;
-                float nh = 0.93f + 0.07f * sinf((float)tt * (2.1f + (i % 5) * 0.37f) + i * 1.7f);
-                int kieu = fx_den[i].kieu;
-                if (kieu == 0) {
-                    /* ban 49 (quan tri 09/12 05:23: canh 3D ban dem bi toi, "mo menu mau sang dep hon" - menu ve lai nhan vat SAU hau ky nen
-                     * khong bi lam toi): canh 3D tu toa sang - quang trang trung tinh phu ca canh, bu lai muc toi ban dem (khong nhap nhay) */
-                    fx_quang(fx_bl, bw, bh, lx, ly - 26.0f * sk, 50.0f * sk, 44.0f * sk, 74, 74, 80);
-                    continue;
-                }
-                if (kieu == 1) {
-                    fx_quang(fx_bl, bw, bh, lx, ly - 38.0f * sk, 20.0f * sk, 20.0f * sk, (int)(64 * nh), (int)(50 * nh), (int)(24 * nh));
-                    fx_quang(fx_bl, bw, bh, lx, ly + 4.0f * sk, 64.0f * sk, 26.0f * sk, (int)(58 * nh), (int)(47 * nh), (int)(26 * nh));
-                } else if (kieu == 3) {
-                    fx_quang(fx_bl, bw, bh, lx, ly - 22.0f * sk, 18.0f * sk, 18.0f * sk, (int)(68 * nh), (int)(51 * nh), (int)(24 * nh));
-                    fx_quang(fx_bl, bw, bh, lx, ly + 3.0f * sk, 46.0f * sk, 20.0f * sk, (int)(48 * nh), (int)(38 * nh), (int)(20 * nh));
-                } else {
-                    fx_quang(fx_bl, bw, bh, lx, ly - 7.0f * sk, 17.0f * sk, 15.0f * sk, (int)(72 * nh), (int)(51 * nh), (int)(20 * nh));
-                    fx_quang(fx_bl, bw, bh, lx, ly + 2.0f * sk, 34.0f * sk, 14.0f * sk, (int)(42 * nh), (int)(32 * nh), (int)(15 * nh));
-                }
-            }
-            do_bloom = 1;
+}
+static void fx_viec_tron(int l, int i) { (void)l; for (int by = i * FX_HANG, e = by + FX_HANG < fxj.bh ? by + FX_HANG : fxj.bh; by < e; by++) fx_hang(by); }
+
+/* lay mau vung sang (moi o 4 diem), nguong mem */
+static void fx_viec_lay(int l, int i) {
+    (void)l; const uint32_t *fb = fxj.fb; int W = fxj.W, x0 = fxj.x0, y0 = fxj.y0, x1 = fxj.x1, y1 = fxj.y1, bw = fxj.bw, nguong = fxj.nguong, co_nuoc = fxj.co_nuoc, manh = fxj.dem ? 92 : 126, sang = 0, thay = 0;
+    for (int by = i * FX_HANG, e = by + FX_HANG < fxj.bh ? by + FX_HANG : fxj.bh; by < e; by++) {
+        int py = y0 + by * FXB, ya = py + 2 < y1 ? py + 2 : y1 - 1, yb = py + 6 < y1 ? py + 6 : y1 - 1; uint16_t *d = fx_bl + (size_t)by * bw * 3; const uint32_t *ra = fb + (size_t)ya * W, *rb = fb + (size_t)yb * W;
+        for (int bx = 0; bx < bw; bx++, d += 3) {
+            int px = x0 + bx * FXB, xa = px + 2 < x1 ? px + 2 : x1 - 1, xb = px + 6 < x1 ? px + 6 : x1 - 1; uint32_t c0 = ra[xa], c1 = ra[xb], c2 = rb[xa], c3 = rb[xb];
+            int r = (int)(((c0 >> 16) & 255) + ((c1 >> 16) & 255) + ((c2 >> 16) & 255) + ((c3 >> 16) & 255)) >> 2, g = (int)(((c0 >> 8) & 255) + ((c1 >> 8) & 255) + ((c2 >> 8) & 255) + ((c3 >> 8) & 255)) >> 2, b = (int)((c0 & 255) + (c1 & 255) + (c2 & 255) + (c3 & 255)) >> 2;
+            if (co_nuoc) { int nc = (b > 185 && b - r > 95 && r < 140 && g < 195 && g > r) || (b > 215 && g > 200 && r > 130 && r < 190 && b - r > 52); fx_nuoc[(size_t)by * bw + bx] = (uint8_t)nc; thay |= nc; }
+            int key = (r * 77 + g * 150 + b * 29) >> 8; if (key <= nguong) { d[0] = d[1] = d[2] = 0; continue; }
+            int wgt = (key - nguong) * 256 / (255 - nguong); wgt = wgt * wgt >> 8; wgt = wgt * gfx_fx_bloom / 100 * manh / 256; d[0] = (uint16_t)(r * wgt >> 8); d[1] = (uint16_t)(g * wgt >> 8); d[2] = (uint16_t)(b * wgt >> 8); sang = 1;
         }
     }
-    cu_ok = 1;
-    cu_bw = bw;
-    cu_bh = bh;
-    cu_dem = dem;
-    cu_ngoai = ngoai;
-    cu_bloom = do_bloom;
-    /* --- tron vao khung: loa sang (noi suy trong o) + tia nang + toi goc. Moi o 8 x 8: tinh san 8 gia tri cong cua
-     * 1 hang (buoc cong don, khong nhan chia), roi nhan he so toi goc + cong bao hoa bang lenh vector */
-    if (!fx_ray_ok) {
-        fx_ray_ok = 1;
-        for (int i = 0; i < 4096; i++) {
-            double u = i * 10.0 / 4096.0;
-            double sv = sin(u * 6.2831853) * 0.5 + sin(u * 2.3 * 6.2831853 + 1.7) * 0.5;
-            double q = sv > 0.25 ? (sv - 0.25) / 0.75 : 0;
-            fx_ray_lut[i] = (uint8_t)(q * q * 13.0 + 0.5);
+    if (sang) __atomic_store_n(&fxj.sang, 1, __ATOMIC_RELAXED); if (thay) __atomic_store_n(&fxj.thay, 1, __ATOMIC_RELAXED);
+}
+
+/* lam nhoe: ngang tung hang ; doc cong don ca hang mot luc (khong nhay cot) */
+static void fx_viec_ngang(int l, int i) {
+    (void)l; int bw = fxj.bw, r = fxj.r; unsigned inv = 65536u / (unsigned)(2 * r + 1) + 1;
+    for (int y = i * FX_HANG * 2, e = y + FX_HANG * 2 < fxj.bh ? y + FX_HANG * 2 : fxj.bh; y < e; y++) {
+        const uint16_t *s = fxj.ba + (size_t)y * bw * 3; uint16_t *d = fxj.bt + (size_t)y * bw * 3; int s0 = 0, s1 = 0, s2 = 0;
+        for (int x = -r; x <= r; x++) { const uint16_t *q = s + (x < 0 ? 0 : x >= bw ? bw - 1 : x) * 3; s0 += q[0]; s1 += q[1]; s2 += q[2]; }
+        for (int x = 0; x < bw; x++) {
+            d[x * 3] = (uint16_t)(((unsigned)s0 * inv) >> 16); d[x * 3 + 1] = (uint16_t)(((unsigned)s1 * inv) >> 16); d[x * 3 + 2] = (uint16_t)(((unsigned)s2 * inv) >> 16);
+            int o = x - r, n = x + r + 1; const uint16_t *a = s + (o < 0 ? 0 : o) * 3, *b = s + (n >= bw ? bw - 1 : n) * 3; s0 += b[0] - a[0]; s1 += b[1] - a[1]; s2 += b[2] - a[2];
         }
     }
-    float ray_sc = 409.6f / (float)(k * 46);
-    float ray_t = (float)(fmod(tt * 0.07, 10.0) * 409.6);
+}
+#define FX_COT 96               /* so gia tri (khong phai so o) 1 viec doc */
+static void fx_viec_doc(int l, int i) {
+    (void)l; int bw3 = fxj.bw * 3, bh = fxj.bh, r = fxj.r, a = i * FX_COT, n = a + FX_COT < bw3 ? FX_COT : bw3 - a; unsigned inv = 65536u / (unsigned)(2 * r + 1) + 1; unsigned sum[FX_COT]; memset(sum, 0, sizeof sum);
+    for (int y = -r; y <= r; y++) { const uint16_t *q = fxj.bt + (size_t)(y < 0 ? 0 : y >= bh ? bh - 1 : y) * bw3 + a; for (int x = 0; x < n; x++) sum[x] += q[x]; }
+    for (int y = 0; y < bh; y++) {
+        uint16_t *d = fxj.ba + (size_t)y * bw3 + a; int o = y - r, m = y + r + 1; const uint16_t *u = fxj.bt + (size_t)(o < 0 ? 0 : o) * bw3 + a, *v = fxj.bt + (size_t)(m >= bh ? bh - 1 : m) * bw3 + a;
+        for (int x = 0; x < n; x++) { d[x] = (uint16_t)((sum[x] * inv) >> 16); sum[x] += (unsigned)v[x] - u[x]; }
+    }
+}
+static void fx_nhoe(int r) { fxj.ba = fx_bl; fxj.bt = fx_tm; fxj.r = r; c3_chay(fx_viec_ngang, (fxj.bh + FX_HANG * 2 - 1) / (FX_HANG * 2)); c3_chay(fx_viec_doc, (fxj.bw * 3 + FX_COT - 1) / FX_COT); }
+
+#ifdef J2N_G3THU
+/* cach tron cua ban 91 (chi de so tung diem voi cach moi) */
+static void fx_tron_cu(uint32_t *fb) {
+    int W = fxj.W, x0 = fxj.x0, y0 = fxj.y0, x1 = fxj.x1, y1 = fxj.y1, bw = fxj.bw, bh = fxj.bh, ngoai = fxj.ngoai, song = fxj.song, dem = fxj.dem, co_may = fxj.co_may, mw = fxj.mw, do_bloom = fxj.do_bloom, toi_dem = 256;
+    float ray_sc = fxj.ray_sc, ray_t = fxj.ray_t;
     for (int by = 0; by < bh; by++) {
         int py0 = y0 + by * FXB, py1 = py0 + FXB < y1 ? py0 + FXB : y1;
         int by1 = by + 1 < bh ? by + 1 : by;
@@ -769,6 +698,279 @@ static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int
             }
         }
     }
+}
+#endif
+#ifdef J2N_G3THU
+static double fx_t[6]; static double fx_gio(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
+static uint16_t *fx_k1, *fx_k2; static uint8_t *fx_kn; static int fx_kc[2]; static long fx_kh, fx_ks;
+static void fx_lay_cu(uint16_t *ra_, uint8_t *nu_) {
+    const uint32_t *fb = fxj.fb; int W = fxj.W, x0 = fxj.x0, y0 = fxj.y0, x1 = fxj.x1, y1 = fxj.y1, bw = fxj.bw, bh = fxj.bh, nguong = fxj.nguong, co_nuoc = fxj.co_nuoc, dem = fxj.dem, co_sang = 0, thay_nuoc = 0;
+        for (int by = 0; by < bh; by++) {
+            int py = y0 + by * FXB;
+            int ya = py + 2 < y1 ? py + 2 : y1 - 1, yb = py + 6 < y1 ? py + 6 : y1 - 1;
+            uint16_t *d = ra_ + (size_t)by * bw * 3;
+            for (int bx = 0; bx < bw; bx++, d += 3) {
+                int pxx = x0 + bx * FXB;
+                int xa = pxx + 2 < x1 ? pxx + 2 : x1 - 1, xb = pxx + 6 < x1 ? pxx + 6 : x1 - 1;
+                uint32_t c0 = fb[(size_t)ya * W + xa], c1 = fb[(size_t)ya * W + xb], c2 = fb[(size_t)yb * W + xa],
+                         c3 = fb[(size_t)yb * W + xb];
+                int r = (int)(((c0 >> 16) & 255) + ((c1 >> 16) & 255) + ((c2 >> 16) & 255) + ((c3 >> 16) & 255)) >> 2;
+                int g = (int)(((c0 >> 8) & 255) + ((c1 >> 8) & 255) + ((c2 >> 8) & 255) + ((c3 >> 8) & 255)) >> 2;
+                int b = (int)((c0 & 255) + (c1 & 255) + (c2 & 255) + (c3 & 255)) >> 2;
+                if (co_nuoc) {
+                    /* nuoc dam (bien, ho tren ban do thanh pho) / nuoc nhat (song o khu sinh thai); troi nhat hon nen khong dinh */
+                    int nc = (b > 185 && b - r > 95 && r < 140 && g < 195 && g > r)
+                             || (b > 215 && g > 200 && r > 130 && r < 190 && b - r > 52);
+                    nu_[(size_t)by * bw + bx] = (uint8_t)nc;
+                    thay_nuoc |= nc;
+                }
+                int key = (r * 77 + g * 150 + b * 29) >> 8;     /* do sang (troi xanh / co khong tinh, trang va vang moi loa) */
+                if (key <= nguong) {
+                    d[0] = d[1] = d[2] = 0;
+                } else {
+                    int wgt = (key - nguong) * 256 / (255 - nguong);       /* 0..256 */
+                    wgt = wgt * wgt >> 8;
+                    /* ban 36 (quan tri: "den hien tai dang bi loe sang qua"): dem 140 -> 92 */
+                    wgt = wgt * gfx_fx_bloom / 100 * (dem ? 92 : 126) / 256;       /* cuong do loa (cong bao hoa) */
+                    d[0] = (uint16_t)(r * wgt >> 8);
+                    d[1] = (uint16_t)(g * wgt >> 8);
+                    d[2] = (uint16_t)(b * wgt >> 8);
+                    co_sang = 1;
+                }
+            }
+        }
+    fx_kc[0] = co_sang; fx_kc[1] = thay_nuoc;
+}
+static void fx_so(const char *ten, int dung) { fx_kh++; fx_ks += !dung; if (!dung && fx_ks < 20) fprintf(stderr, "[fx] KHAC %s\n", ten); if (fx_kh % 200 == 0) fprintf(stderr, "[fx] so lay mau + nhoe %ld lan, khac %ld\n", fx_kh, fx_ks); }
+static int fx_co_kiem(void) { static int v = -1; if (v < 0) v = getenv("J2N_FXKIEM") != NULL; return v; }
+#endif
+
+static void gfx_hd_scene(uint32_t *fb, int W, int H, int x0, int y0, int x1, int y1, int k, int tx, int ty) {
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > W) x1 = W;
+    if (y1 > H) y1 = H;
+    int rw = x1 - x0, rh = y1 - y0;
+#if defined(__linux__) && !defined(__ANDROID__)
+    {
+        static int dem;
+        if (getenv("J2N_BONGLOG") && (dem++ % 90) == 0)
+            fprintf(stderr, "[canh] vung %d..%d x %d..%d (W %d H %d k %d) co %d tx %d ty %d\n", x0, x1, y0, y1, W, H, k, gfx_canh_co, tx, ty);
+    }
+#endif
+    if (rw < 160 * k || rh < 120 * k) return;           /* vung nho (cua so con): bo qua */
+    int bw = (rw + FXB - 1) / FXB, bh = (rh + FXB - 1) / FXB;
+    if (bw != fx_bw || bh != fx_bh) {
+        free(fx_bl);
+        free(fx_tm);
+        fx_bl = (uint16_t *)malloc((size_t)bw * bh * 3 * 2);
+        fx_tm = (uint16_t *)malloc((size_t)bw * bh * 3 * 2);
+        fx_bw = bw;
+        fx_bh = bh;
+    }
+    if (!fx_bl || !fx_tm) return;
+    if (bw != fx_vw || bh != fx_vh) {
+        free(fx_vg);
+        fx_vg = (uint16_t *)malloc((size_t)bw * bh * 2);
+        fx_vw = bw;
+        fx_vh = bh;
+        if (fx_vg)
+            for (int by = 0; by < bh; by++)
+                for (int bx = 0; bx < bw; bx++) {
+                    double dx = (bx + 0.5) / bw * 2 - 1, dy = (by + 0.5) / bh * 2 - 1;
+                    double rr = sqrt(dx * dx * 0.85 + dy * dy * 1.0);
+                    double t = (rr - 0.62) / (1.25 - 0.62);
+                    if (t < 0) t = 0;
+                    if (t > 1) t = 1;
+                    t = t * t * (3 - 2 * t);
+                    fx_vg[(size_t)by * bw + bx] = (uint16_t)(256 - t * 62);        /* goc toi ~24% */
+                }
+    }
+    fxj.fb = fb; fxj.W = W; fxj.x0 = x0; fxj.y0 = y0; fxj.x1 = x1; fxj.y1 = y1; fxj.bw = bw; fxj.bh = bh; fxj.k = k; c3_mo_luong();
+    int64_t now = fx_ms();
+    int ngoai = gfx_canh_co & 1, song = gfx_canh_co & 2;
+    int dem = ngoai ? ((gfx_canh_co & 4) ? 1 : 0) : fx_dem(fb, W, x0, y0, x1, y1, k);
+    fx_dem_cu = dem;
+    fxj.dem = dem; fxj.ngoai = ngoai; fxj.song = song;
+    /* nguong sang de loa. Ban 36: chu de Giang sinh phu tuyet trang ca ban do -> chi diem gan trang tinh moi loa (khong thi ca mat
+     * dat tuyet loa sang choi) */
+    int nguong = gfx_theme == 1 ? 246 : 218;
+    /* BAN DEM ngoai troi: ca canh toi di + nga xanh, cot den toa vung sang am. O SANG (bong thoai trang, bong den, bang hieu)
+     * thi khong lam toi - he so toi tinh theo do sang trung binh cua o (fx_lum) - nen chu trong bong thoai van ro net */
+    /* ban 49 (quan tri 09/12 05:23 - 05:24: nhan vat / canh ban dem bi toi, mo menu thi sang dep hon; "tat bo han may cai gay toi di"):
+     * KHONG lam toi canh ban dem nua (truoc: 186 / 226 tren 256 + nga xanh). Den ban dem, sao, hat sang van giu. */
+    int toi_dem = 256;
+    (void)song;
+    if (toi_dem < 256) {
+        if (fx_ln < bw * bh) {
+            free(fx_lum);
+            fx_lum = (uint8_t *)malloc((size_t)bw * bh);
+            fx_ln = fx_lum ? bw * bh : 0;
+        }
+        if (!fx_lum || gfx_fx_bloom <= 0) toi_dem = 256;
+    }
+    double tt = (double)(now % 6000000) / 1000.0;
+    /* --- bong may troi tren mat dat (ngoai troi, ban ngay): nhieu tan so thap tinh o luoi tho roi noi suy theo o */
+    int co_may = ngoai && !dem && gfx_fx_ray > 0;
+    int mw = bw / FXC + 2, mh = bh / FXC + 2;
+    /* ban 66: khung XEN GIUA 2 nhip (NoiKhung) dung lai bong may + bo dem loa cua khung chinh vua ve truoc do (cach 16 - 25 ms, toan mau tan so thap
+     * nen khong thay khac): bot ~1/8 thoi gian ve khung */
+    static int cu_ok, cu_bw, cu_bh, cu_dem, cu_ngoai, cu_bloom;
+    int lai = gfx_khung_phu && cu_ok && cu_bw == bw && cu_bh == bh && cu_dem == dem && cu_ngoai == ngoai;
+    cu_ok = 0;
+    if (co_may) {
+        if (mw != fx_mw || mh != fx_mh) {
+            free(fx_may);
+            fx_may = (int32_t *)malloc((size_t)mw * mh * sizeof(int32_t));
+            fx_mw = mw;
+            fx_mh = mh;
+        }
+        if (!fx_may) co_may = 0;
+    }
+    if (co_may && !(lai && mw == fx_mw && mh == fx_mh)) {
+        float cu = (float)(tt * 0.016), cv = (float)(tt * 0.006);
+        for (int gy = 0; gy < mh; gy++)
+            for (int gx = 0; gx < mw; gx++) {
+                float wx = (float)(x0 + gx * FXC * FXB) / k - (float)tx, wy = (float)(y0 + gy * FXC * FXB) / k - (float)ty;
+                float u = wx / 170.0f + cu, v = wy / 105.0f + cv;
+                float n = 0.65f * fx_vn(u, v) + 0.35f * fx_vn(u * 2.3f + 7.0f, v * 2.3f + 3.0f);
+                float q = (n - 0.46f) / 0.28f;
+                q = q < 0 ? 0 : q > 1 ? 1 : q;
+                q = q * q * (3.0f - 2.0f * q);
+                fx_may[gy * mw + gx] = (int32_t)(q * 38.0f * 256.0f * gfx_fx_ray / 100);
+            }
+    }
+    /* --- mat nuoc (ngoai troi): danh dau o co mau nuoc de them anh lap lanh */
+    int co_nuoc = ngoai && gfx_fx_bloom > 0;
+    if (co_nuoc) {
+        if (fx_nn < bw * bh) {
+            free(fx_nuoc);
+            fx_nuoc = (uint8_t *)malloc((size_t)bw * bh);
+            fx_nn = fx_nuoc ? bw * bh : 0;
+        }
+        if (!fx_nuoc) co_nuoc = 0;
+    }
+    int thay_nuoc = 0;
+    /* --- lay mau vung sang (moi o 4 diem), nguong mem */
+    int do_bloom = gfx_fx_bloom > 0, co_sang = 0;
+    if (lai) {
+        do_bloom = cu_bloom;
+    } else if (do_bloom) {
+        fxj.nguong = nguong; fxj.co_nuoc = co_nuoc; fxj.sang = fxj.thay = 0;
+#ifdef J2N_G3THU
+        double t2 = fx_gio();
+#endif
+        c3_chay(fx_viec_lay, (bh + FX_HANG - 1) / FX_HANG);
+#ifdef J2N_G3THU
+        fx_t[3] += fx_gio() - t2;
+#endif
+        co_sang = fxj.sang; thay_nuoc = fxj.thay;
+#ifdef J2N_G3THU
+        if (fx_co_kiem()) { size_t m = (size_t)bw * bh; fx_k1 = (uint16_t *)realloc(fx_k1, m * 6); fx_k2 = (uint16_t *)realloc(fx_k2, m * 6); fx_kn = (uint8_t *)realloc(fx_kn, m); t2 = fx_gio(); fx_lay_cu(fx_k1, fx_kn); fx_t[2] += fx_gio() - t2; fx_so("lay mau", !memcmp(fx_k1, fx_bl, m * 6) && fx_kc[0] == co_sang && fx_kc[1] == thay_nuoc && (!co_nuoc || !memcmp(fx_kn, fx_nuoc, m))); }
+#endif
+        int r = (5 * k + 4) / FXB;
+        if (r < 1) r = 1;
+        if (co_sang) {
+            fx_nhoe(r);
+            fx_nhoe(r);
+#ifdef J2N_G3THU
+            if (fx_co_kiem()) { fx_blur(fx_k1, fx_k2, bw, bh, r); fx_blur(fx_k1, fx_k2, bw, bh, r); fx_so("nhoe", !memcmp(fx_k1, fx_bl, (size_t)bw * bh * 6)); }
+#endif
+        } else {
+            do_bloom = 0;
+        }
+        if (co_nuoc && thay_nuoc) {
+            /* NUOC LAP LANH: nhung vet sang nho nam ngang nhap nhay ngau nhien tren mat nuoc (moi o luoi 4 x 2 diem logic cua
+             * ban do co 10% la "diem lap lanh", sang / tat theo nhip rieng), tu lai thanh dai theo song cham. Chi o nam trong
+             * vung nuoc rong (4 o ke cung la nuoc). Cong vao bo dem loa SAU khi lam nhoe -> noi suy trong o, khong bi vuong. */
+            float tn = (float)fmod(tt, 3600.0);
+            int manh = dem ? 70 : 150, co = 0;
+            for (int by = 1; by < bh - 1; by++) {
+                const uint8_t *nr = fx_nuoc + (size_t)by * bw;
+                int wy = (y0 + by * FXB) / k - ty;
+                int cy = wy >> 1;
+                for (int bx = 1; bx < bw - 1; bx++) {
+                    if (!nr[bx] || !nr[bx - 1] || !nr[bx + 1] || !nr[bx - bw] || !nr[bx + bw]) continue;
+                    int wx = (x0 + bx * FXB) / k - tx;
+                    int cx = wx >> 2;
+                    unsigned hh = (((unsigned)cx * 73856093u) ^ ((unsigned)cy * 19349663u)) * 2654435761u;
+                    hh ^= hh >> 15;
+                    if ((hh & 1023u) > 102u) continue;
+                    float pha = (float)((hh >> 10) & 1023u) * (6.2831853f / 1023.0f);
+                    float nhip = 2.0f + (float)((hh >> 20) & 255u) * (2.6f / 255.0f);
+                    float sv = sinf(tn * nhip + pha);
+                    if (sv <= 0.5f) continue;
+                    float q = (sv - 0.5f) * 2.0f;
+                    float dai = 0.55f + 0.45f * sinf((float)wx * 0.045f + (float)wy * 0.10f - tn * 0.5f);
+                    int am = (int)(q * q * dai * manh);
+                    uint16_t *d = fx_bl + ((size_t)by * bw + bx) * 3;
+                    d[0] = (uint16_t)(d[0] + am * 215 / 256);
+                    d[1] = (uint16_t)(d[1] + am * 240 / 256);
+                    d[2] = (uint16_t)(d[2] + am);
+                    co = 1;
+                }
+            }
+            if (co) do_bloom = 1;
+        }
+        if (ngoai && dem && fx_den_n > 0) {
+            /* DEN BAN DEM: quang sang quanh bong den + vung sang elip tren mat dat duoi chan den (nhap nhay rat nhe).
+             * Ban 36 (quan tri gui anh Cong vien dem: "den hien tai dang bi loe sang qua"): quang + vung sang con ~55%, vung sang
+             * mat dat hep lai - truoc day 3 - 4 cot den canh nhau cong don thanh 1 mang trang choi */
+            float sk = (float)k / FXB;                  /* diem logic -> o */
+            for (int i = 0; i < fx_den_n; i++) {
+                float lx = ((float)fx_den[i].x * k - x0) / FXB, ly = ((float)fx_den[i].y * k - y0) / FXB;
+                float nh = 0.93f + 0.07f * sinf((float)tt * (2.1f + (i % 5) * 0.37f) + i * 1.7f);
+                int kieu = fx_den[i].kieu;
+                if (kieu == 0) {
+                    /* ban 49 (quan tri 09/12 05:23: canh 3D ban dem bi toi, "mo menu mau sang dep hon" - menu ve lai nhan vat SAU hau ky nen
+                     * khong bi lam toi): canh 3D tu toa sang - quang trang trung tinh phu ca canh, bu lai muc toi ban dem (khong nhap nhay) */
+                    fx_quang(fx_bl, bw, bh, lx, ly - 26.0f * sk, 50.0f * sk, 44.0f * sk, 74, 74, 80);
+                    continue;
+                }
+                if (kieu == 1) {
+                    fx_quang(fx_bl, bw, bh, lx, ly - 38.0f * sk, 20.0f * sk, 20.0f * sk, (int)(64 * nh), (int)(50 * nh), (int)(24 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly + 4.0f * sk, 64.0f * sk, 26.0f * sk, (int)(58 * nh), (int)(47 * nh), (int)(26 * nh));
+                } else if (kieu == 3) {
+                    fx_quang(fx_bl, bw, bh, lx, ly - 22.0f * sk, 18.0f * sk, 18.0f * sk, (int)(68 * nh), (int)(51 * nh), (int)(24 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly + 3.0f * sk, 46.0f * sk, 20.0f * sk, (int)(48 * nh), (int)(38 * nh), (int)(20 * nh));
+                } else {
+                    fx_quang(fx_bl, bw, bh, lx, ly - 7.0f * sk, 17.0f * sk, 15.0f * sk, (int)(72 * nh), (int)(51 * nh), (int)(20 * nh));
+                    fx_quang(fx_bl, bw, bh, lx, ly + 2.0f * sk, 34.0f * sk, 14.0f * sk, (int)(42 * nh), (int)(32 * nh), (int)(15 * nh));
+                }
+            }
+            do_bloom = 1;
+        }
+    }
+    cu_ok = 1;
+    cu_bw = bw;
+    cu_bh = bh;
+    cu_dem = dem;
+    cu_ngoai = ngoai;
+    cu_bloom = do_bloom;
+    /* --- tron vao khung: loa sang (noi suy trong o) + tia nang + toi goc. Moi o 8 x 8: tinh san 8 gia tri cong cua
+     * 1 hang (buoc cong don, khong nhan chia), roi nhan he so toi goc + cong bao hoa bang lenh vector */
+    if (!fx_ray_ok) {
+        fx_ray_ok = 1;
+        for (int i = 0; i < 4096; i++) {
+            double u = i * 10.0 / 4096.0;
+            double sv = sin(u * 6.2831853) * 0.5 + sin(u * 2.3 * 6.2831853 + 1.7) * 0.5;
+            double q = sv > 0.25 ? (sv - 0.25) / 0.75 : 0;
+            fx_ray_lut[i] = (uint8_t)(q * q * 13.0 + 0.5);
+        }
+    }
+    float ray_sc = 409.6f / (float)(k * 46);
+    float ray_t = (float)(fmod(tt * 0.07, 10.0) * 409.6);
+    fxj.do_bloom = do_bloom; fxj.ray_sc = ray_sc; fxj.ray_t = ray_t; fxj.co_may = co_may; fxj.mw = mw;
+    if (ngoai && gfx_fx_ray > 0) fx_goc_tinh(bw, bh, dem);
+#ifdef J2N_G3THU
+    static int kiem = -1; static long kh, sk; uint32_t *ban = 0; if (kiem < 0) kiem = getenv("J2N_FXKIEM") != NULL;
+    if (kiem && (ban = (uint32_t *)malloc((size_t)W * H * 4)) != 0) { memcpy(ban, fb, (size_t)W * H * 4); double t0 = fx_gio(); fx_tron_cu(ban); fx_t[0] += fx_gio() - t0; } double t1 = fx_gio();
+#endif
+    c3_chay(fx_viec_tron, (bh + FX_HANG - 1) / FX_HANG);
+#ifdef J2N_G3THU
+    fx_t[1] += fx_gio() - t1; if (ban) { long n = 0; int X = 0, Y = 0; for (size_t q = 0; q < (size_t)W * H; q++) if ((ban[q] ^ fb[q]) & 0xFFFFFF) { if (!n) { X = (int)(q % (size_t)W); Y = (int)(q / (size_t)W); } n++; }
+        kh++; sk += n > 0; if (n && sk < 20) fprintf(stderr, "[fx] KHAC %ld diem, dau (%d, %d) cu %08x moi %08x\n", n, X, Y, ban[(size_t)Y * W + X], fb[(size_t)Y * W + X]); if (kh % 100 == 0) fprintf(stderr, "[fx] so %ld khung, khac %ld (loa %d may %d dem %d) ; ms/khung tron cu %.2f moi %.2f, lay cu %.2f moi %.2f, nhoe cu %.2f moi %.2f\n", kh, sk, do_bloom, co_may, dem, fx_t[0] / 100, fx_t[1] / 100, fx_t[2] / 100, fx_t[3] / 100, fx_t[4] / 100, fx_t[5] / 100), memset(fx_t, 0, sizeof fx_t); free(ban); }
+#endif
     /* --- bui sang bay (vi tri tinh theo thoi gian, khong can trang thai) */
     if (gfx_fx_bui > 0 && dem != 2 && (gfx_theme == 0 || gfx_theme == 5)) {      /* ban 37: cong vien hoa giu bui sang / dom dom cua canh thuong */
         int np = 26;

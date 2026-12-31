@@ -154,15 +154,42 @@ static float c3_cao_luoi(float x, float z, int b) {
 
 /* ------------------------------------------------------------------ luong phu */
 #define C3_NL 4
-static struct { pthread_mutex_t mu; pthread_cond_t co, xong; void (*viec)(int, int); int n, chay, dot; volatile int ke; int nl; int mo; } c3_ho = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER, 0, 0, 0, 0, 0, 0, 0};
-static void c3_an(int l) { for (;;) { int i = __atomic_fetch_add(&c3_ho.ke, 1, __ATOMIC_RELAXED); if (i >= c3_ho.n) return; c3_ho.viec(l, i); } }
-static void *c3_luong(void *a) {
-    int l = (int)(intptr_t)a, d = 0;
-    pthread_mutex_lock(&c3_ho.mu);
+/* ban 91b (31/12 20:08 "phai muot hon, nhanh hon"): ca luot viec nam gon trong 1 so 64 bit: ve = luot << 32 | so viec << 16 | viec ke. Luong nao lay duoc ve thi lam.
+ * Luong chinh chi cho VIEC xong, khong cho luong phu tinh day: truoc day moi luot phai doi du mat ca nhom, may dien thoai danh thuc luong mat 0,05 - 0,5 ms, 1 khung co 6 - 10 luot.
+ * Luong phu tinh day tre thay het viec thi ngu tiep ; vua lam xong thi canh them C3_CANH us (luot sau thuong toi ngay). */
+#define C3_CANH 30
+static struct { pthread_mutex_t mu; pthread_cond_t co, xong; void (*viec)(int, int); uint64_t ve; uint32_t xongN; int ngu, cho, nl, mo; } c3_ho = {.mu = PTHREAD_MUTEX_INITIALIZER, .co = PTHREAD_COND_INITIALIZER, .xong = PTHREAD_COND_INITIALIZER};
+void rt_thread_qos(void);
+static inline void c3_nghi(void) {
+#if defined(__aarch64__) || defined(__arm__)
+    __asm__ __volatile__("yield");
+#elif defined(__x86_64__) || defined(__i386__)
+    __asm__ __volatile__("pause");
+#endif
+}
+static inline int64_t c3_us(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000 + t.tv_nsec / 1000; }
+/* lam viec cua luot 'dot' toi khi het */
+static void c3_an(int l, uint32_t dot) {
+    uint64_t v = __atomic_load_n(&c3_ho.ve, __ATOMIC_ACQUIRE);
     for (;;) {
-        while (c3_ho.dot == d) pthread_cond_wait(&c3_ho.co, &c3_ho.mu);
-        d = c3_ho.dot; pthread_mutex_unlock(&c3_ho.mu); c3_an(l); pthread_mutex_lock(&c3_ho.mu);
-        if (--c3_ho.chay == 0) pthread_cond_signal(&c3_ho.xong);
+        uint32_t i = (uint32_t)v & 0xFFFF, n = (uint32_t)v >> 16; if ((uint32_t)(v >> 32) != dot || i >= n) return;
+        if (!__atomic_compare_exchange_n(&c3_ho.ve, &v, v + 1, 1, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) continue;
+        c3_ho.viec(l, (int)i);          /* luot nay chua the xong khi viec i chua xong, nen viec khong doi */
+        if (__atomic_add_fetch(&c3_ho.xongN, 1, __ATOMIC_SEQ_CST) == n && __atomic_load_n(&c3_ho.cho, __ATOMIC_SEQ_CST)) { pthread_mutex_lock(&c3_ho.mu); pthread_cond_signal(&c3_ho.xong); pthread_mutex_unlock(&c3_ho.mu); }
+        v = __atomic_load_n(&c3_ho.ve, __ATOMIC_ACQUIRE);
+    }
+}
+static void *c3_luong(void *a) {
+    int l = (int)(intptr_t)a; uint32_t d = 0, m; rt_thread_qos();
+    for (;;) {
+        int64_t han = 0;
+        while ((m = (uint32_t)(__atomic_load_n(&c3_ho.ve, __ATOMIC_ACQUIRE) >> 32)) == d) {
+            int64_t t = c3_us(); if (!han) han = t + (d ? C3_CANH : 0); if (t < han) { for (int q = 0; q < 24; q++) c3_nghi(); continue; }
+            pthread_mutex_lock(&c3_ho.mu); __atomic_add_fetch(&c3_ho.ngu, 1, __ATOMIC_SEQ_CST);
+            while ((uint32_t)(__atomic_load_n(&c3_ho.ve, __ATOMIC_SEQ_CST) >> 32) == d) pthread_cond_wait(&c3_ho.co, &c3_ho.mu);
+            __atomic_sub_fetch(&c3_ho.ngu, 1, __ATOMIC_SEQ_CST); pthread_mutex_unlock(&c3_ho.mu);
+        }
+        d = m; c3_an(l, d);
     }
     return 0;
 }
@@ -176,9 +203,17 @@ static void c3_mo_luong(void) {
 }
 static void c3_chay(void (*f)(int, int), int n) {
     if (n <= 0) return;
-    pthread_mutex_lock(&c3_ho.mu); c3_ho.viec = f; c3_ho.n = n; c3_ho.ke = 0; c3_ho.chay = c3_ho.nl - 1; c3_ho.dot++; pthread_cond_broadcast(&c3_ho.co); pthread_mutex_unlock(&c3_ho.mu);
-    c3_an(0);
-    pthread_mutex_lock(&c3_ho.mu); while (c3_ho.chay > 0) pthread_cond_wait(&c3_ho.xong, &c3_ho.mu); pthread_mutex_unlock(&c3_ho.mu);
+    if (c3_ho.nl < 2 || n == 1 || n > 65535) { for (int i = 0; i < n; i++) f(0, i); return; }
+    uint32_t dot = (uint32_t)(__atomic_load_n(&c3_ho.ve, __ATOMIC_RELAXED) >> 32) + 1; if (!dot) dot = 1;
+    c3_ho.viec = f; __atomic_store_n(&c3_ho.xongN, 0, __ATOMIC_RELAXED); __atomic_store_n(&c3_ho.ve, (uint64_t)dot << 32 | (uint64_t)(uint32_t)n << 16, __ATOMIC_SEQ_CST);
+    if (__atomic_load_n(&c3_ho.ngu, __ATOMIC_SEQ_CST) > 0) { pthread_mutex_lock(&c3_ho.mu); pthread_cond_broadcast(&c3_ho.co); pthread_mutex_unlock(&c3_ho.mu); }
+    c3_an(0, dot);
+    for (int64_t han = 0; __atomic_load_n(&c3_ho.xongN, __ATOMIC_ACQUIRE) != (uint32_t)n;) {
+        int64_t t = c3_us(); if (!han) han = t + 60; if (t < han) { for (int q = 0; q < 16; q++) c3_nghi(); continue; }
+        pthread_mutex_lock(&c3_ho.mu); __atomic_store_n(&c3_ho.cho, 1, __ATOMIC_SEQ_CST);
+        while (__atomic_load_n(&c3_ho.xongN, __ATOMIC_SEQ_CST) != (uint32_t)n) pthread_cond_wait(&c3_ho.xong, &c3_ho.mu);
+        __atomic_store_n(&c3_ho.cho, 0, __ATOMIC_SEQ_CST); pthread_mutex_unlock(&c3_ho.mu); break;
+    }
 }
 
 /* ------------------------------------------------------------------ khung dang ve */
