@@ -38,7 +38,24 @@ typedef struct jctx {
     void *nt;              /* du lieu luong goc (rt.c) */
     int32_t id;
     int32_t depth;
+    int32_t boqua;         /* ban 91: so hieu ham + 1 vua goi bang super.m() (vm.c) */
 } jctx;
+
+/* ---- ban 91: tu cap nhat (vm.c). Ma game van la ma may dich san ; goi cap nhat thay ham nao thi rieng ham do chay bang may chay ma byte */
+typedef union { int32_t i; int64_t j; float f; double d; jobj a; } jval;
+typedef void (*rt_goi_f)(jctx *t, void *fn, jval *a, jval *r);
+typedef struct { void *fn, *stub; uint16_t dang; uint8_t na, co; } rt_mm;      /* co: 1 tinh, 2 truu tuong, 4 native */
+typedef struct { void *p; char k; uint8_t st; } rt_ff;                  /* truong tinh: dia chi ; truong thuong: vi tri trong doi tuong */
+extern uint8_t rt_va[];
+extern const char rt_ma_ban[17];
+extern const rt_goi_f rt_goi[];
+extern const rt_mm rt_mtab[];
+extern const rt_ff rt_ftab[];
+extern const int32_t rt_nmtab, rt_nftab;
+int rt_vao(jctx *t, int32_t mid, jval *a, jval *r);     /* 1 = da chay xong, ket qua o r ; 0 = chay tiep than goc */
+void rt_vm_clinit(jctx *t, jclass *k);
+jobj rt_vm_moi(jctx *t, jclass *k);                     /* Class.newInstance cho lop moi */
+jclass *rt_vm_lop(const char *ten);
 
 typedef struct itab {
     const jclass *cls;
@@ -76,6 +93,8 @@ struct jclass {
     char etype;            /* mang: Z B C S I J F D L */
     jobj mirror;           /* doi tuong java.lang.Class */
     jobj (*newinst)(jctx *);
+    int32_t goc;           /* ban 91: vi tri bat dau cac truong them boi goi cap nhat (0 = khong co) */
+    void *vl;              /* phan them boi goi cap nhat: ham <clinit> moi, ham tao moi (vm.c) */
 };
 
 #define LIKELY(x) __builtin_expect(!!(x), 1)

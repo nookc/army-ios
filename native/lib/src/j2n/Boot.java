@@ -33,14 +33,24 @@ public final class Boot {
     /** runtime goi tren luong chinh cua Java (khong phai luong UI cua nen tang) */
     public static void main(String midletClass) {
         System.out.println("[Boot] khoi dong " + midletClass);
+        if (!CapNhat.bat(midletClass)) {                // ban 91: man kiem tra / tai ban cap nhat, xong thi no goi vaoGame
+            vaoGame(midletClass);
+        }
+        Ui.loop();
+    }
+
+    /** ban 91: MIDlet da khoi dong khong loi */
+    static volatile boolean vaoDuoc;
+
+    static void vaoGame(String midletClass) {
         try {
             Class c = Class.forName(midletClass);
             MIDlet m = (MIDlet) c.newInstance();
             MIDlet.start(m);
+            vaoDuoc = true;
         } catch (Throwable e) {
             System.err.println("[Boot] loi khoi dong: " + e);
         }
         napAnhSan();
-        Ui.loop();
     }
 }

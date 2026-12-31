@@ -1815,7 +1815,7 @@ static int draw_img_lac(tgt *o, const uint32_t *src, int sstride, int k, int xs,
  * binh o vuong, phong to = noi suy song tuyen; tinh tren mau nhan alpha (khong vien toi). Ket qua giu trong bo nho dem (o do ve lai moi
  * khung). Client: Graphics.setStrokeStyle(0x47000000 | q) truoc drawRegion (OAnh). */
 typedef struct { const void *im, *arr; int sx, sy, sw, sh, dw, dh, mo; uint32_t sum; uint32_t *px; unsigned last; } phong_ent;
-#define PHONG_N 128
+#define PHONG_N 512                                     /* ban 91: chu cua bang do vui: moi chu 1 cho (truoc 128) */
 static phong_ent phong_tab[PHONG_N];
 static unsigned phong_tick;
 static size_t phong_bytes;

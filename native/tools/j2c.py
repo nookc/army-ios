@@ -83,7 +83,7 @@ def u16_to_str(units):
 
 class Method:
     __slots__ = ('cls', 'name', 'desc', 'access', 'code', 'max_stack', 'max_locals', 'exc', 'cname', 'args',
-                 'ret', 'vslot', 'is_native', 'is_abstract', 'is_static', 'impl_name', 'sel')
+                 'ret', 'vslot', 'is_native', 'is_abstract', 'is_static', 'impl_name', 'sel', 'mid', 'stub')
 
     def __init__(self):
         self.code = None
@@ -92,7 +92,7 @@ class Method:
 
 
 class Field:
-    __slots__ = ('cls', 'name', 'desc', 'access', 'const', 'cname')
+    __slots__ = ('cls', 'name', 'desc', 'access', 'const', 'cname', 'fid')
 
 
 class ClassFile:
@@ -346,7 +346,8 @@ class Program:
                 return  # nguon dau tien thang (thu vien truoc / game sau tuy thu tu dong lenh)
             self.classes[cf.name] = Klass(cf)
         if os.path.isdir(src):
-            for root, _, files in os.walk(src):
+            for root, dirs, files in os.walk(src):
+                dirs.sort()                 # ban 91: thu tu lop phai giong nhau tren moi may dung (so hieu ham trong goi cap nhat)
                 for f in sorted(files):
                     if f.endswith('.class'):
                         p = os.path.join(root, f)
@@ -484,6 +485,32 @@ class Program:
                 for m in k.methods:
                     if not m.is_static and m.name != '<clinit>':
                         self.sel((m.name, m.desc))
+        # ban 91 (tu cap nhat): so hieu lop / ham / truong, goi cap nhat goi ten chung bang so nay. Ma ban = dau cua ca bang: goi lam cho ban khac thi app khong nhan
+        self.mids, self.fids, h = [], [], hashlib.md5()
+        for i, k in enumerate(order):
+            k.cid = i
+            h.update(('L%s %s\n' % (k.name, k.super.name if k.super else '')).encode())
+            for m in k.methods:
+                m.mid = len(self.mids)
+                self.mids.append(m)
+                m.stub = 'A' + m.cname[1:] if not m.is_static and (m.is_abstract or m.is_native and m.vslot is not None and not (m.access | k.access) & ACC_FINAL) else None
+                h.update(('M%s%s %d %s\n' % (m.name, m.desc, m.access & 0x528, m.vslot)).encode())
+            for f in k.fields:
+                f.fid = len(self.fids)
+                self.fids.append(f)
+                h.update(('F%s %s %d\n' % (f.name, f.desc, f.access & 8)).encode())
+        h.update(('S' + ' '.join('%s%s' % x for x in sorted(self.sels, key=self.sels.get))).encode())
+        self.ma_ban = h.hexdigest()[:16]
+        self.dangs = {}
+        for m in self.mids:
+            self.dang(m)
+
+    def dang(self, m):
+        """so hieu dang ham (kieu tra ve + kieu tham so ke ca self): app co san cau goi cho moi dang"""
+        key = kind(m.ret) + ('' if m.is_static else 'A') + ''.join(kind(a) for a in m.args)
+        if key not in self.dangs:
+            self.dangs[key] = len(self.dangs)
+        return self.dangs[key]
 
     def sel(self, key):
         if key not in self.sels:
@@ -1472,6 +1499,8 @@ class MethodGen:
             if m.impl_name is None:
                 fail('abstract %s.%s%s' % (c, nme, d), 'java/lang/AbstractMethodError')
                 return
+            if nme != '<init>' and not (m.access & ACC_PRIVATE) and not m.is_native:
+                E('    t->boqua = %d;' % (m.mid + 1))       # super.m(): dung ham nay, khong tim theo lop cua doi tuong
             call(m.impl_name)
             return
         # invokevirtual
@@ -1504,6 +1533,14 @@ def proto(m, name=None):
     for i, a in enumerate(m.args):
         ps.append('%s p%d' % (CTYPE[kind(a)], i))
     return '%s %s(%s)' % (CTYPE[kind(m.ret)], name or m.cname, ', '.join(ps))
+
+
+def vao(m):
+    """dau moi ham: goi cap nhat co thay ham nay (hoac co lop con moi de len) thi re sang may chay ma byte (vm.c)"""
+    a = ([] if m.is_static else ['{.a = self}']) + ['{.%s = p%d}' % (kind(x).lower(), i) for i, x in enumerate(m.args)]
+    r = kind(m.ret)
+    return '    if (UNLIKELY(rt_va[%d])) { jval _v%s; if (rt_vao(t, %d, %s, &_v)) return%s; }' % (
+        m.mid, ', _a[] = {%s}' % ', '.join(a) if a else '', m.mid, '_a' if a else '0', '' if r == 'V' else ' _v.' + r.lower())
 
 
 def gen_method(prog, k, m, statics, log):
@@ -1551,12 +1588,15 @@ def gen_method(prog, k, m, statics, log):
         for kd in 'IJFDA':
             if by[kd]:
                 decl.append('    %s %s;' % (CTYPE[kd], ', '.join('%s = %s' % (v, ZERO[kd]) for v in by[kd])))
+    if not m.access & ACC_SYNC:
+        out.append(vao(m))
     out.extend(decl)
     out.extend(body)
     out.append('}')
     if m.access & ACC_SYNC:
         rk = kind(m.ret)
         out.append('%s {' % proto(m))
+        out.append(vao(m))
         lock = 'self' if not m.is_static else 'rt_mirror(t, &K_%s)' % k.cname
         out.append('    jobj _lk = %s; rt_menter(t, _lk);' % lock)
         args = ['t'] + ([] if m.is_static else ['self']) + ['p%d' % i for i in range(len(m.args))]
@@ -1680,6 +1720,13 @@ def write(prog, outdir, groups):
         files.append(fn)
     # meta
     M = ['/* sinh boi j2c.py */', '#include "classes.h"', '']
+    # ham truu tuong / ham interface: khong co than, nhung lop moi trong goi cap nhat cai dat no thi ma da dich san goi vao day ; ham native de len duoc (hashCode) cung vay
+    for m in prog.mids:
+        if m.stub and m.is_native:
+            M.append('%s {\n%s\n    %s%s(%s);\n}' % (proto(m, m.stub), vao(m), '' if kind(m.ret) == 'V' else 'return ', m.impl_name, ', '.join(['t', 'self'] + ['p%d' % i for i in range(len(m.args))])))
+        elif m.stub:
+            r = kind(m.ret)
+            M.append('%s {\n%s\n    if (!t->exc) rt_abstract(t);\n    return%s;\n}' % (proto(m, m.stub), vao(m), '' if r == 'V' else ' 0'))
     for k in order:
         if k.has_own_init:
             M.append('void I_%s(jctx *t);' % k.cname)
@@ -1697,7 +1744,7 @@ def write(prog, outdir, groups):
         if not k.is_iface and k.vt:
             ents = []
             for m in k.vt:
-                ents.append('(void *)%s' % (m.impl_name if m.impl_name else 'rt_abstract'))
+                ents.append('(void *)%s' % (m.impl_name or m.stub))
             M.append('static void *V_%s[] = {%s};' % (k.cname, ', '.join(ents)))
         # itable
         if not k.is_iface and not k.is_abstract:
@@ -1714,8 +1761,8 @@ def write(prog, outdir, groups):
                         break
                 if not ok:
                     continue
-                impl = k.vt[slot].impl_name
-                ents.append('{&K_%s, %d, (void *)%s}' % (k.cname, sid, impl if impl else 'rt_abstract'))
+                impl = k.vt[slot].impl_name or k.vt[slot].stub
+                ents.append('{&K_%s, %d, (void *)%s}' % (k.cname, sid, impl))
             if ents:
                 M.append('static const itab T_%s[] = {%s};' % (k.cname, ', '.join(ents)))
                 k.n_itab = len(ents)
@@ -1754,6 +1801,25 @@ def write(prog, outdir, groups):
     M.append('')
     M.append('jclass *const rt_all_classes[] = {%s, 0};' % ', '.join('&K_%s' % k.cname for k in order))
     M.append('const int32_t rt_nclasses = %d;' % len(order))
+    # ban 91: bang ham, bang truong, cau goi theo dang cho may chay ma byte
+    M.append('uint8_t rt_va[%d];' % (len(prog.mids) + 1))
+    M.append('const char rt_ma_ban[17] = "%s";' % prog.ma_ban)
+    for key, i in prog.dangs.items():
+        r, a = key[0], key[1:]
+        c = '((%s (*)(%s))f)(%s)' % (CTYPE[r], ', '.join(['jctx *'] + [CTYPE[x] for x in a]), ', '.join(['t'] + ['a[%d].%s' % (j, x.lower()) for j, x in enumerate(a)]))
+        M.append('static void D_%d(jctx *t, void *f, jval *a, jval *r) { %s%s; }' % (i, '' if r == 'V' else 'r->%s = ' % r.lower(), c))
+    M.append('const rt_goi_f rt_goi[] = {%s};' % ', '.join('D_%d' % i for i in range(len(prog.dangs))))
+    M.append('const rt_mm rt_mtab[] = {')
+    for m in prog.mids:
+        M.append('{(void *)%s, (void *)%s, %d, %d, %d},' % (m.impl_name or m.stub or '0', m.stub or '0', prog.dang(m), len(m.args) + (0 if m.is_static else 1), (1 if m.is_static else 0) | (2 if m.is_abstract else 0) | (4 if m.is_native else 0)))
+    M.append('};')
+    M.append('const int32_t rt_nmtab = %d;' % len(prog.mids))
+    M.append('const rt_ff rt_ftab[] = {')
+    for f in prog.fids:
+        st = f.access & ACC_STATIC
+        M.append("{(void *)%s, '%s', %d}," % ('&' + f.cname if st else '(uintptr_t)offsetof(struct O_%s, %s)' % (f.cls.cname, f.cname), f.desc[0] if f.desc[0] != '[' else 'L', 1 if st else 0))
+    M.append('{0, 0, 0}};')
+    M.append('const int32_t rt_nftab = %d;' % len(prog.fids))
     # chuoi hang
     for i, units in enumerate(prog.lit_list):
         if units:
@@ -1765,7 +1831,7 @@ def write(prog, outdir, groups):
     M.append('const int32_t rt_nlits = %d;' % len(prog.lit_list))
     open(os.path.join(outdir, 'meta.c'), 'w').write('\n'.join(M) + '\n')
     files.append('meta.c')
-    st = ['classes %d' % len(order), 'methods %d' % sum(len(k.methods) for k in order),
+    st = ['ma ban %s' % prog.ma_ban, 'classes %d' % len(order), 'methods %d' % sum(len(k.methods) for k in order),
           'literals %d' % len(prog.lit_list), 'selectors %d' % len(prog.sels), 'icache %d' % prog.icache_n]
     st.append('loi dich %d' % len(log))
     st.extend(log)

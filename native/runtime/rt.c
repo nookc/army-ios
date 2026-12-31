@@ -196,6 +196,10 @@ jclass *rt_find_class(const char *name) {
     for (int32_t i = 0; i < rt_nclasses; i++) {
         if (strcmp(rt_all_classes[i]->name, name) == 0) return rt_all_classes[i];
     }
+    {
+        jclass *k = rt_vm_lop(name);        /* lop moi trong goi cap nhat */
+        if (k) return k;
+    }
     if (name[0] == '[') {
         const char *c = name + 1;
         jclass *comp = 0;
@@ -303,6 +307,9 @@ void rt_clinit(jctx *t, jclass *k) {
     }
     if (!t->exc && k->init) {
         k->init(t);
+    }
+    if (!t->exc && k->vl) {
+        rt_vm_clinit(t, k);
     }
     pthread_mutex_lock(&init_mu);
     __atomic_store_n(&k->istate, t->exc ? 3 : 2, __ATOMIC_RELEASE);
@@ -825,3 +832,5 @@ void rt_init(void) {
     tl_ctx = g_main;
     g_oom = rt_new(g_main, &K_java_lang_OutOfMemoryError);
 }
+
+#include "vm.c"

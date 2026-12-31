@@ -48,10 +48,10 @@ jobj N_java_lang_Class_forName0(jctx *t, jobj name) {
 
 jobj N_java_lang_Class_newInstance0(jctx *t, jobj self) {
     jclass *k = kof(self);
-    if (!k->newinst) return 0;
+    if (!k->newinst && !k->vl) return 0;
     rt_clinit(t, k);
     if (t->exc) return 0;
-    return k->newinst(t);
+    return k->newinst ? k->newinst(t) : rt_vm_moi(t, k);
 }
 
 int32_t N_java_lang_Class_isInstance(jctx *t, jobj self, jobj o) {

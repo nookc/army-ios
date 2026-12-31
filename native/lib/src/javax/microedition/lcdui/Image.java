@@ -110,6 +110,16 @@ public class Image {
                 return i4;
             }
         }
+        if (r.startsWith("n4/")) {                                 // ban 91: hinh moi chi co ban net x4, dung o moi che do do hoa
+            byte[] b4 = j2n.Res.read(r);
+            if (b4 == null) {
+                throw new IOException("khong co anh: " + name);
+            }
+            Image i4 = decode(b4, 0, b4.length);
+            i4.hd = 4;
+            i4.smooth = 1;
+            return i4;
+        }
         byte[] b = j2n.Res.read(r);
         if (b == null) {
             throw new IOException("khong co anh: " + name);

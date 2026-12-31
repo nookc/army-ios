@@ -162,6 +162,9 @@ public final class Ui {
         Disp.postEvent(Disp.EV_SERIAL, 0, 0);
     }
 
+    /** ban 91: so lan ve khung bi loi (CapNhat xem de biet goi cap nhat moi co chay duoc khong) */
+    static volatile int loiVe;
+
     private static void paintNow() {
         Disp.clearRepaint();
         Displayable d = cur;
@@ -180,6 +183,7 @@ public final class Ui {
                 try {
                     Display.paintCanvas(d, hdG);
                 } catch (Throwable e) {
+                    loiVe++;
                     System.err.println("[Ui] loi paint: " + e);
                 }
                 Display.presentImage(hdImg);
@@ -211,7 +215,8 @@ public final class Ui {
                     try {
                         Display.paintCanvas(d, manG);
                     } catch (Throwable e) {
-                        System.err.println("[Ui] loi paint: " + e);
+                        loiVe++;
+                    System.err.println("[Ui] loi paint: " + e);
                     }
                     Display.presentImage(manImg);
                 } else {
@@ -222,7 +227,8 @@ public final class Ui {
                     try {
                         Display.paintCanvas(d, screen);
                     } catch (Throwable e) {
-                        System.err.println("[Ui] loi paint: " + e);
+                        loiVe++;
+                    System.err.println("[Ui] loi paint: " + e);
                     }
                     Disp.present();
                 }
@@ -322,7 +328,8 @@ public final class Ui {
         try {
             Display.paintCanvas(d, manG);
         } catch (Throwable e) {
-            System.err.println("[Ui] loi paint: " + e);
+            loiVe++;
+                    System.err.println("[Ui] loi paint: " + e);
         }
         Disp.hdMoc(2);
         Display.presentImage(manImg);

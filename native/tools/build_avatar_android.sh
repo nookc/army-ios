@@ -40,6 +40,8 @@ fi
 rm -rf "$N/lib/out" && mkdir -p "$N/lib/out"
 javac -source 8 -target 8 -nowarn -Xlint:-options -bootclasspath "$N/lib/out" -sourcepath "$N/lib/src" \
   -d "$N/lib/out" $(find "$N/lib/src" -name '*.java') 2>&1 | grep -v -i "warning\|JAVA_TOOL_OPTIONS" || true
+# ban 91: goi tu cap nhat chi khop dung ma ban app, ma tinh tu cac lop da bien dich -> moi may build dung chung bo lop bien dich san nay (iPhone va Android cung 1 ma)
+[ -f "$N/lib/lib-avatar.jar" ] && (cd "$N/lib/out" && unzip -qo "$N/lib/lib-avatar.jar")
 rm -rf "$B" && mkdir -p "$B"
 python3 "$N/tools/j2c.py" -o "$B/gen" "$N/lib/out" "$JAR"
 head -3 "$B/gen/stats.txt"
@@ -49,7 +51,7 @@ TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
 # -fsigned-char: char co dau nhu x86 va iOS arm64 (Android ARM mac dinh char khong dau)
 DEFS="-fsigned-char -DGC_THREADS -DTHREAD_LOCAL_ALLOC -DGC_BUILTIN_ATOMIC -DNO_EXECUTE_PERMISSION -DJ2N_GL"
 # lop JNI dung chung, dat ten lop Java / MIDlet / jar cua Avatar (chi cho android.c, khong dua vao cc1.sh)
-AVDEFS='-DJ2N_JNI_CLASS=vn_avatar_diemky_Native -DJ2N_JNI_PATH="vn/avatar/diemky/Native" -DJ2N_MIDLET="main.GameMidlet" -DJ2N_JAR_ASSET="Avatar258.jar" -DJ2N_TAG="Avatar"'
+AVDEFS='-DJ2N_JNI_CLASS=vn_avatar_diemky_Native -DJ2N_JNI_PATH="vn/avatar/diemky/Native" -DJ2N_MIDLET="main.GameMidlet" -DJ2N_JAR_ASSET="Avatar258.jar" -DJ2N_TAG="Avatar" -DJ2N_CAPNHAT=2'
 INC="-I$N/runtime -I$B/gen -I$TP/bdwgc/include -I$TP/stb"
 for ABI in $ABIS; do
   case $ABI in

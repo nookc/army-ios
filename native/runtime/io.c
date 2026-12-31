@@ -207,7 +207,12 @@ static zent *jar_find(const char *name) {
 uint8_t *g3_tep_doc(const char *ten, size_t *len);      /* g3app.c */
 #endif
 /* doc tep trong jar vao bo dem moi (malloc); NULL neu khong co */
+uint8_t *cn_tep_doc(const char *ten, size_t *len);      /* capnhat.c */
 uint8_t *j2n_jar_read(const char *name, size_t *len) {
+    {
+        uint8_t *o = cn_tep_doc(name, len);              /* goi cap nhat co tep cung ten */
+        if (o) return o;
+    }
 #ifdef J2N_GL
     if (name[0] == 'c' && name[1] == 't' && (name[2] == '/' || (name[2] == '4' && name[3] == '/'))) {      /* hinh, luoi, am thanh cua Chien Truong Sinh Ton: goi do hoa may chu gui co tep cung ten thi dung tep do */
         uint8_t *o = g3_tep_doc(name, len);
@@ -1103,3 +1108,4 @@ uint32_t g3_crc(uint32_t c, const uint8_t *p, size_t n) { return (uint32_t)crc32
 #endif
 
 #include "khoma.c"          /* ban 78: kho hinh mon do ma hoa, khoa theo app + may */
+#include "capnhat.c"        /* ban 91: goi cap nhat app */

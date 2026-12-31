@@ -28,6 +28,8 @@ fi
 rm -rf "$N/lib/out" && mkdir -p "$N/lib/out"
 javac -source 8 -target 8 -nowarn -Xlint:-options -bootclasspath "$N/lib/out" -sourcepath "$N/lib/src" \
   -d "$N/lib/out" $(find "$N/lib/src" -name '*.java') 2>&1 | grep -v -i "warning\|JAVA_TOOL_OPTIONS" || true
+# ban 91: goi tu cap nhat chi khop dung ma ban app, ma tinh tu cac lop da bien dich -> moi may build dung chung bo lop bien dich san nay (iPhone va Android cung 1 ma)
+[ -f "$N/lib/lib-avatar.jar" ] && (cd "$N/lib/out" && unzip -qo "$N/lib/lib-avatar.jar")
 rm -rf "$GEN"
 python3 "$N/tools/j2c.py" -o "$GEN" "$N/lib/out" "$JAR"
 cat "$GEN/stats.txt" | head -8

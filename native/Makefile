@@ -31,7 +31,7 @@ $(OBJ)/gc.o: third_party/bdwgc/extra/gc.c
 	$(CC) $(GCFLAGS) -c $< -o $@
 
 # runtime bien dich -O2 nhu ban Android / iOS (do toc do ve cho dung); cac tep gop vao gfx.c cung la phu thuoc
-$(OBJ)/rt_%.o: runtime/%.c $(GEN)/.stamp runtime/rt.h runtime/platform.h runtime/hdscale.c runtime/hdkho.c runtime/hd3d.c runtime/hdtheme.c runtime/hdbong.c runtime/ct3d.c runtime/g3.c runtime/g3_shader.h runtime/g3nv.c runtime/g3ct.c runtime/g3app.c runtime/g3thu.c runtime/tieng.c
+$(OBJ)/rt_%.o: runtime/%.c $(GEN)/.stamp runtime/rt.h runtime/platform.h runtime/hdscale.c runtime/hdkho.c runtime/hd3d.c runtime/hdtheme.c runtime/hdbong.c runtime/ct3d.c runtime/g3.c runtime/g3_shader.h runtime/g3nv.c runtime/g3ct.c runtime/g3app.c runtime/g3thu.c runtime/tieng.c runtime/vm.c runtime/vm_lenh.h
 	@mkdir -p $(OBJ)
 	$(CC) $(CFLAGS) -O2 -c $< -o $@
 

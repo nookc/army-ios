@@ -668,6 +668,9 @@ void plat_exit(void) {
 static void *game_main(void *arg) {
     (void)arg;
     plat_log("[app] luong game bat dau");
+#ifdef J2N_CAPNHAT
+    j2n_cap_nhat(J2N_CAPNHAT);          /* ban 91: app tu cap nhat tu may chu */
+#endif
     j2n_run(J2N_MIDLET, gW, gH);
     plat_log("[app] game ket thuc");
     return 0;

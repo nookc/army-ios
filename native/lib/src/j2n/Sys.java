@@ -26,6 +26,12 @@ public final class Sys {
         if (key.equals("j2n.app")) {
             return "1";                             // dang chay trong app native (client: DoHoa - chon do hoa HD / Thuong o ban doc)
         }
+        if (key.equals("j2n.goi")) {
+            return String.valueOf(CapNhat.so());    // ban 91: so goi cap nhat dang chay (0 = ban goc cua app)
+        }
+        if (key.equals("j2n.maban")) {
+            return CapNhat.ma();
+        }
         if (key.equals("j2n.3d")) {
             return "1";                             // ban 72: co may ve 3D (Graphics.drawRGB voi off = 0x43543344)
         }

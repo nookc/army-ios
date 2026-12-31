@@ -604,6 +604,18 @@ static void *java_main(void *arg) {
         rt_log("[j2n] luong chinh khong co ngu canh");
         return 0;
     }
+#ifdef J2N_G3THU
+    if (getenv("J2N_GOITHO")) {                 /* thu may chay ma byte: nap thang phan than goi (chua nen, chua ma hoa) */
+        extern int vm_nap(jctx *t, const uint8_t *b, size_t n);
+        FILE *f = fopen(getenv("J2N_GOITHO"), "rb");
+        if (f) {
+            fseek(f, 0, SEEK_END); long n = ftell(f); rewind(f);
+            uint8_t *b = (uint8_t *)malloc((size_t)n); uint32_t m;
+            if (b && fread(b, 1, (size_t)n, f) == (size_t)n) { memcpy(&m, b, 4); fprintf(stderr, "[harness] nap goi tho: %d\n", vm_nap(t, b + 4, m)); }
+            fclose(f);
+        }
+    }
+#endif
     jobj name = rt_str_utf8(t, g_midlet);
     JM_j2n_Boot_main(t, name);
     if (t->exc) rt_print_exc(t, t->exc, "Boot.main");

@@ -686,6 +686,7 @@ int main(int argc, char **argv) {
     { void j2n_dat_may(const char *s); j2n_dat_may(getenv("J2N_MAY")); }      /* thu: gia lam may khac */
     const char *srv = getenv("J2N_SERVER");
     if (srv && srv[0]) j2n_set_server(srv);
+    if (getenv("J2N_CAPNHAT")) j2n_cap_nhat(3);
     /* J2N_SERVER_DAT=tep: dia chi may chu ma hoa (giong server.dat trong APK / IPA) */
     const char *sd = getenv("J2N_SERVER_DAT");
     if (sd && sd[0]) {

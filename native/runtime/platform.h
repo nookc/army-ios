@@ -106,6 +106,8 @@ void j2n_set_server(const char *spec);
 /* dia chi may chu ma hoa (server.dat ghi boi DoiMayChu): 1 = hop le va da dat */
 int j2n_set_server_enc(const unsigned char *d, int n);
 int j2n_frames(void);
+/* ban 91: bat phan tu cap nhat app (capnhat.c), goi truoc j2n_start: 1 iOS, 2 Android, 3 may tinh */
+void j2n_cap_nhat(int nen);
 /* Avatar: nen tang dang ky ham bat/tat ban phim he thong khi game vao/ra o go chu (show 1/0, area_bottom: day vung game
    con dung duoc tinh bang diem anh Canvas, 0 = ca man). Khong dang ky = bo qua */
 void j2n_set_keyboard_hook(void (*fn)(int show, int area_bottom));

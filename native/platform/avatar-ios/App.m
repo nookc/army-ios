@@ -702,6 +702,7 @@ static void ios_kb_hook(int show, int area);
                gW, gH, sw, sh] UTF8String]);
     lm_khoi_dong();
     gStarted = YES;
+    j2n_cap_nhat(1);            /* ban 91: app tu cap nhat tu may chu */
     j2n_start(MIDLET, gW, gH);
     log_roots("khoi dong");
     _aa.hidden = NO;
@@ -834,6 +835,7 @@ static void co_ngang(int pw, int ph, int *rong, int *cao) {
                gW, gH, gHdK, sw, sh] UTF8String]);
     lm_khoi_dong();
     gStarted = YES;
+    j2n_cap_nhat(1);            /* ban 91: app tu cap nhat tu may chu */
     j2n_start(MIDLET, gW, gH);
     log_roots("khoi dong");
     _aa.hidden = YES;       /* ban HD khong co nut "Aa": cham bong chat / o nhap la ban phim tu hien */
