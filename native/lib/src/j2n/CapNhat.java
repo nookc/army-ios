@@ -23,6 +23,9 @@ public final class CapNhat extends Canvas implements Runnable {
 
     static native int trongMay(int[] a);
 
+    /** goi gan nhat bi loai o may nay (0 = khong co) - bao cho may chu biet de khong nhac tai lai goi do */
+    static int hongSo;
+
     static native int mo(int so, int tong);
 
     static native int ghi(byte[] b, int n);
@@ -188,6 +191,7 @@ public final class CapNhat extends Canvas implements Runnable {
     private int lam() {
         int[] a = new int[1];
         int co = trongMay(a);
+        hongSo = a[0];
         int fd = Net.connect("127.0.0.1", CONG);
         if (fd < 0) {
             return 2;

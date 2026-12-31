@@ -97,6 +97,7 @@ class Field:
 
 class ClassFile:
     def __init__(self, data, origin):
+        self.bam = hashlib.md5(data).digest()       # vao ma ban: doi 1 dong ma la thanh ban khac
         self.origin = origin
         b = data
         if u4(b, 0) != 0xCAFEBABE:
@@ -489,7 +490,7 @@ class Program:
         self.mids, self.fids, h = [], [], hashlib.md5()
         for i, k in enumerate(order):
             k.cid = i
-            h.update(('L%s %s\n' % (k.name, k.super.name if k.super else '')).encode())
+            h.update(('L%s %s\n' % (k.name, k.super.name if k.super else '')).encode() + k.cf.bam)
             for m in k.methods:
                 m.mid = len(self.mids)
                 self.mids.append(m)

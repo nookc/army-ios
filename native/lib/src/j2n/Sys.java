@@ -29,6 +29,9 @@ public final class Sys {
         if (key.equals("j2n.goi")) {
             return String.valueOf(CapNhat.so());    // ban 91: so goi cap nhat dang chay (0 = ban goc cua app)
         }
+        if (key.equals("j2n.goihong")) {
+            return String.valueOf(CapNhat.hongSo);
+        }
         if (key.equals("j2n.maban")) {
             return CapNhat.ma();
         }
