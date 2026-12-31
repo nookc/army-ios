@@ -1,0 +1,13 @@
+2026-12-31 14:41:40.150 Avatar[12335:37973] [app] khoi dong Avatar 2.5.8 (194), iOS 26.5, ban thuan (ma may)
+2026-12-31 14:41:44.687 Avatar[12335:38801] [g3tt] bat dau
+2026-12-31 14:41:45.579 Avatar[12335:38801] [g3tt] ghi goi 1274 khoi, loi 0, ket qua 2, 892 ms
+2026-12-31 14:41:51.664 Avatar[12335:38801] [g3tt] nap: ket qua 1000 sau 6083 ms, 16 buoc, buoc lau nhat 4581 ms, may ve tot
+2026-12-31 14:41:51.665 Avatar[12335:38801] [g3tt] Apple Software Renderer | OpenGL ES 3.0 APPLE-23.1.1 | man 645 x 1146
+2026-12-31 14:41:52.074 Avatar[12335:38801] [3d] may ve Apple Software Renderer: doan muc 0, lan truoc -1 (0%, bot 0, nhip 0), chuong trinh nhe
+2026-12-31 14:43:10.294 Avatar[12335:38801] [g3tt] canh 1: 7822 ms / khung (lau nhat 21833), muc 0 1072 x 480, 132 lenh, 140 nghin tam giac, loi GL 0
+2026-12-31 14:43:48.935 Avatar[12335:38801] [g3tt] canh 2: 3726 ms / khung (lau nhat 8553), muc 0 1072 x 480, 54 lenh, 56 nghin tam giac, loi GL 0
+2026-12-31 14:44:19.501 Avatar[12335:38801] [g3tt] canh 3: 2995 ms / khung (lau nhat 4852), muc 0 1072 x 480, 81 lenh, 91 nghin tam giac, loi GL 0
+2026-12-31 14:44:37.919 Avatar[12335:38801] [g3tt] canh 4: 1841 ms / khung (lau nhat 2315), muc 0 1072 x 480, 81 lenh, 90 nghin tam giac, loi GL 0
+2026-12-31 14:45:10.671 Avatar[12335:38801] [g3tt] canh 5: 3274 ms / khung (lau nhat 6233), muc 0 1072 x 480, 80 lenh, 84 nghin tam giac, loi GL 0
+2026-12-31 14:45:24.475 Avatar[12335:38801] [g3tt] xong
+vn.avatar.diemky.hd: 12335

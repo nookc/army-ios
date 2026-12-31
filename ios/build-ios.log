@@ -1,0 +1,188 @@
+ghep 923 tep hinh vao jar
+warning: refs/tags/v8.2.8 d54010c33189bfac434d85d315ad69783be7ea9b is not a commit!
+j2c: 637 lop, 18 tep, 0 loi dich, 0 tham chieu thieu
+ma ban 0ebe8eabe0a5fd5e
+classes 637
+methods 6138
+literals 2495
+selectors 166
+icache 686
+loi dich 0
+tham chieu thieu:
+== bien dich (iphoneos)
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2069:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/nengach.c:71:
+/Users/runner/work/army-ios/army-ios/native/runtime/ngrong.c:30:60: warning: operator '>>' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+   30 |         d->tru[i] = (uint16_t)(84 + ((m >> 16 & 255) * 282 + (m >> 8 & 255) * 154 >> 8));
+      |                                      ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~ ~~
+/Users/runner/work/army-ios/army-ios/native/runtime/ngrong.c:30:60: note: place parentheses around the '+' expression to silence this warning
+   30 |         d->tru[i] = (uint16_t)(84 + ((m >> 16 & 255) * 282 + (m >> 8 & 255) * 154 >> 8));
+      |                                                            ^
+      |                                      (                                           )
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2070:
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:152:104: warning: operator '>>' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+  152 |     for (; x < n; x++) { if (m) { R = m[x] >> 16 & 255; G = m[x] >> 8 & 255; U = m[x] & 255; } int h = SH_VAN(a[x], b[x]) * s >> 8; if (h > 220) h = 220; d[x] = 0xFF000000u | (uint32_t)((R + ((sang - R) * h >> 8)) << 16 | (G + ((sang - G) * h >> 8)) << 8 | (U + ((sang - U) * h >> 8))); }
+      |                                                                                                        ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~ ~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:152:104: note: place parentheses around the '+' expression to silence this warning
+  152 |     for (; x < n; x++) { if (m) { R = m[x] >> 16 & 255; G = m[x] >> 8 & 255; U = m[x] & 255; } int h = SH_VAN(a[x], b[x]) * s >> 8; if (h > 220) h = 220; d[x] = 0xFF000000u | (uint32_t)((R + ((sang - R) * h >> 8)) << 16 | (G + ((sang - G) * h >> 8)) << 8 | (U + ((sang - U) * h >> 8))); }
+      |                                                                                                        ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:175:21: warning: operator '>>' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+  175 |             int h = SH_VAN(a[x], b[x]) * (sh.dem ? 150 : 240) >> 8; if (z < 90) { int p = (z * 5 / 2 + (a[x] >> 2) + (b[x] >> 2) + (int)(sh_t / 9)) & 255; h += sh_foam[p] * (90 - z) >> 7; }
+      |                     ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~ ~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:175:21: note: place parentheses around the '+' expression to silence this warning
+  175 |             int h = SH_VAN(a[x], b[x]) * (sh.dem ? 150 : 240) >> 8; if (z < 90) { int p = (z * 5 / 2 + (a[x] >> 2) + (b[x] >> 2) + (int)(sh_t / 9)) & 255; h += sh_foam[p] * (90 - z) >> 7; }
+      |                     ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2073:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/g3nv.c:7:
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_than.h:365:612: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  365 |     nvm d[320], o = {0, 0, 0, 0}; float w[320], tv = 0, td = 0, mn = 1e9f; int n = 0; for (int b = 0; b < nV; b++) { const nvphieu *v = V + b; const nvanh *a = &v->M->a; if (!a->p || v->y1 <= v->y0) continue; float dx = (v->x1 - v->x0) / 13, dy = (v->y1 - v->y0) / 12; for (int k = 0; k < 13 * 12; k++) { float x = v->x0 + (k % 13 + .5f) * dx, y = v->y0 + (k / 13 + .5f) * dy; int i = (int)((x - a->x0) * a->k), j = (int)((a->y1 - y) * a->k); if (n >= 320 || i < 0 || j < 0 || i >= a->w || j >= a->h || !v->M->t[(size_t)j * a->w + i]) continue; d[n] = a->p[(size_t)j * a->w + i]; w[n] = v->w + (v->w2 - v->w) * fabsf(k % 13 - 6) / 6; if (nv_da(d + n, da) > .5f) { td += w[n]; w[n] = -w[n]; } else tv += w[n]; n++; } }
+      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ^
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_than.h:365:612: note: use function 'abs' instead
+  365 |     nvm d[320], o = {0, 0, 0, 0}; float w[320], tv = 0, td = 0, mn = 1e9f; int n = 0; for (int b = 0; b < nV; b++) { const nvphieu *v = V + b; const nvanh *a = &v->M->a; if (!a->p || v->y1 <= v->y0) continue; float dx = (v->x1 - v->x0) / 13, dy = (v->y1 - v->y0) / 12; for (int k = 0; k < 13 * 12; k++) { float x = v->x0 + (k % 13 + .5f) * dx, y = v->y0 + (k / 13 + .5f) * dy; int i = (int)((x - a->x0) * a->k), j = (int)((a->y1 - y) * a->k); if (n >= 320 || i < 0 || j < 0 || i >= a->w || j >= a->h || !v->M->t[(size_t)j * a->w + i]) continue; d[n] = a->p[(size_t)j * a->w + i]; w[n] = v->w + (v->w2 - v->w) * fabsf(k % 13 - 6) / 6; if (nv_da(d + n, da) > .5f) { td += w[n]; w[n] = -w[n]; } else tv += w[n]; n++; } }
+      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ^~~~~
+      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    abs
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2074:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/g3ct.c:124:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/nv_canh.h:3:
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_cdung.h:337:9: warning: 'CNH_BAC' macro redefined [-Wmacro-redefined]
+  337 | #define CNH_BAC 3
+      |         ^
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_cdung.h:56:9: note: previous definition is here
+   56 | #define CNH_BAC(i) ((int)(255.99f * sqrtf(nv_kep(g[i] / mx, 0, 1))))
+      |         ^
+5 warnings generated.
+== lien ket
+== Info.plist: Xcode 26.6 (17F113) -> DTXcode 2660, SDK iphoneos26.5 (23F81a), macOS 25G342
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/PrivacyInfo.xcprivacy: OK
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/icon-info.plist
+
+co Assets.car
+total 304904
+drwxr-xr-x  12 runner  staff        384 Dec 31 14:35 .
+drwxr-xr-x   8 runner  staff        256 Dec 31 14:35 ..
+-rw-r--r--   1 runner  staff      43413 Dec 31 14:34 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff      83340 Dec 31 14:34 AppIcon60x60@3x.png
+-rw-r--r--   1 runner  staff      69137 Dec 31 14:34 AppIcon76x76@2x~ipad.png
+-rw-r--r--   1 runner  staff    3050184 Dec 31 14:35 Assets.car
+-rwxr-xr-x   1 runner  staff    7891960 Dec 31 14:34 Avatar
+-rw-r--r--   1 runner  staff  144952038 Dec 31 14:34 Avatar258.jar
+-rw-r--r--   1 runner  staff       1912 Dec 31 14:34 Info.plist
+-rw-r--r--   1 runner  staff          8 Dec 31 14:35 PkgInfo
+-rw-r--r--   1 runner  staff       1421 Dec 31 14:34 PrivacyInfo.xcprivacy
+-rw-r--r--   1 runner  staff          0 Dec 31 14:34 server.txt
+-rw-r--r--  1 runner  staff  151784645 Dec 31 14:35 /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/Avatar-Thuan.ipa
+Non-fat file: /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/dev/Avatar.app/Avatar is architecture: arm64
+vn.avatar.diemky.hd
+Avatar 250 HD
+Array {
+    UIInterfaceOrientationLandscapeRight
+    UIInterfaceOrientationLandscapeLeft
+}
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/ipa-hd/Payload/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/ipa-hd/Payload/Avatar.app/Assets.car
+
+HD: co Assets.car (bieu tuong rieng)
+-rw-r--r--  1 runner  staff  150753356 Dec 31 14:35 /Users/runner/work/army-ios/army-ios/native/build/avatar-ios/AvatarHD-Thuan.ipa
+== bien dich (iphonesimulator)
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2069:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/nengach.c:71:
+/Users/runner/work/army-ios/army-ios/native/runtime/ngrong.c:30:60: warning: operator '>>' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+   30 |         d->tru[i] = (uint16_t)(84 + ((m >> 16 & 255) * 282 + (m >> 8 & 255) * 154 >> 8));
+      |                                      ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~ ~~
+/Users/runner/work/army-ios/army-ios/native/runtime/ngrong.c:30:60: note: place parentheses around the '+' expression to silence this warning
+   30 |         d->tru[i] = (uint16_t)(84 + ((m >> 16 & 255) * 282 + (m >> 8 & 255) * 154 >> 8));
+      |                                                            ^
+      |                                      (                                           )
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2070:
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:152:104: warning: operator '>>' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+  152 |     for (; x < n; x++) { if (m) { R = m[x] >> 16 & 255; G = m[x] >> 8 & 255; U = m[x] & 255; } int h = SH_VAN(a[x], b[x]) * s >> 8; if (h > 220) h = 220; d[x] = 0xFF000000u | (uint32_t)((R + ((sang - R) * h >> 8)) << 16 | (G + ((sang - G) * h >> 8)) << 8 | (U + ((sang - U) * h >> 8))); }
+      |                                                                                                        ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~ ~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:152:104: note: place parentheses around the '+' expression to silence this warning
+  152 |     for (; x < n; x++) { if (m) { R = m[x] >> 16 & 255; G = m[x] >> 8 & 255; U = m[x] & 255; } int h = SH_VAN(a[x], b[x]) * s >> 8; if (h > 220) h = 220; d[x] = 0xFF000000u | (uint32_t)((R + ((sang - R) * h >> 8)) << 16 | (G + ((sang - G) * h >> 8)) << 8 | (U + ((sang - U) * h >> 8))); }
+      |                                                                                                        ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:175:21: warning: operator '>>' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+  175 |             int h = SH_VAN(a[x], b[x]) * (sh.dem ? 150 : 240) >> 8; if (z < 90) { int p = (z * 5 / 2 + (a[x] >> 2) + (b[x] >> 2) + (int)(sh_t / 9)) & 255; h += sh_foam[p] * (90 - z) >> 7; }
+      |                     ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~ ~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:175:21: note: place parentheses around the '+' expression to silence this warning
+  175 |             int h = SH_VAN(a[x], b[x]) * (sh.dem ? 150 : 240) >> 8; if (z < 90) { int p = (z * 5 / 2 + (a[x] >> 2) + (b[x] >> 2) + (int)(sh_t / 9)) & 255; h += sh_foam[p] * (90 - z) >> 7; }
+      |                     ^~~~~~~~~~~~~~~~~~
+/Users/runner/work/army-ios/army-ios/native/runtime/song.c:137:47: note: expanded from macro 'SH_VAN'
+  137 | #define SH_VAN(a, b) (((a) * (b) >> 8) + ((a) + (b) >> 3))          /* cho hai lop van gap nhau thi sang, mot lop thi mo */
+      |                                           ~~~~^~~~~
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2073:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/g3nv.c:7:
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_than.h:365:612: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  365 |     nvm d[320], o = {0, 0, 0, 0}; float w[320], tv = 0, td = 0, mn = 1e9f; int n = 0; for (int b = 0; b < nV; b++) { const nvphieu *v = V + b; const nvanh *a = &v->M->a; if (!a->p || v->y1 <= v->y0) continue; float dx = (v->x1 - v->x0) / 13, dy = (v->y1 - v->y0) / 12; for (int k = 0; k < 13 * 12; k++) { float x = v->x0 + (k % 13 + .5f) * dx, y = v->y0 + (k / 13 + .5f) * dy; int i = (int)((x - a->x0) * a->k), j = (int)((a->y1 - y) * a->k); if (n >= 320 || i < 0 || j < 0 || i >= a->w || j >= a->h || !v->M->t[(size_t)j * a->w + i]) continue; d[n] = a->p[(size_t)j * a->w + i]; w[n] = v->w + (v->w2 - v->w) * fabsf(k % 13 - 6) / 6; if (nv_da(d + n, da) > .5f) { td += w[n]; w[n] = -w[n]; } else tv += w[n]; n++; } }
+      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ^
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_than.h:365:612: note: use function 'abs' instead
+  365 |     nvm d[320], o = {0, 0, 0, 0}; float w[320], tv = 0, td = 0, mn = 1e9f; int n = 0; for (int b = 0; b < nV; b++) { const nvphieu *v = V + b; const nvanh *a = &v->M->a; if (!a->p || v->y1 <= v->y0) continue; float dx = (v->x1 - v->x0) / 13, dy = (v->y1 - v->y0) / 12; for (int k = 0; k < 13 * 12; k++) { float x = v->x0 + (k % 13 + .5f) * dx, y = v->y0 + (k / 13 + .5f) * dy; int i = (int)((x - a->x0) * a->k), j = (int)((a->y1 - y) * a->k); if (n >= 320 || i < 0 || j < 0 || i >= a->w || j >= a->h || !v->M->t[(size_t)j * a->w + i]) continue; d[n] = a->p[(size_t)j * a->w + i]; w[n] = v->w + (v->w2 - v->w) * fabsf(k % 13 - 6) / 6; if (nv_da(d + n, da) > .5f) { td += w[n]; w[n] = -w[n]; } else tv += w[n]; n++; } }
+      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ^~~~~
+      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    abs
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/gfx.c:2074:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/g3ct.c:124:
+In file included from /Users/runner/work/army-ios/army-ios/native/runtime/nv_canh.h:3:
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_cdung.h:337:9: warning: 'CNH_BAC' macro redefined [-Wmacro-redefined]
+  337 | #define CNH_BAC 3
+      |         ^
+/Users/runner/work/army-ios/army-ios/native/runtime/nv_cdung.h:56:9: note: previous definition is here
+   56 | #define CNH_BAC(i) ((int)(255.99f * sqrtf(nv_kep(g[i] / mx, 0, 1))))
+      |         ^
+5 warnings generated.
+== lien ket
+== Info.plist: Xcode 26.6 (17F113) -> DTXcode 2660, SDK iphonesimulator26.5 (23F81a), macOS 25G342
+/Users/runner/work/army-ios/army-ios/native/platform/avatar-ios/PrivacyInfo.xcprivacy: OK
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/AppIcon60x60@2x.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app/Assets.car
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/icon-info.plist
+
+co Assets.car
+total 305320
+drwxr-xr-x  12 runner  staff        384 Dec 31 14:36 .
+drwxr-xr-x   8 runner  staff        256 Dec 31 14:36 ..
+-rw-r--r--   1 runner  staff      43413 Dec 31 14:36 AppIcon60x60@2x.png
+-rw-r--r--   1 runner  staff      83340 Dec 31 14:36 AppIcon60x60@3x.png
+-rw-r--r--   1 runner  staff      69137 Dec 31 14:36 AppIcon76x76@2x~ipad.png
+-rw-r--r--   1 runner  staff    3050184 Dec 31 14:36 Assets.car
+-rwxr-xr-x   1 runner  staff    8103608 Dec 31 14:36 Avatar
+-rw-r--r--   1 runner  staff  144952038 Dec 31 14:36 Avatar258.jar
+-rw-r--r--   1 runner  staff       1939 Dec 31 14:36 Info.plist
+-rw-r--r--   1 runner  staff          8 Dec 31 14:36 PkgInfo
+-rw-r--r--   1 runner  staff       1421 Dec 31 14:36 PrivacyInfo.xcprivacy
+-rw-r--r--   1 runner  staff          0 Dec 31 14:36 server.txt
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim/Avatar.app: replacing existing signature
+vn.avatar.diemky.hd
+Avatar 250 HD
+Array {
+    UIInterfaceOrientationLandscapeRight
+    UIInterfaceOrientationLandscapeLeft
+}
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app/AppIcon76x76@2x~ipad.png
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app/Assets.car
+
+HD: co Assets.car (bieu tuong rieng)
+/Users/runner/work/army-ios/army-ios/native/build/avatar-ios/sim-hd/Avatar.app: replacing existing signature

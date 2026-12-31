@@ -1,0 +1,15 @@
+--------- beginning of kernel
+--------- beginning of main
+--------- beginning of system
+12-31 14:39:22.311  2935  2958 I Avatar  : [g3tt] bat dau
+12-31 14:39:23.828  2935  2958 I Avatar  : [g3tt] ghi goi 1274 khoi, loi 0, ket qua 2, 1518 ms
+12-31 14:39:25.042  2935  2958 I Avatar  : [g3tt] nap: ket qua 1000 sau 1214 ms, 33 buoc, buoc lau nhat 332 ms, may ve tot
+12-31 14:39:25.042  2935  2958 I Avatar  : [g3tt] Android Emulator OpenGL ES Translator (Google SwiftShader) | OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) | man 2280 x 1080
+12-31 14:39:25.177  2935  2958 I Avatar  : [3d] may ve Android Emulator OpenGL ES Translator (Google SwiftShader): doan muc 0, lan truoc -1 (0%, bot 0, nhip 0), chuong trinh nhe
+12-31 14:39:25.179  2935  2958 I Avatar  : [3d] khu rang cua trong o nho: khong
+12-31 14:39:36.916  2935  2958 I Avatar  : [g3tt] canh 1: 1174 ms / khung (lau nhat 5507), muc 0 1072 x 480, 132 lenh, 140 nghin tam giac, loi GL 0
+12-31 14:39:42.622  2935  2958 I Avatar  : [g3tt] canh 2: 512 ms / khung (lau nhat 2182), muc 0 1072 x 480, 54 lenh, 56 nghin tam giac, loi GL 0
+12-31 14:39:46.073  2935  2958 I Avatar  : [g3tt] canh 3: 320 ms / khung (lau nhat 640), muc 0 1072 x 480, 81 lenh, 91 nghin tam giac, loi GL 0
+12-31 14:39:48.824  2935  2958 I Avatar  : [g3tt] canh 4: 273 ms / khung (lau nhat 363), muc 0 1072 x 480, 81 lenh, 90 nghin tam giac, loi GL 0
+12-31 14:39:53.669  2935  2958 I Avatar  : [g3tt] canh 5: 483 ms / khung (lau nhat 2151), muc 0 1072 x 480, 80 lenh, 84 nghin tam giac, loi GL 0
+12-31 14:39:56.997  2935  2958 I Avatar  : [g3tt] xong

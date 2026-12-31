@@ -1,0 +1,15 @@
+Tasks: 1 total,   0 running,   1 sleeping,   0 stopped,   0 zombie
+  Mem:  2028600K total,  1890072K used,   138528K free,  16695296 buffers
+ Swap:  1521444K total,   1048576 used,  1520420K free,  1022404K cached
+200%cpu  15%user   0%nice  46%sys 100%idle   0%iow   0%irq   0%sirq  38%host
+   PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  2497 u0_a130      10 -10  13G 237M  94M S 65.3  11.9   0:15.01 vn.avatar.diemky
+
+
+
+Tasks: 1 total,   0 running,   1 sleeping,   0 stopped,   0 zombie
+  Mem:  2028600K total,  1888056K used,   140544K free,  16912384 buffers
+ Swap:  1521444K total,   1048576 used,  1520420K free,  1022564K cached
+200%cpu  12%user   0%nice  46%sys 103%idle   0%iow   0%irq   1%sirq  39%host
+   PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  2497 u0_a130      10 -10  13G 237M  94M S 59.7  11.9   0:15.18 vn.avatar.diemky

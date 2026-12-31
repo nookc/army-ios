@@ -1,0 +1,7 @@
+total 49384
+drwxrwxrwx 2 u0_a131 u0_a131 u:object_r:app_data_file:s0:c131,c256,c512,c768      4096 2026-12-31 14:39 .
+drwxrwx--x 4 u0_a131 u0_a131 u:object_r:app_data_file:s0:c131,c256,c512,c768      4096 2026-12-31 14:39 ..
+-rw-rw-rw- 1 u0_a131 u0_a131 u:object_r:app_data_file:s0:c131,c256,c512,c768   3119840 2026-12-31 14:39 canh.bin
+-rw-rw-rw- 1 u0_a131 u0_a131 u:object_r:app_data_file:s0:c131,c256,c512,c768   2783009 2026-12-31 14:39 canhthu.g3
+-rw-rw-rw- 1 u0_a131 u0_a131 u:object_r:app_data_file:s0:c131,c256,c512,c768  34926120 2026-12-31 14:39 ct75.goi
+-rw-rw-rw- 1 u0_a131 u0_a131 u:object_r:app_data_file:s0:c131,c256,c512,c768   9700244 2026-12-31 14:39 nv.bin

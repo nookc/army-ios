@@ -1,0 +1,30 @@
+2026-12-31 14:40:43.113 Avatar[10926:34144] [app] khoi dong Avatar 2.5.8 (194), iOS 26.5, ban thuan (ma may)
+2026-12-31 14:40:43.167 Avatar[10926:34144] [app] le an toan: trai 38 phai 38 duoi 12 (diem game)
+2026-12-31 14:40:43.167 Avatar[10926:34144] [app] vao game HD: man 542x250 net x5 (tran man 874x402 diem)
+2026-12-31 14:40:43.179 Avatar[10926:34144] [gc] khoi dong: 476 thu vien da nap, GC xet 1033 vung du lieu (giu 3 cua app, bo 1030 cua he thong)
+2026-12-31 14:40:43.182 Avatar[10926:34180] [Boot] khoi dong main.GameMidlet
+2026-12-31 14:40:43.183 Avatar[10926:34181] [mang] 127.0.0.1:14444 -> may chu
+2026-12-31 14:40:49.602 Avatar[10926:34249] index: 25
+2026-12-31 14:40:49.609 Avatar[10926:34249] saveLogin
+2026-12-31 14:40:49.796 Avatar[10926:34250] [Boot] giai nen san anh lon: 0 ms
+2026-12-31 14:40:50.518 Avatar[10926:34155] [autotest] t1_mo_dau 2710x1250 khung 167
+2026-12-31 14:40:53.702 Avatar[10926:34181] [mang] 127.0.0.1:14444 -> may chu
+2026-12-31 14:40:55.666 Avatar[10926:34249] clickNewGame: false    1
+2026-12-31 14:40:57.881 Avatar[10926:34155] [autotest] t2_o_dang_nhap 2710x1250 khung 353
+2026-12-31 14:41:00.176 Avatar[10926:34144] [autotest] t3_ban_phim (cua so)
+2026-12-31 14:41:02.253 Avatar[10926:34155] [autotest] t4_da_go 2710x1250 khung 556
+2026-12-31 14:41:04.996 Avatar[10926:34155] [autotest] t5_choi_tiep 2710x1250 khung 704
+2026-12-31 14:41:05.032 Avatar[10926:34249] clickNewGame: false    0
+2026-12-31 14:41:08.475 Avatar[10926:34155] [autotest] t6_thanh_pho 2710x1250 khung 839
+2026-12-31 14:41:08.500 Avatar[10926:35807] [mang] 127.0.0.1:14444 -> may chu
+2026-12-31 14:41:08.500 Avatar[10926:34249] setProviderAndClientType: frp2qrxacmig_,nld1com.noig_,trfrp1qr3555d328824d87-4t250ig_,xs4frp1qr11233r3yr7839372-3t251ig_,trfrp1qr3555d328824d87-2t250ig_,fvfrp1qr411233r8ddd484srg-1t252ig_,trfrp1qr3555d328824d870t250ig_,fvfrp1qr411233r8ddd484srg1t252ig_,trfrp1qr3555d328824d872t250ig_,xs4frp1qr11233r3yr78393723t251ig_,trfrp1qr3555d328824d874t250ig_,fvfrp1qr411233r8ddd484srg5t252    nld1    4nld1
+2026-12-31 14:41:08.500 Avatar[10926:34249] login: true    0
+2026-12-31 14:41:08.501 Avatar[10926:34249] loginaaaaaaaaaaaaaa: test1    123456
+2026-12-31 14:41:13.875 Avatar[10926:34155] [autotest] t7_ket_noi 2710x1250 khung 1044
+2026-12-31 14:41:13.880 Avatar[10926:34155] [autotest] man 542x250
+fps man mo dau 23.2
+ram 412 MB
+2026-12-31 14:41:13.880 Avatar[10926:34155] [gc] sau tu kiem thu: 741 thu vien da nap, GC xet 1661 vung du lieu (giu 3 cua app, bo 1658 cua he thong)
+2026-12-31 14:41:13.884 Avatar[10926:34155] [autotest] xong
+2026-12-31 14:41:18.957 Avatar[10926:35810] onDisconnected
+vn.avatar.diemky.hd: 10926

@@ -1,0 +1,5 @@
+man 270x522
+fps man mo dau 23.6
+ram 442 MB
+xoay ngang: nhan 1, view 874x402, man 542x250, le 38 38 12
+tra ve doc: view 402x874, man 270x522 ngay, 270x522 sau 3 giay, DUNG

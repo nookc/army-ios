@@ -1,0 +1,10 @@
+[g3tt] bat dau
+[g3tt] ghi goi 1274 khoi, loi 0, ket qua 2, 1518 ms
+[g3tt] nap: ket qua 1000 sau 1214 ms, 33 buoc, buoc lau nhat 332 ms, may ve tot
+[g3tt] Android Emulator OpenGL ES Translator (Google SwiftShader) | OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) | man 2280 x 1080
+[g3tt] canh 1: 1174 ms / khung (lau nhat 5507), muc 0 1072 x 480, 132 lenh, 140 nghin tam giac, loi GL 0
+[g3tt] canh 2: 512 ms / khung (lau nhat 2182), muc 0 1072 x 480, 54 lenh, 56 nghin tam giac, loi GL 0
+[g3tt] canh 3: 320 ms / khung (lau nhat 640), muc 0 1072 x 480, 81 lenh, 91 nghin tam giac, loi GL 0
+[g3tt] canh 4: 273 ms / khung (lau nhat 363), muc 0 1072 x 480, 81 lenh, 90 nghin tam giac, loi GL 0
+[g3tt] canh 5: 483 ms / khung (lau nhat 2151), muc 0 1072 x 480, 80 lenh, 84 nghin tam giac, loi GL 0
+[g3tt] xong

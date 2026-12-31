@@ -1,0 +1,2 @@
+cach cu: 23.66 ms moi tieng (lau nhat 32.7)
+cach moi: lau nhat 0.022 ms moi tieng ; duong ra KHONG MO DUOC, 48000 mau / giay, da lay 0 lan, im 0 khung

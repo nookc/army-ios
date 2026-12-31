@@ -1,0 +1,515 @@
+--------- beginning of kernel
+12-31 14:39:16.402     0     0 D logd    : logdr: UID=2000 GID=2000 PID=2888 n tail=0 logMask=99 pid=0 start=0ns timeout=0ns
+--------- beginning of main
+12-31 14:39:16.409   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.415   508  1708 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.423   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:39:16.610     0     0 I binder  : undelivered transaction 195014, process died.
+12-31 14:39:16.423   282   282 I Zygote  : Process 2792 exited due to signal 9 (Killed)
+--------- beginning of system
+12-31 14:39:16.423   508   541 W ActivityManager: setHasOverlayUi called on unknown pid: 2792
+12-31 14:39:16.426  1037  1037 D CarrierSvcBindHelper: No carrier app for: 0
+12-31 14:39:16.435   393  2899 I adbd    : adbd restarting as root
+12-31 14:39:16.436  1978  1978 E abb     : Failed to read message: protocol fault (couldn't read status length): Success: Success
+12-31 14:39:16.438  1095  1113 E ndroid.setting: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  2413  2423 E m.android.shel: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438   508   516 E system_server: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438   727   749 E ssioncontrolle: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438   711   739 E ndroid.systemu: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  2347  2357 E timeinitialize: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1439  1462 E .ims.rcsservic: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438   702   719 E droid.bluetoot: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1458  1478 E or.multidispla: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  2368  2378 E ackageinstalle: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  2181  2191 E ndroid.contact: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1356  1369 E putmethod.lati: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1335  1348 E id.ext.service: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1570  1600 E .android.diale: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1037  1049 E m.android.phon: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1807  1828 E d.process.medi: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1837  1847 E droid.messagin: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438   910   926 E droid.launcher: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1588  1609 E FuseDaemon: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  2435  2445 E android.traceu: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438   960   971 E rkstack.proces: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1276  1289 E receiver.modul: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1011  1027 E com.android.se: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  2205  2217 E droid.deskcloc: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  2260  2270 E droid.dynsyste: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438   508  1328 W AdbDebuggingManager: Read failed with count -1
+12-31 14:39:16.438  2309  2319 E gedprovisionin: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.438  1733  1743 E d.process.acor: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.439  2389  2399 E viders.calenda: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.439  2288  2299 E droid.gallery3: failed to connect to jdwp control socket: Connection refused
+12-31 14:39:16.439   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:39:16.444   508   551 I libprocessgroup: Successfully killed process cgroup uid 10131 pid 2792 in 72ms
+12-31 14:39:16.634     0     0 I init    : Service 'adbd' (pid 393) exited with status 1
+12-31 14:39:16.636     0     0 I init    : Sending signal 9 to service 'adbd' (pid 393) process group...
+12-31 14:39:16.445   508  1328 E AdbDebuggingManager: Caught an exception opening the socket: java.io.IOException: Connection refused
+12-31 14:39:16.446   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f4000000 0x3f4965000]
+12-31 14:39:16.639     0     0 I libprocessgroup: Successfully killed process cgroup uid 0 pid 393 in 0ms
+12-31 14:39:16.450   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f4973000 0x3f52d8000]
+12-31 14:39:16.642     0     0 I init    : Untracked pid 1978 exited with status 0
+12-31 14:39:16.644     0     0 I init    : starting service 'adbd'...
+12-31 14:39:16.453   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f60cf000 0x3f6a34000]
+12-31 14:39:16.646     0     0 I init    : Created socket '/dev/socket/adbd', mode 660, user 1000, group 1000
+12-31 14:39:16.459   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:39:16.474   508   542 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{1b9d9da u0 com.android.systemui.ImageWallpaper}, surfaceController Surface(name=com.android.systemui.ImageWallpaper)/@0xd935b01
+12-31 14:39:16.473   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:39:16.476   711   870 D EglHelper: createEglContext start
+12-31 14:39:16.479   711   870 D EGL_emulation: eglCreateContext: 0x75d954ac66e0: maj 3 min 0 rcv 3
+12-31 14:39:16.479   711   870 D EglHelper: createEglContext done
+12-31 14:39:16.479   711   870 D EglHelper: createEglSurface start
+12-31 14:39:16.480   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f6a34000 0x3f6f0f000]
+12-31 14:39:16.482  2900  2900 I adbd    : Setup mdns on port= 5555
+12-31 14:39:16.482  2900  2900 I adbd    : adbd listening on tcp:5555
+12-31 14:39:16.482  2900  2900 I adbd    : adbd listening on vsock:5555
+12-31 14:39:16.483  2900  2901 I adbd    : Waiting for persist.adb.tls_server.enable=1
+12-31 14:39:16.483   711   870 D EglHelper: createEglSurface done
+12-31 14:39:16.485  2900  2903 I adbd    : adbd mDNS service _adb._tcp registered: 1
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.504   508   541 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:16.510   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.121} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:39:16.511   508   541 I ActivityTaskManager: Config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.152}
+12-31 14:39:16.513   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.121} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:39:16.513   508   541 I WindowManager: Override config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.152} for displayId=0
+12-31 14:39:16.513   508   541 V ActivityTaskManager: Sending to IME proc com.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.152}
+12-31 14:39:16.513   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.152} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:39:16.534   711   711 D StatusBar: disable<e i a s b h r c s > disable2<q i n >
+12-31 14:39:16.571   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f4973000 0x3f52d8000]
+12-31 14:39:16.578   508   541 I InputManager-JNI: Viewport [0] to add: local:8141241408256768, isActive: true
+12-31 14:39:16.584   508   602 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO | 
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Device reconfigured: id=6, name='virtio_input_multi_touch_1', size 1080x2280, orientation 0, mode 1, display id 0
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.584   508   602 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:16.744   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f60cf000 0x3f6a34000]
+12-31 14:39:16.755   711   711 D StatusBar: disable<e i a s b h r c s > disable2<q i n >
+12-31 14:39:16.927   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f6f0f000 0x3f73ea000]
+12-31 14:39:16.939  2900  2906 I adbd    : jdwp connection from 508
+12-31 14:39:16.939  2900  2906 I adbd    : jdwp connection from 711
+12-31 14:39:16.939  2900  2906 I adbd    : jdwp connection from 1439
+12-31 14:39:16.939  2900  2906 I adbd    : jdwp connection from 1458
+12-31 14:39:16.939  2900  2906 I adbd    : jdwp connection from 1011
+12-31 14:39:16.940  2900  2906 I adbd    : jdwp connection from 1335
+12-31 14:39:16.940  2900  2906 I adbd    : jdwp connection from 1037
+12-31 14:39:16.940  2900  2906 I adbd    : jdwp connection from 910
+12-31 14:39:16.940  2900  2906 I adbd    : jdwp connection from 1588
+12-31 14:39:16.940  2900  2906 I adbd    : jdwp connection from 960
+12-31 14:39:16.952   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f4000000 0x3f4965000]
+12-31 14:39:17.110     0     0 I binder  : 1356:1356 transaction failed 29189/-22, size 96-0 line 2692
+12-31 14:39:16.954  2900  2906 I adbd    : jdwp connection from 702
+12-31 14:39:16.954   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7f7e000 0x3f7fd6000]
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 1095
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 727
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2347
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2181
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 1356
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2389
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2288
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2413
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2368
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 1837
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2435
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 1276
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2205
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2260
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 2309
+12-31 14:39:17.001  2900  2906 I adbd    : jdwp connection from 1733
+12-31 14:39:17.036  2900  2906 I adbd    : jdwp connection from 1570
+12-31 14:39:17.036  2900  2906 I adbd    : jdwp connection from 1807
+12-31 14:39:17.042   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f73ea000 0x3f78c5000]
+12-31 14:39:17.064   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f5bf4000 0x3f6559000]
+12-31 14:39:17.092   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7d42000 0x3f7d9a000]
+12-31 14:39:17.105   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7fd6000 0x3f7fdd000]
+12-31 14:39:17.107   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7cb6000 0x3f7d42000]
+12-31 14:39:17.150   711  1326 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a58a50, tid 1326
+12-31 14:39:17.162   711  1326 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:39:17.170   711  1326 D EGL_emulation: eglCreateContext: 0x75d954accd50: maj 3 min 0 rcv 3
+12-31 14:39:17.195   711  1326 D EGL_emulation: eglMakeCurrent: 0x75d954accd50: ver 3 0 (tinfo 0x75d8f4aade40) (first time)
+12-31 14:39:17.227   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7fdd000 0x3f7fe4000]
+12-31 14:39:17.231   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7fe4000 0x3f7feb000]
+12-31 14:39:17.328   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7feb000 0x3f7ff2000]
+12-31 14:39:17.374   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ef2000 0x3f7f7e000]
+12-31 14:39:17.376   711  1129 I OpenGLRenderer: Davey! duration=831ms; Flags=1, IntendedVsync=162874435539, Vsync=163057768865, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=163062897124, AnimationStart=163062898125, PerformTraversalsStart=163062986106, DrawStart=163440271278, SyncQueued=163700097200, SyncStart=163705612261, IssueDrawCommandsStart=163705666832, SwapBuffers=163707407590, FrameCompleted=163711329317, DequeueBufferDuration=2337481, QueueBufferDuration=85997, GpuCompleted=0, 
+12-31 14:39:17.377   711   711 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-31 14:39:17.388   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7d9a000 0x3f7df2000]
+12-31 14:39:17.398   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7df2000 0x3f7e7e000]
+12-31 14:39:17.696  2900  2907 I adbd    : host-14: read thread spawning
+12-31 14:39:17.697  2900  2900 I adbd    : host-14: already offline
+12-31 14:39:17.697  2900  2908 I adbd    : host-14: write thread spawning
+12-31 14:39:17.697  2900  2900 I adbd    : authentication not required
+12-31 14:39:18.446  2900  2902 I adbd    : adbd_auth: received a new framework connection
+12-31 14:39:18.446  2900  2902 I adbd    : adbd_auth: received new framework fd 47 (current = -1)
+12-31 14:39:19.396   508  1418 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-31 14:39:22.130   508   541 D EventSequenceValidator: Transition from ACTIVITY_FINISHED to INTENT_STARTED
+12-31 14:39:22.130   508  2561 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=vn.avatar.diemky.hd/vn.avatar.diemky.MainActivity (has extras)} from uid 0
+12-31 14:39:22.132   404   404 I perfetto: ing_service_impl.cc:758 Configured tracing session 8, #sources:1, duration:5000 ms, #buffers:1, total buffer size:4096 KB, total sessions:1, uid:1071 session name: ""
+12-31 14:39:22.133   400   400 I perfetto: probes_producer.cc:230  Ftrace setup (target_buf=8)
+12-31 14:39:22.133   508   541 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10131; state: DISABLED
+12-31 14:39:22.134   508   541 D EventSequenceValidator: Transition from INTENT_STARTED to ACTIVITY_LAUNCHED
+12-31 14:39:22.134   508   550 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10131; state: ENABLED
+12-31 14:39:22.154   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f4973000 0x3f52d8000]
+12-31 14:39:22.160   282   282 D Zygote  : Forked child process 2935
+12-31 14:39:22.160   508   550 I ActivityManager: Start proc 2935:vn.avatar.diemky.hd/u0a131 for pre-top-activity {vn.avatar.diemky.hd/vn.avatar.diemky.MainActivity}
+12-31 14:39:22.187   400   400 I perfetto: ftrace_procfs.cc:176    enabled ftrace
+12-31 14:39:22.374     0     0 W perfetto: enabled ftrace
+12-31 14:39:22.231  2935  2935 W vatar.diemky.h: Unexpected CPU variant for X86 using defaults: x86_64
+12-31 14:39:22.277  2900  2906 I adbd    : jdwp connection from 2935
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.285   508  1697 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.295  2935  2935 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-31 14:39:22.295  2935  2935 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-31 14:39:22.311  2935  2958 I Avatar  : [g3tt] bat dau
+12-31 14:39:22.326  2935  2955 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-31 14:39:22.327  2935  2955 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-31 14:39:22.328  2935  2955 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-31 14:39:22.384  2935  2955 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a3c010, tid 2955
+12-31 14:39:22.386   508   541 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.387   508   541 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:39:22.410   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.152} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:39:22.411   508   541 I ActivityTaskManager: Config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.182}
+12-31 14:39:22.412   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.152} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:39:22.413   508   541 I WindowManager: Override config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.182} for displayId=0
+12-31 14:39:22.413   508   541 V ActivityTaskManager: Sending to IME proc com.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.182}
+12-31 14:39:22.413   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.182} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:39:22.414   508   541 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{1b9d9da u0 com.android.systemui.ImageWallpaper}, surfaceController Surface(name=com.android.systemui.ImageWallpaper)/@0xd935b01
+12-31 14:39:22.418   711   711 D StatusBar: disable<e i a s b h r c s > disable2<q i n >
+12-31 14:39:22.421  2935  2955 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:39:22.434   158   158 I hwservicemanager: getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device manifest.
+12-31 14:39:22.441   508   541 I InputManager-JNI: Viewport [0] to add: local:8141241408256768, isActive: true
+12-31 14:39:22.450   508   602 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO | 
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Device reconfigured: id=6, name='virtio_input_multi_touch_1', size 1080x2280, orientation 1, mode 1, display id 0
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.450   508   602 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:39:22.453   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f5bf4000 0x3f6559000]
+12-31 14:39:22.491  2935  2955 D EGL_emulation: eglCreateContext: 0x75d954a8ebe0: maj 3 min 0 rcv 3
+12-31 14:39:22.493  2935  2955 D EGL_emulation: eglMakeCurrent: 0x75d954a8ebe0: ver 3 0 (tinfo 0x75d8f4a70cd0) (first time)
+12-31 14:39:22.501   711   711 D StatusBar: disable<e i a s b h r c s > disable2<q i n >
+12-31 14:39:22.565   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ff2000 0x3f7ff9000]
+12-31 14:39:22.623   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7a3d000 0x3f7ac9000]
+12-31 14:39:22.626   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ff9000 0x3f7ffa000]
+12-31 14:39:22.631   158   158 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-31 14:39:22.631  2935  2955 I Gralloc4: mapper 4.x is not supported
+12-31 14:39:22.635  2935  2955 D HostConnection: createUnique: call
+12-31 14:39:22.636  2935  2955 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a3fc10, tid 2955
+12-31 14:39:22.636  2935  2955 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-31 14:39:22.636  2935  2955 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f3ffe000 size 0x2000
+12-31 14:39:22.645   711  1326 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a5a850, tid 1326
+12-31 14:39:22.647   711  1326 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:39:22.648   711  1326 D EGL_emulation: eglCreateContext: 0x75d954ad1790: maj 3 min 0 rcv 3
+12-31 14:39:22.649   711  1326 D EGL_emulation: eglMakeCurrent: 0x75d954ad1790: ver 3 0 (tinfo 0x75d8f4aade40) (first time)
+12-31 14:39:22.675  2935  2955 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:39:22.676   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ffa000 0x3f7ffb000]
+12-31 14:39:22.740   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7e7e000 0x3f7e85000]
+12-31 14:39:22.767   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ffb000 0x3f7ffc000]
+12-31 14:39:22.783  2927  2929 I cmd     : oneway function results will be dropped but finished with status OK and parcel size 4
+12-31 14:39:22.790   508   548 D ArtManagerInternalImpl: /data/misc/iorapd/vn.avatar.diemky.hd/294/vn.avatar.diemky.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-31 14:39:22.791   508   548 I ActivityTaskManager: Displayed vn.avatar.diemky.hd/vn.avatar.diemky.MainActivity: +652ms
+12-31 14:39:22.791   508   541 D EventSequenceValidator: Transition from ACTIVITY_LAUNCHED to ACTIVITY_FINISHED
+12-31 14:39:22.793   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7e85000 0x3f7e8c000]
+12-31 14:39:22.846   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7e8c000 0x3f7e93000]
+12-31 14:39:22.876   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f6559000 0x3f6ebe000]
+12-31 14:39:22.892   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f8000000 0x3f8965000]
+12-31 14:39:22.893   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f8965000 0x3f92ca000]
+12-31 14:39:22.975   508   542 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:39:22.976   508   542 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:39:22.977   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f92ca000 0x3f9c2f000]
+12-31 14:39:23.088   711   870 D EglHelper: createEglContext start
+12-31 14:39:23.119   711   711 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 14:39:23.121   711   870 D EGL_emulation: eglCreateContext: 0x75d954ac6b00: maj 3 min 0 rcv 3
+12-31 14:39:23.121   711   870 D EglHelper: createEglContext done
+12-31 14:39:23.121   711   870 D EglHelper: createEglSurface start
+12-31 14:39:23.122   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f6ebe000 0x3f7399000]
+12-31 14:39:23.266   711   870 D EglHelper: createEglSurface done
+12-31 14:39:23.273   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ac9000 0x3f7b55000]
+12-31 14:39:23.274   711  1129 I OpenGLRenderer: Davey! duration=795ms; Flags=1, IntendedVsync=168757725446, Vsync=168824392110, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=168832431206, AnimationStart=168832432889, PerformTraversalsStart=168832521059, DrawStart=168899832067, SyncQueued=169364488135, SyncStart=169420995584, IssueDrawCommandsStart=169455158752, SwapBuffers=169607563554, FrameCompleted=169609515124, DequeueBufferDuration=835177, QueueBufferDuration=183602, GpuCompleted=0, 
+12-31 14:39:23.276   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ac9000 0x3f7b55000]
+12-31 14:39:23.283   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7b55000 0x3f7be1000]
+12-31 14:39:23.286   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7be1000 0x3f7c9a000]
+12-31 14:39:23.305   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ef2000 0x3f7fab000]
+12-31 14:39:23.317   711  1129 I OpenGLRenderer: Davey! duration=810ms; Flags=1, IntendedVsync=168841091964, Vsync=169441091940, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=169455109199, AnimationStart=169455110010, PerformTraversalsStart=169455117561, DrawStart=169622714078, SyncQueued=169623017187, SyncStart=169623368988, IssueDrawCommandsStart=169623431811, SwapBuffers=169630835734, FrameCompleted=169652362140, DequeueBufferDuration=9810797, QueueBufferDuration=136031, GpuCompleted=0, 
+12-31 14:39:23.339   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f78c5000 0x3f797e000]
+12-31 14:39:23.374   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7a3d000 0x3f7ac9000]
+12-31 14:39:23.563   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f5bf4000 0x3f60cf000]
+12-31 14:39:23.828  2935  2958 I Avatar  : [g3tt] ghi goi 1274 khoi, loi 0, ket qua 2, 1518 ms
+12-31 14:39:23.879  2935  2958 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a3f850, tid 2958
+12-31 14:39:23.886  2935  2958 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:39:23.887  2935  2958 D EGL_emulation: eglCreateContext: 0x75d954a8ba60: maj 3 min 0 rcv 3
+12-31 14:39:23.887   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f4973000 0x3f52d8000]
+12-31 14:39:23.889  2935  2958 D EGL_emulation: eglMakeCurrent: 0x75d954a8ba60: ver 3 0 (tinfo 0x75d8f4a93380) (first time)
+12-31 14:39:25.042  2935  2958 I Avatar  : [g3tt] nap: ket qua 1000 sau 1214 ms, 33 buoc, buoc lau nhat 332 ms, may ve tot
+12-31 14:39:25.042  2935  2958 I Avatar  : [g3tt] Android Emulator OpenGL ES Translator (Google SwiftShader) | OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) | man 2280 x 1080
+12-31 14:39:25.177  2935  2958 I Avatar  : [3d] may ve Android Emulator OpenGL ES Translator (Google SwiftShader): doan muc 0, lan truoc -1 (0%, bot 0, nhip 0), chuong trinh nhe
+12-31 14:39:25.179  2935  2958 I Avatar  : [3d] khu rang cua trong o nho: khong
+12-31 14:39:25.713   508  1418 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-31 14:39:27.134   400   400 I perfetto: probes_producer.cc:329  Producer stop (id=8)
+12-31 14:39:27.139   404   404 I perfetto: ng_service_impl.cc:1948 Tracing session 8 ended, total sessions:0
+12-31 14:39:27.145   400   400 I perfetto: ftrace_procfs.cc:183    disabled ftrace
+12-31 14:39:27.327     0     0 W perfetto: disabled ftrace
+12-31 14:39:27.158   432  2931 I iorapd  : Perfetto TraceBuffer saved to file: /data/misc/iorapd/vn.avatar.diemky.hd/294/vn.avatar.diemky.MainActivity/raw_traces/1798727967157206370.perfetto_trace.pb
+12-31 14:39:30.679   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f5bf4000 0x3f6559000]
+12-31 14:39:31.114   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f92ca000 0x3f9c2f000]
+12-31 14:39:36.916  2935  2958 I Avatar  : [g3tt] canh 1: 1174 ms / khung (lau nhat 5507), muc 0 1072 x 480, 132 lenh, 140 nghin tam giac, loi GL 0
+12-31 14:39:42.622  2935  2958 I Avatar  : [g3tt] canh 2: 512 ms / khung (lau nhat 2182), muc 0 1072 x 480, 54 lenh, 56 nghin tam giac, loi GL 0
+12-31 14:39:46.072     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=300000 cc=10 chg=a
+12-31 14:39:46.073  2935  2958 I Avatar  : [g3tt] canh 3: 320 ms / khung (lau nhat 640), muc 0 1072 x 480, 81 lenh, 91 nghin tam giac, loi GL 0
+12-31 14:39:47.565   480   480 E netmgr  : qemu_pipe_open_ns:62: Could not connect to the 'pipe:qemud:network' service: Invalid argument
+12-31 14:39:47.565   480   480 E netmgr  : Failed to open QEMU pipe 'qemud:network': Invalid argument
+12-31 14:39:47.565   484   484 E wifi_forwarder: qemu_pipe_open_ns:62: Could not connect to the 'pipe:qemud:wififorward' service: Invalid argument
+12-31 14:39:47.565   484   484 E wifi_forwarder: RemoteConnection failed to initialize: RemoteConnection failed to open pipe
+12-31 14:39:48.824  2935  2958 I Avatar  : [g3tt] canh 4: 273 ms / khung (lau nhat 363), muc 0 1072 x 480, 81 lenh, 90 nghin tam giac, loi GL 0
+12-31 14:39:53.579   508  2561 D WifiNl80211Manager: Scan result ready event
+12-31 14:39:53.580   508  2561 D WifiNative: Scan result ready event
+12-31 14:39:53.669  2935  2958 I Avatar  : [g3tt] canh 5: 483 ms / khung (lau nhat 2151), muc 0 1072 x 480, 80 lenh, 84 nghin tam giac, loi GL 0
+12-31 14:39:56.997  2935  2958 I Avatar  : [g3tt] xong
+12-31 14:39:58.352   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f4973000 0x3f52d8000]
+12-31 14:39:58.397   158   158 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-31 14:39:58.398  3033  3033 I Gralloc4: mapper 4.x is not supported
+12-31 14:39:58.403  3033  3033 D HostConnection: createUnique: call
+12-31 14:39:58.404  3033  3033 D HostConnection: HostConnection::get() New Host Connection established 0x746547292fd0, tid 3033
+12-31 14:39:58.404  3033  3033 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-31 14:39:58.404  3033  3033 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f3ffe000 size 0x2000
+12-31 14:39:58.411  3033  3033 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:40:00.000   711   711 D KeyguardClockSwitch: Updating clock: 240
+12-31 14:40:00.166  2935  2960 I vatar.diemky.h: Explicit concurrent copying GC freed 211(61KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 1894KB/3788KB, paused 8us total 2.212ms
+12-31 14:40:00.375     0     0 D logd    : logdr: UID=0 GID=0 PID=3049 n tail=0 logMask=99 pid=0 start=0ns timeout=0ns
+12-31 14:40:00.383     0     0 D logd    : logdr: UID=0 GID=0 PID=3052 n tail=0 logMask=99 pid=0 start=0ns timeout=0ns
+12-31 14:40:00.204   508  2561 I ActivityManager: Force stopping vn.avatar.diemky.hd appid=10131 user=0: from pid 3057
+12-31 14:40:00.204   508  2561 I ActivityManager: Killing 2935:vn.avatar.diemky.hd/u0a131 (adj 0): stop vn.avatar.diemky.hd due to from pid 3057
+12-31 14:40:00.204   508  2561 W ActivityTaskManager: Force removing ActivityRecord{465194b u0 vn.avatar.diemky.hd/vn.avatar.diemky.MainActivity t12 f}}: app died, no saved state
+12-31 14:40:00.207   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:40:00.213   282   282 I Zygote  : Process 2935 exited due to signal 9 (Killed)
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.213   508  2561 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.403     0     0 I binder  : undelivered transaction 201824, process died.
+12-31 14:40:00.216   508   541 W ActivityManager: setHasOverlayUi called on unknown pid: 2935
+12-31 14:40:00.216  3057  3059 I cmd     : oneway function results will be dropped but finished with status OK and parcel size 4
+12-31 14:40:00.217  1037  1037 D CarrierSvcBindHelper: No carrier app for: 0
+12-31 14:40:00.223   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:40:00.241   508  2561 D WindowManager: relayoutVisibleWindow: Window{5f32c94 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher EXITING} mAnimatingExit=true, mRemoveOnExit=false, mDestroying=false
+12-31 14:40:00.243   508  1008 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=vn.avatar.diemky/.MainActivity (has extras)} from uid 0
+12-31 14:40:00.240   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:40:00.244   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f4973000 0x3f52d8000]
+12-31 14:40:00.247   508   541 D EventSequenceValidator: Transition from ACTIVITY_FINISHED to INTENT_STARTED
+12-31 14:40:00.247   508   541 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10130; state: DISABLED
+12-31 14:40:00.247   508   550 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10130; state: ENABLED
+12-31 14:40:00.247   508   551 I libprocessgroup: Successfully killed process cgroup uid 10131 pid 2935 in 43ms
+12-31 14:40:00.248   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f5bf4000 0x3f6559000]
+12-31 14:40:00.249   508   541 D EventSequenceValidator: Transition from INTENT_STARTED to ACTIVITY_LAUNCHED
+12-31 14:40:00.250   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f6559000 0x3f6ebe000]
+12-31 14:40:00.254   282   282 D Zygote  : Forked child process 3071
+12-31 14:40:00.257   303   303 W EmuHWC2 : No layers, exit, buffer 0x0
+12-31 14:40:00.257   404   404 I perfetto: ing_service_impl.cc:758 Configured tracing session 9, #sources:1, duration:5000 ms, #buffers:1, total buffer size:4096 KB, total sessions:1, uid:1071 session name: ""
+12-31 14:40:00.257   400   400 I perfetto: probes_producer.cc:230  Ftrace setup (target_buf=9)
+12-31 14:40:00.257   508   550 I ActivityManager: Start proc 3071:vn.avatar.diemky/u0a130 for pre-top-activity {vn.avatar.diemky/vn.avatar.diemky.MainActivity}
+12-31 14:40:00.259   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f8000000 0x3f8965000]
+12-31 14:40:00.476     0     0 W perfetto: enabled ftrace
+12-31 14:40:00.283   508  1214 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{59fb8a8 u0 Splash Screen vn.avatar.diemky}, surfaceController Surface(name=Splash Screen vn.avatar.diemky)/@0x58e5f9
+12-31 14:40:00.285   400   400 I perfetto: ftrace_procfs.cc:176    enabled ftrace
+12-31 14:40:00.305  3071  3071 W n.avatar.diemk: Unexpected CPU variant for X86 using defaults: x86_64
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.315   508  1214 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.332  3071  3071 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-31 14:40:00.332  3071  3071 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-31 14:40:00.372  2900  2906 I adbd    : jdwp connection from 3071
+12-31 14:40:00.373   508   542 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{1b9d9da u0 com.android.systemui.ImageWallpaper}, surfaceController Surface(name=com.android.systemui.ImageWallpaper)/@0xd935b01
+12-31 14:40:00.379   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f8965000 0x3f92ca000]
+12-31 14:40:00.384   344   344 E SurfaceFlinger: [Splash Screen vn.avatar.diemky#0] rejecting buffer: bufWidth=2280, bufHeight=1080, front.active_legacy.{w=1080, h=2280}
+12-31 14:40:00.386  3071  3095 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-31 14:40:00.387  3071  3095 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-31 14:40:00.388  3071  3095 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-31 14:40:00.408   711   870 D EglHelper: createEglContext start
+12-31 14:40:00.417   711   870 D EGL_emulation: eglCreateContext: 0x75d954ac5be0: maj 3 min 0 rcv 3
+12-31 14:40:00.417   711   870 D EglHelper: createEglContext done
+12-31 14:40:00.417   711   870 D EglHelper: createEglSurface start
+12-31 14:40:00.418  3071  3071 I Avatar  : [app] activity tao (game chua chay)
+12-31 14:40:00.436   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f7399000 0x3f7874000]
+12-31 14:40:00.450   711   870 D EglHelper: createEglSurface done
+12-31 14:40:00.466  3071  3090 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a3eb90, tid 3090
+12-31 14:40:00.486  3071  3071 I Avatar  : [app] le an toan: trai 0 phai 0 duoi 0 (diem game)
+12-31 14:40:00.490  3071  3071 I Avatar  : [app] khoi dong main.GameMidlet (Android), man 270x570, jar 144952038 byte
+12-31 14:40:00.490  3071  3090 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:40:00.505   158   158 I hwservicemanager: getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device manifest.
+12-31 14:40:00.509  3071  3071 I Avatar  : [app] vao game HD: man 270x570 net x4 (view 1080x2280), kho anh 152 MB
+12-31 14:40:00.509  3071  3071 I Avatar  : [bocuc] canvas 0 0 1080 2280 aa 0 0 game 270 570
+12-31 14:40:00.518  3071  3090 D EGL_emulation: eglCreateContext: 0x75d954a65e10: maj 3 min 0 rcv 3
+12-31 14:40:00.522  3071  3099 I Avatar  : [app] luong game bat dau
+12-31 14:40:00.533  3071  3099 I Avatar  : [Boot] khoi dong main.GameMidlet
+12-31 14:40:00.548  3071  3090 D EGL_emulation: eglMakeCurrent: 0x75d954a65e10: ver 3 0 (tinfo 0x75d8f4a709d0) (first time)
+12-31 14:40:00.551  3071  3101 I Avatar  : [mang] 127.0.0.1:14444 -> may chu
+12-31 14:40:00.695   302  1325 D goldfish-address-space: claimShared: Ask to claim region [0x3f92ca000 0x3f9c2f000]
+12-31 14:40:00.701   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f9c2f000 0x3fa594000]
+12-31 14:40:00.705   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f52e6000 0x3f57c1000]
+12-31 14:40:00.794   158   158 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-31 14:40:00.795  3071  3090 I Gralloc4: mapper 4.x is not supported
+12-31 14:40:00.796   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3fbaa1000 0x3fbf7c000]
+12-31 14:40:00.820  3071  3090 D HostConnection: createUnique: call
+12-31 14:40:00.821  3071  3090 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a411d0, tid 3090
+12-31 14:40:00.821  3071  3090 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-31 14:40:00.821  3071  3090 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f3ffe000 size 0x2000
+12-31 14:40:00.831  3071  3090 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:40:00.833   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3fa594000 0x3faef9000]
+12-31 14:40:00.835   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3faef9000 0x3fb85e000]
+12-31 14:40:00.920   508   541 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.920   508   541 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.920   508   541 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.920   508   541 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.920   508   541 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.920   508   541 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.921   508   541 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.921   508   541 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.921   508   541 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.921   508   541 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-31 14:40:00.921   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.182} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:40:00.921   508   541 I ActivityTaskManager: Config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.214}
+12-31 14:40:00.926   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w781dp h362dp 440dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2280, 1080) mAppBounds=Rect(0, 0 - 2148, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.182} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:40:00.926   508   541 I WindowManager: Override config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.214} for displayId=0
+12-31 14:40:00.936   508   541 V ActivityTaskManager: Sending to IME proc com.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.214}
+12-31 14:40:00.936   508   541 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw392dp w392dp h750dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2280) mAppBounds=Rect(0, 0 - 1080, 2148) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.214} unchanged for IME proc com.android.inputmethod.latin
+12-31 14:40:00.944   711   711 D StatusBar: disable<e i a s b h r c s > disable2<q i n >
+12-31 14:40:00.950  3062  3064 I cmd     : oneway function results will be dropped but finished with status OK and parcel size 4
+12-31 14:40:00.952   508   548 D ArtManagerInternalImpl: /data/misc/iorapd/vn.avatar.diemky/294/vn.avatar.diemky.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-31 14:40:00.952   508   548 I ActivityTaskManager: Displayed vn.avatar.diemky/.MainActivity: +700ms
+12-31 14:40:00.953   508   541 I InputManager-JNI: Viewport [0] to add: local:8141241408256768, isActive: true
+12-31 14:40:01.056   508   539 W Looper  : Slow dispatch took 119ms android.ui h=com.android.server.wm.DisplayPolicy$PolicyHandler c=com.android.server.wm.-$$Lambda$DisplayPolicy$HbdRZfPpJ53Wnk7_Ueb0ycyz_AQ@a3c0d77 m=0
+12-31 14:40:01.056   508   541 D EventSequenceValidator: Transition from ACTIVITY_LAUNCHED to ACTIVITY_FINISHED
+12-31 14:40:01.066   711   711 D StatusBar: disable<e i a s b h r c s > disable2<q i n >
+12-31 14:40:01.087   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f7cb6000 0x3f7d42000]
+12-31 14:40:01.101   508   602 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO | 
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Device reconfigured: id=6, name='virtio_input_multi_touch_1', size 1080x2280, orientation 0, mode 1, display id 0
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.101   508   602 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-31 14:40:01.212  3071  3090 I OpenGLRenderer: Davey! duration=756ms; Flags=0, IntendedVsync=206791520355, Vsync=207224853671, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=207239770644, AnimationStart=207239771145, PerformTraversalsStart=207254554009, DrawStart=207254583072, SyncQueued=207254663482, SyncStart=207254844399, IssueDrawCommandsStart=207294690653, SwapBuffers=207435283373, FrameCompleted=207547708749, DequeueBufferDuration=22864, QueueBufferDuration=209670, GpuCompleted=0, 
+12-31 14:40:01.228   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ff9000 0x3f8000000]
+12-31 14:40:01.264   711  1326 D HostConnection: HostConnection::get() New Host Connection established 0x75d964a5b5d0, tid 1326
+12-31 14:40:01.273   711  1326 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 14:40:01.277   711  1326 D EGL_emulation: eglCreateContext: 0x75d954adaa00: maj 3 min 0 rcv 3
+12-31 14:40:01.279   711  1326 D EGL_emulation: eglMakeCurrent: 0x75d954adaa00: ver 3 0 (tinfo 0x75d8f4aade40) (first time)
+12-31 14:40:01.280   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f9c2f000 0x3fa594000]
+12-31 14:40:01.322   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f8000000 0x3f8965000]
+12-31 14:40:01.335   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7fab000 0x3f7fb2000]
+12-31 14:40:01.338   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f7fb2000 0x3f7fb9000]
+12-31 14:40:01.387   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f7fb9000 0x3f7fc0000]
+12-31 14:40:01.414   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f8965000 0x3f92ca000]
+12-31 14:40:01.575   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f7d42000 0x3f7dce000]
+12-31 14:40:01.618   711   711 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:40:01.642   302  2829 D goldfish-address-space: claimShared: Ask to claim region [0x3f7d42000 0x3f7dce000]
+12-31 14:40:01.648   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7dce000 0x3f7e5a000]
+12-31 14:40:01.700   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7ef2000 0x3f7f4a000]
+12-31 14:40:01.725   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7f4a000 0x3f7fa2000]
+12-31 14:40:01.762   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7cb6000 0x3f7d0e000]
+12-31 14:40:01.783   302   316 D goldfish-address-space: claimShared: Ask to claim region [0x3f7be1000 0x3f7c6d000]
+12-31 14:40:04.283     0     0 D logd    : logdr: UID=0 GID=0 PID=3108 n tail=0 logMask=99 pid=0 start=0ns timeout=0ns
