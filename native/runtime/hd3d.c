@@ -393,6 +393,9 @@ static int fx_ln;
 static int gfx_khung_phu;           /* ban 66: dang ve khung xen giua 2 nhip logic (client bao qua setStrokeStyle 0x5000000x) */
 /* ban 91b (quan tri 31/12 20:08 "phai muot hon, nhanh hon"): tron hau ky theo HANG O (8 dong diem), moi hang doc lap nen chia cho cac luong phu; phan khong doi theo gio
  * (quang sang goc) tinh san 1 lan. Ket qua giong het ban 91 tung diem (Linux thu: J2N_FXKIEM=1) */
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>            /* gfx.c chi nap cho arm64 ; Android 32 bit cung can */
+#endif
 static void c3_mo_luong(void);
 static void c3_chay(void (*f)(int, int), int n);
 static struct { uint32_t *fb; int W, x0, y0, x1, y1, bw, bh, k, ngoai, song, dem, co_may, mw, do_bloom, nguong, co_nuoc, r; float ray_sc, ray_t; int sang, thay; uint16_t *ba, *bt; } fxj;
