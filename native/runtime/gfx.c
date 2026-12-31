@@ -1457,7 +1457,7 @@ static void ve_them_diem(jobj self, tgt *o, struct O_javax_microedition_lcdui_Im
         if (gfx_vung) {
             if (pin && sc == o->k) {
                 int chan = G(self)->f_hdChan_I;
-                if (gfx_world && gfx_hd_fx >= 1 && chan != NO_FOOT && pin->shd) sh_cast(o, pin, xs, ys, w, h, tr, px, py, chan, 0);
+                if (gfx_world && gfx_hd_fx >= 1 && chan != NO_FOOT && pin->shd && !G(self)->f_hdChanK_I) sh_cast(o, pin, xs, ys, w, h, tr, px, py, chan, 0);  /* ban 91: nguoi dung tren phi kiem (0x4B + 0x54): chi nghieng, khong do bong len luoi kiem */
                 if (ve_pet(o, pin, sc, kind, xs, ys, w, h, tr, px, py, chan, petl, G(self)->f_hdUon_I)) {
                     hd_put(pin);
                     return;
